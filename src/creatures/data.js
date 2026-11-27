@@ -272,6 +272,7 @@ const PLAYER_MODELS = {
                     // rigid pack: x -0.198..0.195, y -0.161..0.238, back face -0.302
     backZ: -0.325,  // (t741u; t-male-v5 unchanged: Fal's pack back face is at -0.302) chest-frame z of the sheaths and the stowed pick's back slot: on the back face of his pack (part of the mesh: nothing fits between)
     headTop: 1.520,  // top of the model (hair / helmet), metres
+    armOutDeg: 8,    // (t767u) his hanging arms eased this far out from the old rig's straight-down rest, toward his bind (23 deg) and Art's Idle; 0 once an arm is lifted 60 deg
     reachM: 0.06,    // (t741u) how far a shoulder may give toward a hand target past Art's arm reach (the arms are solved onto the old rig's palm points)
     footDH: 0.25,    // (t741u) most a foot is lifted / lowered onto sloped ground (and the hips drop for the downhill foot)
   },
@@ -289,6 +290,7 @@ const PLAYER_MODELS = {
     pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame: x -0.168..0.171, y about -0.22..0.10, back face -0.221 (smaller and closer in than the i23d's -0.271)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack; her braid hangs over the pack's top half (back-most -0.227), so this is just behind it
     headTop: 1.470,
+    armOutDeg: 12,  // (t767u) her hanging arms eased this far out (Art's Idle holds them about 23 deg off vertical, her bind 43): less armpit stretch
     reachM: 0.08,   // (her arms: 0.471 m shoulder to hand middle vs the old rig's 0.515)
     footDH: 0.25,
   },
