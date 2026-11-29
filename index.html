@@ -951,7 +951,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='f5944da7';
+<script>window.HD_BUILD='4ae4a63a';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,8 +973,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f5944da7</div>
-<script src="assets/vendor/three.min.js?v=f5944da7"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4ae4a63a</div>
+<script src="assets/vendor/three.min.js?v=4ae4a63a"></script>
 <script>
 'use strict';
 
@@ -11482,7 +11482,13 @@ const Creatures = (() => {
   // (GD-33) the GLB's embedded images as textures (glTF: sRGB colour, no flip), decoded in the background - drawn as soon as each image arrives
   function texs(S) { const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
       const sp = (g.samplers || [])[t.sampler] || {}; if (sp.wrapS) T.wrapS = sp.wrapS; if (sp.wrapT) T.wrapT = sp.wrapT; if (sp.magFilter) T.magFilter = sp.magFilter; if (sp.minFilter) T.minFilter = sp.minFilter;
-      const url = URL.createObjectURL(new Blob([new Uint8Array(S.bin.buffer, S.bin.byteOffset + (bv.byteOffset || 0), bv.byteLength)], { type: im.mimeType || 'image/jpeg' })), I = new Image(); I.onload = () => { T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
+      const by = new Uint8Array(S.bin.buffer, S.bin.byteOffset + (bv.byteOffset || 0), bv.byteLength), key = texKey(by, im.mimeType, T); if (TXC.has(key)) return TXC.get(key); TXC.set(key, T); T.userData.texKey = key;
+      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); I.onload = () => { T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
+  /* (t777, iPhone memory - GD-1 was an iPhone reload crash) one Texture per distinct embedded image: keyed by its bytes (FNV-1a over all of them + length + type) and
+     sampler, so a far stand-in (Art's lod_far packs the full model's image bytes unchanged, same UVs) draws with the full model's own Texture - one decode, one GPU
+     upload - whichever of the two loads first, and images repeated across GLBs (the plain 2048 emissive most of the new monsters carry) are uploaded once */
+  const TXC = new Map();
+  function texKey(by, mime, T) { let h = 0x811c9dc5; for (let i = 0; i < by.length; i++) { h ^= by[i]; h = Math.imul(h, 0x01000193); } return [mime, by.length, (h >>> 0).toString(16), T.wrapS, T.wrapT, T.magFilter, T.minFilter].join('|'); }
   // (colour check, Dominic t628u) glTF base colour and emissive images are sRGB (as Art's viewer's GLTFLoader reads them); they were left at three's Linear default,
   // so on the sRGB-output map they drew lighter than his viewer. Only colour maps go through here - any data map (normal, metal/roughness) stays Linear
   function srgbTex(T) { if (T && T.encoding !== THREE.sRGBEncoding) { T.encoding = THREE.sRGBEncoding; if (T.image) T.needsUpdate = true; } return T; }
@@ -11594,7 +11600,7 @@ const Creatures = (() => {
     cp.traverse((n) => { if (!n.isSkinnedMesh) return; const sm = sL.get(n), sk = sm.skeleton.clone(); sk.bones = sm.skeleton.bones.map((b) => cL.get(b)); n.bind(sk, sm.bindMatrix.clone()); });
     const root = new THREE.Group(); root.name = T.id; root.add(cp); const bones = T.bones.map((b) => cL.get(b)), mats = T.mats;
     return player({ id: T.id, def: T.def, root, model: cp, clips: T.clips, mats, names: T.names, stripped: T.stripped, rest: T.rest, bones, clone: true }); }
-  return { get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
+  return { texCache: () => TXC, get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
 })();
 /* ---------- (t772u, Dominic 29 Nov) MobFx: a procedural layer on top of Art's creature clips. Every number is in MOB_FX (src/creatures/data.js).
    Creatures' player() calls MobFx.install(I) on every instance (playground and map): it wraps the mixer's update so after each clip pose this layer adds
