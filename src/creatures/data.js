@@ -309,24 +309,27 @@ const PLAYER_MODELS = {
   },
   f: {
     id: 'player_f', name: 'Player (female)',
-    model: 'assets/models/player/player_female_v9.glb', // (t764u, Dominic: 'replace the current girl with v9') Art's final female v9 (sop_rerun/fal_female_v9/rigged): the male v5's 19 bones + braid1-5 (head > braid1 > .. > braid5),
-                    // Idle / Walk / Run / Mine / Attack; 58,322 tris; JPEG albedo re-encoded WebP + KHR_mesh_quantization (3.60 -> 1.60 MB), mesh, bones and clips unchanged
-    height: 1.47, keepOrigin: true, uv: true, // already game size (top 1.470 m, feet at y 0)
-    clips: { idle: 'Idle', walk: 'Walk', run: 'Run', mine: 'Mine', attack: 'Attack' }, // Idle 2.4, Walk 1.0, Run 0.66, Mine 1.2, Attack 0.9 s (braid1-5 are keyed at rest in all five: the braid rides the head rigidly)
-    hipZ: 0.001,    // her hips sit 0.1 cm forward of the origin
-    legK: 0.603,    // her leg (thigh joint to ankle 0.404 m) / the old rig's (0.67)
-    gait: { walk: { S: 1.04, ph0: 0.075 }, run: { S: 1.92, ph0: 0.442 } }, // the i23d female's S x 0.975 (v9's foot sweep / the i23d's, measured 0.386 / 0.396 walk, 0.618 / 0.634 run); left foot plants at the same phases
-    grip: [-0.022, -0.029, 0.043], gripMirrorX: true, // hand-local offset from the old palm point to the middle of her hand past the cuff (R measured -0.022, -0.028, 0.041; L 0.021, -0.030, 0.045, mirrored).
-                    // v9's hands are open (fingerless gloves), so tools sit in the middle of the open hand
-    pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame: x -0.168..0.171, y about -0.22..0.10, back face -0.221 (smaller and closer in than the i23d's -0.271)
-    backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack; her braid hangs over the pack's top half (back-most -0.227), so this is just behind it
+    // (t784u, Dominic via Art: 'replace the girl ... ensure that the character keeps its form just as you have it now'; final file 'Good as is, send it to dev')
+    // Art's remeshed female v9, re-keyed Mine / Attack (sop_rerun/fal_female_v9/remesh_test/rigged/player_female_v9_remesh_rigged_rekey2.glb, md5
+    // c1c8a0ccda650381454d070e68c2fe60), copied byte for byte: 26 bones (the 19 + braid1-5 + sleeve.L/R), Idle / Walk / Run / Mine / Attack, 1.47 m, feet on y 0,
+    // two materials (body_material: albedo + normal map, double-sided; player_female: the lantern). asIs: drawn exactly as the file is - her bones take only Art's
+    // clips (no old-rig retarget, arm / foot IK, arm easing, braid hold, reweighting, bone clamps or MobFx); see artPoseAsIs in src/char3d.js
+    model: 'assets/models/player/player_female_v9_rekey2.glb',
+    height: 1.47, keepOrigin: true, uv: true, asIs: true, // already game size (top 1.470 m, feet at y 0): no scale of her own (the map's EXK applies to both players)
+    clips: { idle: 'Idle', walk: 'Walk', run: 'Run', mine: 'Mine', attack: 'Attack' }, // Idle 2.4, Walk 1.0, Run 0.66, Mine 1.2 (Art kept the original swing timing: the pick lands at the game's 0.52), Attack 0.9 s
+    hipZ: 0.0014,   // her hips sit 1.4 mm forward of the origin (the whole body is set back by it)
+    legK: 0.603,    // (only for motions her clips do not cover - climbing, the Tether, swords, riding: the old rig's hip bob scaled to her leg)
+    gait: { walk: { S: 1.04, ph0: 0.075 }, run: { S: 1.92, ph0: 0.442 } }, // S: metres per cycle of her Walk / Run clip; ph0: clip phase where the left foot plants
+    grip: [-0.022, -0.029, 0.043], gripMirrorX: true, // (the old rig's palm offset - unused while asIs)
+    // (t784u) the pickaxe in her hand, in her hand bone's own frame (rest turn identity): Art's rest hand axes (the frame his re-key used: wrist -> fingers, palm normal),
+    // the middle of her right hand's mesh (756 / 733 verts weighted > 0.6 to handR / handL, measured off the file), the shaft between her palms (Mine holds both hands on it,
+    // fingers forward) running along her fingers, slid back so the fist sits `slide` up the shaft from its grip wrap. The left hand (climbing picks) the same way
+    handGrip: { R: { fingers: [-0.30, -0.95, 0.05], palm: [1, 0, 0], at: [-0.021, -0.063, 0.004] }, L: { fingers: [0.31, -0.94, 0.13], palm: [-1, 0, 0], at: [0.023, -0.065, 0.009] }, palmOff: 0.03, slide: -0.2 },
+    pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it)
+    backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     headTop: 1.470,
     toolK: 0.82,    // (t772u) the pickaxe's scale on her (1.47 m vs the old rig's ~1.79 m with hat)
-    // (t772u) her ankles blend shin and foot over up to 11.5 cm: the same snap past 7 cm from the ankle as his (her elbows / knees are already tight)
-    reweight: [{ snap: ['shinL', 'footL'], at: 'footL', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['shinR', 'footR'], at: 'footR', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] }],
-    braidHold: { anchor: 'chest', bones: ['braid1', 'braid2', 'braid3', 'braid4', 'braid5'], follow: [0.6, 0.2, 0, 0, 0] }, // (t772u) the plait rests on the pack: each bone held at its bind turn to the chest, the top ones following her head this much
-    armOutDeg: 12,  // (t767u) her hanging arms eased this far out (Art's Idle holds them about 23 deg off vertical, her bind 43): less armpit stretch
-    reachM: 0.08,   // (her arms: 0.471 m shoulder to hand middle vs the old rig's 0.515)
+    reachM: 0.08,
     footDH: 0.25,
   },
 };

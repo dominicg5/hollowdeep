@@ -1303,17 +1303,53 @@ const CharView = (() => {
   function artLoad(sex) { if (typeof Creatures === 'undefined' || typeof PLAYER_MODELS === 'undefined' || !PLAYER_MODELS[sex]) return false; const id = artId(sex); if (!Creatures.get(id)) Creatures.def(id, PLAYER_MODELS[sex]); if (Creatures.ready(id)) return true; if (!Creatures.error(id)) Creatures.load(id).catch(() => {}); return false; }
   function artBody(c) { if (c.art || c.artErr) return c.art || null; if (!artLoad(c.sex)) { if (typeof Creatures !== 'undefined' && Creatures.error(artId(c.sex))) c.artErr = true; return null; }
     const PM = c.pm, I = Creatures.make(artId(c.sex)); if (!I) return null; I.mixer.stopAllAction();
-    const tx = (I.tex && I.tex[0]) || null; if (tx) { tx.encoding = THREE.sRGBEncoding; if (tx.image) tx.needsUpdate = true; } /* (colour check t628u) Art's base colour is sRGB, and the Character stage now outputs sRGB (CHAR_STAGE) like the map, so she reads the same on both screens */
-    const mat = toon(0, tx, { side: THREE.DoubleSide }), sk = []; I.root.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); });
-    for (const m of sk) { m.material = mat; m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.userData.artBody = true;
+    const tx = PM.asIs ? null : (I.tex && I.tex[0]) || null; if (tx) { tx.encoding = THREE.sRGBEncoding; if (tx.image) tx.needsUpdate = true; } /* (colour check t628u) Art's base colour is sRGB, and the Character stage now outputs sRGB (CHAR_STAGE) like the map, so she reads the same on both screens */
+    const mat = PM.asIs ? null : toon(0, tx, { side: THREE.DoubleSide }), sk = []; I.root.traverse((o) => { if (o.isSkinnedMesh) sk.push(o); });
+    for (const m of sk) { m.material = PM.asIs ? asIsMat(m.material) : mat; m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; m.userData.artBody = true;
       const ol = new THREE.SkinnedMesh(m.geometry, INK_S); ol.position.copy(m.position); ol.quaternion.copy(m.quaternion); ol.scale.copy(m.scale); ol.bind(m.skeleton, m.bindMatrix); ol.frustumCulled = false; ol.castShadow = false; ol.userData.isInk = true; m.parent.add(ol); } /* the ink hull, as the old body had */
     const AB = {}; for (const b of I.bones) AB[b.name] = b; const A = {}, rest = {}, gh = {}; for (const k in ART_B) { A[k] = AB[ART_B[k]]; if (!A[k]) { c.artErr = true; return null; } rest[k] = A[k].position.clone(); gh[k] = { p: new THREE.Vector3(), q: new THREE.Quaternion(), oq: new THREE.Quaternion(), op: new THREE.Vector3() }; }
     I.root.position.set(0, 0, -PM.hipZ); I.root.name = 'artBody'; c.root.add(I.root);
     if (st.explore && c === rig) exTone(I.root, true); /* (colour check t628u) her body loads after exploreOn: no map ACES on it either, like her gear and the monsters */
     const act = (k) => { const a = I.mixer.clipAction(I.clips[PM.clips[k]]); a.setLoop(THREE.LoopRepeat, Infinity); a.enabled = false; return a; };
     const wr = {}; for (const k of ['R', 'L']) { const q = new THREE.Quaternion().setFromUnitVectors(rest['hd' + k].clone().normalize(), V(0, -1, 0)); wr[k] = { C: q, Ci: q.clone().invert(), out: (k === 'L' ? 1 : -1) * (PM.armOutDeg || 0) * Math.PI / 180 }; } /* (t767u/t768u) Art's hands keep their bind turn on the forearm (C: his bind forearm direction onto the old rig's straight-down one); armOut: his hanging arms eased out to his clips' rest angle */
-    Object.assign(c, { art: I, artB: A, artRest: rest, artGh: gh, artWr: wr, artWalk: act('walk'), artRun: act('run'), artGrip: { R: new THREE.Vector3().fromArray(PM.grip), L: new THREE.Vector3().fromArray(PM.grip).multiply(V(PM.gripMirrorX ? -1 : 1, 1, 1)) }, /* (t-male-v5) per hand: a mitten centred off the hand bone sits mirrored left / right */ ghost: false, barHead: A.head /* her health bar: Art's head bone (top and head width measured off his mesh) */ }); return I; }
-  function ghostIn(c) { if (!c.ghost) return; const B = c.B, G = c.artGh; for (const k in ART_B) { B[k].position.copy(G[k].p); B[k].quaternion.copy(G[k].q); } c.ghost = false; }
+    if (PM.asIs) { c.artX = { idle: act('idle'), walk: act('walk'), run: act('run'), mine: act('mine'), attack: act('attack') }; c.artFb = 0; }
+    Object.assign(c, { art: I, artB: A, artRest: rest, artGh: gh, artWr: wr, artWalk: (c.artX && c.artX.walk) || act('walk'), artRun: (c.artX && c.artX.run) || act('run'), artGrip: { R: new THREE.Vector3().fromArray(PM.grip), L: new THREE.Vector3().fromArray(PM.grip).multiply(V(PM.gripMirrorX ? -1 : 1, 1, 1)) }, /* (t-male-v5) per hand: a mitten centred off the hand bone sits mirrored left / right */ ghost: false, barHead: A.head /* her health bar: Art's head bone (top and head width measured off his mesh) */ }); return I; }
+  function ghostIn(c) { if (!c.ghost) return; const B = c.B, G = c.artGh; for (const k in ART_B) { B[k].position.copy(G[k].p); B[k].quaternion.copy(G[k].q); } for (const t of c._tl || []) { t.o.position.copy(t.p); t.o.quaternion.copy(t.q); } c._tl = null; c.ghost = false; }
+  /* ---------- (t784u, Dominic: 'ensure that the character keeps its form just as you have it now'; 'the color needs to match on map what is showing in character view')
+     An asIs player row (PLAYER_MODELS.f): her body is drawn exactly as Art's file is. Her materials: one per glTF slot (body_material: albedo + normal map,
+     double-sided; player_female: the lantern), the same toon shading, sRGB colour maps, Linear normal map, no metalness, as on every other screen - the map
+     takes the very same material objects with tone mapping off and the shared map light match (exTone / exGain), so she reads the same in the Character view
+     and on the map. Her bones: only Art's clips (artPoseAsIs) - no retarget onto the old rig, no arm / foot IK, no arm easing, no braid hold, no reweighting,
+     no bone clamps, no MobFx. The tools ride her hands (handGrip, in her hand bones' own frames). ---------- */
+  function asIsMat(m0) { const g = (m0 && m0.userData && m0.userData.gltf) || {}, o = { side: g.doubleSided ? THREE.DoubleSide : THREE.FrontSide };
+    if (g.normalMap) { o.normalMap = g.normalMap; o.normalScale = new THREE.Vector2(g.normalScale || 1, g.normalScale || 1); }
+    const m = toon(0, g.map || null, o); m.name = (m0 && m0.name) || 'player'; m.userData.gltfName = g.name || ''; if (!g.map && g.color) m.color.setRGB(g.color[0], g.color[1], g.color[2]); return m; }
+  function handGrip(c, k) { const H = c.pm.handGrip; if (!H || !H[k]) return null; c._hg = c._hg || {}; if (c._hg[k]) return c._hg[k]; const h = H[k];
+    const d = V(...h.fingers).normalize(), n = V(...h.palm); n.addScaledVector(d, -n.dot(d)).normalize(); const u = V(0, 0, 0).crossVectors(d, n), z = V(0, 0, 0).crossVectors(u, d);
+    return (c._hg[k] = { at: V(...h.at).addScaledVector(n, H.palmOff || 0), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, d, z)), y: d, slide: H.slide || 0 }); } // tool +y (shaft, toward the head) along her fingers, +x (blade) to the thumb side
+  const _tm = new THREE.Matrix4(), _tm2 = new THREE.Matrix4(), _ts = V(0, 0, 0);
+  function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
+    // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
+    // original timing, so the pick lands on the game's 0.52 hit), Idle the rest of the time; weights sum to 1 (nothing of the bind pose leaks in)
+    const r = f.run, wr = r ? clamp(r.w, 0, 1) : 0, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = f.mine ? clamp(f.mine.w, 0, 1) * (1 - wr) : 0, wi = Math.max(0, 1 - wr - wm), dur = (a) => a.getClip().duration;
+    c._idleT = ((c._idleT || 0) + dt) % dur(X.idle);
+    const set = (a, w, t) => { if (w > 0.0005) { a.enabled = true; if (!a.isRunning()) a.play(); a.setEffectiveWeight(w); a.time = t; } else if (a.enabled) { a.stop(); a.enabled = false; } };
+    set(X.idle, wi, c._idleT); set(X.walk, wr * (1 - kr), r ? wrap1((r.ph || 0) + PM.gait.walk.ph0) * dur(X.walk) : 0); set(X.run, wr * kr, r ? wrap1((r.ph || 0) + PM.gait.run.ph0) * dur(X.run) : 0);
+    set(X.mine, wm, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, 0, 0); I.mixer.update(0);
+    // motions her clips do not have (wall climbing, the Tether, swords, riding Mosby, smithing): her 19 body bones take the motion rig's turns (rotations only:
+    // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
+    const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, f.swF ? f.swF.w : 0, (SWG.R || SWG.L) ? ss(0, 1, SWG.w) : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
+    if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
+    I.root.updateMatrixWorld(true);
+    // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
+    // in her grip (the pickaxe in her right hand, the climbing picks in both, on the ground): then it sits in her hand bone's grip
+    c.root.updateMatrixWorld(true); const bt = c.built || {}, E = f.eq || {}, TL = [[bt.pick, 'R', E.held === 'pick'], [bt.climb && bt.climb.R, 'R', E.held === 'climb'], [bt.climb && bt.climb.L, 'L', E.held === 'climb'], [bt.swords && bt.swords.R, 'R', false], [bt.swords && bt.swords.L, 'L', false], [WK.ham, 'R', false]];
+    const keep = []; for (const [o, k, held] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, held: held && !E.seq && fb < 0.5, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
+    for (const k in ART_B) { const b = B[k], a = A[k], g = c.artGh[k]; g.p.copy(b.position); g.q.copy(b.quaternion); b.quaternion.copy(a.quaternion); b.position.copy(a.position); if (k === 'hips') b.position.add(I.root.position); }
+    c.root.updateMatrixWorld(true);
+    for (const t of keep) { const o = t.o; if (t.held) { const G = handGrip(c, t.k); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.slide * o.scale.y); continue; } }
+      _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
+    c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
   // world-space two-bone IK on Art's bones: a (upper) > b (mid) > e (end); end origin to T, the mid joint toward the pole point; the end keeps world turn qe
   const _ik = { A: V(0, 0, 0), M: V(0, 0, 0), d: V(0, 0, 0), p: V(0, 0, 0), c: V(0, 0, 0), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
   function artAim(bn, from, to) { const K = _ik; bn.getWorldPosition(K.c); const ch = bn.children.find((o) => o.isBone) || null; if (!ch) return; ch.getWorldPosition(K.p); K.p.sub(K.c).normalize(); K.d.copy(to).sub(from).normalize(); if (K.p.lengthSq() < 1e-8 || K.d.lengthSq() < 1e-8) return;
@@ -1331,7 +1367,7 @@ const CharView = (() => {
         H.L = L; H.rel = L.map((b) => qa.clone().multiply(wq(b))); } }
     if (!H.L.length) return; H.an.getWorldQuaternion(_bq);
     H.L.forEach((b, i) => { const k = T.follow[i] || 0, want = _bq2.copy(_bq).multiply(H.rel[i]); if (k > 0) { b.getWorldQuaternion(_bq3); want.slerp(_bq3, k); } b.parent.getWorldQuaternion(_bq3).invert(); b.quaternion.copy(_bq3.multiply(want)); b.updateMatrixWorld(true); }); }
-  function artPose(c, f) { const I = artBody(c); c.B.hips.visible = !!I || !!c.artErr; /* (t741u) no floating gear before Art's body is on (all of it hangs under the hips); if the GLB fails the gear still shows */ if (!I) return; const B = c.B, A = c.artB, G = c.artGh, PM = c.pm, R0 = c.artRest;
+  function artPose(c, f) { const I = artBody(c); c.B.hips.visible = !!I || !!c.artErr; /* (t741u) no floating gear before Art's body is on (all of it hangs under the hips); if the GLB fails the gear still shows */ if (!I) return; if (c.pm.asIs) return artPoseAsIs(c, f, I); const B = c.B, A = c.artB, G = c.artGh, PM = c.pm, R0 = c.artRest;
     c.root.updateMatrixWorld(true); for (const k of ['R', 'L']) { B['hd' + k].localToWorld(_ap.P[k].copy(PALM)); B['fa' + k].getWorldPosition(_ap.E[k]); B['hd' + k].getWorldQuaternion(_ap.Q[k]).multiply(c.artWr[k].C); } /* the old rig's hands, before Art's body takes the pose */
     for (const k in ART_B) { const g = G[k]; g.oq.copy(B[k].quaternion); if (k === 'hips') { const h = B.hips.position; g.op.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK); } else g.op.copy(R0[k]); }
     const r = f.run, w = r ? clamp(r.w, 0, 1) : 0;
