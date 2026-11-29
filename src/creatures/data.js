@@ -321,10 +321,14 @@ const PLAYER_MODELS = {
     legK: 0.603,    // (only for motions her clips do not cover - climbing, the Tether, swords, riding: the old rig's hip bob scaled to her leg)
     gait: { walk: { S: 1.04, ph0: 0.075 }, run: { S: 1.92, ph0: 0.442 } }, // S: metres per cycle of her Walk / Run clip; ph0: clip phase where the left foot plants
     grip: [-0.022, -0.029, 0.043], gripMirrorX: true, // (the old rig's palm offset - unused while asIs)
-    // (t784u) the pickaxe in her hand, in her hand bone's own frame (rest turn identity): Art's rest hand axes (the frame his re-key used: wrist -> fingers, palm normal),
-    // the middle of her right hand's mesh (756 / 733 verts weighted > 0.6 to handR / handL, measured off the file), the shaft between her palms (Mine holds both hands on it,
-    // fingers forward) running along her fingers, slid back so the fist sits `slide` up the shaft from its grip wrap. The left hand (climbing picks) the same way
-    handGrip: { R: { fingers: [-0.30, -0.95, 0.05], palm: [1, 0, 0], at: [-0.021, -0.063, 0.004] }, L: { fingers: [0.31, -0.94, 0.13], palm: [-1, 0, 0], at: [0.023, -0.065, 0.009] }, palmOff: 0.03, slide: -0.2 },
+    // (t788u, Dominic: 'you'll have to adjust her grip for tools and swords for it to be correct') every held item in her fist, in her hand bone's own frame -
+    // her bones are not touched. Measured off the file's hand mesh (hand verts in bind space): her fingers hang along `fingers` and curl round a channel between
+    // the fingers and the thumb whose axis runs across the fist (`thumb`: toward the thumb side) through `at`. An item's handle (its +y, shaft / blade / handle
+    // toward the head) lies along that channel coming out on the thumb side, its +x (pick point, sword edge, hammer face, ice-tool pick) along her fingers - the
+    // way a fist holds a hammer. items: per-item grip point on the item's own +y axis (item units, before its scale) and a roll about the handle (deg).
+    // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
+    handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
+      items: { pick: { y: -0.2, roll: 0 }, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0 }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
     pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     headTop: 1.470,
@@ -407,7 +411,10 @@ const THEUS_RIG = {
 // (t772u, Dominic: 'in the character view she is the correct colouring but in the map view much darker') on the map her meshes already skip ACES (exTone); what was left
 // is the light: the map's sun / sky reach the side of her the map camera sees differently from the character view's key / fill. Each map frame her colour is scaled by
 // (the character view's light on a surface facing its camera) / (the map's light on a surface facing the map camera), eased, kept inside MIN..MAX
-const MAP_CHAR_LOOK = { ON: true, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
+// (t784u, Dominic: 'the color needs to match on map what is showing in character view') NEUTRAL: an asIs player body (the female v9) is lit on the map by the Character
+// tab's own solo rig (CharView SOLO_STAGE, turned with the map camera) with the Character tab's sRGB output and no gain - her materials only. COLOR_TOL: the
+// newmonsters map vs Character tab check on her jacket / face / boots (luma relative, hue degrees, HSL saturation absolute)
+const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
 
 // (t772u) the damage number on a creature: no wording, a red number with a dark stroke in the clear centre of Art's 'Impact burst' badge (Dominic's pick, A of
 // /workspace/mia/ui/damage_badge: a_burst_256 -> WebP). Art's sizing: a ~48 px number on the 128 px badge (NUM_K 0.375 of the badge), a little smaller for 100+

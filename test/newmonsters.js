@@ -42,21 +42,64 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
     for (const k in X) { const a = X[k]; if (!a.enabled || a.getEffectiveWeight() <= 0) continue; const a2 = J.mixer.clipAction(J.clips[a.getClip().name]); a2.enabled = true; a2.play(); a2.setEffectiveWeight(a.getEffectiveWeight()); a2.time = a.time; on.push(k + ':' + a.getEffectiveWeight().toFixed(2)); }
     J.mixer.update(0); let ang = 0, dp = 0; for (const b of c.art.bones) { const o = jb[b.name]; ang = Math.max(ang, 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.dot(o.quaternion)))) * 180 / Math.PI); dp = Math.max(dp, b.position.distanceTo(o.position)); }
     return { on: on.join(), ang: +ang.toFixed(3), dp: +dp.toFixed(5), fb: c.artFb, n: c.art.bones.length }; };
+  // (t788u) colour: her jacket / face / boots on screen (bone points pushed toward the viewer, projected with the live camera), a 7x7 px median from a page screenshot
+  const herPts = (map) => { const c = map ? CharView.worldRig : CharView.rig, cam = map ? M3.camera : CharView.cam, cv = map ? M3.renderer.domElement : document.getElementById('charCanvas'), rc = cv.getBoundingClientRect(); c.root.updateMatrixWorld(true); cam.updateMatrixWorld();
+    const q = c.root.getWorldQuaternion(new THREE.Quaternion()), k = c.root.getWorldScale(new THREE.Vector3()).x, P = (n, off) => { const w = c.art.bones.find((b) => b.name === n).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(...off).multiplyScalar(k).applyQuaternion(q)).project(cam); return [rc.left + (w.x + 1) / 2 * rc.width, rc.top + (1 - w.y) / 2 * rc.height]; };
+    return { jacket: P('chest', [0.1, 0, 0.12]), face: P('head', [0, -0.03, 0.12]), boots: P('footL', [0, 0.04, 0.1]) }; };
+  const samp = async (pts) => { const b64 = (await p.screenshot()).toString('base64'); return p.evaluate(async ({ b64, pts }) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); const K = im.width / innerWidth, o = {};
+    for (const n in pts) { const r = 3, d = g.getImageData(Math.round(pts[n][0] * K) - r, Math.round(pts[n][1] * K) - r, 2 * r + 1, 2 * r + 1).data, ch = [[], [], []]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) ch[j].push(d[i + j]); o[n] = ch.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); } return o; }, { b64, pts }); };
+  const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { luma: +(0.2126 * r + 0.7152 * g + 0.0722 * b).toFixed(4), hue: +((h * 60 + 360) % 360).toFixed(1), sat: +s.toFixed(4) }; };
+  const cdiff = (a, b) => { const o = {}; for (const n in a) { const A = hsl(a[n]), B = hsl(b[n]), dh = Math.abs(A.hue - B.hue); o[n] = { map: A, char: B, dLuma: +((A.luma - B.luma) / Math.max(1e-3, B.luma)).toFixed(3), dHue: +Math.min(dh, 360 - dh).toFixed(1), dSat: +(A.sat - B.sat).toFixed(3) }; } return o; };
+  // (t788u) an item in her fist: parented to the hand, its grip point on her fist's channel centre, its handle along the channel (thumb side), its +x along her fingers
+  const gripChk = (kind, k, map) => { const c = map ? CharView.worldRig : CharView.rig, b = c.built || {}, o = kind === 'pick' ? b.pick : kind === 'climb' ? b.climb && b.climb[k] : kind === 'sword' ? b.swords && b.swords[k] : kind === 'hammer' ? c.B.hdR.children.find((x) => x.name === 'smithHammer') : null;
+    if (!o) return { kind, k, none: true }; const H = c.pm.handGrip, h = H[k], it = H.items[kind], hd = c.art.bones.find((x) => x.name === 'hand' + k), V = (a) => new THREE.Vector3(...a); c.root.updateMatrixWorld(true);
+    const s = c.root.getWorldScale(new THREE.Vector3()).x, gp = o.localToWorld(new THREE.Vector3(0, it.y, 0)), at = hd.localToWorld(V(h.at)), hq = hd.getWorldQuaternion(new THREE.Quaternion()), oq = o.getWorldQuaternion(new THREE.Quaternion());
+    const th = V(h.thumb).normalize(), fx = V(h.fingers); fx.addScaledVector(th, -fx.dot(th)).normalize(); const ang = (a, b) => +(Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * 180 / Math.PI).toFixed(2);
+    return { kind, k, inHand: o.parent === c.B['hd' + k], vis: o.visible, d: +(gp.distanceTo(at) / s).toFixed(4), yDeg: ang(new THREE.Vector3(0, 1, 0).applyQuaternion(oq), th.applyQuaternion(hq)), xDeg: ang(new THREE.Vector3(1, 0, 0).applyQuaternion(oq), fx.applyQuaternion(hq)), act: CharView.an && CharView.an.act, fb: +(c.artFb || 0).toFixed(2) }; };
+  const gripOK = (g, tol) => g && !g.none && g.inHand && g.d < tol.at && g.yDeg < tol.deg && g.xDeg < tol.deg;
   await p.waitForFunction(() => Explore.on && CharView.st.gnd && CharView.worldRig && CharView.worldRig.art, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800);
   const MP = await p.evaluate((src) => { const herPose = eval(src), c = CharView.worldRig; if (!c || !c.art) return { none: true }; const mats = []; c.art.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isInk) mats.push(o.material); });
     return { sex: c.sex, pose: herPose(c), mats: mats.map((m) => [m.userData.gltfName, m.map && m.map.uuid, m.normalMap && m.normalMap.uuid, m.side, m.toneMapped, m.color.getHexString(), m.type]) }; }, herPose.toString());
   ok(MP.sex === 'f' && MP.pose && MP.pose.n === 26 && MP.pose.fb === 0 && MP.pose.ang < 0.1 && MP.pose.dp < 1e-5 && /idle/.test(MP.pose.on), 't784u: on the map she stands in Art\'s Idle exactly (no procedural bone writes): ' + JSON.stringify(MP.pose));
+  // (t788u) the map colour: she stands in Idle facing the map camera (3 m, the stills' framing); the same frame with her map look off (the old overlay look:
+  // warm stage rig, linear output, exGain) and on (MAP_CHAR_LOOK.NEUTRAL: the Character tab's solo rig + sRGB output, her materials only)
+  await p.evaluate(() => { Explore.EX.d = 3.0; Explore.EX.tilt = 0.22; }); await p.waitForTimeout(1200);
+  await p.evaluate(() => { const G = CharView.st.gnd, c = CharView.worldRig, w = c.root.getWorldPosition(new THREE.Vector3()), cp = M3.camera.position; G.face = Math.atan2(cp.x - w.x, cp.z - w.z); }); await p.waitForTimeout(2500);
+  const MCOL = {}; for (const on of [false, true]) { await p.evaluate((on) => CharView.mapNeutral(on), on); await p.waitForTimeout(700); const pts = await p.evaluate((src) => eval(src)(true), herPts.toString()); MCOL[on ? 'after' : 'before'] = { pts, px: await samp(pts) }; }
+  await p.evaluate(() => CharView.mapNeutral(true));
   await p.evaluate(() => setTab('char')); await p.waitForFunction(() => CharView.solo && CharView.rig && CharView.rig.art && CharView.rig.sex === 'f', null, { timeout: 60000 }).catch(() => {});
+  await p.evaluate(() => { CharView.setTool('none'); CharView.setAnim('idle'); }); await p.waitForTimeout(2500);
+  { const pts = await p.evaluate((src) => eval(src)(false), herPts.toString()), cpx = await samp(pts), B = cdiff(MCOL.before.px, cpx), A = cdiff(MCOL.after.px, cpx), T = await p.evaluate(() => MAP_CHAR_LOOK.COLOR_TOL);
+    console.log('t788u colour (map vs Character view, relative luma / hue deg / HSL sat): ' + JSON.stringify({ before: B, after: A, pts: { map: MCOL.after.pts, char: pts } }));
+    ok(Object.values(A).every((r) => Math.abs(r.dLuma) <= T.luma && r.dHue <= T.hue && Math.abs(r.dSat) <= T.sat), `t788u: on the map her jacket / face / boots match the Character view (luma within ${T.luma * 100}%, hue within ${T.hue} deg, saturation within ${T.sat}) - before ${JSON.stringify(Object.fromEntries(Object.entries(B).map(([n, r]) => [n, [r.dLuma, r.dHue, r.dSat]])))} after ${JSON.stringify(Object.fromEntries(Object.entries(A).map(([n, r]) => [n, [r.dLuma, r.dHue, r.dSat]])))}`); }
   await p.evaluate(() => { CharView.setTool('pick'); CharView.setAnim('idle'); }); await p.waitForTimeout(2500);
   const CVI = await p.evaluate((src) => { const herPose = eval(src), c = CharView.rig, mats = []; c.art.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isInk) mats.push(o.material); });
     return { pose: herPose(c), mats: mats.map((m) => [m.userData.gltfName, m.map && m.map.uuid, m.normalMap && m.normalMap.uuid, m.side, m.toneMapped, m.color.getHexString(), m.type]) }; }, herPose.toString());
   ok(CVI.pose.fb === 0 && CVI.pose.ang < 0.1 && CVI.pose.dp < 1e-5 && /idle/.test(CVI.pose.on), 't784u: in the Character view she stands in Art\'s Idle exactly: ' + JSON.stringify(CVI.pose));
   ok(MP.mats && MP.mats.length === 2 && JSON.stringify(MP.mats.map((m) => m.filter((_, i) => i !== 4))) === JSON.stringify(CVI.mats.map((m) => m.filter((_, i) => i !== 4))) && MP.mats.every((m) => m[4] === false && m[1]),
     't784u: the map draws her with the Character view\'s textures and material settings (same albedo / normal map objects, sides, colours, toon shading; no tone mapping on the map) ' + JSON.stringify({ map: MP.mats, char: CVI.mats }));
+  const GT = await p.evaluate(() => PLAYER_MODELS.f.handGrip.tol), GR = [];
+  const gr = async (kind, k, label) => { const g = await p.evaluate(({ src, kind, k }) => eval(src)(kind, k, false), { src: gripChk.toString(), kind, k }); g.label = label; GR.push(g); return g; };
+  await gr('pick', 'R', 'Idle');
   await p.evaluate(() => CharView.setAnim('mine')); await p.waitForTimeout(1600);
-  const CVM = await p.evaluate((src) => { const herPose = eval(src), c = CharView.rig, pk = c.built.pick, hd = c.art.bones.find((b) => b.name === 'handR'), G = c.pm.handGrip, at = new THREE.Vector3(...G.R.at);
-    c.root.updateMatrixWorld(true); const fist = pk.localToWorld(new THREE.Vector3(0, G.slide, 0)), mid = hd.localToWorld(at.clone()); return { pose: herPose(c), inHand: pk.parent === c.B.hdR, d: +fist.distanceTo(mid).toFixed(4), u: CharView.st.minePh }; }, herPose.toString());
-  ok(CVM.pose.fb === 0 && CVM.pose.ang < 0.1 && /mine/.test(CVM.pose.on) && CVM.inHand && CVM.d < 0.05, 't784u: mining she swings Art\'s Mine clip exactly, the pickaxe in her right hand\'s grip ' + JSON.stringify(CVM));
+  const CVM = await p.evaluate((src) => { const herPose = eval(src); return { pose: herPose(CharView.rig), u: CharView.st.minePh }; }, herPose.toString());
+  await gr('pick', 'R', 'Mine');
+  ok(CVM.pose.fb === 0 && CVM.pose.ang < 0.1 && /mine/.test(CVM.pose.on), 't784u: mining she swings Art\'s Mine clip exactly ' + JSON.stringify(CVM));
+  await p.evaluate(() => CharView.setAnim('run')); await p.waitForTimeout(1500); await gr('pick', 'R', 'Run');
+  await p.evaluate(() => CharView.setAnim('idle')); await p.waitForTimeout(600);
+  // (t788u) the climbing picks (both fists), idle and on the trial wall (a fallback motion)
+  await p.evaluate(() => CharView.setTool('climb')); await p.waitForTimeout(2500); await gr('climb', 'R', 'Idle'); await gr('climb', 'L', 'Idle');
+  await p.evaluate(() => CharView.setAnim('climb')); await p.waitForTimeout(2500); await gr('climb', 'R', 'Climb'); await gr('climb', 'L', 'Climb');
+  await p.evaluate(() => { CharView.setAnim('idle'); CharView.setTool('pick'); }); await p.waitForTimeout(1500);
+  // (t788u) the smithing hammer (an anvil job held on without a timer: the hammer comes into her right hand)
+  await p.evaluate(() => Object.assign(Craft.JOB, { on: true, kind: 'anvil', i: -1, n: 1, done: 0, t0: performance.now(), tm: 0 })); await p.waitForTimeout(2500); await gr('hammer', 'R', 'Smith');
+  await p.evaluate(() => { Craft.JOB.on = false; }); await p.waitForTimeout(1500);
+  // (t788u) swords: steel T10 right + gold T5 left (Try gear), idle and mid-Attack, then put away again
+  await p.evaluate(() => { CharView.swEquip('R', 'steel', 10); CharView.swEquip('L', 'gold', 5); }); await p.waitForFunction(() => CharView.sw.w > 0.99, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
+  await gr('sword', 'R', 'Idle'); await gr('sword', 'L', 'Idle');
+  await p.evaluate(() => CharView.swAttack()); await p.waitForTimeout(450); await gr('sword', 'R', 'Attack'); await gr('sword', 'L', 'Attack');
+  await p.waitForTimeout(2500); await p.evaluate(() => { CharView.swEquip('R', 'steel', 10); CharView.swEquip('L', 'gold', 5); }); await p.waitForTimeout(1500);
+  for (const kind of ['pick', 'climb', 'hammer', 'sword']) { const L = GR.filter((g) => g.kind === kind); ok(L.length && L.every((g) => gripOK(g, GT)), `t788u: her ${kind === 'climb' ? 'climbing picks' : kind === 'sword' ? 'swords' : kind === 'pick' ? 'pickaxe' : 'smithing hammer'} sit in her fist's grip (in hand, grip point within ${GT.at * 100} cm of the fist channel, handle along the channel out of the thumb side and its head / edge along her fingers within ${GT.deg} deg) - ` + L.map((g) => `${g.k} ${g.label}: ${g.none ? 'none' : [g.inHand, g.d, g.yDeg, g.xDeg, 'fb' + g.fb].join(',')}`).join('; ')); }
   await p.evaluate(() => CharView.setAnim('idle')); await p.waitForTimeout(600);
   // the playground: all 10 built next to the mushroom
   await p.waitForFunction(() => Explore.on && CharView.st.gnd, null, { timeout: 120000 }).catch(() => {});
