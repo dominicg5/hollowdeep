@@ -99,6 +99,7 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
   const gr = async (kind, k, label) => { const g = await p.evaluate(({ src, kind, k }) => eval(src)(kind, k, false), { src: gripChk.toString(), kind, k }); g.label = label; GR.push(g); return g; };
   await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'pick', { timeout: 30000 }).catch(() => {}); // (t790u) the draw finished (slow software GL frames stretch the 1.35 s draw)
   await gr('pick', 'R', 'Idle');
+  await p.waitForFunction(() => CharView.rig.artTH > 0.99, null, { timeout: 20000 }).catch(() => {}); // (t789u) the two-hand hold eases in after the draw (run791 sampled it at 0.1)
   TH.push(await p.evaluate((src) => eval(src)('Idle'), thChk.toString()));
   // (t790u) mining for real before sampling: Mine started and its clip fully in (weight 1), mid-swing - not a fixed wait (run788 sampled while the draw still held Idle)
   await p.evaluate(() => CharView.setAnim('mine')); await p.waitForFunction(() => { const c = CharView.rig, a = c && c.artX && c.artX.mine; return CharView.an && CharView.an.act === 'mine' && a && a.enabled && a.getEffectiveWeight() > 0.9 && CharView.st.minePh > 0.3 && CharView.st.minePh < 0.6; }, null, { timeout: 20000, polling: 16 }).catch(() => {});
