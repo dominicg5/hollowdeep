@@ -272,6 +272,7 @@ const PLAYER_MODELS = {
                     // rigid pack: x -0.198..0.195, y -0.161..0.238, back face -0.302
     backZ: -0.325,  // (t741u; t-male-v5 unchanged: Fal's pack back face is at -0.302) chest-frame z of the sheaths and the stowed pick's back slot: on the back face of his pack (part of the mesh: nothing fits between)
     headTop: 1.520,  // top of the model (hair / helmet), metres
+    toolK: 0.86,     // (t772u, Dominic: 'the pickaxes need to be adjusted down to the new size of the characters') the pickaxe's scale on him (his 1.52 m vs the old rig's ~1.77 m)
     armOutDeg: 8,    // (t767u) his hanging arms eased this far out from the old rig's straight-down rest, toward his bind (23 deg) and Art's Idle; 0 once an arm is lifted 60 deg
     reachM: 0.06,    // (t741u) how far a shoulder may give toward a hand target past Art's arm reach (the arms are solved onto the old rig's palm points)
     footDH: 0.25,    // (t741u) most a foot is lifted / lowered onto sloped ground (and the hips drop for the downhill foot)
@@ -290,6 +291,8 @@ const PLAYER_MODELS = {
     pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame: x -0.168..0.171, y about -0.22..0.10, back face -0.221 (smaller and closer in than the i23d's -0.271)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack; her braid hangs over the pack's top half (back-most -0.227), so this is just behind it
     headTop: 1.470,
+    toolK: 0.82,    // (t772u) the pickaxe's scale on her (1.47 m vs the old rig's ~1.79 m with hat)
+    braidHold: { anchor: 'chest', bones: ['braid1', 'braid2', 'braid3', 'braid4', 'braid5'], follow: [0.6, 0.2, 0, 0, 0] }, // (t772u) the plait rests on the pack: each bone held at its bind turn to the chest, the top ones following her head this much
     armOutDeg: 12,  // (t767u) her hanging arms eased this far out (Art's Idle holds them about 23 deg off vertical, her bind 43): less armpit stretch
     reachM: 0.08,   // (her arms: 0.471 m shoulder to hand middle vs the old rig's 0.515)
     footDH: 0.25,
@@ -366,6 +369,11 @@ const THEUS_RIG = {
 // seconds, each the next of her 4 swing styles, each swing rolling the damage once; walking off ends her attacks (the creature's leash is its own row above).
 // (Dominic t720u / t722u, Art's design approved on card t721s2718) overhead combat health bars, hers and the monster's: drawn by src/creatures/healthbars.js
 // (DOM over the 3D canvas: constant screen size, billboarded). Shown ONLY while a fight is on - not when a monster is merely targeted - and gone FADE_AFTER_S after it ends.
+// (t772u, Dominic: 'in the character view she is the correct colouring but in the map view much darker') on the map her meshes already skip ACES (exTone); what was left
+// is the light: the map's sun / sky reach the side of her the map camera sees differently from the character view's key / fill. Each map frame her colour is scaled by
+// (the character view's light on a surface facing its camera) / (the map's light on a surface facing the map camera), eased, kept inside MIN..MAX
+const MAP_CHAR_LOOK = { ON: true, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
+
 // (t772u) the damage number on a creature: no wording, a red number on a badge. ICON: Art's badge image (a URL) once it exists - drawn behind the number in place of the placeholder ring
 const COMBAT_UI = { DMG_COLOR: '#ff3b30', CRIT_COLOR: '#ff1a0d', MISS_COLOR: '#e7b3ad', RING: '#ffe1b0', RING_BG: 'rgba(60,8,4,.55)', SIZE_PX: 34, CRIT_K: 1.25, ICON: null };
 
