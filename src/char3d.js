@@ -1319,8 +1319,8 @@ const CharView = (() => {
      An asIs player row (PLAYER_MODELS.f): her body is drawn exactly as Art's file is. Her materials: one per glTF slot (body_material: albedo + normal map,
      double-sided; player_female: the lantern), the same toon shading, sRGB colour maps, Linear normal map, no metalness, as on every other screen - the map
      takes the very same material objects with tone mapping off and the shared map light match (exTone / exGain), so she reads the same in the Character view
-     and on the map. Her bones: only Art's clips (artPoseAsIs) - no retarget onto the old rig, no arm / foot IK, no arm easing, no braid hold, no reweighting,
-     no bone clamps, no MobFx. The tools ride her hands (handGrip, in her hand bones' own frames). ---------- */
+     and on the map. Her bones (artPoseAsIs): Art's clips, or per PM.motion her previous motion-rig motions (t794u-t797u: rigBlend, bone turns only) - no reweighting,
+     no bone clamps, no MobFx, no bone lengths touched. The tools ride her hands (handGrip, in her hand bones' own frames). ---------- */
   function asIsMat(m0) { const g = (m0 && m0.userData && m0.userData.gltf) || {}, o = { side: g.doubleSided ? THREE.DoubleSide : THREE.FrontSide };
     if (g.normalMap) { o.normalMap = g.normalMap; o.normalScale = new THREE.Vector2(g.normalScale || 1, g.normalScale || 1); }
     const m = toon(0, g.map || null, o); m.name = (m0 && m0.name) || 'player'; m.userData.gltfName = g.name || ''; if (!g.map && g.color) m.color.setRGB(g.color[0], g.color[1], g.color[2]); neuMat(m); return m; }
@@ -1337,7 +1337,14 @@ const CharView = (() => {
     /* (t790u, Dominic: never the T-pose with swords) holding swords she keeps her own clips (Idle / Walk / Run, arms relaxed, blade in her fist); a sword swing plays Art's Attack clip
        (clip time = the swing's progress, weight = the swing envelope) instead of the motion rig's turns, which on her bones read as arms straight out */
     const SA = (SWG.R || SWG.L) && SWG.at && !swEff() ? SWG.at : null, wa = SA ? clamp(swEnv(SA.v, SA.t) * ss(0, 1, SWG.w), 0, 1) : 0, ka = 1 - wa;
-    const r = f.run, wr = (r ? clamp(r.w, 0, 1) : 0) * ka, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = (f.mine ? clamp(f.mine.w, 0, 1) * (1 - (r ? clamp(r.w, 0, 1) : 0)) : 0) * ka, wi = Math.max(0, 1 - wr - wm - wa), dur = (a) => a.getClip().duration;
+    /* (t794u-t797u, Dominic: her attacks 'completely gone', the run's legs 'straight and swinging', arms 'lower like her resting position ... like her previous
+       run style', 'not even swinging the pickaxe like she was before') PM.motion picks the source per motion: 'rig' = her previous motions (as before 762af8b:
+       the motion rig's run / walk with her Walk / Run clip on the legs, its Mine swing, its four sword swings - rigBlend, bone turns only), 'clip' = Art's clip.
+       The weights still sum to 1: a motion on the rig takes its share off the clips (its clip stays off; Walk / Run keep playing for the legs) */
+    const MO = PM.motion || {}, onRig = (k) => MO[k] === 'rig';
+    const r = f.run, wr = (r ? clamp(r.w, 0, 1) : 0) * ka, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = (f.mine ? clamp(f.mine.w, 0, 1) * (1 - (r ? clamp(r.w, 0, 1) : 0)) : 0) * ka, dur = (a) => a.getClip().duration;
+    const gR = onRig('run') ? wr : 0, gM = onRig('mine') ? wm : 0, gA = onRig('attack') ? wa : 0, wRig = clamp(gR + gM + gA, 0, 1), wi = Math.max(0, 1 - wr - (wm - gM) - (wa - gA)); c._wMine = wm; c.artRig = wRig;
+    if (wRig > 0.001) rigSnap(c, f); else c._rigT = null;
     /* (t790u) three's mixer only writes a bone whose mixed value changed since its last write, so a bone a fallback motion turned (climb, Tether, smithing,
        Mosby) kept that turn after the motion ended wherever her clip held still (run790: 180 deg off in Idle after the anvil). Put back what the mixer last
        wrote before it runs again */
@@ -1345,11 +1352,12 @@ const CharView = (() => {
     c._idleT = ((c._idleT || 0) + dt) % dur(X.idle);
     const set = (a, w, t) => { if (w > 0.0005) { a.enabled = true; if (!a.isRunning()) a.play(); a.setEffectiveWeight(w); a.time = t; } else if (a.enabled) { a.stop(); a.enabled = false; } };
     set(X.idle, wi, c._idleT); set(X.walk, wr * (1 - kr), r ? wrap1((r.ph || 0) + PM.gait.walk.ph0) * dur(X.walk) : 0); set(X.run, wr * kr, r ? wrap1((r.ph || 0) + PM.gait.run.ph0) * dur(X.run) : 0);
-    set(X.mine, wm, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, wa, SA ? clamp(SA.t / Math.max(SA.T, 1e-3), 0, 1) * dur(X.attack) * 0.999 : 0); I.mixer.update(0);
+    set(X.mine, wm - gM, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, wa - gA, SA ? clamp(SA.t / Math.max(SA.T, 1e-3), 0, 1) * dur(X.attack) * 0.999 : 0); I.mixer.update(0);
     // motions her clips do not have (wall climbing, the Tether, riding Mosby, smithing; swords use her own clips, above): her 19 body bones take the motion rig's turns (rotations only:
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
     const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
-    if (fb > 0.001) c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() }));
+    if ((fb > 0.001 || wRig > 0.001) && !c._fbS) c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() })); /* (the mixer's own values, before rigBlend / the fallback turn them) */
+    if (wRig > 0.001) rigBlend(c, I, wRig, wRig > 0 ? gR / wRig : 0);
     if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
@@ -1363,6 +1371,31 @@ const CharView = (() => {
     const E = f.eq || {}; for (const t of keep) { const o = t.o; if ((t.kind === 'pick' || t.kind === 'climb') && (E.seq || E.held !== t.kind)) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) the pickaxe / climbing picks stay children of her hand bones even when stowed (the tool code places them in the back loop / hip holsters each frame): only the tool she holds, with no draw / stow running, is put in her fist; otherwise the tool code's spot stands (run790 city: the stowed pickaxe was pulled into her right fist next to the climbing pick) */ { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
     c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
+  /* (t794u-t797u) her previous motions on her own bones (PM.motion 'rig'): the motion rig (c.B, this frame's pose - ghostIn + animate) drives them as it did
+     before 762af8b. rigSnap reads the rig before her bones are posed: each palm point, elbow and hand turn (t741u), and every tool the rig holds (its world
+     pose and grip point: pickaxe, swords). rigBlend then turns her bones toward it by wRig: body and legs take the rig's turns (the same frames: her bind and the
+     rig's are both identity) - while she runs the legs and hips take her Walk / Run clip instead (kLeg), as before - the hips the rig's bob x legK; each arm is
+     solved onto the rig's palm (two-bone, the rig's elbow as the pole, hanging arms eased out by armOutDeg), or onto the tool the rig holds in that hand so the
+     blade sits in her fist exactly where the rig's swing puts it. Rotations only (plus the hips' offset, as her clips do): no bone length, mesh or skin touched. */
+  function rigSnap(c, f) { const B = c.B, bt = c.built || {}, E = f.eq || {}, T = c._rigT = { pick: null, R: null, L: null }; c.root.updateMatrixWorld(true);
+    for (const k of ['R', 'L']) { B['hd' + k].localToWorld(_ap.P[k].copy(PALM)); B['fa' + k].getWorldPosition(_ap.E[k]); B['hd' + k].getWorldQuaternion(_ap.Q[k]).multiply(c.artWr[k].C); }
+    const tw = (o, kind, k) => { const G = handGrip(c, k, kind); if (!G || !o || o.parent !== B['hd' + k]) return null; const q = o.getWorldQuaternion(new THREE.Quaternion()), sc = o.getWorldScale(V(0, 0, 0)).y; return { q, g: o.getWorldPosition(V(0, 0, 0)).addScaledVector(V(0, 1, 0).applyQuaternion(q), G.gy * sc), G }; };
+    if (bt.pick && E.held === 'pick' && !E.seq) T.pick = tw(bt.pick, 'pick', 'R');
+    if (bt.swords) for (const k of ['R', 'L']) { const o = bt.swords[k]; if (o && o.visible !== false) T[k] = tw(o, 'sword', k); } }
+  function rigBlend(c, I, wRig, kLeg) { const B = c.B, A = c.artB, PM = c.pm, R0 = c.artRest, MO = PM.motion || {}, ARM = /^(ua|fa|hd)[RL]$/, tq = new THREE.Quaternion();
+    const arms = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
+    const RT = c.artRigT = c.artRigT || {}; for (const k in ART_B) { if (ARM.test(k)) continue; const a = A[k]; tq.copy(B[k].quaternion); if (ART_LEG[k] && kLeg > 0) tq.slerp(a.quaternion, kLeg); (RT[k] = RT[k] || new THREE.Quaternion()).copy(tq); a.quaternion.slerp(tq, wRig); /* (artRigT: the full-weight target, for the tests) */
+      if (k === 'hips') { const h = B.hips.position, ph = _ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK); if (kLeg > 0) ph.lerp(a.position, kLeg); a.position.lerp(ph, wRig); } }
+    c.root.updateMatrixWorld(true); const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, T = c._rigT || {};
+    for (const k of ['R', 'L']) { const ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k], sh = ua.getWorldPosition(V(0, 0, 0)), el = fa.getWorldPosition(V(0, 0, 0)), L = sh.distanceTo(el) + el.distanceTo(hd.getWorldPosition(V(0, 0, 0)));
+      let W, Q; const t = T[k];
+      if (t) { Q = t.q.clone().multiply(t.G.q.clone().invert()); W = t.g.clone().sub(t.G.at.clone().multiplyScalar(kW).applyQuaternion(Q)); }
+      else { Q = _ap.Q[k].clone(); W = _ap.P[k].clone().sub(c.artGrip[k].clone().add(PALM).multiplyScalar(kW).applyQuaternion(Q));
+        const ao = (k === 'L' ? 1 : -1) * (MO.armOutDeg || 0) * Math.PI / 180; if (ao) { A.chest.getWorldQuaternion(_ap.qf); const fw = V(0, 0, 1).applyQuaternion(_ap.qf), dn = V(0, -1, 0).applyQuaternion(_ap.qf), v = W.clone().sub(sh), hh = v.lengthSq() > 1e-10 ? v.clone().normalize().dot(dn) : 0, k0 = clamp((hh - 0.5) / 0.45, 0, 1), kk = k0 * k0 * (3 - 2 * k0);
+          if (kk > 0) { const rq = new THREE.Quaternion().setFromAxisAngle(fw, ao * kk), Lf = 0.997 * L, dv = v.length(); if (dv < Lf) v.multiplyScalar(1 + (Lf / dv - 1) * kk); W = sh.clone().add(v.applyQuaternion(rq)); Q.premultiply(rq); } } } /* (t767u) a hanging arm hangs like her Idle: eased out and straight; none once lifted 60 deg */
+      armIK(ua, fa, hd, W, _ap.E[k].clone(), Q); }
+    ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { const b = A[n + k]; if (wRig < 0.999) b.quaternion.copy(arms[i][j].clone().slerp(b.quaternion, wRig)); }));
+    c.root.updateMatrixWorld(true); }
   /* (t789u, Dominic: 'with the pickaxe ... the same stance we had before where she is grabbing the pickaxe with both hands staggered') the old player held the pick
      two-handed, staggered (bottom hand near the butt, the other higher up the shaft). On Art's female, while the pickaxe is in hand (no draw / stow, no fallback
      motion): her right fist on the grip (handGrip items.pick.y), her left fist lower on the handle at pickHold.L, both thumbs toward the head (a bat grip). Idle /
@@ -1377,9 +1410,9 @@ const CharView = (() => {
   function twoHand(c, f, fb) { const PH = c.pm.pickHold, A = c.artB, bt = c.built || {}, E = f.eq || {}, X = c.artX, dt = Math.min(f.dt || 0, 0.1); if (!PH || !A || !X || !bt.pick) { c.artTH = 0; return; }
     const on = bt.pick.parent === c.B.hdR && E.held === 'pick' && !E.seq && fb < 0.01; c._th = clamp((c._th || 0) + (on ? dt : -dt) / PH.ease, 0, 1); const w = ss(0, 1, c._th); c.artTH = w; if (w <= 0.001) return;
     const GR = handGrip(c, 'R', 'pick'), GL = handGrip(c, 'L', 'pick'); if (!GR || !GL) return; const yR = GR.gy, yL = PH.L, root = c.root; root.updateMatrixWorld(true);
-    const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, s = bt.pick.scale.y * kW, RQ = root.getWorldQuaternion(new THREE.Quaternion()), wM = X.mine.enabled ? clamp(X.mine.getEffectiveWeight(), 0, 1) : 0;
+    const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, s = bt.pick.scale.y * kW, RQ = root.getWorldQuaternion(new THREE.Quaternion()), wM = clamp(c._wMine || 0, 0, 1);
     // Art's pick pose (from the clip's right fist) and the ready hold; the right grip point g + the pick's turn Q
-    const QhA = A.hdR.getWorldQuaternion(new THREE.Quaternion()), QA = QhA.clone().multiply(GR.q), gA = A.hdR.localToWorld(GR.at.clone());
+    const QhA = A.hdR.getWorldQuaternion(new THREE.Quaternion()), RT = c._rigT && c._rigT.pick, QA = RT ? RT.q.clone() : QhA.clone().multiply(GR.q), gA = RT ? RT.g.clone() : A.hdR.localToWorld(GR.at.clone()); /* (t797u) Mine on the rig: the pick where the motion rig's swing puts it (its tool code, as before), both fists then go onto it */
     const R = PH.ready, th = R.pitch * Math.PI / 180, dL = V(Math.sin(R.lean * Math.PI / 180), Math.cos(th), Math.sin(th)).normalize(), xL = V(0, 0, 0).crossVectors(dL, V(1, 0, 0)).normalize();
     const QR = RQ.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xL, dL, V(0, 0, 0).crossVectors(xL, dL)))), gR0 = root.localToWorld(V(...R.at)).addScaledVector(V(0, 1, 0).applyQuaternion(QR), (yR - yL) * s);
     const Q = QR.clone().slerp(QA, wM), g = gR0.lerp(gA, wM), up = V(0, 1, 0).applyQuaternion(Q), gL = g.clone().addScaledVector(up, (yL - yR) * s);

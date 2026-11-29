@@ -312,8 +312,9 @@ const PLAYER_MODELS = {
     // (t784u, Dominic via Art: 'replace the girl ... ensure that the character keeps its form just as you have it now'; final file 'Good as is, send it to dev')
     // Art's remeshed female v9, re-keyed Mine / Attack (sop_rerun/fal_female_v9/remesh_test/rigged/player_female_v9_remesh_rigged_rekey2.glb, md5
     // c1c8a0ccda650381454d070e68c2fe60), copied byte for byte: 26 bones (the 19 + braid1-5 + sleeve.L/R), Idle / Walk / Run / Mine / Attack, 1.47 m, feet on y 0,
-    // two materials (body_material: albedo + normal map, double-sided; player_female: the lantern). asIs: drawn exactly as the file is - her bones take only Art's
-    // clips (no old-rig retarget, arm / foot IK, arm easing, braid hold, reweighting, bone clamps or MobFx); see artPoseAsIs in src/char3d.js
+    // two materials (body_material: albedo + normal map, double-sided; player_female: the lantern). asIs: drawn exactly as the file is - mesh, skin, bone lengths
+    // and materials untouched (no reweighting, bone clamps or MobFx); her bones are posed by Art's clips or, per `motion` below, her previous motion-rig motions
+    // (bone turns only); see artPoseAsIs in src/char3d.js
     model: 'assets/models/player/player_female_v9_rekey2.glb',
     height: 1.47, keepOrigin: true, uv: true, asIs: true, // already game size (top 1.470 m, feet at y 0): no scale of her own (the map's EXK applies to both players)
     clips: { idle: 'Idle', walk: 'Walk', run: 'Run', mine: 'Mine', attack: 'Attack' }, // Idle 2.4, Walk 1.0, Run 0.66, Mine 1.2 (Art kept the original swing timing: the pick lands at the game's 0.52), Attack 0.9 s
@@ -334,6 +335,13 @@ const PLAYER_MODELS = {
     // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
     // elbow poles off the clip's elbows (her frame, m). Fitted offline (hd-notes/t788/twohand.py, th_tune.py): Mine slide <= 9 cm, shaft >= 12 mm off her body at idle
     pickHold: { L: -0.25, ready: { at: [0.0, 0.90, 0.20], pitch: 20, lean: -25 }, reach: 0.97, ease: 0.25, poleR: [-0.05, -0.05, -0.05], poleL: [0.05, -0.08, -0.05], tol: { at: 0.012, deg: 6 } },
+    // (t794u-t797u, Dominic: attacks 'completely gone', run legs 'straight and swinging', run arms 'lower like her resting position ... like her previous run
+    // style', 'not even swinging the pickaxe like she was before'; t796u: nothing about her body changes) where each of her motions comes from: 'rig' = her
+    // previous motions, as before 762af8b - the motion rig's run / walk (her Walk / Run clip on the legs and hips, the rig's hip bob x legK, its body lean and low
+    // arm swing), its Mine swing (both fists then on the pick: pickHold) and its four sword swings (slash / backhand / rising / lunge, full body) - put on her
+    // bones as turns only (char3d rigBlend); 'clip' = Art's clip in the file (rekey2's re-keyed Mine / Attack swing the arms 62-84 / 52-92 deg against the old
+    // clips' 14-130 / 17-150). Idle stays Art's Idle (and the sword idle stance). armOutDeg: the rig's hanging arms eased out like her Idle (as the old v9 row had)
+    motion: { run: 'rig', mine: 'rig', attack: 'rig', armOutDeg: 12 },
     pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top
