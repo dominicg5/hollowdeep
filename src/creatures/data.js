@@ -147,8 +147,8 @@ const STALK_LURKER = Object.assign({}, MONSTER_BASE, {
 const MOSSMAW_TOAD = Object.assign({}, MONSTER_BASE, {
   id: 'mossmaw_toad', name: 'Mossmaw', icon: '🐸',
   model: 'assets/models/creatures/mossmaw_toad_i23d.glb', // arms_out_v1/toad/fal_v2/rest_down mossmaw_toad_i23d_rest_slim.glb: 16,000 tris, 9 bones (elbows fa.L / fa.R), arms hang down at rest, 1.0 MB
-  height: 1.1,      // metres (Art's build: 1.10 m), footprint 1.34 (arms) x 0.65 m
-  bodyR: 0.4,       // metres to its body surface (its belly; the arms hang a little wider)
+  height: 2.2,      // metres (Art's build: 1.10 m; t772u Dominic: 'make him twice as big'), footprint 2.68 (arms) x 1.3 m
+  bodyR: 0.8,       // metres to its body surface (its belly; the arms hang a little wider), x2 with him
   deathRestY: -0.007, // the held end of Death sat 0.7 cm off the floor
 });
 const SKYTALON_HAWK = Object.assign({}, MONSTER_BASE, {
@@ -366,10 +366,48 @@ const THEUS_RIG = {
 // seconds, each the next of her 4 swing styles, each swing rolling the damage once; walking off ends her attacks (the creature's leash is its own row above).
 // (Dominic t720u / t722u, Art's design approved on card t721s2718) overhead combat health bars, hers and the monster's: drawn by src/creatures/healthbars.js
 // (DOM over the 3D canvas: constant screen size, billboarded). Shown ONLY while a fight is on - not when a monster is merely targeted - and gone FADE_AFTER_S after it ends.
+// (t772u) the damage number on a creature: no wording, a red number on a badge. ICON: Art's badge image (a URL) once it exists - drawn behind the number in place of the placeholder ring
+const COMBAT_UI = { DMG_COLOR: '#ff3b30', CRIT_COLOR: '#ff1a0d', MISS_COLOR: '#e7b3ad', RING: '#ffe1b0', RING_BG: 'rgba(60,8,4,.55)', SIZE_PX: 34, CRIT_K: 1.25, ICON: null };
+
+// (t772u, Dominic 29 Nov) the procedural layer on top of Art's creature clips (src/creatures/mob_fx.js): coin-burst deaths, flinches, flight, attack lunges,
+// breath / flame waves and auras, the toad / mantis walk. Bone rotations are [axis x, y, z (the model's frame: +z its front, +y up, +x its left), degrees].
+const MOB_FX = {
+  // every death: no fall - a quick swell and pop, and a small rain of gold coins out of where it stood (the coins themselves still go by COIN_DROPS)
+  DEATH: { popS: 0.35, swell: 1.15, coins: 14, upV: [1.8, 2.8], outV: [0.4, 1.2], g: 7.0, lifeS: 1.3, sizeM: 0.16, fadeS: 0.35 },
+  // a flinch instead of the Hit clip: a jolt back and a lean away, squashed a little
+  FLINCH: { backM: 0.08, leanDeg: 10, squash: 0.94, inS: 0.06, outS: 0.3 },
+  BLOCK_S: 0.25,    // a creature whose step is held back (a wall, the arena edge, another creature, her) this long stops and plays Idle
+  BLOCK_K: 0.3,     // ...held back = it moved less than this share of the step it tried
+  PARTS: 48,        // flame sprites per creature with a breath / wave attack
+  rows: {
+    skytalon_hawk: {
+      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands and folds its wings down
+      wings: { 'wing.L': { flap: [0, 0, 1, 40], fold: [[0, 1, 0, 75], [1, 0, 0, -20]] }, 'wing.R': { flap: [0, 0, -1, 40], fold: [[0, 1, 0, -75], [1, 0, 0, -20]] } },
+      lunge: { fwdM: 0.9, dyM: -0.75, outS: 0.45 },          // the attack: a swoop down at her
+    },
+    glassback_dragonfly: { wingK: 5, wingRe: '^wing', lunge: { fwdM: 0.7, dyM: -0.45, outS: 0.4 } }, // wings 5x as fast (their tracks split off and looped faster)
+    skyfin: { lunge: { fwdM: 0.7, dyM: -0.4, outS: 0.4 } },
+    cinder_wisp: {
+      lunge: { fwdM: 0.35, dyM: -0.15, outS: 0.4 },
+      wave: { color: 0x408df0, core: 0xbfe0ff, leadS: 0.35, fromM: 0.3, overM: 0.6, arcDeg: 70, n: 14, sizeM: [0.25, 0.6], y: 0.75 }, // a wave of its own blue flame rolling out to her, landing at the hit
+      aura: { color: 0xa8dcff, inflM: 0.035, opacity: 0.45, flickHz: 9 },   // a light-blue flame skin round its body
+    },
+    stubwing_drake: { breath: { color: 0x4fb4ff, core: 0xe6f6ff, bone: 'head', mouth: [0, 0.03, 0.34], fromS: -0.25, toS: 0.3, rate: 90, speed: 3.2, spreadDeg: 14, lifeS: 0.45, sizeM: [0.12, 0.42] } }, // blue fire breath
+    pebblepuff: { jump: { h: 0.5, upS: 0.4, fwdM: 0.55, outS: 0.35 } }, // hops off the ground into her on the hit
+    mossmaw_toad: {
+      flinch: true,
+      gait: { strip: ['thigh.L', 'thigh.R', 'arm.L', 'arm.R'], bones: { 'thigh.L': [1, 0, 0, 24, 0], 'thigh.R': [1, 0, 0, 24, 180], 'arm.L': [1, 0, 0, 14, 180], 'arm.R': [1, 0, 0, 14, 0] }, bobM: 0.03 }, // [axis, deg, phase deg]
+      swing: { bone: 'arm.R', rot: [[0, 1, 0, 65], [1, 0, 0, -30]], outS: 0.35 }, // the attack: a swing of his right arm
+    },
+    stalk_lurker: { flinch: true, gait: { strip: ['lf.L', 'lf.R', 'lb.L', 'lb.R', 'body', 'root'], bones: { 'lf.L': [1, 0, 0, 18, 0], 'lb.R': [1, 0, 0, 18, 0], 'lf.R': [1, 0, 0, 18, 180], 'lb.L': [1, 0, 0, 18, 180] }, bobM: 0.012 } },
+    stonehide_hog: { flinch: true },
+  },
+};
+
 const HEALTH_BARS = {
   FADE_AFTER_S: 5,        // (t722u) after the fight ends the bars stay this long...
   FADE_S: 0.35,           // ...then fade out over this
-  LIFT_M: 0.5,            // (t566s2518 nameplate) the plate is pinned this far above the top of the model's bounding box (riding its head bone when it has one)
+  LIFT_M: 0.12,           // (t772u: 'slightly above their head'; was 0.5) (t566s2518 nameplate) the plate is pinned this far above the top of the model's bounding box (riding its head bone when it has one)
   MIN_GAP_PX: 4,          // at least this screen gap between the model top and the plate
   HEAD_W_K: 1.0,          // bar width = this x the head width...
   BODY_W_K: 0.6,          // ...or this x the body width for a creature with no head bone

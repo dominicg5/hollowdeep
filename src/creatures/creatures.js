@@ -109,7 +109,8 @@ const Creatures = (() => {
         let a = 2 * Math.atan2(tw.x * q.ax.x + tw.y * q.ax.y + tw.z * q.ax.z, tw.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; const lim = q.c.downMax * Math.PI / 180;
         if (a * q.c.down <= lim) continue; sw.copy(d).multiply(tw.clone().invert()); tw.setFromAxisAngle(q.ax, lim * q.c.down); q.b.quaternion.copy(R0).multiply(sw).multiply(tw); } return r; }; I.clamped = BC.map((q) => q.c.bone); }
     Object.assign(I, { mixer, play }); Object.defineProperty(I, 'running', { get: () => [...acts].filter((o) => o.isRunning() && o.getEffectiveWeight() > 0.01).map((o) => o.getClip().name) }); Object.defineProperty(I, 'starts', { get: () => starts });
-    play((I.def.clips && I.def.clips.idle) || 'Idle'); return I; }
+    if (typeof MobFx !== 'undefined') MobFx.install(I); /* (t772u) the procedural layer: flight, lunges, flinches, coin-burst deaths, flames (src/creatures/mob_fx.js) */
+    I.play((I.def.clips && I.def.clips.idle) || 'Idle'); return I; }
   // (GD-32) another instance of a built one: three's SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, r149 - not in our three.min.js), the same geometry and
   // materials (one GPU copy per ore however many golems), its own bones, skeleton and mixer; the clips are shared
   function clone(T) { const src = T.model, cp = src.clone(), sL = new Map(), cL = new Map(), walk = (a, b) => { sL.set(b, a); cL.set(a, b); for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); }; walk(src, cp);

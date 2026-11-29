@@ -134,7 +134,12 @@ const Combat = (() => {
   const BEAST_SLOT_LEVELS = [1, 100, 220]; // Tether Beast party slots (max 3); the Tether Beast skill itself is still to come
   const beastSlots = (lv) => BEAST_SLOT_LEVELS.filter((q) => (lv == null ? level() : lv) >= q).length;
 
-  return { LV_MAX, BASE_HP, BASE_STR, DEF_PER_LV, defFromLevel, creatureAttack, STICK_PAIR, SWORD_PAIR, SWORD_UNLOCK, TIER_STEP, HIT_CAP, HIT_EASE, REGEN, REGEN_MEND, HEAL_CAP, GRADES, BRANCHES, NODES, NODE, BEAST_SLOT_LEVELS,
+  // (t772u) the damage number's look (COMBAT_UI): the red number centred on a round badge - Art's icon (COMBAT_UI.ICON) when there is one, a ring until then
+  function dmgStyle(el, crit, miss) { const U = typeof COMBAT_UI !== 'undefined' ? COMBAT_UI : null; if (!U || !el) return el; const px = Math.round(U.SIZE_PX * (crit ? U.CRIT_K : 1)), st = el.style;
+    st.color = miss ? U.MISS_COLOR : crit ? U.CRIT_COLOR : U.DMG_COLOR; st.width = st.height = px + 'px'; st.lineHeight = px + 'px'; st.textAlign = 'center'; st.borderRadius = '50%'; st.fontWeight = '900'; st.fontSize = Math.round(px * 0.5) + 'px';
+    if (U.ICON) { st.background = 'center / contain no-repeat url(' + U.ICON + ')'; st.border = '0'; } else { st.background = U.RING_BG; st.border = '3px solid ' + U.RING; st.boxSizing = 'border-box'; }
+    el.classList.add('dmgBadge'); return el; }
+  return { dmgStyle, LV_MAX, BASE_HP, BASE_STR, DEF_PER_LV, defFromLevel, creatureAttack, STICK_PAIR, SWORD_PAIR, SWORD_UNLOCK, TIER_STEP, HIT_CAP, HIT_EASE, REGEN, REGEN_MEND, HEAL_CAP, GRADES, BRANCHES, NODES, NODE, BEAST_SLOT_LEVELS,
     tierMult, pairStats, swordStats, fmt, swordUnlock, canEquip, migrate, level, levelFromXp, addXp, setLevel, xpTo,
     get DEV_POINTS() { return DEV_POINTS; }, set DEV_POINTS(v) { DEV_POINTS = Math.max(0, Math.floor(+v || 0)); },
     ranks, subSpent, reqSpent, pointsTotal, pointsSpent, pointsLeft, branchSpent, branchMax, reqMet, whyNot, canAdd, addPoint, canRemove, removePoint, resetTree, RESET_COST, canReset, resetPaid, nodeState, treeState, applyNodes,

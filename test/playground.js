@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // that first press also swung: the swing that reaches it rolls the damage
   await p.waitForFunction(() => !CharView.sw.at, null, { timeout: 30000 }).catch(() => {}); await p.waitForFunction(() => CharView.pga.n >= 1);
   const H1 = await p.evaluate(() => ({ g: CharView.pga, nums: window.__nums.slice(), hud: CharView.pga.status.hp }));
-  ok(H1.g.n === 1 && H1.g.log.length === 1 && H1.g.hp === Math.max(0, 8 - H1.g.log[0].dmg) && +H1.hud === H1.g.hp && H1.nums.length >= 1 && /^(-\d+( graze)?|Miss)$/.test(H1.nums[0]), `the swing lands: ${JSON.stringify(H1.g.log[0])} -> HP ${H1.g.hp}; damage number "${H1.nums[0]}"`);
+  ok(H1.g.n === 1 && H1.g.log.length === 1 && H1.g.hp === Math.max(0, 8 - H1.g.log[0].dmg) && +H1.hud === H1.g.hp && H1.nums.length >= 1 && /^\d+$/.test(H1.nums[0]), `the swing lands: ${JSON.stringify(H1.g.log[0])} -> HP ${H1.g.hp}; damage number "${H1.nums[0]}"`);
   // (t720u / t722u / t566s2518) overhead plates: names + Lv badges for the creatures near her (hers hidden); one hit on the mushroom starts a fight -> both health bars
   // show (her green one, its rust-red one) and track HP; the parchment trail catches up after the hit. Waits on the bars' own state, no fixed delays.
   const HB0 = await p.evaluate(() => { const rd = Combat.rollDamage; window.__c0 = Craft.get('bag', COIN_DROPS.ITEM); Combat.rollDamage = (...x) => Object.assign({}, rd(...x), { dmg: 0, hit: true }); const r = CharView.pgaHit(); /* (a zero-damage hit: it provokes it, the fight is on) */ Combat.rollDamage = rd;
@@ -205,13 +205,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(FT.done && FT.run <= 2 && FT.sw <= 4 && FT.starts <= 12, `t706u: 8 s locked on to the golem: at most 2 clips blending at once (${FT.run}, only during a cross-fade), ${FT.sw} walk / idle switches, ${FT.starts} clip starts ${JSON.stringify(FT)}`);
   // kill it (the combat roll): Death plays, +80 Combat XP, it lands then sinks away, and respawns at full HP
   const GK = await p.evaluate(() => { const x0 = (S.combat && S.combat.xp) || 0; let n = 0; while (CharView.pga.hp > 0 && n < 600) { const g = CharView.pga, G = CharView.st.gnd, m = g.mob.position; G.face = Math.atan2(m.x - G.x, m.z - G.z); CharView.pgaHit(); n++; }
-    return { n, hp: CharView.pga.hp, dead: CharView.pga.dead, anim: CharView.pga.anim, xp: ((S.combat && S.combat.xp) || 0) - x0, clk: CharView.pga.clk }; });
+    return { n, hp: CharView.pga.hp, dead: CharView.pga.dead, anim: CharView.pga.anim, xp: ((S.combat && S.combat.xp) || 0) - x0, clk: CharView.pga.clk, rain: MobFx.rain, fx: CharView.pga.mobs[1].fx, pop: [...document.querySelectorAll('.pgaNum')].map((e) => e.textContent) }; });
   await p.waitForFunction((c) => CharView.pga.clk > c + 1.067 + 0.8 + 1.3, GK.clk, { timeout: 60000 }).catch(() => {});
-  const GD = await p.evaluate(() => ({ y: CharView.pga.mobs[1].y, dead: CharView.pga.dead, rs: TIN_GOLEM.respawnS }));
+  const GD = await p.evaluate(() => ({ y: CharView.pga.mobs[1].y, vis: CharView.pga.mobs[1].vis, dead: CharView.pga.dead, rs: TIN_GOLEM.respawnS }));
   await p.evaluate(() => CharView.pgaRespawnSoon(0.3)); /* (t575s2576: the 20 / 30 s hidden respawn waits skipped; the timer value itself is checked above) */
   await p.waitForFunction(() => CharView.pga.dead === 0, null, { timeout: 60000 }).catch(() => {});
-  const GR = await p.evaluate(() => ({ hp: CharView.pga.hp, y: CharView.pga.mobs[1].y, mush: CharView.pga.mobs[0].ready }));
-  ok(GK.hp === 0 && GK.dead > 0 && GK.anim === 'death' && GK.xp === 80 && GD.dead > 0 && GD.rs === 30 && GD.dead > GD.rs - 6 && GD.y < -1 && GR.hp === 20 && GR.y === 0 && GR.mush, `GD-30: killed in ${GK.n} rolls: Death, +${GK.xp} Combat XP, it sinks away after landing (y ${GD.y && GD.y.toFixed(2)}) and respawns at full HP ${JSON.stringify(GR)}`);
+  const GR = await p.evaluate(() => ({ hp: CharView.pga.hp, y: CharView.pga.mobs[1].y, vis: CharView.pga.mobs[1].vis, fx: CharView.pga.mobs[1].fx, mush: CharView.pga.mobs[0].ready }));
+  ok(GK.hp === 0 && GK.dead > 0 && GK.anim === 'death' && GK.xp === 80 && GD.dead > 0 && GD.rs === 30 && GD.dead > GD.rs - 6 && GD.vis === false && GK.rain > 0 && GK.fx && GK.fx.dead >= 0 && GK.pop.includes('+80 XP') && !GK.pop.some((t) => /Combat/.test(t)) && GR.hp === 20 && GR.y === 0 && GR.vis && GR.fx && GR.fx.dead < 0 && GR.mush, `GD-30 / t772u: killed in ${GK.n} rolls: no fall - it bursts into ${GK.rain} gold coins and is gone (${JSON.stringify(GK.pop)}), +${GK.xp} XP, and respawns at full HP ${JSON.stringify(GR)}`);
   // (t566s2525) a full backpack: the next kill's coins drop on the ground at the kill spot; with room again she walks over them and they go in the backpack
   const FB = await p.evaluate(() => { window.__bk = [JSON.stringify(S.backpack || {}), JSON.stringify(S.bagOrder || null)]; const I = COIN_DROPS.ITEM, have = Craft.get('bag', I); if (have) Craft.add('bag', I, -have);
     const ids = ['ore:copper', 'ore:tin', 'ore:iron', 'ore:coal', 'ore:gold', 'ore:mithril', 'ingot:bronze', 'ingot:iron', 'ingot:steel', 'ingot:gold', 'ingot:mithril', 'ingot:rune']; for (const id of ids) { let k = 0; while (Craft.room('bag', I) > 0 && Craft.fits('bag', id, 500) && k++ < 40) Craft.add('bag', id, 500); }
