@@ -40,8 +40,10 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
   // and the Character view draws her with the same textures and material settings as the map (the map's: tone mapping off)
   const herPose = (c) => { const X = c.artX, J = Creatures.make(c.pm.id); J.mixer.stopAllAction(); const jb = {}; for (const b of J.bones) jb[b.name] = b; const on = [];
     for (const k in X) { const a = X[k]; if (!a.enabled || a.getEffectiveWeight() <= 0) continue; const a2 = J.mixer.clipAction(J.clips[a.getClip().name]); a2.enabled = true; a2.play(); a2.setEffectiveWeight(a.getEffectiveWeight()); a2.time = a.time; on.push(k + ':' + a.getEffectiveWeight().toFixed(2)); }
-    J.mixer.update(0); let ang = 0, dp = 0; for (const b of c.art.bones) { const o = jb[b.name]; ang = Math.max(ang, 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.dot(o.quaternion)))) * 180 / Math.PI); dp = Math.max(dp, b.position.distanceTo(o.position)); }
-    return { on: on.join(), ang: +ang.toFixed(3), dp: +dp.toFixed(5), fb: c.artFb, n: c.art.bones.length }; };
+    J.mixer.update(0); let ang = 0, dp = 0, angBody = 0; const ARMS = /^(upperArm|forearm|hand)[LR]$/; for (const b of c.art.bones) { const o = jb[b.name], a1 = 2 * Math.acos(Math.min(1, Math.abs(b.quaternion.dot(o.quaternion)))) * 180 / Math.PI; ang = Math.max(ang, a1); if (!ARMS.test(b.name)) angBody = Math.max(angBody, a1); dp = Math.max(dp, b.position.distanceTo(o.position)); }
+    return { on: on.join(), ang: +ang.toFixed(3), angBody: +angBody.toFixed(3), th: +(c.artTH || 0).toFixed(2), dp: +dp.toFixed(5), fb: c.artFb, n: c.art.bones.length }; };
+  // (t789u) her arms are Art's clip exactly unless she holds the pickaxe two-handed (th > 0: arm rotations onto the shaft); everything else always is
+  const clipOK = (P) => P.fb === 0 && P.angBody < 0.1 && (P.th > 0 || P.ang < 0.1);
   // (t790u) colour: her jacket / face / boots sampled at fixed skinned vertices of her body mesh, each picked offline in a flat patch of her albedo (rekey2.glb
   // body_material, 25 px texture std <= 0.06: jacket 19061 front panel on her right, face 15799 cheek/nose bridge, boots 11007 toe cap; hd-notes/t788) and
   // projected with the live camera; the patch is the same 2 cm of her body in both views (the map draws her ~0.65x the Character view's size, so a fixed
@@ -61,11 +63,21 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
     const s = c.root.getWorldScale(new THREE.Vector3()).x, gp = o.localToWorld(new THREE.Vector3(0, it.y, 0)), at = hd.localToWorld(V(h.at)), hq = hd.getWorldQuaternion(new THREE.Quaternion()), oq = o.getWorldQuaternion(new THREE.Quaternion());
     const th = V(h.thumb).normalize(), fx = V(h.fingers); fx.addScaledVector(th, -fx.dot(th)).normalize(); const ang = (a, b) => +(Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * 180 / Math.PI).toFixed(2);
     return { kind, k, inHand: o.parent === c.B['hd' + k], vis: o.visible, d: +(gp.distanceTo(at) / s).toFixed(4), yDeg: ang(new THREE.Vector3(0, 1, 0).applyQuaternion(oq), th.applyQuaternion(hq)), xDeg: ang(new THREE.Vector3(1, 0, 0).applyQuaternion(oq), fx.applyQuaternion(hq)), act: CharView.an && CharView.an.act, fb: +(c.artFb || 0).toFixed(2) }; };
+  // (t789u) both fists on the pickaxe, staggered: right grip point on the shaft at handGrip.items.pick.y, left at pickHold.L (lower, toward the butt), each thumb along
+  // the shaft toward the head and its fingers along the pick's +x; th = the two-hand hold's weight
+  const thChk = (label) => { const c = CharView.rig, PH = c.pm.pickHold, H = c.pm.handGrip, o = c.built.pick, V3 = (a) => new THREE.Vector3(...a), k = c.root.getWorldScale(new THREE.Vector3()).x; c.root.updateMatrixWorld(true);
+    const oq = o.getWorldQuaternion(new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(oq), xa = new THREE.Vector3(1, 0, 0).applyQuaternion(oq), ang = (a, b) => +(Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * 180 / Math.PI).toFixed(2);
+    const one = (side, y) => { const hd = c.art.bones.find((b) => b.name === 'hand' + side), hq = hd.getWorldQuaternion(new THREE.Quaternion()), th = V3(H[side].thumb).normalize(), fx = V3(H[side].fingers); fx.addScaledVector(th, -fx.dot(th)).normalize();
+      const want = o.localToWorld(new THREE.Vector3(0, y, 0)); return { want, d: +(hd.localToWorld(V3(H[side].at)).distanceTo(want) / k).toFixed(4), thumbDeg: ang(th.applyQuaternion(hq), up), fingDeg: ang(fx.applyQuaternion(hq), xa) }; };
+    const R = one('R', H.items.pick.y), L = one('L', PH.L), along = R.want.clone().sub(L.want).dot(up) / k; delete R.want; delete L.want;
+    return { label, th: +(c.artTH || 0).toFixed(2), R, L, stagger: +along.toFixed(3), inHand: o.parent === c.B.hdR, act: CharView.an && CharView.an.act, ph: +(CharView.st.minePh || 0).toFixed(2), shift: c._thT ? +c._thT.shift.toFixed(3) : null }; };
+  const thOK = (t, tol) => t && t.inHand && t.th > 0.99 && t.R.d < tol.at && t.L.d < tol.at && t.R.thumbDeg < tol.deg && t.L.thumbDeg < tol.deg && t.R.fingDeg < tol.deg && t.L.fingDeg < tol.deg && t.stagger > 0.1;
+  const TH = [];
   const gripOK = (g, tol) => g && !g.none && g.inHand && g.d < tol.at && g.yDeg < tol.deg && g.xDeg < tol.deg;
   await p.waitForFunction(() => Explore.on && CharView.st.gnd && CharView.worldRig && CharView.worldRig.art, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800);
   const MP = await p.evaluate((src) => { const herPose = eval(src), c = CharView.worldRig; if (!c || !c.art) return { none: true }; const mats = []; c.art.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isInk) mats.push(o.material); });
     return { sex: c.sex, pose: herPose(c), mats: mats.map((m) => [m.userData.gltfName, m.map && m.map.uuid, m.normalMap && m.normalMap.uuid, m.side, m.toneMapped, m.color.getHexString(), m.type]) }; }, herPose.toString());
-  ok(MP.sex === 'f' && MP.pose && MP.pose.n === 26 && MP.pose.fb === 0 && MP.pose.ang < 0.1 && MP.pose.dp < 1e-5 && /idle/.test(MP.pose.on), 't784u: on the map she stands in Art\'s Idle exactly (no procedural bone writes): ' + JSON.stringify(MP.pose));
+  ok(MP.sex === 'f' && MP.pose && MP.pose.n === 26 && clipOK(MP.pose) && MP.pose.dp < 1e-5 && /idle/.test(MP.pose.on), 't784u: on the map she stands in Art\'s Idle exactly (no procedural bone writes): ' + JSON.stringify(MP.pose));
   // (t788u) the map colour: she stands in Idle facing the map camera (3 m, the stills' framing); the same frame with her map look off (the old overlay look:
   // warm stage rig, linear output, exGain) and on (MAP_CHAR_LOOK.NEUTRAL: the Character tab's solo rig + sRGB output, her materials only)
   await p.evaluate(() => { Explore.EX.d = 3.0; Explore.EX.tilt = 0.22; }); await p.waitForTimeout(1200);
@@ -80,18 +92,21 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
   await p.evaluate(() => { CharView.setTool('pick'); CharView.setAnim('idle'); }); await p.waitForTimeout(2500);
   const CVI = await p.evaluate((src) => { const herPose = eval(src), c = CharView.rig, mats = []; c.art.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isInk) mats.push(o.material); });
     return { pose: herPose(c), mats: mats.map((m) => [m.userData.gltfName, m.map && m.map.uuid, m.normalMap && m.normalMap.uuid, m.side, m.toneMapped, m.color.getHexString(), m.type]) }; }, herPose.toString());
-  ok(CVI.pose.fb === 0 && CVI.pose.ang < 0.1 && CVI.pose.dp < 1e-5 && /idle/.test(CVI.pose.on), 't784u: in the Character view she stands in Art\'s Idle exactly: ' + JSON.stringify(CVI.pose));
+  ok(clipOK(CVI.pose) && CVI.pose.dp < 1e-5 && /idle/.test(CVI.pose.on), 't784u: in the Character view she stands in Art\'s Idle exactly: ' + JSON.stringify(CVI.pose));
   ok(MP.mats && MP.mats.length === 2 && JSON.stringify(MP.mats.map((m) => m.filter((_, i) => i !== 4))) === JSON.stringify(CVI.mats.map((m) => m.filter((_, i) => i !== 4))) && MP.mats.every((m) => m[4] === false && m[1]),
     't784u: the map draws her with the Character view\'s textures and material settings (same albedo / normal map objects, sides, colours, toon shading; no tone mapping on the map) ' + JSON.stringify({ map: MP.mats, char: CVI.mats }));
   const GT = await p.evaluate(() => PLAYER_MODELS.f.handGrip.tol), GR = [];
   const gr = async (kind, k, label) => { const g = await p.evaluate(({ src, kind, k }) => eval(src)(kind, k, false), { src: gripChk.toString(), kind, k }); g.label = label; GR.push(g); return g; };
   await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'pick', { timeout: 30000 }).catch(() => {}); // (t790u) the draw finished (slow software GL frames stretch the 1.35 s draw)
   await gr('pick', 'R', 'Idle');
+  TH.push(await p.evaluate((src) => eval(src)('Idle'), thChk.toString()));
   // (t790u) mining for real before sampling: Mine started and its clip fully in (weight 1), mid-swing - not a fixed wait (run788 sampled while the draw still held Idle)
   await p.evaluate(() => CharView.setAnim('mine')); await p.waitForFunction(() => { const c = CharView.rig, a = c && c.artX && c.artX.mine; return CharView.an && CharView.an.act === 'mine' && a && a.enabled && a.getEffectiveWeight() > 0.9 && CharView.st.minePh > 0.3 && CharView.st.minePh < 0.6; }, null, { timeout: 20000, polling: 16 }).catch(() => {});
   const CVM = await p.evaluate((src) => { const herPose = eval(src); return { pose: herPose(CharView.rig), u: CharView.st.minePh }; }, herPose.toString());
   await gr('pick', 'R', 'Mine');
-  ok(CVM.pose.fb === 0 && CVM.pose.ang < 0.1 && /mine/.test(CVM.pose.on), 't784u: mining she swings Art\'s Mine clip exactly ' + JSON.stringify(CVM));
+  TH.push(await p.evaluate((src) => eval(src)('Mine'), thChk.toString()));
+  { const PT = await p.evaluate(() => CharView.rig.pm.pickHold.tol); ok(TH.length === 2 && TH.every((t) => thOK(t, PT)), `t789u: she holds the pickaxe in both fists, staggered (right on the grip, left lower toward the butt; each within ${PT.at * 100} cm of its spot on the shaft, thumbs toward the head and fingers along the pick within ${PT.deg} deg), at Idle and mid-swing in Mine: ` + JSON.stringify(TH)); }
+  ok(clipOK(CVM.pose) && /mine/.test(CVM.pose.on), 't784u: mining she swings Art\'s Mine clip exactly (t789u: body, legs and head exact; arms on the two-handed pick) ' + JSON.stringify(CVM));
   // (t790u) running she puts the pickaxe away (t652u: back loop) - it must not be held in her fist then (run788's Run 'grip' pass was the bug: the stow fought the grip)
   await p.evaluate(() => CharView.setAnim('run')); await p.waitForTimeout(1500); await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'none', { timeout: 30000 }).catch(() => {});
   { const RS = await p.evaluate(() => { const c = CharView.rig, ch = c.B.chest; c.root.updateMatrixWorld(true); const z = ch.worldToLocal(c.built.pick.getWorldPosition(new THREE.Vector3())).z, h = c.art.bones.find((b) => b.name === 'handR').getWorldPosition(new THREE.Vector3()), d = c.built.pick.getWorldPosition(new THREE.Vector3()).distanceTo(h) / c.root.getWorldScale(new THREE.Vector3()).x; return { held: CharView.an.eq.held, seq: CharView.an.eq.seq, z: +z.toFixed(3), dHand: +d.toFixed(3) }; });

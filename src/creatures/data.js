@@ -328,7 +328,12 @@ const PLAYER_MODELS = {
     // way a fist holds a hammer. items: per-item grip point on the item's own +y axis (item units, before its scale) and a roll about the handle (deg).
     // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
     handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
-      items: { pick: { y: -0.2, roll: 0 }, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0 }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
+      items: { pick: { y: -0.06, roll: 0 } /* (t789u) her right fist on the grip wrap; the left one lower, pickHold.L */, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0 }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
+    // (t789u, Dominic: 'the same stance we had before where she is grabbing the pickaxe with both hands staggered') two-handed pickaxe hold: left fist at L
+    // (pick units, the right one at handGrip.items.pick.y), ready hold at idle / walking (character space: left grip point, shaft pitch from up toward +z,
+    // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
+    // elbow poles off the clip's elbows (her frame, m). Fitted offline (hd-notes/t788/twohand.py, th_tune.py): Mine slide <= 9 cm, shaft >= 12 mm off her body at idle
+    pickHold: { L: -0.25, ready: { at: [0.0, 0.90, 0.20], pitch: 20, lean: -25 }, reach: 0.97, ease: 0.25, poleR: [-0.05, -0.05, -0.05], poleL: [0.05, -0.08, -0.05], tol: { at: 0.012, deg: 6 } },
     pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top

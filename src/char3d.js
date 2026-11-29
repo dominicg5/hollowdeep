@@ -1354,6 +1354,7 @@ const CharView = (() => {
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
     // in her grip (the pickaxe in her right hand, the climbing picks in both, on the ground): then it sits in her hand bone's grip
+    twoHand(c, f, fb); // (t789u) the pickaxe in both fists, staggered (arm rotations only)
     c.root.updateMatrixWorld(true); const bt = c.built || {}, TL = [[bt.pick, 'R', 'pick'], [bt.climb && bt.climb.R, 'R', 'climb'], [bt.climb && bt.climb.L, 'L', 'climb'], [bt.swords && bt.swords.R, 'R', 'sword'], [bt.swords && bt.swords.L, 'L', 'sword'], [WK.ham, 'R', 'hammer']];
     /* (t788u) every item her hand holds sits in her fist's grip (handGrip), in every motion - her clips and the fallback ones alike */
     const keep = []; for (const [o, k, kind] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, kind, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
@@ -1362,6 +1363,37 @@ const CharView = (() => {
     const E = f.eq || {}; for (const t of keep) { const o = t.o; if ((t.kind === 'pick' || t.kind === 'climb') && (E.seq || E.held !== t.kind)) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) the pickaxe / climbing picks stay children of her hand bones even when stowed (the tool code places them in the back loop / hip holsters each frame): only the tool she holds, with no draw / stow running, is put in her fist; otherwise the tool code's spot stands (run790 city: the stowed pickaxe was pulled into her right fist next to the climbing pick) */ { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
     c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
+  /* (t789u, Dominic: 'with the pickaxe ... the same stance we had before where she is grabbing the pickaxe with both hands staggered') the old player held the pick
+     two-handed, staggered (bottom hand near the butt, the other higher up the shaft). On Art's female, while the pickaxe is in hand (no draw / stow, no fallback
+     motion): her right fist on the grip (handGrip items.pick.y), her left fist lower on the handle at pickHold.L, both thumbs toward the head (a bat grip). Idle /
+     walking: the old ready hold (pickHold.ready, character space: the left grip point, the shaft's pitch forward from up and lean to her right). Mining: the
+     pick where Art's Mine clip puts her right fist (his timing and height), slid in toward her (pickHold.reach) only as far as both arms need to reach it.
+     Both arms are then solved onto the shaft (two-bone, the clip's elbows as poles: rotations only, no bone lengths touched); body, legs and head stay Art's. */
+  function rotW(o, from, to) { const q = new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize()), w = o.getWorldQuaternion(new THREE.Quaternion()).premultiply(q); o.quaternion.copy(o.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(w)); o.updateMatrixWorld(true); }
+  function armIK(ua, fa, hd, T, pole, qe) { const A0 = ua.getWorldPosition(V(0, 0, 0)), M0 = fa.getWorldPosition(V(0, 0, 0)), E0 = hd.getWorldPosition(V(0, 0, 0)), L1 = M0.distanceTo(A0), L2 = E0.distanceTo(M0), D = T.clone().sub(A0), dl = clamp(D.length(), Math.abs(L1 - L2) + 1e-4, (L1 + L2) * 0.9995); D.normalize();
+    const ca = clamp((L1 * L1 + dl * dl - L2 * L2) / (2 * L1 * dl), -1, 1), P = pole.clone().sub(A0); P.addScaledVector(D, -P.dot(D)); if (P.lengthSq() < 1e-10) P.set(0, -1, 0); P.normalize();
+    const Mc = A0.clone().addScaledVector(D, ca * L1).addScaledVector(P, Math.sqrt(1 - ca * ca) * L1), Ec = A0.clone().addScaledVector(D, dl); rotW(ua, M0.sub(A0), Mc.clone().sub(A0));
+    const M1 = fa.getWorldPosition(V(0, 0, 0)), E1 = hd.getWorldPosition(V(0, 0, 0)); rotW(fa, E1.sub(M1), Ec.sub(M1)); hd.quaternion.copy(fa.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qe)); hd.updateMatrixWorld(true); }
+  function twoHand(c, f, fb) { const PH = c.pm.pickHold, A = c.artB, bt = c.built || {}, E = f.eq || {}, X = c.artX, dt = Math.min(f.dt || 0, 0.1); if (!PH || !A || !X || !bt.pick) { c.artTH = 0; return; }
+    const on = bt.pick.parent === c.B.hdR && E.held === 'pick' && !E.seq && fb < 0.01; c._th = clamp((c._th || 0) + (on ? dt : -dt) / PH.ease, 0, 1); const w = ss(0, 1, c._th); c.artTH = w; if (w <= 0.001) return;
+    const GR = handGrip(c, 'R', 'pick'), GL = handGrip(c, 'L', 'pick'); if (!GR || !GL) return; const yR = GR.gy, yL = PH.L, root = c.root; root.updateMatrixWorld(true);
+    const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, s = bt.pick.scale.y * kW, RQ = root.getWorldQuaternion(new THREE.Quaternion()), wM = X.mine.enabled ? clamp(X.mine.getEffectiveWeight(), 0, 1) : 0;
+    // Art's pick pose (from the clip's right fist) and the ready hold; the right grip point g + the pick's turn Q
+    const QhA = A.hdR.getWorldQuaternion(new THREE.Quaternion()), QA = QhA.clone().multiply(GR.q), gA = A.hdR.localToWorld(GR.at.clone());
+    const R = PH.ready, th = R.pitch * Math.PI / 180, dL = V(Math.sin(R.lean * Math.PI / 180), Math.cos(th), Math.sin(th)).normalize(), xL = V(0, 0, 0).crossVectors(dL, V(1, 0, 0)).normalize();
+    const QR = RQ.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xL, dL, V(0, 0, 0).crossVectors(xL, dL)))), gR0 = root.localToWorld(V(...R.at)).addScaledVector(V(0, 1, 0).applyQuaternion(QR), (yR - yL) * s);
+    const Q = QR.clone().slerp(QA, wM), g = gR0.lerp(gA, wM), up = V(0, 1, 0).applyQuaternion(Q), gL = g.clone().addScaledVector(up, (yL - yR) * s);
+    const QhR = Q.clone().multiply(GR.q.clone().invert()), QhL = Q.clone().multiply(GL.q.clone().invert()), wrR = (gg) => gg.clone().sub(GR.at.clone().multiplyScalar(kW).applyQuaternion(QhR)), wrL = (gg) => gg.clone().sub(GL.at.clone().multiplyScalar(kW).applyQuaternion(QhL));
+    // slide the pick in until both wrists are within reach (PH.reach of each arm's length)
+    const arm = (k) => { const a = A['ua' + k].getWorldPosition(V(0, 0, 0)), m = A['fa' + k].getWorldPosition(V(0, 0, 0)), e = A['hd' + k].getWorldPosition(V(0, 0, 0)); return { S: a, Rm: (a.distanceTo(m) + m.distanceTo(e)) * PH.reach, el: m }; }, aR = arm('R'), aL = arm('L'), Dl = V(0, 0, 0);
+    for (let it = 0; it < 30; it++) for (const [a, fw, gg] of [[aR, wrR, g], [aL, wrL, gL]]) { const v = fw(gg).add(Dl).sub(a.S), L = v.length(); if (L > a.Rm) Dl.addScaledVector(v, -(1 - a.Rm / L)); }
+    g.add(Dl); gL.add(Dl); c._thT = { g: g.clone(), gL: gL.clone(), Q: Q.clone(), wM, shift: Dl.length() / kW };
+    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
+    if (!c._fbS) c._fbS = ['R', 'L'].flatMap((k) => ['ua', 'fa', 'hd'].map((n) => ({ b: A[n + k], q: A[n + k].quaternion.clone(), p: A[n + k].position.clone() }))); /* the mixer's own values go back before it runs next frame (see artPoseAsIs) */
+    armIK(A.uaR, A.faR, A.hdR, wrR(g), aR.el.clone().add(V(...PH.poleR).multiplyScalar(kW).applyQuaternion(RQ)), QhR);
+    armIK(A.uaL, A.faL, A.hdL, wrL(gL), aL.el.clone().add(V(...PH.poleL).multiplyScalar(kW).applyQuaternion(RQ)), QhL);
+    if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { const b = A[n + k]; b.quaternion.copy(keep[i][j].clone().slerp(b.quaternion, w)); }));
+    c.root.updateMatrixWorld(true); }
   // world-space two-bone IK on Art's bones: a (upper) > b (mid) > e (end); end origin to T, the mid joint toward the pole point; the end keeps world turn qe
   const _ik = { A: V(0, 0, 0), M: V(0, 0, 0), d: V(0, 0, 0), p: V(0, 0, 0), c: V(0, 0, 0), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
   function artAim(bn, from, to) { const K = _ik; bn.getWorldPosition(K.c); const ch = bn.children.find((o) => o.isBone) || null; if (!ch) return; ch.getWorldPosition(K.p); K.p.sub(K.c).normalize(); K.d.copy(to).sub(from).normalize(); if (K.p.lengthSq() < 1e-8 || K.d.lengthSq() < 1e-8) return;
