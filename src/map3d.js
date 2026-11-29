@@ -1016,7 +1016,7 @@ diffuseColor *= sdc;
   /* ---------- build ---------- */
   function supported() { try { const c = document.createElement('canvas'), gl = window.THREE && (c.getContext('webgl2') || c.getContext('webgl')); if (gl) { try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} } /* (t577u: the probe's context let go, not kept as a 3rd WebGL context) */ return !!gl; } catch (e) { return false; } }
   function init(wrap, onProgress) {
-    if (st.ok || st.building || !supported() || window.NO3D || location.protocol === 'file:') return st.ok; // file:// pages taint WebGL textures: use the 2D painter there
+    if (st.ok || st.building) return st.ok; if (!supported() || window.NO3D || location.protocol === 'file:') { st.no3d = true; return false; } // file:// pages taint WebGL textures: use the 2D painter there (no3d: the boot screen stops waiting on the 3D steps)
     st.building = true; const prog = onProgress || (() => {});
     cv3 = document.createElement('canvas'); cv3.id = 'city3d'; wrap.insertBefore(cv3, wrap.firstChild);
     renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
@@ -1047,12 +1047,16 @@ diffuseColor *= sdc;
         lightPts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 9, map: glowTex('rgba(255,236,180,1)', 'rgba(255,190,100,.5)'), color: 0xffc878, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); scene.add(lightPts);
         moleSpr = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.5 })); { const e = ART_MANIFEST.s.creatures_3; if (e) { const img = ART.atlas[e[0]], t = imgTex(img); t.offset.set(e[1] / img.width, (e[2] + e[4]) / img.height); t.repeat.set(e[3] / img.width, -e[4] / img.height); moleSpr.material.map = t; moleSpr.scale.set(130, 130 * e[4] / e[3], 1); moleSpr.center.set(0.5, 0.3); } } moleSpr.visible = false; scene.add(moleSpr);
         const ct = glowTex('rgba(255,255,255,.9)', 'rgba(255,255,255,.35)'); for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, opacity: 0.5 })); s.userData = { a: hash1(i * 7) * TAU, r: 3000 + hash1(i * 3) * 8000, sp: 0.004 + hash1(i) * 0.006, sz: 1800 + hash1(i + 9) * 2200 }; s.scale.set(s.userData.sz * 1.6, s.userData.sz, 1); clouds.push(s); scene.add(s); }
-        if (typeof Explore !== 'undefined') Explore.buildWorld(scene); // sturdy bridges across the summit clefts
-        buildVR(); // Art's valley switchback treads
-        st.ok = true; st.building = false; loadModels(); },
+      }, /* (t790u boot: the last build is three slices now - same calls, same order - so the loading bar moves between them) */
+      () => { if (typeof Explore !== 'undefined') Explore.buildWorld(scene); // sturdy bridges across the summit clefts
+        buildVR(); }, // Art's valley switchback treads
+      () => { st.ok = true; st.building = false; loadModels(); },
     ];
-    let i = 0; const run = () => { const t0 = performance.now(); while (i < steps.length && performance.now() - t0 < 30) { steps[i](); i++; prog(i / steps.length); } if (i < steps.length) setTimeout(run, 0); else prog(null); };
-    try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; return false; }
+    /* (t790u) under the boot screen: one step per slice with a paint between (Boot.yieldPaint), so the bar moves instead of the page freezing */
+    let i = 0; const BT = () => typeof Boot !== 'undefined' && Boot.on;
+    const run = () => { const t0 = performance.now(); while (i < steps.length && performance.now() - t0 < 30) { steps[i](); i++; prog(i / steps.length); if (BT()) break; } if (i < steps.length) { if (BT()) Boot.yieldPaint(safe); else setTimeout(safe, 0); } else prog(null); };
+    const safe = () => { try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; st.no3d = true; } };
+    try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; st.no3d = true; return false; }
     return true;
   }
 
@@ -1116,7 +1120,7 @@ diffuseColor *= sdc;
   function updateDetail(cam) {
     const U = terrainMat.userData.U;
     const ex = !!st.camOv; EXU.value = ex ? 1 : 0; if (ex) crevMask(st.camOv.L.x, st.camOv.L.z, 3000); else crevMask(cam.x, cam.y, 8000); crevCull(); if (HWX.rootMeshes.length) rootShadowSync(); if (typeof Explore !== 'undefined' && Explore.lod) Explore.lod(cam.x, cam.y); // Explore: a tight, sharp splat around the player (~11 cm a texel) plus the shader's close-up ground detail
-    if (cam.z < 0.28 && !ex) { U.uCOn.value = 0; cState = null; return; }
+    if (cam.z < 0.28 && !ex) { U.uCOn.value = 0; cState = null; st.detail = 'off'; return; } st.detail = cState && cState.q >= 4 && cState.size === (ex ? 1000 : 2600) ? 'ok' : 'paint'; /* (t790u boot: 'ok' once the close-up ground paint is on) */
     const size = ex ? 1000 : 2600, px = cCanvas.width, hp = px / 2; if (cState && cState.size !== size) cState = null;
     if (!cState || Math.hypot(cam.x - cState.cx, cam.y - cState.cy) > (ex ? 220 : 700)) { if (cState && cState.q < 4) {} else { cState = { cx: Math.round(cam.x / 50) * 50, cy: Math.round(cam.y / 50) * 50, q: 0, size }; } }
     if (cState.q < 4) { const q = cState.q, ox = (q % 2) * hp, oy = (q >> 1) * hp, s0 = px / size; if (q === 0) cState.parts = [];
@@ -1161,9 +1165,20 @@ diffuseColor *= sdc;
     const wx = weatherNow(t); for (const c of clouds) { const u = c.userData, a = u.a + t * u.sp * 0.1; c.position.set(Math.cos(a) * u.r, 2600 + u.sz * 0.2, Math.sin(a) * u.r); c.material.opacity = (wx.type === 'cloud' ? 0.55 : 0.32) * (1 - night * 0.6) * clamp((D - 1500) / 4000, 0, 1); }
     updateModels(t, cam, night, pulse, LC);
     updateDetail(cam);
-    icuTick(); renderer.info.reset(); renderer.render(scene, camera); st.calls = renderer.info.render.calls; st.tris = renderer.info.render.triangles;
+    icuTick(); renderer.info.reset(); renderer.render(scene, camera); st.rN = (st.rN || 0) + 1; st.calls = renderer.info.render.calls; st.tris = renderer.info.render.triangles;
     if (st.overlay) { const enc = renderer.outputEncoding, tm = renderer.toneMapping, ac = renderer.autoClear; renderer.autoClear = false; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; const np = typeof CharView !== 'undefined' && CharView.neuPass; if (np) np(true); renderer.render(st.overlay, camera); if (np) np(false); renderer.outputEncoding = enc; renderer.toneMapping = tm; renderer.autoClear = ac; } // Explore: Wren drawn with her own Character-tab lights and colour response, depth-tested against the map
   }
+  /* (t790u boot) shader warm-up: renderer.compile (synchronous in r149) of every material in the map scene, a few top-level groups per slice with a paint
+     between, then her overlay scene with the overlay pass's own output settings (linear, no tone mapping) - so the first frames don't stall compiling
+     dozens of programs. Each slice keeps every light-bearing child in the scene, so the programs match the real frame's light setup (no recompiles). */
+  function warm(onProg, onDone) { if (!st.ok || !renderer) return onDone && onDone();
+    const all0 = scene.children.slice(), hasL = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }, lit = all0.filter(hasL), rest = all0.filter((o) => !lit.includes(o)), N = 8, per = Math.max(1, Math.ceil(rest.length / N)); let i = 0; const t0 = performance.now();
+    const Y = (f) => (typeof Boot !== 'undefined' && Boot.on ? Boot.yieldPaint(f) : setTimeout(f, 0));
+    const step = () => { try { const live = scene.children, part = rest.slice(i, i + per).filter((o) => o.parent === scene); scene.children = lit.filter((o) => o.parent === scene).concat(part); try { renderer.compile(scene, camera); } finally { scene.children = live; } } catch (e) { console.warn('warm', e); }
+      i += per; if (onProg) onProg(Math.min(0.9, (i / rest.length) * 0.9)); if (i < rest.length) return Y(step);
+      try { const ov = st.overlay; if (ov) { const enc = renderer.outputEncoding, tm = renderer.toneMapping; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; try { renderer.compile(ov, camera); } finally { renderer.outputEncoding = enc; renderer.toneMapping = tm; } } } catch (e) { console.warn('warm overlay', e); }
+      st.warmMs = Math.round(performance.now() - t0); st.warmProgs = renderer.info.programs ? renderer.info.programs.length : null; if (onProg) onProg(1); if (onDone) onDone(); };
+    Y(step); }
   function tapSprites(sx, sy, list) { // screen-space hit test against standing billboards: distance to the segment from base to top
     let best = null, bd = 1e9;
     for (const o of list) { const hgt = o.hgt, up = o.up || 0; const a = project(o.x, o.y, up), b = project(o.x, o.y, up + hgt); if (a[0] < -999 || b[0] < -999) continue;
@@ -1180,5 +1195,5 @@ diffuseColor *= sdc;
     const n = list.length, Lm = new Float32Array(n), C = new Float32Array(n * 3), im = new THREE.InstancedMesh(g, m.mat, n), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     list.forEach((o, i) => { e.set(o.tilt || 0, o.rot || 0, 0, 'YXZ'); q.setFromEuler(e); mt.compose(v3().set(o.x, o.y, o.z), q, v3().set(o.s, o.s, o.s)); im.setMatrixAt(i, mt); C.set(o.c || [1, 1, 1], i * 3); Lm[i] = o.lum || 0; });
     g.setAttribute('iLum', new THREE.InstancedBufferAttribute(Lm, 1)); im.instanceColor = new THREE.InstancedBufferAttribute(C, 3); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; return im; }
-  return { CRV, MG, mgFlush, kitMesh, houseModel, imStats: () => IM.all.map((q) => { const t = q.meshes.map((m) => Math.round((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3)); return [q.key, q.list.length, t[0], t[1] || 0, q.meshes.map((m) => m.count)]; }), landmarks: M3LM, colliders: () => COLL.list, solids, groundH, get crevices() { return CRV; }, SSR, VR, vrNear, meshGridH, routeCarve, get scene() { return scene; }, get camera() { return camera; }, get lights() { return { sun, hemi }; }, get renderer() { return renderer; }, heightAt, get climb() { return CLB; }, get hwx() { return HWX; }, barkPaint: () => barkTex() /* (a fresh, not yet uploaded copy of the bark painting: the live one's canvas is let go after upload, t577u) */, get im() { return IM; }, lodReset: () => { lodAt = null; }, focusView, sightBlocked, targetH, treeKind, refresh: () => { if (st.ok) { buildBillboards(); buildRoofLOD(); drapeRing(); lightsPts(); if (MD) buildModelScene(); } }, st, ground, get models() { return mdState; }, init, resize, render, project, unproject, viewBox, meshH, place, tapSprites, dist, get dbg() { return { texA, texB, texC, U: terrainMat && terrainMat.userData.U }; }, get canvas() { return cv3; } };
+  return { warm, CRV, MG, mgFlush, kitMesh, houseModel, imStats: () => IM.all.map((q) => { const t = q.meshes.map((m) => Math.round((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3)); return [q.key, q.list.length, t[0], t[1] || 0, q.meshes.map((m) => m.count)]; }), landmarks: M3LM, colliders: () => COLL.list, solids, groundH, get crevices() { return CRV; }, SSR, VR, vrNear, meshGridH, routeCarve, get scene() { return scene; }, get camera() { return camera; }, get lights() { return { sun, hemi }; }, get renderer() { return renderer; }, heightAt, get climb() { return CLB; }, get hwx() { return HWX; }, barkPaint: () => barkTex() /* (a fresh, not yet uploaded copy of the bark painting: the live one's canvas is let go after upload, t577u) */, get im() { return IM; }, lodReset: () => { lodAt = null; }, focusView, sightBlocked, targetH, treeKind, refresh: () => { if (st.ok) { buildBillboards(); buildRoofLOD(); drapeRing(); lightsPts(); if (MD) buildModelScene(); } }, st, ground, get models() { return mdState; }, init, resize, render, project, unproject, viewBox, meshH, place, tapSprites, dist, get dbg() { return { texA, texB, texC, U: terrainMat && terrainMat.userData.U }; }, get canvas() { return cv3; } };
 })();

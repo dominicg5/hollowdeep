@@ -168,7 +168,7 @@ Town.art = (() => {
         vec2 q = vUv${store ? ' * 9.0' : ''}; float w1 = sin(q.x * 1.37 + sin(q.y * 0.91) * 1.7) * sin(q.y * 1.13 - q.x * 0.47 + 0.6), w2 = sin(q.x * 0.29 - q.y * 0.41 + 1.3) * sin(q.x * 0.53 + q.y * 0.37 + 2.1);
         float dry = smoothstep(0.05, 0.55, w2 * 0.7 + w1 * 0.4); c = mix(c, vec3(l) * vec3(0.98, 0.84, 0.5) * 0.92, dry * 0.55); c *= 0.9 + 0.2 * w1; diffuseColor.rgb = c; }`); }; m.customProgramCacheKey = () => 'olive' + (store ? 1 : 0); }
   function tex(k) { if (TX[k]) return TX[k]; seed = 101 + Math.max(0, Object.keys(PAINT).indexOf(k)) * 977; const cv = k === 'sign' ? canvas(512, paintSigns) : canvas(256, PAINT[k] || PAINT.brass); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = k === 'sign' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    if (SWATCH[k]) { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = `assets/tex/town/${SWATCH[k]}.jpg`; } // Art's seamless swatch replaces the painted stand-in once it loads
+    if (SWATCH[k]) { const im = new Image(); if (typeof Boot !== 'undefined') Boot.img(im); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = `assets/tex/town/${SWATCH[k]}.jpg`; } // Art's seamless swatch replaces the painted stand-in once it loads
     return (TX[k] = t); }
   // Art's tileable swatches (extras/swatches, compressed to 256-512 px jpg for mobile); world tile sizes from the README
   const SWATCH = { cobble: 'cobble', stone: 'dressed_stone', moss: 'moss_roof', storeMoss: 'store_moss_mask', dirt: 'painted_ground', plaster: 'plaster', woodV: 'wood_planks', brass: 'brass', bronze: 'brass' };

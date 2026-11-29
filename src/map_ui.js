@@ -23,7 +23,7 @@ const CityMap = (() => {
   /* ---------- setup ---------- */
   function mount() {
     wrap = $('#city'); cv = $('#cityCanvas'); ctx = cv.getContext('2d'); mm = $('#miniMap'); mctx = mm.getContext('2d');
-    if (!W.ready) generateCity();
+    if (!W.ready) generateCity(); if (typeof Boot !== 'undefined') Boot.done('world');
     if (!S.cityCam) { cam.x = W.player.x; cam.y = W.player.y; cam.z = CITY.startZoom; } else Object.assign(cam, S.cityCam, { vx: 0, vy: 0, fly: null }); if (cam.rot == null) cam.rot = 0; if (!cam.tilt) cam.tilt = 55;
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
@@ -34,13 +34,16 @@ const CityMap = (() => {
     if ($('#cityCount')) $('#cityCount').textContent = `· ${W.homes.length.toLocaleString()} ${CITY.homeTerm}s`;
     buildLegend(); buildMinimapBase(); resize();
     mount.done = true; const V0 = mapView(); if (V0.mode === 'dev' && V0.dev) Object.assign(cam, V0.dev, { vx: 0, vy: 0, fly: null }); viewMark();
-    if (typeof M3 !== 'undefined') M3.init(wrap, (p) => { showLoader(p == null ? null : p); if (p == null) { resize(); M3.place(cam, true); autoView(); } });
+    /* (t790u) the boot screen follows the 3D build (terrain) and then her way out onto the map (autoView -> Explore.enter: the nav grid build) a paint later */
+    const BT = typeof Boot !== 'undefined' ? Boot : null, after = () => { autoView(); if (BT && !(typeof Explore !== 'undefined' && Explore.on)) { BT.done('nav', 'no explore'); BT.done('player', 'no explore'); } };
+    if (typeof M3 !== 'undefined') { const ok3 = M3.init(wrap, (p) => { showLoader(p == null ? null : p); if (BT) { if (p == null) BT.done('terrain'); else BT.prog('terrain', p); } if (p == null) { resize(); M3.place(cam, true); if (BT && BT.on) BT.yieldPaint(after); else after(); } }); if (BT && !ok3 && !M3.st.ok) BT.skipMap('no 3D'); }
+    else if (BT) BT.skipMap('no 3D');
   }
   function layout() { const top = $('#top').offsetHeight, bot = $('#tabs').offsetHeight; wrap.style.top = top + 'px'; wrap.style.bottom = bot + 'px'; }
   function resize() { if (!cv) return; layout(); dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dpr); const r = wrap.getBoundingClientRect(); Wc = Math.max(1, Math.round(r.width * dpr)); Hc = Math.max(1, Math.round(r.height * dpr)); if (cv.width !== Wc || cv.height !== Hc) { cv.width = Wc; cv.height = Hc; } cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; if (typeof M3 !== 'undefined' && M3.canvas) M3.resize(r.width, r.height, dpr); }
   function showLoader(p) { const L = $('#cityLoader'); if (!L) return; L.classList.toggle('hidden', p == null); L.dataset.p = p == null ? '' : Math.round(p * 100); } // (GD-16: the card reads only 'Loading Colossus'; progress kept on data-p)
   function show() {
-    if (!ART.ready) { wrap = $('#city'); wrap.classList.remove('hidden'); layout(); showLoader(ART.progress || 0); loadArt((p) => showLoader(p), (ok) => { showLoader(null); if (!ok) console.warn('Colossus art failed to load; using the procedural painter'); tiles.clear(); if (ui.tab === 'city') show(); }); return; }
+    if (!ART.ready) { wrap = $('#city'); wrap.classList.remove('hidden'); layout(); showLoader(ART.progress || 0); loadArt((p) => { showLoader(p); if (typeof Boot !== 'undefined') Boot.prog('art', p); }, (ok) => { showLoader(null); if (typeof Boot !== 'undefined') Boot.done('art', ok ? null : 'error'); if (!ok) console.warn('Colossus art failed to load; using the procedural painter'); tiles.clear(); const go = () => { if (ui.tab === 'city') show(); }; if (typeof Boot !== 'undefined' && Boot.on) Boot.yieldPaint(go); else go(); }); return; } /* (t790u: a paint between the art and the world build, so the bar shows it) */
     if (!mount.done) mount(); wrap.classList.remove('hidden'); layout(); resize(); if (!running) { running = true; lastFrame = performance.now(); raf = requestAnimationFrame(frame); } autoView(); }
   function hide(keepPlay) { devSave(); if (!keepPlay && typeof Explore !== 'undefined') Explore.exit(); /* (keepPlay: the Character tab; the walk on the map just pauses) */ if (wrap) wrap.classList.add('hidden'); running = false; cancelAnimationFrame(raf); if (mount.done) S.cityCam = { x: cam.x, y: cam.y, z: cam.z, rot: cam.rot, tilt: cam.tilt }; }
 

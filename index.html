@@ -951,7 +951,19 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='b510c0aa';
+<!-- (t790u) boot loading screen: in the page itself (before the game script) so it is up from the very first paint, and the game is only shown once
+     src/boot.js says everything is in. PLACEHOLDER LOOK (Art owns it): restyle freely here - boot.js only needs #hdBoot, .hbBar i (its width) and the
+     classes .on / .out. Title stays only "Loading Colossus" (GD-16); the progress is the bar (exact % on data-p, the current step on data-step). -->
+<style>
+#hdBoot{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:#1b2436;color:#f6ecd4;font:600 18px/1.3 Georgia,serif}
+#hdBoot.on{display:flex}#hdBoot.out{opacity:0;transition:opacity .25s;pointer-events:none}
+#hdBoot .hbCard{width:min(280px,76%);text-align:center}
+#hdBoot .hbTitle{margin-bottom:14px}
+#hdBoot .hbBar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+#hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
+</style>
+<div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
+<script>window.HD_BUILD='1c9f8a63';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,9 +985,83 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build b510c0aa</div>
-<script src="assets/vendor/three.min.js?v=b510c0aa"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1c9f8a63</div>
+<script src="assets/vendor/three.min.js?v=1c9f8a63"></script>
 <script>
+/* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
+   load all the way and it seems borderline frozen when the game first starts up").
+   The loading screen (src/boot.html, up from the first paint) stays over the game until every startup step is done AND the first full frames have drawn:
+     gate (version check) -> save -> art (map images) -> world (worldgen) -> terrain (M3.init steps) -> nav (she is out on the map) -> player (her GLB)
+     -> town -> assets (every GLB / texture / image in flight: Creatures, NpcKit, THREE.DefaultLoadingManager, tracked <img>) -> detail (close-up ground paint)
+     -> shaders (M3.warm: renderer.compile of the map + her overlay, in chunks) -> frame (frames drawn behind the screen settle).
+   The bar is the weighted sum of those steps (BOOT_CFG.STEPS). The heavy builds run one per slice with a paint in between (Boot.yieldPaint) so it keeps moving.
+   Never hangs: after BOOT_CFG.TIMEOUT_S the game is shown anyway (HD_READY.timedOut, pending steps listed).
+   When it is up: window.HD_READY = { ms, timedOut, steps: { id: ms } } and a 'hd:ready' event on window.
+   Look: BootUI below is the whole view (placeholder; Art restyles src/boot.html and/or replaces BootUI.set / BootUI.hide). ===== */
+const BOOT_CFG = {
+  TIMEOUT_S: 45,       // show the game anyway after this long (iPhone first load on a slow connection is ~10-20 s)
+  SETTLE_FRAMES: 3,    // after the shader warm-up: this many frames in a row ...
+  SETTLE_MS: 120,      // ... each under this long (no hitch left) ...
+  SETTLE_CAP_S: 5,     // ... or this long after the warm-up, whichever comes first (slow GPUs never get under SETTLE_MS)
+  MIN_FRAMES: 2,       // full map frames drawn after the warm-up before the reveal
+  ASSET_QUIET: 4,      // checks in a row with nothing in flight before 'assets' counts as done (a golem load starts on her first ticks)
+  NAV_GRACE_S: 8,      // a step that only waits on lazy game state (town, detail) is let go this long after she is out, so it can't hold the screen
+  FADE_MS: 250,
+  STEPS: { gate: 2, save: 2, art: 6, world: 8, terrain: 30, nav: 8, player: 8, town: 4, assets: 12, detail: 3, shaders: 12, frame: 5 }, // bar weights
+};
+const BootUI = (() => { // the view: placeholder look, tiny API (set / hide) for Art
+  const el = () => document.getElementById('hdBoot');
+  function set(p, step) { const d = el(); if (!d) return; const v = Math.round(p * 1000) / 10, i = d.querySelector('.hbBar i'), b = d.querySelector('.hbBar'); if (i) i.style.width = v + '%'; d.dataset.p = v; d.dataset.step = step || ''; if (b) b.setAttribute('aria-valuenow', Math.round(v)); }
+  function hide(ms) { const d = el(); if (!d) return; d.classList.add('out'); setTimeout(() => d.classList.remove('on'), ms); }
+  return { set, hide, el };
+})();
+const Boot = (() => {
+  const C = BOOT_CFG, B = { on: true, ready: false, timedOut: false, steps: {}, err: [], pend: 0, lm: 0, maxPend: 1, quiet: 0, warm: null, settle: 0, rN0: 0, exAt: 0, t: 0 };
+  for (const k in C.STEPS) B.steps[k] = { w: C.STEPS[k], p: 0, done: false, ms: null };
+  const now = () => performance.now();
+  function frac() { let a = 0, w = 0; for (const k in B.steps) { const s = B.steps[k]; w += s.w; a += s.w * (s.done ? 1 : s.p); } return w ? a / w : 1; }
+  function cur() { for (const k in B.steps) if (!B.steps[k].done) return k; return 'ready'; }
+  const paint = () => BootUI.set(frac(), cur());
+  function prog(k, p) { const s = B.steps[k]; if (!s || s.done || !(p >= 0)) return; s.p = Math.max(s.p, Math.min(1, p)); paint(); }
+  function done(k, note) { const s = B.steps[k]; if (!s || s.done) return; s.done = true; s.p = 1; s.ms = Math.round(now()); if (note) s.note = note; paint(); }
+  function fail(k, e) { const s = B.steps[k]; if (s && !s.done) { s.err = String(e); B.err.push(k + ': ' + e); } done(k, 'error'); }
+  // run fn after the bar has painted (one frame, then a task): long sync builds go one per slice instead of one long freeze
+  function yieldPaint(fn) { if (!B.on || typeof requestAnimationFrame !== 'function') return fn(); let ran = false; const go = () => { if (!ran) { ran = true; fn(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 250); /* (no rAF in a background tab) */ }
+  // things in flight: tracked <img>, THREE's DefaultLoadingManager (TextureLoader etc), Creatures GLBs + their embedded images, the NPC kit
+  function img(I) { if (!I || !B.on) return I; B.pend++; let f = false; const end = () => { if (!f) { f = true; B.pend--; } }; I.addEventListener('load', end); I.addEventListener('error', end); if (I.complete && I.naturalWidth) end(); return I; }
+  if (typeof THREE !== 'undefined' && THREE.DefaultLoadingManager) { const M = THREE.DefaultLoadingManager, s0 = M.itemStart, e0 = M.itemEnd, x0 = M.itemError;
+    M.itemStart = function (u) { B.lm++; return s0.call(this, u); }; M.itemEnd = function (u) { B.lm = Math.max(0, B.lm - 1); return e0.call(this, u); }; M.itemError = function (u) { return x0.call(this, u); }; }
+  function pending() { let n = B.pend + B.lm; if (typeof Creatures !== 'undefined' && Creatures.pending) n += Creatures.pending(); if (typeof NpcKit !== 'undefined' && NpcKit.ST && NpcKit.ST.state === 'loading') n++; return n; }
+  const has3d = () => typeof M3 !== 'undefined' && M3.st && M3.st.ok;
+  const no3d = () => typeof M3 === 'undefined' || (M3.st && M3.st.no3d);
+  function skipMap(why) { for (const k of ['terrain', 'nav', 'player', 'town', 'detail', 'shaders']) done(k, why); }
+  function check() { const S = B.steps, t = now();
+    if (S.world.done && !S.terrain.done && no3d()) skipMap('no 3D');
+    if (!S.nav.done && typeof Explore !== 'undefined' && Explore.on) done('nav');
+    if (S.nav.done && !B.exAt) B.exAt = t;
+    const late = B.exAt && t - B.exAt > C.NAV_GRACE_S * 1000;
+    if (S.nav.done && !S.player.done) { const c = typeof CharView !== 'undefined' && (CharView.worldRig || CharView.rig); if (c && (c.art || c.artErr)) done('player', c.artErr ? 'error' : null); } /* (no grace: she is the one thing the game can't start without; TIMEOUT_S still caps it) */
+    if (S.terrain.done && !S.town.done && has3d()) { const T = typeof Town !== 'undefined' && Town.ST; if (!T || (T.built && !(typeof NpcKit !== 'undefined' && NpcKit.ST && NpcKit.ST.state === 'loading'))) done('town'); else if (late) done('town', 'late'); }
+    if (!S.assets.done && S.nav.done && S.player.done) { const n = pending(); B.maxPend = Math.max(B.maxPend, n); prog('assets', 1 - n / B.maxPend); B.quiet = n ? 0 : B.quiet + 1; if (B.quiet >= C.ASSET_QUIET) done('assets'); }
+    if (S.nav.done && !S.detail.done) { const d = M3.st.detail; if (d === 'ok' || d === 'off') done('detail'); else if (late) done('detail', 'late'); }
+    if (!S.shaders.done && !B.warm && ['art', 'world', 'terrain', 'nav', 'player', 'town', 'assets', 'detail'].every((k) => S[k].done)) {
+      if (has3d() && M3.warm) { B.warm = 'run'; M3.warm((p) => prog('shaders', p), (e) => { B.warm = 'done'; B.rN0 = M3.st.rN || 0; B.t = now(); if (e) fail('shaders', e); else done('shaders'); }); } else { B.warm = 'done'; B.t = now(); done('shaders', 'no 3D'); } }
+    if (S.shaders.done && !S.frame.done) { const rn = has3d() ? (M3.st.rN || 0) - B.rN0 : C.MIN_FRAMES; prog('frame', Math.min(1, Math.max(rn / C.MIN_FRAMES, B.settle / C.SETTLE_FRAMES) * 0.9));
+      if (rn >= C.MIN_FRAMES && (B.settle >= C.SETTLE_FRAMES || t - B.t > C.SETTLE_CAP_S * 1000)) done('frame'); }
+    if (S.save.done && typeof ui !== 'undefined' && ui.tab !== 'city') { reveal(false, 'left the map'); return; } /* (another tab opened programmatically: nothing left to hold the screen for) */
+    if (Object.values(S).every((s) => s.done)) reveal(false); }
+  let last = 0; function loop(ts) { if (!B.on) return; const dt = last ? ts - last : 1e9; last = ts; B.settle = dt < C.SETTLE_MS ? B.settle + 1 : 0; try { check(); } catch (e) { console.error('boot check', e); } if (B.on) requestAnimationFrame(loop); }
+  const iv = setInterval(() => { if (!B.on) return clearInterval(iv); if (document.hidden) try { check(); } catch (e) {} }, 500); // (rAF sleeps in a background tab)
+  function reveal(timedOut, why) { if (!B.on) return; if (why) B.why = why; B.on = false; B.ready = true; B.timedOut = timedOut; clearInterval(iv); paint(); BootUI.set(1, 'ready'); BootUI.hide(C.FADE_MS);
+    const steps = {}, left = []; for (const k in B.steps) { const s = B.steps[k]; steps[k] = s.ms; if (!s.done) left.push(k); else if (s.note) steps[k + '_note'] = s.note; }
+    const D = { ms: Math.round(now()), timedOut, why: B.why || null, pending: left, errors: B.err.slice(), steps }; window.HD_READY = D;
+    if (timedOut) console.warn('[boot] shown after the ' + C.TIMEOUT_S + ' s timeout; still pending: ' + left.join(', ')); else console.info('[boot] ready in ' + D.ms + ' ms');
+    try { window.dispatchEvent(new CustomEvent('hd:ready', { detail: D })); } catch (e) {} }
+  setTimeout(() => reveal(true), C.TIMEOUT_S * 1000);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+  paint();
+  return { prog, done, fail, yieldPaint, img, pending, skipMap, reveal, B, get on() { return B.on; }, get ready() { return B.ready; }, frac };
+})();
 'use strict';
 
 /* ---- render quality preset (perf pass, Dominic: the phone ran hot and drained the battery). 'high' for PC, 'mobile' for phones (auto-detected from the
@@ -2824,7 +2910,7 @@ function init() {
   setInterval(tick, 250);
 }
 window.HD = { get S() { return S; }, CONFIG, simulate, simulateAway, startExpedition, startBuild, doTap, save, load, boostPct, weekTaps, aiRaid, shipAll, startMove, installModule, setTab, attackPower, defensePower };
-document.addEventListener('DOMContentLoaded', () => (window.HD_GATE || Promise.resolve(true)).then((go) => { if (go !== false) init(); })); // boot only once the version check says this build is current (t421u)
+document.addEventListener('DOMContentLoaded', () => (window.HD_GATE || Promise.resolve(true)).then((go) => { if (go === false) return; const BT = typeof Boot !== 'undefined' ? Boot : null; if (BT) BT.done('gate'); init(); if (BT) { BT.done('save'); if (typeof ART !== 'undefined' && ART.ready) BT.done('art'); if (ui.tab !== 'city') { for (const k of ['art', 'world']) BT.done(k, 'not on the map'); BT.skipMap('not on the map'); } } })); // boot only once the version check says this build is current (t421u)
 /* Art's inventory icon atlas (128 px cells). Generated — do not hand-edit the map. */
 const ICONS = {
   src: 'assets/ui/icons/items.webp',
@@ -7480,7 +7566,7 @@ Town.art = (() => {
         vec2 q = vUv${store ? ' * 9.0' : ''}; float w1 = sin(q.x * 1.37 + sin(q.y * 0.91) * 1.7) * sin(q.y * 1.13 - q.x * 0.47 + 0.6), w2 = sin(q.x * 0.29 - q.y * 0.41 + 1.3) * sin(q.x * 0.53 + q.y * 0.37 + 2.1);
         float dry = smoothstep(0.05, 0.55, w2 * 0.7 + w1 * 0.4); c = mix(c, vec3(l) * vec3(0.98, 0.84, 0.5) * 0.92, dry * 0.55); c *= 0.9 + 0.2 * w1; diffuseColor.rgb = c; }`); }; m.customProgramCacheKey = () => 'olive' + (store ? 1 : 0); }
   function tex(k) { if (TX[k]) return TX[k]; seed = 101 + Math.max(0, Object.keys(PAINT).indexOf(k)) * 977; const cv = k === 'sign' ? canvas(512, paintSigns) : canvas(256, PAINT[k] || PAINT.brass); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = k === 'sign' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    if (SWATCH[k]) { const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = `assets/tex/town/${SWATCH[k]}.jpg`; } // Art's seamless swatch replaces the painted stand-in once it loads
+    if (SWATCH[k]) { const im = new Image(); if (typeof Boot !== 'undefined') Boot.img(im); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = `assets/tex/town/${SWATCH[k]}.jpg`; } // Art's seamless swatch replaces the painted stand-in once it loads
     return (TX[k] = t); }
   // Art's tileable swatches (extras/swatches, compressed to 256-512 px jpg for mobile); world tile sizes from the README
   const SWATCH = { cobble: 'cobble', stone: 'dressed_stone', moss: 'moss_roof', storeMoss: 'store_moss_mask', dirt: 'painted_ground', plaster: 'plaster', woodV: 'wood_planks', brass: 'brass', bronze: 'brass' };
@@ -9321,7 +9407,7 @@ diffuseColor *= sdc;
   /* ---------- build ---------- */
   function supported() { try { const c = document.createElement('canvas'), gl = window.THREE && (c.getContext('webgl2') || c.getContext('webgl')); if (gl) { try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} } /* (t577u: the probe's context let go, not kept as a 3rd WebGL context) */ return !!gl; } catch (e) { return false; } }
   function init(wrap, onProgress) {
-    if (st.ok || st.building || !supported() || window.NO3D || location.protocol === 'file:') return st.ok; // file:// pages taint WebGL textures: use the 2D painter there
+    if (st.ok || st.building) return st.ok; if (!supported() || window.NO3D || location.protocol === 'file:') { st.no3d = true; return false; } // file:// pages taint WebGL textures: use the 2D painter there (no3d: the boot screen stops waiting on the 3D steps)
     st.building = true; const prog = onProgress || (() => {});
     cv3 = document.createElement('canvas'); cv3.id = 'city3d'; wrap.insertBefore(cv3, wrap.firstChild);
     renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
@@ -9352,12 +9438,16 @@ diffuseColor *= sdc;
         lightPts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 9, map: glowTex('rgba(255,236,180,1)', 'rgba(255,190,100,.5)'), color: 0xffc878, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); scene.add(lightPts);
         moleSpr = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.5 })); { const e = ART_MANIFEST.s.creatures_3; if (e) { const img = ART.atlas[e[0]], t = imgTex(img); t.offset.set(e[1] / img.width, (e[2] + e[4]) / img.height); t.repeat.set(e[3] / img.width, -e[4] / img.height); moleSpr.material.map = t; moleSpr.scale.set(130, 130 * e[4] / e[3], 1); moleSpr.center.set(0.5, 0.3); } } moleSpr.visible = false; scene.add(moleSpr);
         const ct = glowTex('rgba(255,255,255,.9)', 'rgba(255,255,255,.35)'); for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, opacity: 0.5 })); s.userData = { a: hash1(i * 7) * TAU, r: 3000 + hash1(i * 3) * 8000, sp: 0.004 + hash1(i) * 0.006, sz: 1800 + hash1(i + 9) * 2200 }; s.scale.set(s.userData.sz * 1.6, s.userData.sz, 1); clouds.push(s); scene.add(s); }
-        if (typeof Explore !== 'undefined') Explore.buildWorld(scene); // sturdy bridges across the summit clefts
-        buildVR(); // Art's valley switchback treads
-        st.ok = true; st.building = false; loadModels(); },
+      }, /* (t790u boot: the last build is three slices now - same calls, same order - so the loading bar moves between them) */
+      () => { if (typeof Explore !== 'undefined') Explore.buildWorld(scene); // sturdy bridges across the summit clefts
+        buildVR(); }, // Art's valley switchback treads
+      () => { st.ok = true; st.building = false; loadModels(); },
     ];
-    let i = 0; const run = () => { const t0 = performance.now(); while (i < steps.length && performance.now() - t0 < 30) { steps[i](); i++; prog(i / steps.length); } if (i < steps.length) setTimeout(run, 0); else prog(null); };
-    try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; return false; }
+    /* (t790u) under the boot screen: one step per slice with a paint between (Boot.yieldPaint), so the bar moves instead of the page freezing */
+    let i = 0; const BT = () => typeof Boot !== 'undefined' && Boot.on;
+    const run = () => { const t0 = performance.now(); while (i < steps.length && performance.now() - t0 < 30) { steps[i](); i++; prog(i / steps.length); if (BT()) break; } if (i < steps.length) { if (BT()) Boot.yieldPaint(safe); else setTimeout(safe, 0); } else prog(null); };
+    const safe = () => { try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; st.no3d = true; } };
+    try { run(); } catch (e) { console.error('3D init failed', e); st.building = false; st.ok = false; st.no3d = true; return false; }
     return true;
   }
 
@@ -9421,7 +9511,7 @@ diffuseColor *= sdc;
   function updateDetail(cam) {
     const U = terrainMat.userData.U;
     const ex = !!st.camOv; EXU.value = ex ? 1 : 0; if (ex) crevMask(st.camOv.L.x, st.camOv.L.z, 3000); else crevMask(cam.x, cam.y, 8000); crevCull(); if (HWX.rootMeshes.length) rootShadowSync(); if (typeof Explore !== 'undefined' && Explore.lod) Explore.lod(cam.x, cam.y); // Explore: a tight, sharp splat around the player (~11 cm a texel) plus the shader's close-up ground detail
-    if (cam.z < 0.28 && !ex) { U.uCOn.value = 0; cState = null; return; }
+    if (cam.z < 0.28 && !ex) { U.uCOn.value = 0; cState = null; st.detail = 'off'; return; } st.detail = cState && cState.q >= 4 && cState.size === (ex ? 1000 : 2600) ? 'ok' : 'paint'; /* (t790u boot: 'ok' once the close-up ground paint is on) */
     const size = ex ? 1000 : 2600, px = cCanvas.width, hp = px / 2; if (cState && cState.size !== size) cState = null;
     if (!cState || Math.hypot(cam.x - cState.cx, cam.y - cState.cy) > (ex ? 220 : 700)) { if (cState && cState.q < 4) {} else { cState = { cx: Math.round(cam.x / 50) * 50, cy: Math.round(cam.y / 50) * 50, q: 0, size }; } }
     if (cState.q < 4) { const q = cState.q, ox = (q % 2) * hp, oy = (q >> 1) * hp, s0 = px / size; if (q === 0) cState.parts = [];
@@ -9466,9 +9556,20 @@ diffuseColor *= sdc;
     const wx = weatherNow(t); for (const c of clouds) { const u = c.userData, a = u.a + t * u.sp * 0.1; c.position.set(Math.cos(a) * u.r, 2600 + u.sz * 0.2, Math.sin(a) * u.r); c.material.opacity = (wx.type === 'cloud' ? 0.55 : 0.32) * (1 - night * 0.6) * clamp((D - 1500) / 4000, 0, 1); }
     updateModels(t, cam, night, pulse, LC);
     updateDetail(cam);
-    icuTick(); renderer.info.reset(); renderer.render(scene, camera); st.calls = renderer.info.render.calls; st.tris = renderer.info.render.triangles;
+    icuTick(); renderer.info.reset(); renderer.render(scene, camera); st.rN = (st.rN || 0) + 1; st.calls = renderer.info.render.calls; st.tris = renderer.info.render.triangles;
     if (st.overlay) { const enc = renderer.outputEncoding, tm = renderer.toneMapping, ac = renderer.autoClear; renderer.autoClear = false; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; const np = typeof CharView !== 'undefined' && CharView.neuPass; if (np) np(true); renderer.render(st.overlay, camera); if (np) np(false); renderer.outputEncoding = enc; renderer.toneMapping = tm; renderer.autoClear = ac; } // Explore: Wren drawn with her own Character-tab lights and colour response, depth-tested against the map
   }
+  /* (t790u boot) shader warm-up: renderer.compile (synchronous in r149) of every material in the map scene, a few top-level groups per slice with a paint
+     between, then her overlay scene with the overlay pass's own output settings (linear, no tone mapping) - so the first frames don't stall compiling
+     dozens of programs. Each slice keeps every light-bearing child in the scene, so the programs match the real frame's light setup (no recompiles). */
+  function warm(onProg, onDone) { if (!st.ok || !renderer) return onDone && onDone();
+    const all0 = scene.children.slice(), hasL = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }, lit = all0.filter(hasL), rest = all0.filter((o) => !lit.includes(o)), N = 8, per = Math.max(1, Math.ceil(rest.length / N)); let i = 0; const t0 = performance.now();
+    const Y = (f) => (typeof Boot !== 'undefined' && Boot.on ? Boot.yieldPaint(f) : setTimeout(f, 0));
+    const step = () => { try { const live = scene.children, part = rest.slice(i, i + per).filter((o) => o.parent === scene); scene.children = lit.filter((o) => o.parent === scene).concat(part); try { renderer.compile(scene, camera); } finally { scene.children = live; } } catch (e) { console.warn('warm', e); }
+      i += per; if (onProg) onProg(Math.min(0.9, (i / rest.length) * 0.9)); if (i < rest.length) return Y(step);
+      try { const ov = st.overlay; if (ov) { const enc = renderer.outputEncoding, tm = renderer.toneMapping; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; try { renderer.compile(ov, camera); } finally { renderer.outputEncoding = enc; renderer.toneMapping = tm; } } } catch (e) { console.warn('warm overlay', e); }
+      st.warmMs = Math.round(performance.now() - t0); st.warmProgs = renderer.info.programs ? renderer.info.programs.length : null; if (onProg) onProg(1); if (onDone) onDone(); };
+    Y(step); }
   function tapSprites(sx, sy, list) { // screen-space hit test against standing billboards: distance to the segment from base to top
     let best = null, bd = 1e9;
     for (const o of list) { const hgt = o.hgt, up = o.up || 0; const a = project(o.x, o.y, up), b = project(o.x, o.y, up + hgt); if (a[0] < -999 || b[0] < -999) continue;
@@ -9485,7 +9586,7 @@ diffuseColor *= sdc;
     const n = list.length, Lm = new Float32Array(n), C = new Float32Array(n * 3), im = new THREE.InstancedMesh(g, m.mat, n), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     list.forEach((o, i) => { e.set(o.tilt || 0, o.rot || 0, 0, 'YXZ'); q.setFromEuler(e); mt.compose(v3().set(o.x, o.y, o.z), q, v3().set(o.s, o.s, o.s)); im.setMatrixAt(i, mt); C.set(o.c || [1, 1, 1], i * 3); Lm[i] = o.lum || 0; });
     g.setAttribute('iLum', new THREE.InstancedBufferAttribute(Lm, 1)); im.instanceColor = new THREE.InstancedBufferAttribute(C, 3); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; return im; }
-  return { CRV, MG, mgFlush, kitMesh, houseModel, imStats: () => IM.all.map((q) => { const t = q.meshes.map((m) => Math.round((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3)); return [q.key, q.list.length, t[0], t[1] || 0, q.meshes.map((m) => m.count)]; }), landmarks: M3LM, colliders: () => COLL.list, solids, groundH, get crevices() { return CRV; }, SSR, VR, vrNear, meshGridH, routeCarve, get scene() { return scene; }, get camera() { return camera; }, get lights() { return { sun, hemi }; }, get renderer() { return renderer; }, heightAt, get climb() { return CLB; }, get hwx() { return HWX; }, barkPaint: () => barkTex() /* (a fresh, not yet uploaded copy of the bark painting: the live one's canvas is let go after upload, t577u) */, get im() { return IM; }, lodReset: () => { lodAt = null; }, focusView, sightBlocked, targetH, treeKind, refresh: () => { if (st.ok) { buildBillboards(); buildRoofLOD(); drapeRing(); lightsPts(); if (MD) buildModelScene(); } }, st, ground, get models() { return mdState; }, init, resize, render, project, unproject, viewBox, meshH, place, tapSprites, dist, get dbg() { return { texA, texB, texC, U: terrainMat && terrainMat.userData.U }; }, get canvas() { return cv3; } };
+  return { warm, CRV, MG, mgFlush, kitMesh, houseModel, imStats: () => IM.all.map((q) => { const t = q.meshes.map((m) => Math.round((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3)); return [q.key, q.list.length, t[0], t[1] || 0, q.meshes.map((m) => m.count)]; }), landmarks: M3LM, colliders: () => COLL.list, solids, groundH, get crevices() { return CRV; }, SSR, VR, vrNear, meshGridH, routeCarve, get scene() { return scene; }, get camera() { return camera; }, get lights() { return { sun, hemi }; }, get renderer() { return renderer; }, heightAt, get climb() { return CLB; }, get hwx() { return HWX; }, barkPaint: () => barkTex() /* (a fresh, not yet uploaded copy of the bark painting: the live one's canvas is let go after upload, t577u) */, get im() { return IM; }, lodReset: () => { lodAt = null; }, focusView, sightBlocked, targetH, treeKind, refresh: () => { if (st.ok) { buildBillboards(); buildRoofLOD(); drapeRing(); lightsPts(); if (MD) buildModelScene(); } }, st, ground, get models() { return mdState; }, init, resize, render, project, unproject, viewBox, meshH, place, tapSprites, dist, get dbg() { return { texA, texB, texC, U: terrainMat && terrainMat.userData.U }; }, get canvas() { return cv3; } };
 })();
 
 /* =====================================================================
@@ -9512,7 +9613,7 @@ const CityMap = (() => {
   /* ---------- setup ---------- */
   function mount() {
     wrap = $('#city'); cv = $('#cityCanvas'); ctx = cv.getContext('2d'); mm = $('#miniMap'); mctx = mm.getContext('2d');
-    if (!W.ready) generateCity();
+    if (!W.ready) generateCity(); if (typeof Boot !== 'undefined') Boot.done('world');
     if (!S.cityCam) { cam.x = W.player.x; cam.y = W.player.y; cam.z = CITY.startZoom; } else Object.assign(cam, S.cityCam, { vx: 0, vy: 0, fly: null }); if (cam.rot == null) cam.rot = 0; if (!cam.tilt) cam.tilt = 55;
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
@@ -9523,13 +9624,16 @@ const CityMap = (() => {
     if ($('#cityCount')) $('#cityCount').textContent = `· ${W.homes.length.toLocaleString()} ${CITY.homeTerm}s`;
     buildLegend(); buildMinimapBase(); resize();
     mount.done = true; const V0 = mapView(); if (V0.mode === 'dev' && V0.dev) Object.assign(cam, V0.dev, { vx: 0, vy: 0, fly: null }); viewMark();
-    if (typeof M3 !== 'undefined') M3.init(wrap, (p) => { showLoader(p == null ? null : p); if (p == null) { resize(); M3.place(cam, true); autoView(); } });
+    /* (t790u) the boot screen follows the 3D build (terrain) and then her way out onto the map (autoView -> Explore.enter: the nav grid build) a paint later */
+    const BT = typeof Boot !== 'undefined' ? Boot : null, after = () => { autoView(); if (BT && !(typeof Explore !== 'undefined' && Explore.on)) { BT.done('nav', 'no explore'); BT.done('player', 'no explore'); } };
+    if (typeof M3 !== 'undefined') { const ok3 = M3.init(wrap, (p) => { showLoader(p == null ? null : p); if (BT) { if (p == null) BT.done('terrain'); else BT.prog('terrain', p); } if (p == null) { resize(); M3.place(cam, true); if (BT && BT.on) BT.yieldPaint(after); else after(); } }); if (BT && !ok3 && !M3.st.ok) BT.skipMap('no 3D'); }
+    else if (BT) BT.skipMap('no 3D');
   }
   function layout() { const top = $('#top').offsetHeight, bot = $('#tabs').offsetHeight; wrap.style.top = top + 'px'; wrap.style.bottom = bot + 'px'; }
   function resize() { if (!cv) return; layout(); dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dpr); const r = wrap.getBoundingClientRect(); Wc = Math.max(1, Math.round(r.width * dpr)); Hc = Math.max(1, Math.round(r.height * dpr)); if (cv.width !== Wc || cv.height !== Hc) { cv.width = Wc; cv.height = Hc; } cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; if (typeof M3 !== 'undefined' && M3.canvas) M3.resize(r.width, r.height, dpr); }
   function showLoader(p) { const L = $('#cityLoader'); if (!L) return; L.classList.toggle('hidden', p == null); L.dataset.p = p == null ? '' : Math.round(p * 100); } // (GD-16: the card reads only 'Loading Colossus'; progress kept on data-p)
   function show() {
-    if (!ART.ready) { wrap = $('#city'); wrap.classList.remove('hidden'); layout(); showLoader(ART.progress || 0); loadArt((p) => showLoader(p), (ok) => { showLoader(null); if (!ok) console.warn('Colossus art failed to load; using the procedural painter'); tiles.clear(); if (ui.tab === 'city') show(); }); return; }
+    if (!ART.ready) { wrap = $('#city'); wrap.classList.remove('hidden'); layout(); showLoader(ART.progress || 0); loadArt((p) => { showLoader(p); if (typeof Boot !== 'undefined') Boot.prog('art', p); }, (ok) => { showLoader(null); if (typeof Boot !== 'undefined') Boot.done('art', ok ? null : 'error'); if (!ok) console.warn('Colossus art failed to load; using the procedural painter'); tiles.clear(); const go = () => { if (ui.tab === 'city') show(); }; if (typeof Boot !== 'undefined' && Boot.on) Boot.yieldPaint(go); else go(); }); return; } /* (t790u: a paint between the art and the world build, so the bar shows it) */
     if (!mount.done) mount(); wrap.classList.remove('hidden'); layout(); resize(); if (!running) { running = true; lastFrame = performance.now(); raf = requestAnimationFrame(frame); } autoView(); }
   function hide(keepPlay) { devSave(); if (!keepPlay && typeof Explore !== 'undefined') Explore.exit(); /* (keepPlay: the Character tab; the walk on the map just pauses) */ if (wrap) wrap.classList.add('hidden'); running = false; cancelAnimationFrame(raf); if (mount.done) S.cityCam = { x: cam.x, y: cam.y, z: cam.z, rot: cam.rot, tilt: cam.tilt }; }
 
@@ -11534,15 +11638,17 @@ const Creatures = (() => {
     let arr; if (st === n * es) arr = new T(S.bin.buffer.slice(off, off + a.count * n * es)); else { const src = new T(S.bin.buffer.slice(off, off + (a.count - 1) * st + n * es)), k = st / es; arr = new T(a.count * n); for (let q = 0; q < a.count; q++) for (let c = 0; c < n; c++) arr[q * n + c] = src[q * k + c]; }
     if (a.normalized && T !== Float32Array) { const mx = NMAX[a.componentType], f = new Float32Array(arr.length); for (let q = 0; q < arr.length; q++) f[q] = Math.max(arr[q] / mx, -1); return { arr: f, n, norm: false }; }
     return { arr, n, norm: !!a.normalized }; }
+  const PEND = { f: 0, i: 0 }; // (t790u boot) GLB fetches + embedded images still decoding: the boot screen waits for 0
   function load(id) { const D = get(id); if (!D) return Promise.reject(new Error('no creature ' + id)); const S = st(id); if (S.p) return S.p;
+    PEND.f++; let pf = true; const pd = () => { if (pf) { pf = false; PEND.f--; } };
     S.p = fetch(D.model).then((r) => { if (!r.ok) throw new Error(id + ' ' + r.status); return r.arrayBuffer(); }).then((ab) => { const dv = new DataView(ab); let o = 12;
       while (o < ab.byteLength) { const len = dv.getUint32(o, true), type = dv.getUint32(o + 4, true); if (type === 0x4e4f534a) S.gl = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, o + 8, len))); else if (type === 0x004e4942) S.bin = new Uint8Array(ab, o + 8, len); o += 8 + len; }
-      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S); S.err = null; return true; }).catch((e) => { S.err = String(e); S.p = null; throw e; }); return S.p; }
+      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S); S.err = null; pd(); return true; }).catch((e) => { pd(); S.err = String(e); S.p = null; throw e; }); return S.p; }
   // (GD-33) the GLB's embedded images as textures (glTF: sRGB colour, no flip), decoded in the background - drawn as soon as each image arrives
   function texs(S) { const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
       const sp = (g.samplers || [])[t.sampler] || {}; if (sp.wrapS) T.wrapS = sp.wrapS; if (sp.wrapT) T.wrapT = sp.wrapT; if (sp.magFilter) T.magFilter = sp.magFilter; if (sp.minFilter) T.minFilter = sp.minFilter;
       const by = new Uint8Array(S.bin.buffer, S.bin.byteOffset + (bv.byteOffset || 0), bv.byteLength), key = texKey(by, im.mimeType, T); if (TXC.has(key)) return TXC.get(key); TXC.set(key, T); T.userData.texKey = key;
-      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); I.onload = () => { T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
+      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); PEND.i++; I.onerror = () => { PEND.i--; }; I.onload = () => { PEND.i--; T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
   /* (t777, iPhone memory - GD-1 was an iPhone reload crash) one Texture per distinct embedded image: keyed by its bytes (FNV-1a over all of them + length + type) and
      sampler, so a far stand-in (Art's lod_far packs the full model's image bytes unchanged, same UVs) draws with the full model's own Texture - one decode, one GPU
      upload - whichever of the two loads first, and images repeated across GLBs (the plain 2048 emissive most of the new monsters carry) are uploaded once */
@@ -11665,7 +11771,7 @@ const Creatures = (() => {
     cp.traverse((n) => { if (!n.isSkinnedMesh) return; const sm = sL.get(n), sk = sm.skeleton.clone(); sk.bones = sm.skeleton.bones.map((b) => cL.get(b)); n.bind(sk, sm.bindMatrix.clone()); });
     const root = new THREE.Group(); root.name = T.id; root.add(cp); const bones = T.bones.map((b) => cL.get(b)), mats = T.mats;
     return player({ id: T.id, def: T.def, root, model: cp, clips: T.clips, mats, names: T.names, stripped: T.stripped, rest: T.rest, bones, clone: true }); }
-  return { texCache: () => TXC, get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
+  return { pending: () => PEND.f + PEND.i, texCache: () => TXC, get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
 })();
 /* ---------- (t772u, Dominic 29 Nov) MobFx: a procedural layer on top of Art's creature clips. Every number is in MOB_FX (src/creatures/data.js).
    Creatures' player() calls MobFx.install(I) on every instance (playground and map): it wraps the mixer's update so after each clip pose this layer adds

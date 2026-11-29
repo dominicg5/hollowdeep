@@ -474,4 +474,4 @@ function init() {
   setInterval(tick, 250);
 }
 window.HD = { get S() { return S; }, CONFIG, simulate, simulateAway, startExpedition, startBuild, doTap, save, load, boostPct, weekTaps, aiRaid, shipAll, startMove, installModule, setTab, attackPower, defensePower };
-document.addEventListener('DOMContentLoaded', () => (window.HD_GATE || Promise.resolve(true)).then((go) => { if (go !== false) init(); })); // boot only once the version check says this build is current (t421u)
+document.addEventListener('DOMContentLoaded', () => (window.HD_GATE || Promise.resolve(true)).then((go) => { if (go === false) return; const BT = typeof Boot !== 'undefined' ? Boot : null; if (BT) BT.done('gate'); init(); if (BT) { BT.done('save'); if (typeof ART !== 'undefined' && ART.ready) BT.done('art'); if (ui.tab !== 'city') { for (const k of ['art', 'world']) BT.done(k, 'not on the map'); BT.skipMap('not on the map'); } } })); // boot only once the version check says this build is current (t421u)
