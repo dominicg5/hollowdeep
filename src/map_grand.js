@@ -27,7 +27,7 @@ const GRAND = (() => {
     const S = 80, RX = 10000, N = Math.ceil((2 * RX) / S), X0 = T.x - RX, Y0 = T.y - RX, ux = Math.cos(OUT), uy = Math.sin(OUT);
     const hg = new Float32Array(N * N).fill(NaN), ok = new Uint8Array(N * N); let nOk = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X0 + i * S, y = Y0 + j * S, dx = x - T.x, dy = y - T.y, r = Math.hypot(dx, dy); if (r < rootR - 60 || r > 9800) continue; const a = Math.atan2(dx * uy - dy * ux, dx * ux + dy * uy); if (Math.abs(a) > 1.4) continue;
-      if ((typeof chasmDist === 'function' && chasmDist(x, y) < 140) || wetW(x, y, 90)) continue; const k = j * N + i; hg[k] = HH(x, y); ok[k] = 1; nOk++; }
+      if ((typeof chasmGenDist === 'function' && chasmGenDist(x, y) < 140) || wetW(x, y, 90)) continue; const k = j * N + i; hg[k] = HH(x, y); ok[k] = 1; nOk++; }
     DB.cells = nOk; const summit = HH(T.x + ux * (rootR - 200), T.y + uy * (rootR - 200)); DB.summit = Math.round(summit);
     const used = []; for (let pass = 0; pass < 3; pass++) {
       const dist = new Float32Array(N * N).fill(Infinity), prev = new Int32Array(N * N).fill(-1), heap = [];
@@ -44,7 +44,7 @@ const GRAND = (() => {
       const P = []; for (let k = goal; k >= 0; k = prev[k]) P.push([X0 + (k % N) * S, Y0 + ((k / N) | 0) * S]); P.reverse();
       /* smooth the line (chaikin), then arc-length heights: ground smoothed along the path, clamped to <= 0.3 grade both ways */
       let Q = P; for (let it = 0; it < 3; it++) { const R2 = [Q[0]]; for (let q = 0; q < Q.length - 1; q++) { const A = Q[q], B = Q[q + 1]; R2.push([A[0] * 0.75 + B[0] * 0.25, A[1] * 0.75 + B[1] * 0.25], [A[0] * 0.25 + B[0] * 0.75, A[1] * 0.25 + B[1] * 0.75]); } R2.push(Q[Q.length - 1]); Q = R2; }
-      for (let it = 0; it < 24; it++) { const Q2 = Q.map((q) => q.slice()); for (let q = 2; q < Q.length - 2; q++) { const nx2 = (Q[q - 2][0] + Q[q - 1][0] * 2 + Q[q][0] * 2 + Q[q + 1][0] * 2 + Q[q + 2][0]) / 8, ny2 = (Q[q - 2][1] + Q[q - 1][1] * 2 + Q[q][1] * 2 + Q[q + 1][1] * 2 + Q[q + 2][1]) / 8; if ((typeof chasmDist !== 'function' || chasmDist(nx2, ny2) > 120) && Math.hypot(nx2 - T.x, ny2 - T.y) > rootR - 60) Q2[q] = [nx2, ny2]; } Q = Q2; } /* relax the grid's zig-zags into easy curves */
+      for (let it = 0; it < 24; it++) { const Q2 = Q.map((q) => q.slice()); for (let q = 2; q < Q.length - 2; q++) { const nx2 = (Q[q - 2][0] + Q[q - 1][0] * 2 + Q[q][0] * 2 + Q[q + 1][0] * 2 + Q[q + 2][0]) / 8, ny2 = (Q[q - 2][1] + Q[q - 1][1] * 2 + Q[q][1] * 2 + Q[q + 1][1] * 2 + Q[q + 2][1]) / 8; if ((typeof chasmGenDist !== 'function' || chasmGenDist(nx2, ny2) > 120) && Math.hypot(nx2 - T.x, ny2 - T.y) > rootR - 60) Q2[q] = [nx2, ny2]; } Q = Q2; } /* relax the grid's zig-zags into easy curves */
       const sA = [0]; for (let q = 1; q < Q.length; q++) sA.push(sA[q - 1] + Math.hypot(Q[q][0] - Q[q - 1][0], Q[q][1] - Q[q - 1][1]));
       const raw = Q.map((q) => HH(q[0], q[1])), hs = raw.map((_, q) => { let sw = 0, sh = 0; for (let m = 0; m < Q.length; m++) { const ds = Math.abs(sA[m] - sA[q]); if (ds > 360) continue; const w = 1 - ds / 360; sw += w; sh += w * raw[m]; } return sh / sw; });
       const GM = 0.3; for (let it = 0; it < 3; it++) { for (let q = 1; q < Q.length; q++) { const dS = sA[q] - sA[q - 1]; hs[q] = Math.min(hs[q - 1] + GM * dS, Math.max(hs[q - 1] - GM * dS, hs[q])); } for (let q = Q.length - 2; q >= 0; q--) { const dS = sA[q + 1] - sA[q]; hs[q] = Math.min(hs[q + 1] + GM * dS, Math.max(hs[q + 1] - GM * dS, hs[q])); } }

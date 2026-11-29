@@ -66,7 +66,7 @@ function frostLevel() { const s = seasonInfo(); return s.idx === 3 ? clamp(s.pro
 function moleEvent(k) {
   const win = CITY.moleWindowHours * HOUR; if (hash2(k, 31) > CITY.moleChance) return null;
   const start = k * win + hash2(k, 37) * (win - CITY.moleDurationHours * HOUR), end = start + CITY.moleDurationHours * HOUR;
-  const ci = Math.floor(hash2(k, 41) * W.cracks.length), c = W.cracks[ci]; const pi = Math.max(1, Math.floor(c.pts.length * (0.4 + hash2(k, 43) * 0.5)) - 1); const p = c.pts[pi];
+  if (!W.cracks.length) return null; /* (t783u) no crevices, no moles out of them */ const ci = Math.floor(hash2(k, 41) * W.cracks.length), c = W.cracks[ci]; const pi = Math.max(1, Math.floor(c.pts.length * (0.4 + hash2(k, 43) * 0.5)) - 1); const p = c.pts[pi];
   const off = c.ws[pi] / 2 + 34, ang = Math.atan2(p[1], p[0]) + Math.PI / 2; const x = p[0] + Math.cos(ang) * off, y = p[1] + Math.sin(ang) * off;
   return { k, start, end, x, y, region: regionAt(x, y), power: 0 };
 }
@@ -97,7 +97,7 @@ function genLife(rnd) {
   W.nightFish = []; if (0) W.nightFish.push({ a: rnd() * TAU, r: 0.2 + rnd() * 0.75, sp: 0.15 + rnd() * 0.25, ph: rnd() * TAU, size: 5 + rnd() * 5, hue: rnd() });
   W.motes = []; for (let i = 0; i < 70; i++) W.motes.push({ a: rnd() * TAU, sp: 0.02 + rnd() * 0.04, off: rnd(), sz: 3 + rnd() * 5, wob: rnd() * TAU });
   W.mist = []; for (let i = 0; i < 14; i++) W.mist.push({ a: rnd() * TAU, r: 120 + rnd() * 550, w: (rnd() - 0.5) * 0.03, size: 260 + rnd() * 380, al: 0.12 + rnd() * 0.16 });
-  W.peekers = []; for (let i = 0; i < 22; i++) { const c = W.cracks[Math.floor(rnd() * W.cracks.length)]; const j = Math.floor(rnd() * (c.pts.length - 1)); W.peekers.push({ x: c.pts[j][0], y: c.pts[j][1], P: 9 + rnd() * 15, ph: rnd() * 30, red: rnd() < 0.3, tent: rnd() < 0.35 }); }
+  W.peekers = []; for (let i = 0; i < 22 && W.cracks.length; i++) { const c = W.cracks[Math.floor(rnd() * W.cracks.length)]; const j = Math.floor(rnd() * (c.pts.length - 1)); W.peekers.push({ x: c.pts[j][0], y: c.pts[j][1], P: 9 + rnd() * 15, ph: rnd() * 30, red: rnd() < 0.3, tent: rnd() < 0.35 }); }
   W.boats = []; for (let i = 0; i < 5; i++) W.boats.push({ ph: rnd() * TAU, sp: 0.03 + rnd() * 0.04, ra: 0.3 + rnd() * 0.45, sail: CLOAKS[i] });
   W.lanterns = []; for (let i = 0; i < 90; i++) { const a = rnd() * TAU; W.lanterns.push({ a, ph: rnd(), sp: 0.012 + rnd() * 0.01, c: rnd() < 0.5 ? '#ffd46b' : '#ffb36b' }); }
   W.frost = W.objs.filter((o) => REGIONS[o.region].key === 'bluffs' && (o.type === 'cliff' || o.type === 'boulder')).slice(0, 220);

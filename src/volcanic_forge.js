@@ -107,7 +107,7 @@ const FORGE = (() => {
       if (he) snap(thin); if (hs) { thin.reverse(); snap(thin); thin.reverse(); } done.push(thin);
       const nf = [f[0]]; for (const q of thin) { const w = wld(q[0], q[1]); nf.push(Math.round(w[0]), Math.round(w[1])); } PA[pi] = nf; M.paths.push([pi, (f.length - 1) / 2, thin.length]); });
     // the switchback to the talk ledge, off the nearest path on the green side
-    const st = SWB.P[0], w0 = wld(st[0], st[1]); let best = null; const crk = (W.cracks || []).flatMap((c) => c.pts.filter((q) => Math.hypot(q[0] - w0[0], q[1] - w0[1]) < 2500));
+    const st = SWB.P[0], w0 = wld(st[0], st[1]); let best = null; const crk = (W.cracksGen || W.cracks || []).flatMap((c) => c.pts.filter((q) => Math.hypot(q[0] - w0[0], q[1] - w0[1]) < 2500));
     const lineOk = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; if (crk.some((q) => Math.hypot(q[0] - x, q[1] - y) < 14 * U)) return false; } return true; }; // (the link never crosses a crevice)
     PA.forEach((f) => { for (let i = 1; i + 3 < f.length; i += 2) { const ax = f[i], ay = f[i + 1], bx = f[i + 2], by = f[i + 3], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = clamp(((w0[0] - ax) * dx + (w0[1] - ay) * dy) / l2, 0, 1), q = [ax + dx * t, ay + dy * t], d = Math.hypot(w0[0] - q[0], w0[1] - q[1]); if ((!best || d < best.d) && lineOk(q, w0)) best = { d, q }; } });
     if (best && best.d > 4) { PA.push([0, Math.round(best.q[0]), Math.round(best.q[1]), Math.round(w0[0]), Math.round(w0[1])]); M.swb = PA.length - 1; } M.swbJoin = best ? Math.round(best.d) : null;

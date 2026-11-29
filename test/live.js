@@ -10,7 +10,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   if (await p.isVisible('#modal:not(.hidden)')) await p.click('#modal [data-act=close]');
   await p.waitForTimeout(1500);
   ok(await p.isVisible('#cityCanvas'), 'Colossus is default tab and canvas visible');
-  const g = await p.evaluate(() => ({ homes: W.homes.length, regions: REGIONS.length, cracks: W.cracks.length }));
+  const g = await p.evaluate(() => ({ homes: W.homes.length, regions: REGIONS.length, cracks: (W.cracksGen || W.cracks).length }));
   ok(g.homes > 300, `homes generated: ${g.homes}`); ok(g.regions === 9, '9 regions'); ok(g.cracks > 10, 'cracks: ' + g.cracks);
   // canvas non-blank
   const varied = await p.evaluate(() => { const c = document.getElementById('cityCanvas'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const set = new Set(); for (let i = 0; i < x.length; i += 4 * 997) set.add((x[i] >> 4) + ',' + (x[i + 1] >> 4) + ',' + (x[i + 2] >> 4)); return set.size; });

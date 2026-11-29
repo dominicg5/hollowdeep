@@ -9,6 +9,7 @@ const CITY = {
   homeCount: 760,   // total homes on the map (one value: raise or lower it here)
   rings: 10,        // players are split into deciles by rank: ring 1 (top 10%) on the summit by the lip ... ring 10 out by the far mountains
   homeGap: 1.9,     // spacing between Ledges (x their footprint)
+  crevices: false,  // t783u (Dominic: "remove all crevices that stretch out on the map - we will build alternatives later"): false = every crevice is taken out after generation (retireCracks); true brings them back
   summitH: 1800,    // height of the raised plateau (the summit around the Hollow) above the lowlands
      // share of homes ringing the Hollow lip; the rest form small lowland towns              // in-world name for each player's capital
   seed: 20261114,
@@ -146,6 +147,36 @@ function segGridDist(grid, cell, x, y) { // distance to nearest edge (negative =
   return best;
 }
 const chasmDist = (x, y) => segGridDist(W.crackGrid, 160, x, y);
+// (t783u) distance to the crevices as GENERATED, kept for the few things laid out round them after generation (the Lumen Tree's roots, the plateau
+// ramps by its door, ore fields) so their seeded layout stays exactly as it was now the crevices themselves are gone
+const chasmGenDist = (x, y) => segGridDist(W.crackGridGen || W.crackGrid, 160, x, y);
+// (t782u) the plateau ramps' geometry: each corner of a RAMPS polyline is rounded off (radius RAMPS.r, less where a leg is short) so the tread
+// never folds over itself at a turn; z runs linearly in walked distance between the corner heights (a corner's height sits at its curve's middle).
+// rampGeo() -> { segs: [ax, ay, bx, by, za, zb, ramp index], bins } (built once, ~20-unit pieces), rampNear(x, y) -> { d, z, R } of the nearest tread
+const RAMPG = { segs: null, bins: null, B: 240 };
+function rampGeo() { if (RAMPG.segs) return RAMPG; const segs = [], bins = new Map(), B = RAMPG.B;
+  RAMPS.list.forEach((R, ri) => { const C = R.pts, rr = R.r || RAMPS.r, Q = [[C[0][0], C[0][1]]], st = [[0, C[0][2]]]; let s = 0; const add = (x, y) => { const p = Q[Q.length - 1]; s += Math.hypot(x - p[0], y - p[1]); Q.push([x, y]); };
+    for (let i = 1; i < C.length - 1; i++) { const p = C[i - 1], c = C[i], n = C[i + 1], l1 = Math.hypot(c[0] - p[0], c[1] - p[1]), l2 = Math.hypot(n[0] - c[0], n[1] - c[1]), ix = (c[0] - p[0]) / l1, iy = (c[1] - p[1]) / l1, ox = (n[0] - c[0]) / l2, oy = (n[1] - c[1]) / l2;
+      const th = Math.acos(Math.max(-1, Math.min(1, ix * ox + iy * oy))); if (th < 0.03) { add(c[0], c[1]); st.push([s, c[2]]); continue; } const tl = Math.min(rr * Math.tan(th / 2), l1 * 0.45, l2 * 0.45), re = tl / Math.tan(th / 2), sg = ix * oy - iy * ox > 0 ? 1 : -1;
+      const ax = c[0] - ix * tl, ay = c[1] - iy * tl, cx = ax - iy * sg * re, cy = ay + ix * sg * re, a0 = Math.atan2(ay - cy, ax - cx), k = 2 * Math.max(1, Math.ceil(th / 0.35)); add(ax, ay);
+      for (let u = 1; u <= k; u++) { const a = a0 + sg * th * u / k; add(cx + Math.cos(a) * re, cy + Math.sin(a) * re); if (u === k / 2) st.push([s, c[2]]); } }
+    const L = C[C.length - 1]; add(L[0], L[1]); st.push([s, L[2]]);
+    const zAt = (v) => { for (let j = 1; j < st.length; j++) if (v <= st[j][0] + 1e-6) { const [s0, z0] = st[j - 1], [s1, z1] = st[j]; return z0 + (z1 - z0) * (s1 > s0 ? (v - s0) / (s1 - s0) : 0); } return st[st.length - 1][1]; };
+    let acc = 0; const m = (R.core || RAMPS.core) + (R.bat || RAMPS.bat); for (let j = 0; j + 1 < Q.length; j++) { const [ax, ay] = Q[j], [bx, by] = Q[j + 1], l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / 20));
+      for (let u = 0; u < n; u++) { const x0 = ax + (bx - ax) * u / n, y0 = ay + (by - ay) * u / n, x1 = ax + (bx - ax) * (u + 1) / n, y1 = ay + (by - ay) * (u + 1) / n, sA = acc + l * u / n, sB = acc + l * (u + 1) / n, id = segs.length; segs.push([x0, y0, x1, y1, zAt(sA), zAt(sB), ri]);
+        for (let gx = Math.floor((Math.min(x0, x1) - m) / B); gx <= Math.floor((Math.max(x0, x1) + m) / B); gx++) for (let gy = Math.floor((Math.min(y0, y1) - m) / B); gy <= Math.floor((Math.max(y0, y1) + m) / B); gy++) { const key = gx * 100003 + gy; (bins.get(key) || bins.set(key, []).get(key)).push(id); } } acc += l; }
+    R.len = Math.round(acc); });
+  RAMPG.segs = segs; RAMPG.bins = bins; return RAMPG; }
+function rampNear(x, y) { const G = rampGeo(), l = G.bins.get(Math.floor(x / G.B) * 100003 + Math.floor(y / G.B)); if (!l) return null; let best = null, bd = 1e9;
+  for (const id of l) { const q = G.segs[id], dx = q[2] - q[0], dy = q[3] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - q[0] - dx * t, y - q[1] - dy * t); if (d < bd) { bd = d; best = { d, z: q[4] + (q[5] - q[4]) * t, R: RAMPS.list[q[6]] }; } } return best; }
+// (t782u) on one of the plateau ramps (within its tread + m): trees, rocks and props are kept off them
+function rampHit(x, y, m) { const q = rampNear(x, y); return q && q.d < (q.R.core || RAMPS.core) + (m || 0) ? q.R : null; }
+/* t783u (Dominic): the crevices are taken out of the world after generation - generation itself is untouched (every home, tree and mountain was placed
+   round them exactly as before; W.cracksGen keeps the generated list for the Hollow's own lip notches and the world-gen guard). Gone with them: their
+   ground cuts, walls, nav blocking, bridges and the props placed only for them (rift mouths, the Undergate, cranes, peekers). The Hollow pit is unchanged. */
+function retireCracks() { if (CITY.crevices !== false || W.cracksGen) return; W.cracksGen = W.cracks || []; W.crackGridGen = W.crackGrid; W.cracks = []; W.crackGrid = new Map(); W.radial = []; W.rifts = []; W.cranes = []; W.peekers = [];
+  const crk = (o) => o && (o.type === 'rift' || o.type === 'gate'); if (W.landmarks) W.landmarks = W.landmarks.filter((o) => !crk(o)); if (W.civic) W.civic = W.civic.filter((o) => !crk(o));
+  if (W.buckets) for (const [k, L] of W.buckets) { const f = L.filter((o) => !crk(o)); if (f.length !== L.length) W.buckets.set(k, f); } }
 const riverDist = (x, y) => segGridDist(W.riverGrid, 160, x, y);
 function isWet(x, y, m) { return inLake(x, y, m) || riverDist(x, y) < (m || 0) || (typeof GRAND !== 'undefined' && GRAND.wet(x, y, m)); } // (+ the lakes and streams)
 
@@ -241,6 +272,24 @@ const PET_KINDS = ['pup', 'wisp', 'moth', 'ferret', 'tortoise', 'kit'];
 const PET_NAMES = { pup: 'Moss Pup', wisp: 'Chalk Wisp', moth: 'Amber Moth', ferret: 'Bellows Ferret', tortoise: 'Shellback calf', kit: 'Lanternkit' };
 const LAYER_COLORS = ['#d9b46a', '#7fb07a', '#c08a4a', '#b0573a'];
 
+/* t782u (Dominic: "ramps, no more climbing" - phase 1): wide, gentle natural ramps up onto the summit plateau (and two short ones onto Ledge
+   terraces that had no walk-in), cut and banked into the hillside AFTER generation - a regrade like map3d's RG strips, on only once W.ready, so
+   world generation is untouched (the world-gen guard leaves their footprints out, as it does the other regrades). No steps, rails or built edges:
+   an earthen tread with the natural rock left on its banks.
+   Each ramp: pts = its corners [x, y, z] (z = the natural height at both ends; between, the natural profile held to <= ~17 deg, so cut and fill
+   stay small); every corner is rounded off to radius r (rampGeo) and the walk follows an even grade between corner heights - 15-20 deg on the
+   long ramps (never more than maxDeg). core = half-width of the level tread (64 u: a 20 m wide way), bat = where it eases back into the hillside.
+   Laid out offline (hd-notes/t782/design.js: a grade-limited search on the terrain) clear of every home, ore field, the forge, the town, the
+   Hollow, the Lumen Tree, the Silverseam route, the stream beds and the older regrades; trees, rocks and props are kept off them (rampHit).
+   stairs: false parks the Cliff Stairs (explore.js) - the ramps are the ways up now. */
+const RAMPS = { core: 64, bat: 110, r: 120, maxDeg: 25, stairs: false, list: [
+    { id: 'silverseam', name: 'Silverseam Rise', pts: [[-3900,6800,119],[-4020,7060,105],[-4151,6995,102],[-4282,6929,116],[-4325,6907,126],[-4500,6820,186],[-4692,6820,246],[-4784,6798,225],[-5045,6667,228],[-5220,6580,288],[-5220,6340,363],[-5117,6237,408],[-5049,6169,391],[-5014,6134,393],[-4740,5860,514],[-4980,5620,619],[-5220,5140,785],[-4740,4900,952],[-4500,5140,1057],[-4020,4900,1223],[-3540,4420,1434],[-3780,3940,1600],[-3300,3700,1766],[-2820,3940,1933],[-2724,4048,1977],[-2692,4084,1985],[-2564,4228,1927],[-2532,4264,1917],[-2500,4300,1924]] },
+    { id: 'southeast', name: 'South-East Rise', pts: [[4800,6400,336],[4840,6371,336],[4880,6342,326],[5000,6256,283],[5080,6198,302],[5160,6140,312],[4920,5900,412],[4920,5660,483],[5160,5660,554],[5160,5180,695],[4920,5180,766],[4680,5420,866],[4200,5420,1008],[4200,5180,1078],[4440,4940,1179],[4200,4700,1279],[4680,4220,1479],[4440,3980,1579],[4200,4220,1679],[3960,4220,1750],[3600,4100,1862]] },
+    { id: 'north', name: 'North Rise', pts: [[650,-7300,117],[804,-7043,140],[881,-6914,174],[1010,-6700,248],[923,-6656,277],[835,-6613,295],[530,-6460,396],[770,-5980,554],[1250,-6220,712],[1490,-6700,871],[1730,-6940,971],[1970,-6700,1071],[1730,-6220,1229],[1730,-5980,1300],[1010,-5260,1600],[800,-5000,1699]] },
+    { id: 'west', name: 'West Rise', pts: [[-8500,-500,720],[-8140,-380,838],[-7900,-380,912],[-7420,-620,1078],[-7180,-1100,1244],[-7093,-1056,1269],[-6700,-860,1405],[-6460,-380,1571],[-6220,-140,1677],[-5987,-62,1753],[-5800,0,1768]] },
+    { id: 'ledgew', name: 'Westcliff Ledges Rise', pts: [[-6000,-3568,874],[-6120,-3486,896],[-6279,-3377,956],[-6319,-3350,949],[-6439,-3268,904],[-6489,-3028,828],[-6499,-2980,821]] },
+    { id: 'ledgesw', name: 'Low Terrace Rise', core: 48, bat: 80, pts: [[-8950,1250,132],[-8930,1303,133],[-8910,1355,144],[-8870,1460,179],[-8740,1590,236],[-8552,1724,308]] },
+] };
 /* ---------- generation ---------- */
 // no crevice ever cuts a stream: where a crack would run into one it stops short (tapering shut) and picks up again beyond it.
 // Done after everything else is placed so the seeded layout of the rest of the world is unchanged.
@@ -511,6 +560,8 @@ function generateCity() {
   W.ready = true;
   if (typeof FORGE !== 'undefined') FORGE.afterGen(); // the Volcanic Forge: rival homes off the works, paths round the cone, trees off the scorched ground (after generation, never in it)
   dropBadHomes(); relocatePlayer(true);
+  retireCracks(); // (t783u) last of all, so nothing generated moves
+  W.genDone = true; // (t782u) the plateau ramps regrade the ground only from here on (homes, the forge's rivals and every check above saw the ground as generated)
 }
 // ring radius for a rim-proximity percentile q (0 = deepest delver, on the lip; 1 = shallowest, far out in the lowlands)
 // every home is a Ledge (like a portaledge), named after its owner

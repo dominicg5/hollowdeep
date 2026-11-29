@@ -1,5 +1,5 @@
 // World-generation guard (Dominic t455u): fails whenever the seeded world changes outside an edit's local area.
-// Fingerprint = mountain count + hash of mountain positions, crevice count + hash, and ground heights on a sparse fixed grid (+ the five cross47 points).
+// Fingerprint = mountain count + hash of mountain positions, crevice count + hash (as generated - t783u takes them out afterwards), and ground heights on a sparse fixed grid (+ the five cross47 points).
 // Mountains, crevices and sample points inside ALLOW (known local edits) are left out and listed by name. Expected values: test/worldgen_guard.json.
 // To change the world on purpose: UPDATE=1 node test/worldgen_guard.js (rewrites the JSON; commit it with the change and say why).
 const { chromium } = require('playwright-core'); const fs = require('fs'), path = require('path');
@@ -23,13 +23,15 @@ for (let x = -10500; x <= 10500; x += 1500) for (let y = -10500; y <= 10500; y +
   await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && W.ready, null, { timeout: 240000 });
   const cur = await p.evaluate(({ ALLOW, REGRADES, PTS }) => { const inA = (x, y) => { const a = ALLOW.find((q) => Math.hypot(x - q.x, y - q.y) < q.r); return a ? a.name : null; };
     const hash = (arr) => { let h = 2166136261; for (const v of arr) { h ^= v | 0; h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
-    const mt = W.mountains.filter((m) => !inA(m.x, m.y)), cr = (W.cracks || []).filter((c) => !c.pts.some((q) => inA(q[0], q[1])));
-    const inRG = (x,y) => REGRADES.find(q => { const dx=q.b[0]-q.a[0],dy=q.b[1]-q.a[1],t=Math.max(0,Math.min(1,((x-q.a[0])*dx+(y-q.a[1])*dy)/(dx*dx+dy*dy))); return Math.hypot(x-q.a[0]-dx*t,y-q.a[1]-dy*t)<q.r; }); const pts = {}, skipped = []; for (const [n, x, y] of PTS) { if (Math.hypot(x, y) > CITY.R) continue; const a = inA(x, y); if (a) { skipped.push(n + ' (' + a + ')'); continue; } const rg = inRG(x,y); if (rg) skipped.push(n + ' (' + rg.name + ')'); pts[n] = +M3.heightAt(x, y)[0].toFixed(2); }
-    return { mountains: W.mountains.length, mtnHash: hash(mt.flatMap((m) => [Math.round(m.x), Math.round(m.y), Math.round(m.r)])), cracks: cr.length,
+    const mt = W.mountains.filter((m) => !inA(m.x, m.y)), cr = (W.cracksGen || W.cracks || []).filter((c) => !c.pts.some((q) => inA(q[0], q[1]))); /* (t783u) the crevices as GENERATED: they are taken out after generation (CITY.crevices = false), generation itself must not change */
+    const inRamp = (x, y) => { if (typeof rampNear !== 'function') return null; const q = rampNear(x, y); return q && q.d < (q.R.bat || RAMPS.bat) + 1 ? { name: 'ramp-' + q.R.id + '-t782u' } : null; }; /* (t782u) the plateau ramps: post-generation regrades, exact footprint */
+    const inRG = (x,y) => inRamp(x, y) || REGRADES.find(q => { const dx=q.b[0]-q.a[0],dy=q.b[1]-q.a[1],t=Math.max(0,Math.min(1,((x-q.a[0])*dx+(y-q.a[1])*dy)/(dx*dx+dy*dy))); return Math.hypot(x-q.a[0]-dx*t,y-q.a[1]-dy*t)<q.r; }); const pts = {}, skipped = []; for (const [n, x, y] of PTS) { if (Math.hypot(x, y) > CITY.R) continue; const a = inA(x, y); if (a) { skipped.push(n + ' (' + a + ')'); continue; } const rg = inRG(x,y); if (rg) skipped.push(n + ' (' + rg.name + ')'); pts[n] = +M3.heightAt(x, y)[0].toFixed(2); }
+    return { liveCracks: CITY.crevices === false ? (W.cracks || []).length : 0, mountains: W.mountains.length, mtnHash: hash(mt.flatMap((m) => [Math.round(m.x), Math.round(m.y), Math.round(m.r)])), cracks: cr.length,
       crackHash: hash(cr.flatMap((c) => [c.pts.length, ...c.pts.flatMap((q) => [Math.round(q[0]), Math.round(q[1])]), ...c.ws.map((w) => Math.round(w * 10))])), pts, skipped, rgPts: PTS.filter(([n,x,y]) => inRG(x,y)).map(q=>q[0]) }; }, { ALLOW, REGRADES, PTS });
   await b.close(); const sec = ((Date.now() - t0) / 1000).toFixed(1);
-  if (process.env.UPDATE || !fs.existsSync(FILE)) { const { skipped, rgPts, ...keep } = cur; fs.writeFileSync(FILE, JSON.stringify(keep, null, 1) + '\n'); console.log(`WROTE ${FILE} (${Object.keys(cur.pts).length} points; allowlisted: ${skipped.join(', ') || 'none'}) in ${sec}s`); process.exit(0); }
+  if (process.env.UPDATE || !fs.existsSync(FILE)) { const { skipped, rgPts, liveCracks, ...keep } = cur; fs.writeFileSync(FILE, JSON.stringify(keep, null, 1) + '\n'); console.log(`WROTE ${FILE} (${Object.keys(cur.pts).length} points; allowlisted: ${skipped.join(', ') || 'none'}) in ${sec}s`); process.exit(0); }
   const exp = JSON.parse(fs.readFileSync(FILE, 'utf8')), bad = [];
+  if (cur.liveCracks) bad.push(`crevices are switched off (CITY.crevices = false) but ${cur.liveCracks} are still in the world`);
   if (cur.mountains !== exp.mountains) bad.push(`mountain count ${exp.mountains} -> ${cur.mountains}`);
   if (cur.mtnHash !== exp.mtnHash) bad.push(`mountain position hash ${exp.mtnHash} -> ${cur.mtnHash} (outside the allowlist)`);
   if (cur.cracks !== exp.cracks || cur.crackHash !== exp.crackHash) bad.push(`crevices ${exp.cracks}/${exp.crackHash} -> ${cur.cracks}/${cur.crackHash}`);

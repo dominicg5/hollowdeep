@@ -951,7 +951,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='ba1037ae';
+<script>window.HD_BUILD='38443c5b';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,8 +973,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ba1037ae</div>
-<script src="assets/vendor/three.min.js?v=ba1037ae"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 38443c5b</div>
+<script src="assets/vendor/three.min.js?v=38443c5b"></script>
 <script>
 'use strict';
 
@@ -3582,6 +3582,7 @@ const CITY = {
   homeCount: 760,   // total homes on the map (one value: raise or lower it here)
   rings: 10,        // players are split into deciles by rank: ring 1 (top 10%) on the summit by the lip ... ring 10 out by the far mountains
   homeGap: 1.9,     // spacing between Ledges (x their footprint)
+  crevices: false,  // t783u (Dominic: "remove all crevices that stretch out on the map - we will build alternatives later"): false = every crevice is taken out after generation (retireCracks); true brings them back
   summitH: 1800,    // height of the raised plateau (the summit around the Hollow) above the lowlands
      // share of homes ringing the Hollow lip; the rest form small lowland towns              // in-world name for each player's capital
   seed: 20261114,
@@ -3719,6 +3720,36 @@ function segGridDist(grid, cell, x, y) { // distance to nearest edge (negative =
   return best;
 }
 const chasmDist = (x, y) => segGridDist(W.crackGrid, 160, x, y);
+// (t783u) distance to the crevices as GENERATED, kept for the few things laid out round them after generation (the Lumen Tree's roots, the plateau
+// ramps by its door, ore fields) so their seeded layout stays exactly as it was now the crevices themselves are gone
+const chasmGenDist = (x, y) => segGridDist(W.crackGridGen || W.crackGrid, 160, x, y);
+// (t782u) the plateau ramps' geometry: each corner of a RAMPS polyline is rounded off (radius RAMPS.r, less where a leg is short) so the tread
+// never folds over itself at a turn; z runs linearly in walked distance between the corner heights (a corner's height sits at its curve's middle).
+// rampGeo() -> { segs: [ax, ay, bx, by, za, zb, ramp index], bins } (built once, ~20-unit pieces), rampNear(x, y) -> { d, z, R } of the nearest tread
+const RAMPG = { segs: null, bins: null, B: 240 };
+function rampGeo() { if (RAMPG.segs) return RAMPG; const segs = [], bins = new Map(), B = RAMPG.B;
+  RAMPS.list.forEach((R, ri) => { const C = R.pts, rr = R.r || RAMPS.r, Q = [[C[0][0], C[0][1]]], st = [[0, C[0][2]]]; let s = 0; const add = (x, y) => { const p = Q[Q.length - 1]; s += Math.hypot(x - p[0], y - p[1]); Q.push([x, y]); };
+    for (let i = 1; i < C.length - 1; i++) { const p = C[i - 1], c = C[i], n = C[i + 1], l1 = Math.hypot(c[0] - p[0], c[1] - p[1]), l2 = Math.hypot(n[0] - c[0], n[1] - c[1]), ix = (c[0] - p[0]) / l1, iy = (c[1] - p[1]) / l1, ox = (n[0] - c[0]) / l2, oy = (n[1] - c[1]) / l2;
+      const th = Math.acos(Math.max(-1, Math.min(1, ix * ox + iy * oy))); if (th < 0.03) { add(c[0], c[1]); st.push([s, c[2]]); continue; } const tl = Math.min(rr * Math.tan(th / 2), l1 * 0.45, l2 * 0.45), re = tl / Math.tan(th / 2), sg = ix * oy - iy * ox > 0 ? 1 : -1;
+      const ax = c[0] - ix * tl, ay = c[1] - iy * tl, cx = ax - iy * sg * re, cy = ay + ix * sg * re, a0 = Math.atan2(ay - cy, ax - cx), k = 2 * Math.max(1, Math.ceil(th / 0.35)); add(ax, ay);
+      for (let u = 1; u <= k; u++) { const a = a0 + sg * th * u / k; add(cx + Math.cos(a) * re, cy + Math.sin(a) * re); if (u === k / 2) st.push([s, c[2]]); } }
+    const L = C[C.length - 1]; add(L[0], L[1]); st.push([s, L[2]]);
+    const zAt = (v) => { for (let j = 1; j < st.length; j++) if (v <= st[j][0] + 1e-6) { const [s0, z0] = st[j - 1], [s1, z1] = st[j]; return z0 + (z1 - z0) * (s1 > s0 ? (v - s0) / (s1 - s0) : 0); } return st[st.length - 1][1]; };
+    let acc = 0; const m = (R.core || RAMPS.core) + (R.bat || RAMPS.bat); for (let j = 0; j + 1 < Q.length; j++) { const [ax, ay] = Q[j], [bx, by] = Q[j + 1], l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / 20));
+      for (let u = 0; u < n; u++) { const x0 = ax + (bx - ax) * u / n, y0 = ay + (by - ay) * u / n, x1 = ax + (bx - ax) * (u + 1) / n, y1 = ay + (by - ay) * (u + 1) / n, sA = acc + l * u / n, sB = acc + l * (u + 1) / n, id = segs.length; segs.push([x0, y0, x1, y1, zAt(sA), zAt(sB), ri]);
+        for (let gx = Math.floor((Math.min(x0, x1) - m) / B); gx <= Math.floor((Math.max(x0, x1) + m) / B); gx++) for (let gy = Math.floor((Math.min(y0, y1) - m) / B); gy <= Math.floor((Math.max(y0, y1) + m) / B); gy++) { const key = gx * 100003 + gy; (bins.get(key) || bins.set(key, []).get(key)).push(id); } } acc += l; }
+    R.len = Math.round(acc); });
+  RAMPG.segs = segs; RAMPG.bins = bins; return RAMPG; }
+function rampNear(x, y) { const G = rampGeo(), l = G.bins.get(Math.floor(x / G.B) * 100003 + Math.floor(y / G.B)); if (!l) return null; let best = null, bd = 1e9;
+  for (const id of l) { const q = G.segs[id], dx = q[2] - q[0], dy = q[3] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - q[0] - dx * t, y - q[1] - dy * t); if (d < bd) { bd = d; best = { d, z: q[4] + (q[5] - q[4]) * t, R: RAMPS.list[q[6]] }; } } return best; }
+// (t782u) on one of the plateau ramps (within its tread + m): trees, rocks and props are kept off them
+function rampHit(x, y, m) { const q = rampNear(x, y); return q && q.d < (q.R.core || RAMPS.core) + (m || 0) ? q.R : null; }
+/* t783u (Dominic): the crevices are taken out of the world after generation - generation itself is untouched (every home, tree and mountain was placed
+   round them exactly as before; W.cracksGen keeps the generated list for the Hollow's own lip notches and the world-gen guard). Gone with them: their
+   ground cuts, walls, nav blocking, bridges and the props placed only for them (rift mouths, the Undergate, cranes, peekers). The Hollow pit is unchanged. */
+function retireCracks() { if (CITY.crevices !== false || W.cracksGen) return; W.cracksGen = W.cracks || []; W.crackGridGen = W.crackGrid; W.cracks = []; W.crackGrid = new Map(); W.radial = []; W.rifts = []; W.cranes = []; W.peekers = [];
+  const crk = (o) => o && (o.type === 'rift' || o.type === 'gate'); if (W.landmarks) W.landmarks = W.landmarks.filter((o) => !crk(o)); if (W.civic) W.civic = W.civic.filter((o) => !crk(o));
+  if (W.buckets) for (const [k, L] of W.buckets) { const f = L.filter((o) => !crk(o)); if (f.length !== L.length) W.buckets.set(k, f); } }
 const riverDist = (x, y) => segGridDist(W.riverGrid, 160, x, y);
 function isWet(x, y, m) { return inLake(x, y, m) || riverDist(x, y) < (m || 0) || (typeof GRAND !== 'undefined' && GRAND.wet(x, y, m)); } // (+ the lakes and streams)
 
@@ -3814,6 +3845,24 @@ const PET_KINDS = ['pup', 'wisp', 'moth', 'ferret', 'tortoise', 'kit'];
 const PET_NAMES = { pup: 'Moss Pup', wisp: 'Chalk Wisp', moth: 'Amber Moth', ferret: 'Bellows Ferret', tortoise: 'Shellback calf', kit: 'Lanternkit' };
 const LAYER_COLORS = ['#d9b46a', '#7fb07a', '#c08a4a', '#b0573a'];
 
+/* t782u (Dominic: "ramps, no more climbing" - phase 1): wide, gentle natural ramps up onto the summit plateau (and two short ones onto Ledge
+   terraces that had no walk-in), cut and banked into the hillside AFTER generation - a regrade like map3d's RG strips, on only once W.ready, so
+   world generation is untouched (the world-gen guard leaves their footprints out, as it does the other regrades). No steps, rails or built edges:
+   an earthen tread with the natural rock left on its banks.
+   Each ramp: pts = its corners [x, y, z] (z = the natural height at both ends; between, the natural profile held to <= ~17 deg, so cut and fill
+   stay small); every corner is rounded off to radius r (rampGeo) and the walk follows an even grade between corner heights - 15-20 deg on the
+   long ramps (never more than maxDeg). core = half-width of the level tread (64 u: a 20 m wide way), bat = where it eases back into the hillside.
+   Laid out offline (hd-notes/t782/design.js: a grade-limited search on the terrain) clear of every home, ore field, the forge, the town, the
+   Hollow, the Lumen Tree, the Silverseam route, the stream beds and the older regrades; trees, rocks and props are kept off them (rampHit).
+   stairs: false parks the Cliff Stairs (explore.js) - the ramps are the ways up now. */
+const RAMPS = { core: 64, bat: 110, r: 120, maxDeg: 25, stairs: false, list: [
+    { id: 'silverseam', name: 'Silverseam Rise', pts: [[-3900,6800,119],[-4020,7060,105],[-4151,6995,102],[-4282,6929,116],[-4325,6907,126],[-4500,6820,186],[-4692,6820,246],[-4784,6798,225],[-5045,6667,228],[-5220,6580,288],[-5220,6340,363],[-5117,6237,408],[-5049,6169,391],[-5014,6134,393],[-4740,5860,514],[-4980,5620,619],[-5220,5140,785],[-4740,4900,952],[-4500,5140,1057],[-4020,4900,1223],[-3540,4420,1434],[-3780,3940,1600],[-3300,3700,1766],[-2820,3940,1933],[-2724,4048,1977],[-2692,4084,1985],[-2564,4228,1927],[-2532,4264,1917],[-2500,4300,1924]] },
+    { id: 'southeast', name: 'South-East Rise', pts: [[4800,6400,336],[4840,6371,336],[4880,6342,326],[5000,6256,283],[5080,6198,302],[5160,6140,312],[4920,5900,412],[4920,5660,483],[5160,5660,554],[5160,5180,695],[4920,5180,766],[4680,5420,866],[4200,5420,1008],[4200,5180,1078],[4440,4940,1179],[4200,4700,1279],[4680,4220,1479],[4440,3980,1579],[4200,4220,1679],[3960,4220,1750],[3600,4100,1862]] },
+    { id: 'north', name: 'North Rise', pts: [[650,-7300,117],[804,-7043,140],[881,-6914,174],[1010,-6700,248],[923,-6656,277],[835,-6613,295],[530,-6460,396],[770,-5980,554],[1250,-6220,712],[1490,-6700,871],[1730,-6940,971],[1970,-6700,1071],[1730,-6220,1229],[1730,-5980,1300],[1010,-5260,1600],[800,-5000,1699]] },
+    { id: 'west', name: 'West Rise', pts: [[-8500,-500,720],[-8140,-380,838],[-7900,-380,912],[-7420,-620,1078],[-7180,-1100,1244],[-7093,-1056,1269],[-6700,-860,1405],[-6460,-380,1571],[-6220,-140,1677],[-5987,-62,1753],[-5800,0,1768]] },
+    { id: 'ledgew', name: 'Westcliff Ledges Rise', pts: [[-6000,-3568,874],[-6120,-3486,896],[-6279,-3377,956],[-6319,-3350,949],[-6439,-3268,904],[-6489,-3028,828],[-6499,-2980,821]] },
+    { id: 'ledgesw', name: 'Low Terrace Rise', core: 48, bat: 80, pts: [[-8950,1250,132],[-8930,1303,133],[-8910,1355,144],[-8870,1460,179],[-8740,1590,236],[-8552,1724,308]] },
+] };
 /* ---------- generation ---------- */
 // no crevice ever cuts a stream: where a crack would run into one it stops short (tapering shut) and picks up again beyond it.
 // Done after everything else is placed so the seeded layout of the rest of the world is unchanged.
@@ -4084,6 +4133,8 @@ function generateCity() {
   W.ready = true;
   if (typeof FORGE !== 'undefined') FORGE.afterGen(); // the Volcanic Forge: rival homes off the works, paths round the cone, trees off the scorched ground (after generation, never in it)
   dropBadHomes(); relocatePlayer(true);
+  retireCracks(); // (t783u) last of all, so nothing generated moves
+  W.genDone = true; // (t782u) the plateau ramps regrade the ground only from here on (homes, the forge's rivals and every check above saw the ground as generated)
 }
 // ring radius for a rim-proximity percentile q (0 = deepest delver, on the lip; 1 = shallowest, far out in the lowlands)
 // every home is a Ledge (like a portaledge), named after its owner
@@ -5041,7 +5092,7 @@ function frostLevel() { const s = seasonInfo(); return s.idx === 3 ? clamp(s.pro
 function moleEvent(k) {
   const win = CITY.moleWindowHours * HOUR; if (hash2(k, 31) > CITY.moleChance) return null;
   const start = k * win + hash2(k, 37) * (win - CITY.moleDurationHours * HOUR), end = start + CITY.moleDurationHours * HOUR;
-  const ci = Math.floor(hash2(k, 41) * W.cracks.length), c = W.cracks[ci]; const pi = Math.max(1, Math.floor(c.pts.length * (0.4 + hash2(k, 43) * 0.5)) - 1); const p = c.pts[pi];
+  if (!W.cracks.length) return null; /* (t783u) no crevices, no moles out of them */ const ci = Math.floor(hash2(k, 41) * W.cracks.length), c = W.cracks[ci]; const pi = Math.max(1, Math.floor(c.pts.length * (0.4 + hash2(k, 43) * 0.5)) - 1); const p = c.pts[pi];
   const off = c.ws[pi] / 2 + 34, ang = Math.atan2(p[1], p[0]) + Math.PI / 2; const x = p[0] + Math.cos(ang) * off, y = p[1] + Math.sin(ang) * off;
   return { k, start, end, x, y, region: regionAt(x, y), power: 0 };
 }
@@ -5072,7 +5123,7 @@ function genLife(rnd) {
   W.nightFish = []; if (0) W.nightFish.push({ a: rnd() * TAU, r: 0.2 + rnd() * 0.75, sp: 0.15 + rnd() * 0.25, ph: rnd() * TAU, size: 5 + rnd() * 5, hue: rnd() });
   W.motes = []; for (let i = 0; i < 70; i++) W.motes.push({ a: rnd() * TAU, sp: 0.02 + rnd() * 0.04, off: rnd(), sz: 3 + rnd() * 5, wob: rnd() * TAU });
   W.mist = []; for (let i = 0; i < 14; i++) W.mist.push({ a: rnd() * TAU, r: 120 + rnd() * 550, w: (rnd() - 0.5) * 0.03, size: 260 + rnd() * 380, al: 0.12 + rnd() * 0.16 });
-  W.peekers = []; for (let i = 0; i < 22; i++) { const c = W.cracks[Math.floor(rnd() * W.cracks.length)]; const j = Math.floor(rnd() * (c.pts.length - 1)); W.peekers.push({ x: c.pts[j][0], y: c.pts[j][1], P: 9 + rnd() * 15, ph: rnd() * 30, red: rnd() < 0.3, tent: rnd() < 0.35 }); }
+  W.peekers = []; for (let i = 0; i < 22 && W.cracks.length; i++) { const c = W.cracks[Math.floor(rnd() * W.cracks.length)]; const j = Math.floor(rnd() * (c.pts.length - 1)); W.peekers.push({ x: c.pts[j][0], y: c.pts[j][1], P: 9 + rnd() * 15, ph: rnd() * 30, red: rnd() < 0.3, tent: rnd() < 0.35 }); }
   W.boats = []; for (let i = 0; i < 5; i++) W.boats.push({ ph: rnd() * TAU, sp: 0.03 + rnd() * 0.04, ra: 0.3 + rnd() * 0.45, sail: CLOAKS[i] });
   W.lanterns = []; for (let i = 0; i < 90; i++) { const a = rnd() * TAU; W.lanterns.push({ a, ph: rnd(), sp: 0.012 + rnd() * 0.01, c: rnd() < 0.5 ? '#ffd46b' : '#ffb36b' }); }
   W.frost = W.objs.filter((o) => REGIONS[o.region].key === 'bluffs' && (o.type === 'cliff' || o.type === 'boulder')).slice(0, 220);
@@ -5814,7 +5865,7 @@ const GRAND = (() => {
     const S = 80, RX = 10000, N = Math.ceil((2 * RX) / S), X0 = T.x - RX, Y0 = T.y - RX, ux = Math.cos(OUT), uy = Math.sin(OUT);
     const hg = new Float32Array(N * N).fill(NaN), ok = new Uint8Array(N * N); let nOk = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = X0 + i * S, y = Y0 + j * S, dx = x - T.x, dy = y - T.y, r = Math.hypot(dx, dy); if (r < rootR - 60 || r > 9800) continue; const a = Math.atan2(dx * uy - dy * ux, dx * ux + dy * uy); if (Math.abs(a) > 1.4) continue;
-      if ((typeof chasmDist === 'function' && chasmDist(x, y) < 140) || wetW(x, y, 90)) continue; const k = j * N + i; hg[k] = HH(x, y); ok[k] = 1; nOk++; }
+      if ((typeof chasmGenDist === 'function' && chasmGenDist(x, y) < 140) || wetW(x, y, 90)) continue; const k = j * N + i; hg[k] = HH(x, y); ok[k] = 1; nOk++; }
     DB.cells = nOk; const summit = HH(T.x + ux * (rootR - 200), T.y + uy * (rootR - 200)); DB.summit = Math.round(summit);
     const used = []; for (let pass = 0; pass < 3; pass++) {
       const dist = new Float32Array(N * N).fill(Infinity), prev = new Int32Array(N * N).fill(-1), heap = [];
@@ -5831,7 +5882,7 @@ const GRAND = (() => {
       const P = []; for (let k = goal; k >= 0; k = prev[k]) P.push([X0 + (k % N) * S, Y0 + ((k / N) | 0) * S]); P.reverse();
       /* smooth the line (chaikin), then arc-length heights: ground smoothed along the path, clamped to <= 0.3 grade both ways */
       let Q = P; for (let it = 0; it < 3; it++) { const R2 = [Q[0]]; for (let q = 0; q < Q.length - 1; q++) { const A = Q[q], B = Q[q + 1]; R2.push([A[0] * 0.75 + B[0] * 0.25, A[1] * 0.75 + B[1] * 0.25], [A[0] * 0.25 + B[0] * 0.75, A[1] * 0.25 + B[1] * 0.75]); } R2.push(Q[Q.length - 1]); Q = R2; }
-      for (let it = 0; it < 24; it++) { const Q2 = Q.map((q) => q.slice()); for (let q = 2; q < Q.length - 2; q++) { const nx2 = (Q[q - 2][0] + Q[q - 1][0] * 2 + Q[q][0] * 2 + Q[q + 1][0] * 2 + Q[q + 2][0]) / 8, ny2 = (Q[q - 2][1] + Q[q - 1][1] * 2 + Q[q][1] * 2 + Q[q + 1][1] * 2 + Q[q + 2][1]) / 8; if ((typeof chasmDist !== 'function' || chasmDist(nx2, ny2) > 120) && Math.hypot(nx2 - T.x, ny2 - T.y) > rootR - 60) Q2[q] = [nx2, ny2]; } Q = Q2; } /* relax the grid's zig-zags into easy curves */
+      for (let it = 0; it < 24; it++) { const Q2 = Q.map((q) => q.slice()); for (let q = 2; q < Q.length - 2; q++) { const nx2 = (Q[q - 2][0] + Q[q - 1][0] * 2 + Q[q][0] * 2 + Q[q + 1][0] * 2 + Q[q + 2][0]) / 8, ny2 = (Q[q - 2][1] + Q[q - 1][1] * 2 + Q[q][1] * 2 + Q[q + 1][1] * 2 + Q[q + 2][1]) / 8; if ((typeof chasmGenDist !== 'function' || chasmGenDist(nx2, ny2) > 120) && Math.hypot(nx2 - T.x, ny2 - T.y) > rootR - 60) Q2[q] = [nx2, ny2]; } Q = Q2; } /* relax the grid's zig-zags into easy curves */
       const sA = [0]; for (let q = 1; q < Q.length; q++) sA.push(sA[q - 1] + Math.hypot(Q[q][0] - Q[q - 1][0], Q[q][1] - Q[q - 1][1]));
       const raw = Q.map((q) => HH(q[0], q[1])), hs = raw.map((_, q) => { let sw = 0, sh = 0; for (let m = 0; m < Q.length; m++) { const ds = Math.abs(sA[m] - sA[q]); if (ds > 360) continue; const w = 1 - ds / 360; sw += w; sh += w * raw[m]; } return sh / sw; });
       const GM = 0.3; for (let it = 0; it < 3; it++) { for (let q = 1; q < Q.length; q++) { const dS = sA[q] - sA[q - 1]; hs[q] = Math.min(hs[q - 1] + GM * dS, Math.max(hs[q - 1] - GM * dS, hs[q])); } for (let q = Q.length - 2; q >= 0; q--) { const dS = sA[q + 1] - sA[q]; hs[q] = Math.min(hs[q + 1] + GM * dS, Math.max(hs[q + 1] - GM * dS, hs[q])); } }
@@ -6801,7 +6852,7 @@ const FORGE = (() => {
       if (he) snap(thin); if (hs) { thin.reverse(); snap(thin); thin.reverse(); } done.push(thin);
       const nf = [f[0]]; for (const q of thin) { const w = wld(q[0], q[1]); nf.push(Math.round(w[0]), Math.round(w[1])); } PA[pi] = nf; M.paths.push([pi, (f.length - 1) / 2, thin.length]); });
     // the switchback to the talk ledge, off the nearest path on the green side
-    const st = SWB.P[0], w0 = wld(st[0], st[1]); let best = null; const crk = (W.cracks || []).flatMap((c) => c.pts.filter((q) => Math.hypot(q[0] - w0[0], q[1] - w0[1]) < 2500));
+    const st = SWB.P[0], w0 = wld(st[0], st[1]); let best = null; const crk = (W.cracksGen || W.cracks || []).flatMap((c) => c.pts.filter((q) => Math.hypot(q[0] - w0[0], q[1] - w0[1]) < 2500));
     const lineOk = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; if (crk.some((q) => Math.hypot(q[0] - x, q[1] - y) < 14 * U)) return false; } return true; }; // (the link never crosses a crevice)
     PA.forEach((f) => { for (let i = 1; i + 3 < f.length; i += 2) { const ax = f[i], ay = f[i + 1], bx = f[i + 2], by = f[i + 3], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1, t = clamp(((w0[0] - ax) * dx + (w0[1] - ay) * dy) / l2, 0, 1), q = [ax + dx * t, ay + dy * t], d = Math.hypot(w0[0] - q[0], w0[1] - q[1]); if ((!best || d < best.d) && lineOk(q, w0)) best = { d, q }; } });
     if (best && best.d > 4) { PA.push([0, Math.round(best.q[0]), Math.round(best.q[1]), Math.round(w0[0]), Math.round(w0[1])]); M.swb = PA.length - 1; } M.swbJoin = best ? Math.round(best.d) : null;
@@ -8281,7 +8332,7 @@ const M3 = (() => {
   function fbm(x, y, oct) { let sum = 0, amp = 0.5, fr = 1; for (let i = 0; i < oct; i++) { sum += (vnoise(x * fr + i * 5.7, y * fr + i * 3.1) - 0.5) * amp; fr *= 2.03; amp *= 0.5; } return sum; }
   // crevices that reach the Hollow keep cutting: notches/channels through the lip and down the pit wall
   let notches = null;
-  function buildNotches() { notches = []; for (const c of W.cracks || []) { const p = c.pts[0]; if (!p || hollowDist(p[0], p[1]) > 90) continue; notches.push({ a: Math.atan2(p[1], p[0]), w: Math.max(40, c.ws[0] * 1.1), deep: c.wide ? 1 : 0.6 }); } }
+  function buildNotches() { notches = []; for (const c of W.cracksGen || W.cracks || []) { /* (t783u) the Hollow's lip keeps its notches as generated: the pit is unchanged with the crevices gone */ const p = c.pts[0]; if (!p || hollowDist(p[0], p[1]) > 90) continue; notches.push({ a: Math.atan2(p[1], p[0]), w: Math.max(40, c.ws[0] * 1.1), deep: c.wide ? 1 : 0.6 }); } }
   function heightAt(x, y) {
     if (!notches) buildNotches();
     const r = Math.hypot(x, y), a = Math.atan2(y, x);
@@ -8346,7 +8397,11 @@ const M3 = (() => {
       if (!RG.z) { RG.off = true; RG.z = RG.list.map((e) => [e[4] != null ? e[4] : heightAt(e[0], e[1])[0], e[5] != null ? e[5] : heightAt(e[2], e[3])[0]]); RG.off = false; }
       if (q[8] && !RG.z2) { RG.off = true; RG.z2 = RG.list.map((e) => [e[4] != null ? e[4] : heightAt(e[0], e[1])[0], e[5] != null ? e[5] : heightAt(e[2], e[3])[0]]); RG.off = false; } // (the newer ones' end heights are read once the world is complete)
       const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1), d = Math.hypot(x - ax - dx * t, y - ay - dy * t); if (d >= bat) continue;
-      const Z = q[8] ? RG.z2[i] : RG.z[i], z = Z[0] + (Z[1] - Z[0]) * (q[8] ? t : t * t * (3 - 2 * t) * 0.5 + t * 0.5), w = smooth01(bat, core, d); hm = [hm[0] + (z - hm[0]) * w, hm[1] * (1 - (q[8] ? 0.9 : 0.5) * w)]; } return hm; }
+      const Z = q[8] ? RG.z2[i] : RG.z[i], z = Z[0] + (Z[1] - Z[0]) * (q[8] ? t : t * t * (3 - 2 * t) * 0.5 + t * 0.5), w = smooth01(bat, core, d); hm = [hm[0] + (z - hm[0]) * w, hm[1] * (1 - (q[8] ? 0.9 : 0.5) * w)]; }
+    // t782u: the plateau ramps (RAMPS, map_gen.js) - the same kind of regrade, on only once generation is complete (W.genDone): within core of the (rounded) tread the ground is the
+    // ramp's even grade, eased back into the untouched hillside by bat; the rock stays on the banks, the tread is earth
+    if (typeof rampNear === 'function' && typeof W !== 'undefined' && W.genDone === true) { const q = rampNear(x, y), bat = q && (q.R.bat || RAMPS.bat); if (q && q.d < bat) { const w = smooth01(bat, q.R.core || RAMPS.core, q.d); hm = [hm[0] + (q.z - hm[0]) * w, hm[1] * (1 - 0.9 * w)]; } }
+    return hm; }
   function routeCarve(x, y, hm) { const [ax, ay] = SSR.a, dx = SSR.b[0] - ax, dy = SSR.b[1] - ay, L2 = dx * dx + dy * dy, t = ((x - ax) * dx + (y - ay) * dy) / L2; if (t < -0.08 || t > 1.08) return hm;
     const tc = clamp(t, 0, 1), d = Math.hypot(x - (ax + dx * tc), y - (ay + dy * tc)), W = SSR.w + SSR.bank; if (d > W) return hm;
     const u = tc * SSR.N, k = Math.floor(u), f = u - k, face = k < SSR.N ? smooth01(SSR.ledge, 1, f) : 0, ht = SSR.h0 + (SSR.h1 - SSR.h0) * Math.min(1, (k + face) / SSR.N);
@@ -8999,7 +9054,7 @@ diffuseColor *= sdc;
         else { prev = from.p; pts.push(prev); rs.push(r0); }
         const c = from ? from.p : ax(0), s0 = Math.hypot(prev.x - c.x, prev.z - c.z), n = 26, y0 = prev.y;
         for (let i = 1; i <= n; i++) { const u = i / n, s2 = s0 + L * Math.pow(u, 0.9), aa = a + (Math.sin(u * 4.5 + k) * 0.28 + Math.sin(u * 11 + k * 2.3) * 0.05) * u, /* more gnarled: a slow writhe plus a short kink */ x = c.x + Math.cos(aa) * s2, z = c.z + Math.sin(aa) * s2, rr = r0 * (1 - 0.9 * Math.pow(u, 0.8));
-          if (i > 6 && typeof chasmDist === 'function' && chasmDist(x, z) < rr + 380) break; /* (no climbing the roots) a root ends short of a cleft, never bridging it, so the ground along the cleft's edge stays a walkway */ const gy = meshH(x, z); const arch = Math.sin(Math.min(1, u * 2.2) * Math.PI) * rr * 0.5; const y = Math.max(gy + rr * 0.46 + arch, y0 + (gy - y0) * clamp(u * 3, 0, 1) + rr * 0.44); /* rounded humped roots standing proud of the ground (not flat slabs) */ const p = v3().set(x, y, z); pts.push(p); rs.push(rr); }
+          if (i > 6 && typeof chasmGenDist === 'function' && chasmGenDist(x, z) < rr + 380) break; /* (t783u: as generated, so the roots keep their layout) */ /* (no climbing the roots) a root ends short of a cleft, never bridging it, so the ground along the cleft's edge stays a walkway */ const gy = meshH(x, z); const arch = Math.sin(Math.min(1, u * 2.2) * Math.PI) * rr * 0.5; const y = Math.max(gy + rr * 0.46 + arch, y0 + (gy - y0) * clamp(u * 3, 0, 1) + rr * 0.44); /* rounded humped roots standing proud of the ground (not flat slabs) */ const p = v3().set(x, y, z); pts.push(p); rs.push(rr); }
         if (pts.length > 4) { const nn = pts.length; rs[nn - 1] *= 0.2; rs[nn - 2] *= 0.5; rs[nn - 3] *= 0.8; }
         GRAND.dodge(pts, DC, rs); rootMesh((AR) => gaTube(AR, pts, 16, (i, aa) => rs[i] * rootGnarl(i, aa, k) * (1 - 0.15 * Math.max(0, Math.sin(aa))), (i, aa, p, d) => moss(p, d, k), [1.25, 520, 1, 0.3])); rootPts.push(pts.slice(from ? 0 : 6)); rootR.push(rs.slice(from ? 0 : 6)); /* radii aligned with the sliced points (they were 6 behind: tips read as fat as the root's base) */ return { pts, rs }; };
       for (let k = 0; k < 11; k++) { if (k === 5) continue; /* the Lumen Tree's great door stands where this root ran */ const a = OUT + (k / 10 - 0.5) * 3.9 + (hash1(k * 3.1) - 0.5) * 0.2, side = Math.abs(Math.cos(a - OUT)), L = H * (0.165 + 0.18 * side) * (0.8 + 0.4 * hash1(k + 9)), /* (critique) a wider root sprawl */ r0 = HW_R0 * (0.3 + 0.12 * hash1(k + 2));
@@ -9109,7 +9164,7 @@ diffuseColor *= sdc;
       // (critique) heartwood.jpg: the tree stands on a grassy, mossy mound - cushions of moss and grass hug the ground between the roots, swelling a little
       // near the trunk; laid over the terrain (each vertex at the ground height) and only a hand's height thick, so she walks over them
       { const MP = [], MC = [], MI = [], DS = GRAND.doorSpot(DC), dx0 = DS.cx + Math.cos(DS.OUT) * DS.rD, dz0 = DS.cz + Math.sin(DS.OUT) * DS.rD, c0 = ax(0);
-        for (let k = 0; k < 320; k++) { const a = hash1(k * 3.31 + 0.7) * TAU, R0 = trunkRad(0, a), d = R0 * (0.9 + Math.pow(hash1(k * 5.17), 0.9) * 1.5), x = c0.x + Math.cos(a) * d, z = c0.z + Math.sin(a) * d; if (Math.hypot(x - dx0, z - dz0) < 650) continue; if (typeof chasmDist === 'function' && chasmDist(x, z) < 220) continue;
+        for (let k = 0; k < 320; k++) { const a = hash1(k * 3.31 + 0.7) * TAU, R0 = trunkRad(0, a), d = R0 * (0.9 + Math.pow(hash1(k * 5.17), 0.9) * 1.5), x = c0.x + Math.cos(a) * d, z = c0.z + Math.sin(a) * d; if (Math.hypot(x - dx0, z - dz0) < 650) continue; if (typeof chasmGenDist === 'function' && chasmGenDist(x, z) < 220) continue;
           const sz = (110 + hash1(k * 7.7) * 260) * (1.25 - 0.35 * (d / R0 - 0.9) / 1.5), lift = 2.2 + 2.6 * (1 - (d / R0 - 0.9) / 1.5), v0 = MP.length / 3, hv = hash1(k * 9.3), base = [0.66 + 0.12 * hv, 0.78 + 0.1 * hv, 0.46 + 0.08 * hv];
           MP.push(x, meshH(x, z) + lift, z); MC.push(base[0] * 1.1, base[1] * 1.1, base[2]); const NS = 14;
           for (let j = 0; j < NS; j++) { const b = j / NS * TAU, rr = sz * (0.75 + 0.3 * Math.sin(b * 3 + k) + 0.15 * Math.sin(b * 7 + k * 2)), px = x + Math.cos(b) * rr, pz = z + Math.sin(b) * rr; MP.push(px, meshH(px, pz) + 0.4, pz); const yl = hash1(k * 13 + j) < 0.3 ? 1.18 : 0.92; MC.push(base[0] * yl, base[1] * yl, base[2] * yl); MI.push(v0, v0 + 1 + ((j + 1) % NS), v0 + 1 + j); } }
@@ -9191,7 +9246,7 @@ diffuseColor *= sdc;
   function buildModelScene() { if (!MD || !scene) return;
     for (const s2 of IM.all) for (const m of s2.meshes.concat(s2.ns ? [s2.ns] : [])) { scene.remove(m); m.geometry.dispose(); } IM.all = []; IM.homes = []; IM.trees = []; for (const G of MG.values()) if (G.mesh) { scene.remove(G.mesh); G.mesh.geometry.dispose(); } MG.clear();
     PR.box = []; PR.cyl = []; PR.lamp = []; PR.smoke = []; PR.glow = [];
-    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
+    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof rampHit === 'function' && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && rampHit(o.x, o.z, k.startsWith('t_') ? 60 : 20)) return; /* (t782u) nor the plateau ramps */ if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
     W.homes.forEach((h, i) => { const tier = tierOf(h); let key = HOUSE_KIT.keyFor(tier, hash1(i * 3.71 + 0.3)), w = homeW(h, tier) * 0.95 * (1 + 0.06 * (tier % 2)), rot = (h.isPlayer ? 0.4 : hash1(i * 7.13 + 1) * TAU);
       if (h.isPlayer && /^h\d/.test(key) && HOUSE_KIT.variant) { const pk = key + 'P' + Math.round(w * 10); if (!MD[pk]) { const raw = HOUSE_KIT.variant(key, 1), d0 = raw.doors[0]; MD[pk] = d0 ? HOUSE_KIT.variant(key, HOUSE_KIT.DOOR_H / (d0.h * w), true) : raw; } key = pk; } // the player's larger home: its door still the one world size
       h._rot = rot; h._key = key; h._w = w; if (h.away) return; /* on Mosby's back: the plot stands empty */ const y = homeElev(h); push(key, { x: h.x, y: y - (h.elev != null ? 0 : 2), z: h.y, rot, s: w, c: h.isPlayer ? [1.05, 1, 0.95] : tintFor(i + 1, 1 + (tier % 2)), lum: lumAt(h.x, h.y) * 0.9, h }); yardProps(h, i, key, w); });
@@ -9211,7 +9266,7 @@ diffuseColor *= sdc;
     if (W.birchXT && W.birchXT.objs === W.objs) XT.push(...W.birchXT.list); else try { const R = CITY.R - 260, PS = 500, PG = new Map(), pl = ((typeof Explore !== 'undefined' && Explore.PATHS) || []).concat(typeof GRAND !== 'undefined' && GRAND.ramps && GRAND.ramps.list ? GRAND.ramps.list.map((q) => [0].concat(...q.P.map((p) => [p[0], p[1]]))) : []), PD = W.playerDoor, OSP = (typeof MINE_SPOTS !== 'undefined' ? MINE_SPOTS : []).map(([px, py]) => [(px - 744.5) * 16.05, (py - 715.4) * 16.05]) /* mining fields (~80 m discs) and their approaches stay birch-free */, BK = ['birch', 'birch', 'birch2', 'birch2', 'birch3'];
       for (const f of pl) for (let i = 1; i + 3 < f.length; i += 2) { const ax = f[i], ay = f[i + 1], bx = f[i + 2], by = f[i + 3]; for (let cx = Math.floor((Math.min(ax, bx) - 60) / PS); cx <= Math.floor((Math.max(ax, bx) + 60) / PS); cx++) for (let cy = Math.floor((Math.min(ay, by) - 60) / PS); cy <= Math.floor((Math.max(ay, by) + 60) / PS); cy++) { const k = cx * 100003 + cy; (PG.get(k) || PG.set(k, []).get(k)).push([ax, ay, bx, by]); } }
       const pathD = (x, y) => { let m = 1e9; for (const [ax, ay, bx, by] of PG.get(Math.floor(x / PS) * 100003 + Math.floor(y / PS)) || []) { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)); m = Math.min(m, Math.hypot(x - ax - dx * t, y - ay - dy * t)); } return m; };
-      const okAt = (x, y, r) => { if ((typeof FORGE !== 'undefined' && FORGE.clear(x, y, r)) || (typeof Mosby !== 'undefined' && Mosby.trailHit && Mosby.trailHit(x, y, r)) || Math.hypot(x, y) > R || hollowDist(x, y) < 150 || nearHeartwood(x, y) || chasmDist(x, y) < 40 || isWet(x, y, 30) || MINES_W.some((m) => Math.hypot(m.x - x, m.y - y) < 520) || OSP.some((m) => Math.hypot(m[0] - x, m[1] - y) < 900)) return false;
+      const okAt = (x, y, r) => { if ((typeof rampHit === 'function' && rampHit(x, y, r + 20)) || (typeof FORGE !== 'undefined' && FORGE.clear(x, y, r)) || (typeof Mosby !== 'undefined' && Mosby.trailHit && Mosby.trailHit(x, y, r)) || Math.hypot(x, y) > R || hollowDist(x, y) < 150 || nearHeartwood(x, y) || chasmDist(x, y) < 40 || isWet(x, y, 30) || MINES_W.some((m) => Math.hypot(m.x - x, m.y - y) < 520) || OSP.some((m) => Math.hypot(m[0] - x, m[1] - y) < 900)) return false;
         if (pathD(x, y) < r + 64) return false; if (W.homes.some((h) => Math.abs(h.x - x) < 160 && Math.abs(h.y - y) < 160) || (PD && Math.hypot(PD.x - x, PD.y - y) < 1500)) return false; const h0 = meshH(x, y); if (Math.abs(meshH(x + 30, y) - h0) > 12 || Math.abs(meshH(x, y + 30) - h0) > 12) return false; return occFree(OCC.obj, x, y, r + 6); };
       const L0 = XT.length; for (let gx = -R; gx < R; gx += 120) for (let gy = -R; gy < R; gy += 120) { const hh = (i) => hash1(gx * 0.01371 + gy * 0.02917 + i * 7.77 + 0.123), x = gx + hh(1) * 100, y = gy + hh(2) * 100, w = biomeFast(x, y);
         if (w.birch < 0.5 || w.coal + w.copper + w.tin > 0.04 || hh(3) > 0.85 * (w.birch - 0.3)) continue; const n = 2 + Math.floor(hh(4) * 3);
@@ -15891,6 +15946,11 @@ const Explore = (() => {
   /* t420u (Dominic): the Cliff Stair at (5578,6144)-(5526,6144) and its walkway east to the north-south path only looped back onto that path a few metres above the
      junction below - taken out (kept in GEN so later ids stay put); the diagonal now starts where the cross48 bridge way meets it */
   for (const B of BRIDGES) if (B.id === 'stair33' && B.a[0] === 5578 && B.a[1] === 6144) { B.gone = 'redundant loop'; B.a0 = B.a; B.b0 = B.b; B.a = [1e7, 1e7]; B.b = [1e7 + 1, 1e7]; }
+  /* t783u (Dominic: "remove all crevices that stretch out on the map"): with the crevices gone every bridge over one goes too - the Rim and Crevice Bridges
+     and the South Cleft Bridge (kept in the lists, parked off the map like stair33, so ids stay put; CITY.crevices = true brings them back) */
+  if (typeof CITY !== 'undefined' && CITY.crevices === false) for (const B of BRIDGES) if (!B.gone && (B.gen === 'link' || B.gen === 'cross' || B.id === 'south')) { B.fit = 1; B.gone = 'crevice removed'; B.a0 = B.a; B.b0 = B.b; B.a = [1e7, 1e7]; B.b = [1e7 + 1, 1e7]; }
+  // t782u (Dominic, phase 1 "no more climbing"): the plateau ramps (RAMPS) are the ways up now - the Cliff Stairs are parked the same way (RAMPS.stairs = true keeps them)
+  if (typeof RAMPS !== 'undefined' && RAMPS.stairs === false) for (const B of BRIDGES) if (!B.gone && B.gen === 'stair') { B.gone = 'replaced by the plateau ramps'; B.a0 = B.a; B.b0 = B.b; B.a = [1e7, 1e7]; B.b = [1e7 + 1, 1e7]; }
   const MIN_REGION = 300; // walkable patches smaller than this many cells (~70 x 70 m) cut off by cliffs and crevices are scenery, not walked
   const DW = 18; // deck width (4.5 m)
   const NV = { built: false };
@@ -16057,7 +16117,7 @@ const Explore = (() => {
   function pathHeap() { let K = new Float64Array(1 << 16), V = new Int32Array(1 << 16), n = 0; return { get n() { return n; }, clear() { n = 0; }, push(k, v) { if (n >= K.length) { const K2 = new Float64Array(K.length * 2), V2 = new Int32Array(K.length * 2); K2.set(K); V2.set(V); K = K2; V = V2; } let i = n++; while (i > 0) { const pa = (i - 1) >> 1; if (K[pa] <= k) break; K[i] = K[pa]; V[i] = V[pa]; i = pa; } K[i] = k; V[i] = v; },
       pop() { const v = V[0], k = K[--n], vv = V[n]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= k) break; K[i] = K[c]; V[i] = V[c]; i = c; } K[i] = k; V[i] = vv; return v; } }; }
   function places() { const P = W.player, D = typeof GRAND !== 'undefined' && GRAND.door, cc = (W.cracks || []).find((c) => c.pts[0] && c.pts.length >= 5 && hollowDist(c.pts[0][0], c.pts[0][1]) <= 90), cs = cc && { x: cc.pts[2][0], y: cc.pts[2][1] }, ex = W.exSite;
-    const L = [['ledge', 'Your Ledge', P.x, P.y], ['tree', 'Lumen Tree door', D ? D.x : 3083, D ? D.y : -2444], ['city', 'Colossus', ex ? ex.x : -2575, ex ? ex.y : 1866], ['rim', 'Hollow rim crevice', cs ? cs.x : 672, cs ? cs.y : -2395], ['silverseam', 'Cliff above the Silverseam portaledge', M3.SSR.b[0], M3.SSR.b[1]], ['silverfoot', 'Foot of the Silverseam climb', M3.SSR.a[0], M3.SSR.a[1]]];
+    const L = [['ledge', 'Your Ledge', P.x, P.y], ['tree', 'Lumen Tree door', D ? D.x : 3083, D ? D.y : -2444], ['city', 'Colossus', ex ? ex.x : -2575, ex ? ex.y : 1866], ['rim', cs ? 'Hollow rim crevice' : 'Hollow rim', cs ? cs.x : 672, cs ? cs.y : -2395], ['silverseam', 'Cliff above the Silverseam portaledge', M3.SSR.b[0], M3.SSR.b[1]], ['silverfoot', 'Foot of the Silverseam climb', M3.SSR.a[0], M3.SSR.a[1]]];
     build(); const main = NV.size.indexOf(Math.max(...NV.size)); return L.map(([id, name, x, y]) => { const k = nearest(x, y, main), [sx, sy] = cxy(k); return { id, name, x: sx, y: sy, ox: x, oy: y, off: Math.hypot(sx - x, sy - y) }; }); }
   // headless trip sims: plan, then drive a point along the path the way her walker does (carrot pursuit) and check every step stays on passable ground
   function follow(P, sp) { const pts = P.pts; let x = pts[0][0], y = pts[0][1], pi = 1, t = 0, bad = 0, steps = 0, clT = 0; const badAt = []; const dt = 1 / 15;
@@ -16230,7 +16290,7 @@ const Explore = (() => {
   function fdBuild() { FD.grp = new THREE.Group(); FD.grp.name = 'groundDetail'; const G = fdGeos(); for (const k in G) { const [g, m, n] = G[k], im = new THREE.InstancedMesh(g, m, n); im.count = 0; im.frustumCulled = false; im.castShadow = k === 'boulder'; im.receiveShadow = true; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.userData.cap = n; im.name = 'fd_' + k; FD.M[k] = im; FD.grp.add(im); } return FD.grp; }
   // field boulders: a sparse, fixed scatter of rock outcrops over open ground (focal points of their own; the big ones are solid in nav)
   function focalRocks() { if (FD.rocks) return FD.rocks; const out = [], CELL = 340, S = (typeof CITY !== 'undefined' ? CITY.R : 11000) - 400; for (let gx = -S; gx < S; gx += CELL) for (let gy = -S; gy < S; gy += CELL) { const i = Math.round(gx / CELL), j = Math.round(gy / CELL); if (fh(i, j, 31) > 0.11) continue;
-      const x = gx + fh(i, j, 32) * CELL, y = gy + fh(i, j, 33) * CELL, s = WS * (0.7 + 1.1 * Math.pow(fh(i, j, 34), 1.6)); if (Math.hypot(x, y) < 3300 || (typeof Town !== 'undefined' && Town.hit(x, y, 40)) || (typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, 40)) || oreDirt(x, y) > 0.02) continue;
+      const x = gx + fh(i, j, 32) * CELL, y = gy + fh(i, j, 33) * CELL, s = WS * (0.7 + 1.1 * Math.pow(fh(i, j, 34), 1.6)); if (Math.hypot(x, y) < 3300 || (typeof rampHit === 'function' && rampHit(x, y, s + 20)) || (typeof Town !== 'undefined' && Town.hit(x, y, 40)) || (typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, 40)) || oreDirt(x, y) > 0.02) continue;
       const h0 = mH(x, y); if (Math.abs(mH(x + 30, y) - h0) > 14 || Math.abs(mH(x, y + 30) - h0) > 14) continue; if (W.objs.some((o) => o.type === 'tree' && Math.abs(o.x - x) < 60 && Math.abs(o.y - y) < 60)) continue; if (M3.solids && M3.solids().some((q) => Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 90)) continue; out.push({ x, y, s, sd: fh(i, j, 35) * 1000 }); }
     return (FD.rocks = out); }
   const WSX = WS; function fdPlace(cx, cy) { COLH.dyn = []; const M = FD.M, R = FD.R, n = { patch: 0, boulder: 0, pebble: 0, tuft: 0, flower: 0, fern: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
@@ -16335,12 +16395,12 @@ const Explore = (() => {
       tin: [[1, 6.4, 0.6, 0, 0.25, 1, 2.4], [5, 4.3, 0.6, 0.3, 0.8, 1, 1.6], [40, 2.6, 0.5, 0.1, 0.95, 0, 0.9], [34, 1.8, 0.35, 0.05, 0.97, 0, 0.9], [30, 0.85, 0.25, 0, 0.98, 0, 0.8]] };
     // fit: each field grows to 79 m unless the ground round it is taken (houses, the Ledge, bridges, paths, water, crevices, the Hollow, the Lumen Tree):
     // it then shrinks in 6 m steps (not below 40 m) until at least 60% of its disc is open. Neighbouring spots sit hundreds of metres apart, so none merge.
-    const openAt = (qx, qy) => !oreBad(qx, qy, WS) && !(typeof chasmDist === 'function' && chasmDist(qx, qy) < WS * 3) && hollowDist(qx, qy) > WS * 20 && !(typeof nearHeartwood === 'function' && nearHeartwood(qx, qy));
+    const openAt = (qx, qy) => !oreBad(qx, qy, WS) && !(typeof chasmGenDist === 'function' && chasmGenDist(qx, qy) < WS * 3) && hollowDist(qx, qy) > WS * 20 && !(typeof nearHeartwood === 'function' && nearHeartwood(qx, qy));
     const fitR = (x, y, K) => { let r = WS * 79.1 * K; for (; r > WS * 40 * K; r -= WS * 6) { let ok = 0, n = 0; for (let i = 0; i < 48; i++) { const an = i * 2.39996, d = r * Math.sqrt((i + 0.5) / 48), qx = x + Math.cos(an) * d, qy = y + Math.sin(an) * d; n++; if (openAt(qx, qy)) ok++; } if (ok >= n * 0.6) break; } return r; };
     ORE.spots = ORE_SPOTS.map(([px, py, type], si) => { const x = (px - 744.5) * 16.05, y = (py - 715.4) * 16.05, cliff = slopeAt(x, y) > SLOPE_WALK * 1.6, K = cliff ? 0.6 : 1, Rf = fitR(x, y, K), sp = { id: si, x, y, type, cliff, nodes: [], R: Rf, fit: Math.round(Rf / WS) }, blk = [];
       const ring = (f0, f1) => { let a = 0, d = 0, e = 1; for (let t = 0; t < 16; t++) { a = R() * Math.PI * 2; d = Rf * Math.sqrt(f0 * f0 + (f1 * f1 - f0 * f0) * R()); const px = x + Math.cos(a) * d * 1.3, py = y + Math.sin(a) * d * 1.3; e = mineEdge(px, py, x, y); if (d * 1.3 <= Rf * e * f1 + 1 && d * 1.3 >= Rf * e * f0 - 1 && oreGrassIn(px, py, x, y) < 0.5) return [px, py]; } return [x + Math.cos(a) * d * e, y + Math.sin(a) * d * e]; }; /* rings are read against the field's own irregular edge (mineEdge), not a circle, and skip its surviving grass patches */
       const spot = (rad) => { for (let t = 0; t < 12; t++) { const a = R() * 6.2832, d = Rf * 1.3 * Math.sqrt(R()) * Math.min(1, rad / 25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, dn = d / (Rf * mineEdge(px, py, x, y)), p = dn < 0.5 ? 1 : dn < 1 ? 1 - 0.75 * (dn - 0.5) / 0.5 : dn < 1.25 ? 0.1 : 0; if (R() < p && oreGrassIn(px, py, x, y) < 0.6) return [px, py]; } return ring(0, 0.5); }; /* small stuff (pebbles, chips, crystals, scree) thins out from the core toward the irregular edge, a few stragglers past it */
-      const free = (qx, qy, r, gap) => !blk.some((b) => Math.hypot(b[0] - qx, b[1] - qy) < b[2] + r + gap) && !oreBad(qx, qy, r) && !(typeof chasmDist === 'function' && chasmDist(qx, qy) < r + WS) && !(typeof Mosby !== 'undefined' && Mosby.trailHit && Mosby.trailHit(qx, qy, r)); /* (t766u) no ore node in the giant Mosby's trail (as for trees): his feet planted on a field's edge node */
+      const free = (qx, qy, r, gap) => !blk.some((b) => Math.hypot(b[0] - qx, b[1] - qy) < b[2] + r + gap) && !oreBad(qx, qy, r) && !(typeof chasmGenDist === 'function' && chasmGenDist(qx, qy) < r + WS) && !(typeof Mosby !== 'undefined' && Mosby.trailHit && Mosby.trailHit(qx, qy, r)); /* (t766u) no ore node in the giant Mosby's trail (as for trees): his feet planted on a field's edge node */
       const ga = R() * 6.283; /* copper's two giants sit far apart, on opposite sides */
       (LAY[type] || LAY.coal).forEach(([cnt, s0, sr, f0, f1, hero, gapM], ti) => { const n = Math.max(ti < 2 ? 1 : 2, Math.round((cnt + (ti > 1 ? (R() - 0.5) * cnt * 0.3 : R() < 0.35 ? 1 : 0)) * K * K * (Rf / (WS * 79.1 * K)) ** (ti < 2 ? 0.5 : 2)));
         for (let k = 0, tries = 0; k < n && tries < n * 16; tries++) { let [nx2, ny2] = ring(f0, f1); if (type === 'copper' && ti === 0 && tries < 6) { const an = ga + k * Math.PI + (R() - 0.5) * 0.5, d = Rf * (0.5 + R() * 0.25); nx2 = x + Math.cos(an) * d; ny2 = y + Math.sin(an) * d; }
