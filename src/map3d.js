@@ -100,7 +100,7 @@ const M3 = (() => {
       const Z = q[8] ? RG.z2[i] : RG.z[i], z = Z[0] + (Z[1] - Z[0]) * (q[8] ? t : t * t * (3 - 2 * t) * 0.5 + t * 0.5), w = smooth01(bat, core, d); hm = [hm[0] + (z - hm[0]) * w, hm[1] * (1 - (q[8] ? 0.9 : 0.5) * w)]; }
     // t782u: the plateau ramps (RAMPS, map_gen.js) - the same kind of regrade, on only once generation is complete (W.genDone): within core of the (rounded) tread the ground is the
     // ramp's even grade, eased back into the untouched hillside by bat; the rock stays on the banks, the tread is earth
-    if (typeof rampNear === 'function' && typeof W !== 'undefined' && W.genDone === true) { const q = rampNear(x, y), bat = q && (q.R.bat || RAMPS.bat); if (q && q.d < bat) { const w = smooth01(bat, q.R.core || RAMPS.core, q.d); hm = [hm[0] + (q.z - hm[0]) * w, hm[1] * (1 - 0.9 * w)]; } }
+    if (typeof rampNear === 'function' && typeof W !== 'undefined' && W.genDone === true) { const q = rampNear(x, y), bat = q && (q.R.bat || RAMPS.bat); if (q && q.d < bat) { const w = smooth01(bat, q.R.core || RAMPS.core, q.d) * rampHomeKeep(x, y); hm = [hm[0] + (q.z - hm[0]) * w, hm[1] * (1 - 0.9 * w)]; } }
     return hm; }
   function routeCarve(x, y, hm) { const [ax, ay] = SSR.a, dx = SSR.b[0] - ax, dy = SSR.b[1] - ay, L2 = dx * dx + dy * dy, t = ((x - ax) * dx + (y - ay) * dy) / L2; if (t < -0.08 || t > 1.08) return hm;
     const tc = clamp(t, 0, 1), d = Math.hypot(x - (ax + dx * tc), y - (ay + dy * tc)), W = SSR.w + SSR.bank; if (d > W) return hm;

@@ -169,6 +169,11 @@ function rampGeo() { if (RAMPG.segs) return RAMPG; const segs = [], bins = new M
   RAMPG.segs = segs; RAMPG.bins = bins; return RAMPG; }
 function rampNear(x, y) { const G = rampGeo(), l = G.bins.get(Math.floor(x / G.B) * 100003 + Math.floor(y / G.B)); if (!l) return null; let best = null, bd = 1e9;
   for (const id of l) { const q = G.segs[id], dx = q[2] - q[0], dy = q[3] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - q[0] - dx * t, y - q[1] - dy * t); if (d < bd) { bd = d; best = { d, z: q[4] + (q[5] - q[4]) * t, R: RAMPS.list[q[6]] }; } } return best; }
+// (t782u) a Ledge beside a ramp keeps its own ground: the regrade fades out over RAMPS.homePad before the footprint (+ RAMPS.homeGap for the
+// slope probe's reach), so no home that stood on flat ground before the ramps is left on a slope (houseGround / dropBadHomes ran first)
+let RAMPH = null;
+function rampHomeKeep(x, y) { if (!W.homes) return 1; if (!RAMPH) { RAMPH = new Map(); for (const h of W.homes) { const r = (h.size || 20) * 0.75 + RAMPS.homeGap; for (let gx = Math.floor((h.x - r - RAMPS.homePad) / 240); gx <= Math.floor((h.x + r + RAMPS.homePad) / 240); gx++) for (let gy = Math.floor((h.y - r - RAMPS.homePad) / 240); gy <= Math.floor((h.y + r + RAMPS.homePad) / 240); gy++) { const k = gx * 100003 + gy; (RAMPH.get(k) || RAMPH.set(k, []).get(k)).push([h.x, h.y, r]); } } }
+  const l = RAMPH.get(Math.floor(x / 240) * 100003 + Math.floor(y / 240)); let k = 1; if (l) for (const [hx, hy, r] of l) { const d = Math.hypot(x - hx, y - hy) - r; if (d < RAMPS.homePad) k = Math.min(k, d <= 0 ? 0 : (d / RAMPS.homePad) ** 2 * (3 - 2 * d / RAMPS.homePad)); } return k; }
 // (t782u) on one of the plateau ramps (within its tread + m): trees, rocks and props are kept off them
 function rampHit(x, y, m) { const q = rampNear(x, y); return q && q.d < (q.R.core || RAMPS.core) + (m || 0) ? q.R : null; }
 /* t783u (Dominic): the crevices are taken out of the world after generation - generation itself is untouched (every home, tree and mountain was placed
@@ -282,12 +287,12 @@ const LAYER_COLORS = ['#d9b46a', '#7fb07a', '#c08a4a', '#b0573a'];
    Laid out offline (hd-notes/t782/design.js: a grade-limited search on the terrain) clear of every home, ore field, the forge, the town, the
    Hollow, the Lumen Tree, the Silverseam route, the stream beds and the older regrades; trees, rocks and props are kept off them (rampHit).
    stairs: false parks the Cliff Stairs (explore.js) - the ramps are the ways up now. */
-const RAMPS = { core: 64, bat: 110, r: 120, maxDeg: 25, stairs: false, list: [
-    { id: 'silverseam', name: 'Silverseam Rise', pts: [[-3900,6800,119],[-4020,7060,105],[-4151,6995,102],[-4282,6929,116],[-4325,6907,126],[-4500,6820,186],[-4692,6820,246],[-4784,6798,225],[-5045,6667,228],[-5220,6580,288],[-5220,6340,363],[-5117,6237,408],[-5049,6169,391],[-5014,6134,393],[-4740,5860,514],[-4980,5620,619],[-5220,5140,785],[-4740,4900,952],[-4500,5140,1057],[-4020,4900,1223],[-3540,4420,1434],[-3780,3940,1600],[-3300,3700,1766],[-2820,3940,1933],[-2724,4048,1977],[-2692,4084,1985],[-2564,4228,1927],[-2532,4264,1917],[-2500,4300,1924]] },
+const RAMPS = { core: 64, bat: 110, r: 120, maxDeg: 25, stairs: false, homeGap: 24, homePad: 50, list: [
+    { id: 'silverseam', name: 'Silverseam Rise', pts: [[-3900,6800,119],[-4020,7060,105],[-4151,6995,102],[-4282,6929,116],[-4325,6907,126],[-4500,6820,186],[-4692,6820,246],[-4784,6798,225],[-5045,6667,228],[-5220,6580,288],[-5189,6371,363],[-5086,6268,408],[-5018,6200,391],[-4983,6165,393],[-4709,5891,514],[-4980,5620,619],[-5220,5140,785],[-4740,4900,952],[-4500,5140,1057],[-4020,4900,1223],[-3540,4420,1434],[-3780,3940,1600],[-3300,3700,1766],[-2820,3940,1933],[-2724,4048,1977],[-2692,4084,1985],[-2564,4228,1927],[-2532,4264,1917],[-2500,4300,1924]] },
     { id: 'southeast', name: 'South-East Rise', pts: [[4800,6400,336],[4840,6371,336],[4880,6342,326],[5000,6256,283],[5080,6198,302],[5160,6140,312],[4920,5900,412],[4920,5660,483],[5160,5660,554],[5160,5180,695],[4920,5180,766],[4680,5420,866],[4200,5420,1008],[4200,5180,1078],[4440,4940,1179],[4200,4700,1279],[4680,4220,1479],[4440,3980,1579],[4200,4220,1679],[3960,4220,1750],[3600,4100,1862]] },
     { id: 'north', name: 'North Rise', pts: [[650,-7300,117],[804,-7043,140],[881,-6914,174],[1010,-6700,248],[923,-6656,277],[835,-6613,295],[530,-6460,396],[770,-5980,554],[1250,-6220,712],[1490,-6700,871],[1730,-6940,971],[1970,-6700,1071],[1730,-6220,1229],[1730,-5980,1300],[1010,-5260,1600],[800,-5000,1699]] },
     { id: 'west', name: 'West Rise', pts: [[-8500,-500,720],[-8140,-380,838],[-7900,-380,912],[-7420,-620,1078],[-7180,-1100,1244],[-7093,-1056,1269],[-6700,-860,1405],[-6460,-380,1571],[-6220,-140,1677],[-5987,-62,1753],[-5800,0,1768]] },
-    { id: 'ledgew', name: 'Westcliff Ledges Rise', pts: [[-6000,-3568,874],[-6120,-3486,896],[-6279,-3377,956],[-6319,-3350,949],[-6439,-3268,904],[-6489,-3028,828],[-6499,-2980,821]] },
+    { id: 'ledgew', name: 'Westcliff Ledges Rise', pts: [[-6000,-3568,874],[-6120,-3486,896],[-6279,-3377,956],[-6319,-3350,949],[-6439,-3268,904],[-6489,-3028,828]] },
     { id: 'ledgesw', name: 'Low Terrace Rise', core: 48, bat: 80, pts: [[-8950,1250,132],[-8930,1303,133],[-8910,1355,144],[-8870,1460,179],[-8740,1590,236],[-8552,1724,308]] },
 ] };
 /* ---------- generation ---------- */
