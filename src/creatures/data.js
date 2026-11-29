@@ -295,6 +295,14 @@ const PLAYER_MODELS = {
     backZ: -0.325,  // (t741u; t-male-v5 unchanged: Fal's pack back face is at -0.302) chest-frame z of the sheaths and the stowed pick's back slot: on the back face of his pack (part of the mesh: nothing fits between)
     headTop: 1.520,  // top of the model (hair / helmet), metres
     toolK: 0.86,     // (t772u, Dominic: 'the pickaxes need to be adjusted down to the new size of the characters') the pickaxe's scale on him (his 1.52 m vs the old rig's ~1.77 m)
+    // (t772u, Dominic: 'the known character arm and leg issues') his skin blends elbow, wrist and knee over up to 16 / 21 / 13 cm (forearm 0.25 m): the arm bends
+    // like rubber. A vertex shared by the two bones more than keepR from the joint goes wholly to the one it leans to (the joint keeps a 6 cm blend)
+    reweight: [
+      { snap: ['upperArmL', 'forearmL'], at: 'forearmL', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['upperArmR', 'forearmR'], at: 'forearmR', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] },
+      { snap: ['forearmL', 'handL'], at: 'handL', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['forearmR', 'handR'], at: 'handR', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] },
+      { snap: ['thighL', 'shinL'], at: 'shinL', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['thighR', 'shinR'], at: 'shinR', keepR: 0.06, box: [-9, -9, -9, 9, 9, 9] },
+      { snap: ['shinL', 'footL'], at: 'footL', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['shinR', 'footR'], at: 'footR', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] },
+    ],
     armOutDeg: 8,    // (t767u) his hanging arms eased this far out from the old rig's straight-down rest, toward his bind (23 deg) and Art's Idle; 0 once an arm is lifted 60 deg
     reachM: 0.06,    // (t741u) how far a shoulder may give toward a hand target past Art's arm reach (the arms are solved onto the old rig's palm points)
     footDH: 0.25,    // (t741u) most a foot is lifted / lowered onto sloped ground (and the hips drop for the downhill foot)
@@ -314,6 +322,8 @@ const PLAYER_MODELS = {
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack; her braid hangs over the pack's top half (back-most -0.227), so this is just behind it
     headTop: 1.470,
     toolK: 0.82,    // (t772u) the pickaxe's scale on her (1.47 m vs the old rig's ~1.79 m with hat)
+    // (t772u) her ankles blend shin and foot over up to 11.5 cm: the same snap past 7 cm from the ankle as his (her elbows / knees are already tight)
+    reweight: [{ snap: ['shinL', 'footL'], at: 'footL', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] }, { snap: ['shinR', 'footR'], at: 'footR', keepR: 0.07, box: [-9, -9, -9, 9, 9, 9] }],
     braidHold: { anchor: 'chest', bones: ['braid1', 'braid2', 'braid3', 'braid4', 'braid5'], follow: [0.6, 0.2, 0, 0, 0] }, // (t772u) the plait rests on the pack: each bone held at its bind turn to the chest, the top ones following her head this much
     armOutDeg: 12,  // (t767u) her hanging arms eased this far out (Art's Idle holds them about 23 deg off vertical, her bind 43): less armpit stretch
     reachM: 0.08,   // (her arms: 0.471 m shoulder to hand middle vs the old rig's 0.515)

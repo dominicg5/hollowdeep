@@ -68,10 +68,11 @@ const Creatures = (() => {
     const J = new THREE.BufferAttribute(J0.array.slice(), J0.itemSize, J0.normalized), W = new THREE.BufferAttribute(W0.array.slice(), W0.itemSize, W0.normalized); geo.setAttribute('skinIndex', J); geo.setAttribute('skinWeight', W);
     const v = [0, 0, 0], j = [0, 0, 0, 0], w = [0, 0, 0, 0]; let moved = 0;
     for (const r of D.reweight) { const to = nm.indexOf(r.to), from = (r.from || []).map((b) => nm.indexOf(b)), B = r.box;
-      if (r.snap) { const [a, b] = r.snap.map((x) => nm.indexOf(x)); if (a < 0 || b < 0) continue; /* (a vertex shared by two bones goes wholly to the one it leans to) */
+      if (r.snap) { const [a, b] = r.snap.map((x) => nm.indexOf(x)); if (a < 0 || b < 0) continue; /* (a vertex shared by two bones goes wholly to the one it leans to; r.at / r.keepR: not within keepR m of that joint - the joint keeps its own narrow blend) */
+        const at = r.at ? skel.bones[nm.indexOf(r.at)] : null, ap = at ? at.getWorldPosition(new THREE.Vector3()) : null;
         for (let i = 0; i < P.count; i++) { v[0] = P.getX(i); v[1] = P.getY(i); v[2] = P.getZ(i); if (v[0] < B[0] || v[0] > B[3] || v[1] < B[1] || v[1] > B[4] || v[2] < B[2] || v[2] > B[5]) continue;
           j[0] = J.getX(i); j[1] = J.getY(i); j[2] = J.getZ(i); j[3] = J.getW(i); w[0] = W.getX(i); w[1] = W.getY(i); w[2] = W.getZ(i); w[3] = W.getW(i); let wa = 0, wb = 0; for (let q = 0; q < 4; q++) { if (j[q] === a) wa += w[q]; else if (j[q] === b) wb += w[q]; }
-          if (wa < 0.15 || wb < 0.15) continue; const keep = wa >= wb ? a : b; let slot = -1; for (let q = 0; q < 4; q++) if (j[q] === a || j[q] === b) { if (slot < 0 && j[q] === keep) slot = q; else w[q] = 0; } if (slot < 0) { slot = j.findIndex((x) => x === a || x === b); j[slot] = keep; } w[slot] = wa + wb;
+          if (wa < 0.15 || wb < 0.15) continue; if (ap && Math.hypot(v[0] - ap.x, v[1] - ap.y, v[2] - ap.z) < r.keepR) continue; const keep = wa >= wb ? a : b; let slot = -1; for (let q = 0; q < 4; q++) if (j[q] === a || j[q] === b) { if (slot < 0 && j[q] === keep) slot = q; else w[q] = 0; } if (slot < 0) { slot = j.findIndex((x) => x === a || x === b); j[slot] = keep; } w[slot] = wa + wb;
           const sum = w[0] + w[1] + w[2] + w[3] || 1; J.setXYZW(i, j[0], j[1], j[2], j[3]); W.setXYZW(i, w[0] / sum, w[1] / sum, w[2] / sum, w[3] / sum); moved++; } continue; }
       if (to < 0) continue;
       for (let i = 0; i < P.count; i++) { v[0] = P.getX(i); v[1] = P.getY(i); v[2] = P.getZ(i); if (v[0] < B[0] || v[0] > B[3] || v[1] < B[1] || v[1] > B[4] || v[2] < B[2] || v[2] > B[5]) continue;
