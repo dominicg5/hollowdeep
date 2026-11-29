@@ -222,6 +222,14 @@ const NPC_MODELS = {
     shade: 'hdToon',  // Art's chalk toon + ink outline, look from the material extras (albedo + emissive maps, rim mask)
     crackGlow: true, glowColor: [0.32, 0.86, 1.0], glowGain: 1.6, // _HD_GLOW (Lumen crown + glyphs, 98 verts) on the golems' glow path; the GLB's own hd_glow is black, so the Lumen teal is set here
     clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk' }, // Idle 3.03 s, Walk 2.03 s, Talk 2.03 s (Art's hit_timing.json); Talk while his dialogue is open
+    // (t772u, Dominic: 'some of the leg isn't lifting like it isn't all rigged') the lower part of each leg column still rode the body: onto its own leg below
+    // y 1.25 (fully) / 1.45 (none), inside that leg's own column (the shell's rim stays on the body)
+    reweight: [
+      { to: 'lf.L', from: ['body'], box: [2.0, 0, 0.55, 3.45, 1.45, 2.55], axis: 1, ramp: [1.45, 1.25] },
+      { to: 'lf.R', from: ['body'], box: [-3.45, 0, 0.55, -2.0, 1.45, 2.55], axis: 1, ramp: [1.45, 1.25] },
+      { to: 'lb.L', from: ['body'], box: [2.0, 0, -3.75, 3.8, 1.45, -1.7], axis: 1, ramp: [1.45, 1.25] },
+      { to: 'lb.R', from: ['body'], box: [-3.8, 0, -3.75, -2.0, 1.45, -1.7], axis: 1, ramp: [1.45, 1.25] },
+    ],
   },
   theus: {
     id: 'theus', name: 'Theus',
@@ -230,6 +238,17 @@ const NPC_MODELS = {
     scaleM: 10,       // (Art's README: 1/10 scale) in-game metres per GLB metre
     shade: 'hdToon',
     clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk', strike: 'Strike' }, // Idle 3.03, Walk 1.37, Talk 2.03, Strike 1.33 s
+    // (t772u, Dominic: 'chin and facial features aren't moving with his head' / 'his top and lower arms are tied together' / 'a pulled texture off his lower
+    // hands' fingers') Theus has two pairs of arms: the upper (armU, from the chest at y 7.25, hands out at x 3.6-4.7, y 3-4.5) and the lower (armL, from the body
+    // at y 5.88, hands at x 2.4-3.2, y 2.2-3.5). The auto-rig cut head from chest flat at y ~8.0 (the face below rode the chest), left ~55 vertices a side
+    // shared between the two arms where they lie together, and gave the lower hands some body / upper-arm weight. So: the face eases onto the head from
+    // y 7.55 to 8.05; a vertex shared by both arms goes wholly to the one it leans to (snap); each hand is all its own arm
+    reweight: [
+      { to: 'head', from: ['chest', 'body'], box: [-1.35, 7.4, 0.1, 1.35, 8.3, 1.9], axis: 1, ramp: [7.55, 8.05] },
+      { snap: ['armU.L', 'armL.L'], box: [1.8, 2.0, -2.0, 4.9, 7.0, 1.0] }, { snap: ['armU.R', 'armL.R'], box: [-4.9, 2.0, -2.0, -1.8, 7.0, 1.0] },
+      { to: 'armL.L', from: ['armL.L'], box: [2.2, 0, -2.0, 3.6, 3.7, 1.0], axis: 1, ramp: [3.7, 3.5] }, { to: 'armL.R', from: ['armL.R'], box: [-3.6, 0, -2.0, -2.2, 3.7, 1.0], axis: 1, ramp: [3.7, 3.5] },
+      { to: 'armU.L', from: ['armU.L'], box: [3.5, 0, -2.0, 5.0, 5.0, 1.0], axis: 1, ramp: [5.0, 4.8] }, { to: 'armU.R', from: ['armU.R'], box: [-5.0, 0, -2.0, -3.5, 5.0, 1.0], axis: 1, ramp: [5.0, 4.8] },
+    ],
   },
   // (t740u) the Mole pet (src/pet_mole.js). (Dominic-approved rig_v2, 26 Nov) Art's arms-out mole, production/arms_out_v1/mole/rig_v2 mole_pet_i23d_slim.glb copied unchanged:
   // 15,998 tris, the same 7 bones, the shoulder pivot moved into the shoulder joint and the arms re-weighted (forearm + paw all on arm.L / arm.R), clips Idle / Walk / Deposit
@@ -239,6 +258,9 @@ const NPC_MODELS = {
     model: 'assets/models/creatures/mole_pet_i23d.glb',
     nativeH: 0.78, scaleM: 1, // 0.78 m tall (the old procedural mole's H), footprint about 0.83 x 0.44 m (arms out; was 0.58 x 0.44)
     shade: 'hdToon',          // the material's hd_* extras; its _HD_GLOW is all 0 (no rim glow)
+    // (t772u, Dominic: 'the mole's head is moving but its chin / mouth is not') the head / body split is a flat cut at y 0.50: the chin and mouth below it
+    // (the front of the face) ease onto the head from y 0.40 to 0.49
+    reweight: [{ to: 'head', from: ['body'], box: [-0.2, 0.38, 0.02, 0.2, 0.52, 0.25], axis: 1, ramp: [0.40, 0.49] }],
     clips: { idle: 'Idle', walk: 'Walk', deposit: 'Deposit' }, // Idle 2.033 s loop, Walk 1.033 s loop (waddle), Deposit 1.333 s (30 fps)
     handoffS: 1.3,  // Deposit: hop lands 0.5 s, bow into the satchel from 0.7 s, the ore changes hands at 1.3 s (deliver() / pickUp())
     walkStride: 0.07, // (t741u measured off the clip; rig_v2 re-measured 0.070 / 0.074 m, was 0.08) metres its paws sweep per Walk cycle: the clip plays at speed x 1.033 / walkStride, up to walkTsMax
