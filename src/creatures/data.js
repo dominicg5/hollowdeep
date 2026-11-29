@@ -422,8 +422,12 @@ const MOB_FX = {
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
   rows: {
     skytalon_hawk: {
-      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands and folds its wings down
-      wings: { 'wing.L': { flap: [0, 0, 1, 40], fold: [[0, 1, 0, 75], [1, 0, 0, -20]] }, 'wing.R': { flap: [0, 0, -1, 40], fold: [[0, 1, 0, -75], [1, 0, 0, -20]] } },
+      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands and tucks its wings down along its sides
+      // (t775u, Dominic: 'tucked down, not back towards his back') landed fold, in order, model axes: 45 deg back (Y), 75 deg down (Z), 20 deg roll (X) - the wing
+      // hangs down his side, its flat face against him; node check (hd-notes/t775/pick.js): tips at +-0.50, 0.17, -0.88 m, 0.71 m below the shoulders (0.88 m up),
+      // 0.17 m off the ground (the one-bone wing is 1.13 m long, so straight down would put it 0.25 m into the ground). Applied by MobFx after the mixer, so the
+      // boneClamp's 32 deg down-beat limit (Art's clips and the flap) does not apply to the landed fold
+      wings: { 'wing.L': { flap: [0, 0, 1, 40], fold: [[0, 1, 0, 45], [0, 0, 1, -75], [1, 0, 0, 20]] }, 'wing.R': { flap: [0, 0, -1, 40], fold: [[0, 1, 0, -45], [0, 0, 1, 75], [1, 0, 0, 20]] } },
       lunge: { fwdM: 0.9, dyM: -0.75, outS: 0.45 },          // the attack: a swoop down at her
     },
     glassback_dragonfly: { wingK: 5, wingRe: '^wing', lunge: { fwdM: 0.7, dyM: -0.45, outS: 0.4 } }, // wings 5x as fast (their tracks split off and looped faster)
