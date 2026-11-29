@@ -422,7 +422,11 @@ const MOB_FX = {
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
   rows: {
     skytalon_hawk: {
-      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands into Art's Landed pose
+      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06,     // in a fight it lifts off and flaps; out of one it lands into Art's Landed pose
+        // (t781u, Dominic: 'if hawk moves at all he needs to be flying') any horizontal move of his root (wander, chase, return, a shove) puts him in the air: faster
+        // than minV m/s (creature metres) counts as moving; he stays airborne holdS after the last move, so even a tiny step lifts him fully and stop-start wandering
+        // does not bounce him; he lands (Landed hold) only once still. A jump longer than jumpM in one frame is a respawn / teleport, not a move
+        flyWhenMoving: { minV: 0.05, holdS: 1.5, jumpM: 2 } },
       // (t779, Art's elbow_v1 hawk, Dominic approved) landed: his wings hold Art's 'Landed' clip pose (wings tucked down along his sides, folded at the new
       // forewing.L / .R elbows), eased in as he lands and out as he lifts off; MobFx writes these four bones after the mixer, so no clip and no flap fights them.
       // Replaces t775u's procedural one-bone fold (45 back / 75 down / 20 roll), which the 1.13 m single-bone wing could not tuck without a long trailing tip

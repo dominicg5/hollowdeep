@@ -45,7 +45,9 @@ const MobFx = (() => {
       if (R.gait && S.walkW > 0.01) { const ph = S.walkT / (S.walkDur || 1) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
           /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, Math.sin(ph + g[4] * D2R) * S.walkW); L.copy(b.quaternion); } oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
       // flight: lift off in a fight, land out of one; flap while up, wings folded down on the ground
-      if (R.fly) { const F = R.fly; S.air += ((S.combat && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
+      if (R.fly) { const F = R.fly, FM = F.flyWhenMoving; if (FM) { const p = I.root.position, k = I.root.scale.x || 1; if (!S.lp) S.lp = p.clone(); const dm = Math.hypot(p.x - S.lp.x, p.z - S.lp.z) / k; /* (t781u) moving = flying */
+          if (dm < FM.jumpM && dt > 0 && dm / dt > FM.minV) S.mvT = FM.holdS; S.lp.copy(p); S.mvT = Math.max(0, (S.mvT || 0) - dt); }
+        S.air += (((S.combat || S.mvT > 0) && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
         for (const n in R.wings) { const b = B[n], W = R.wings[n]; if (!b || !S.rest[n]) continue; b.quaternion.copy(S.rest[n]); const flap = Math.sin(S.t * F.flapHz * TAU) * S.air; turn(I, b, W.flap, flap); for (const f of W.fold || []) turn(I, b, f, 1 - S.air); }
         /* (t779) landed = Art's Landed pose on the wings and forewings, slerped to the flight pose (rest + flap) by S.air; written after the mixer, so it holds */
         if (S.land) for (const n in S.land) { const b = B[n]; if (!b) continue; _q3.copy(R.wings[n] ? b.quaternion : S.rest[n]); b.quaternion.copy(S.land[n]).slerp(_q3, S.air); } }

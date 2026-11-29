@@ -97,12 +97,13 @@ const WorldGolems = (() => {
     Object.assign(L, { st: 2, im, ims, base: ims[0].base, tris, verts }); return L; }
   const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _w = _m && new THREE.Matrix4(), _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
   // every frame after build / release: each ore's stand-ins = its golems within FAR_M that are not built and not dead (the nearest FAR_MAX); never a built one (dup = 0)
-  function farTick(L) { const T = D(), st = W.stats; for (const k in W.lod) W.lod[k].list.length = 0;
+  function farTick(L, dt) { const T = D(), st = W.stats, MF = typeof MOB_FX !== 'undefined' ? MOB_FX.rows : {}; for (const k in W.lod) W.lod[k].list.length = 0;
     for (const g of L) { g.far = false; if (g.inst || g.dead > 0 || g.d >= T.FAR_M) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); }
     let draws = 0, inst = 0, tris = 0, dup = 0, nt = 0;
     for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const A = Lk.list; for (const P of Lk.ims) if (P.im.parent !== M3.scene) M3.scene.add(P.im); if (A.length > T.FAR_MAX) { A.sort((a, b) => a.d - b.d); A.length = T.FAR_MAX; }
       for (let i = 0; i < A.length; i++) { const g = A[i]; if (g.fx !== g.x || g.fy !== g.y) { g.fx = g.x; g.fy = g.y; g.fh = Explore.hAt(g.x, g.y); }
-        _w.compose(_v.set(g.x, g.fh, g.y), _q.setFromAxisAngle(_up, g.face), _s.setScalar(U())); for (const P of Lk.ims) P.im.setMatrixAt(i, _m.multiplyMatrices(_w, P.base)); g.far = true; }
+        let fy = g.fh; if (g.air > 0) { const F = MF[g.kind] && MF[g.kind].fly; if (F) { g.air = g.air < 0.01 ? 0 : g.air * Math.exp(-(dt || 0) * 3 / F.easeS); fy += F.h * g.air * U(); } else g.air = 0; } /* (t781u) a stand-in is still: one released in flight eases down onto the ground */
+        _w.compose(_v.set(g.x, fy, g.y), _q.setFromAxisAngle(_up, g.face), _s.setScalar(U())); for (const P of Lk.ims) P.im.setMatrixAt(i, _m.multiplyMatrices(_w, P.base)); g.far = true; }
       for (const P of Lk.ims) { P.im.count = A.length; P.im.visible = A.length > 0; P.im.instanceMatrix.needsUpdate = true; } if (A.length) { draws += Lk.ims.length; inst += A.length; tris += A.length * Lk.tris; } }
     // swap check: a golem alive in the swap band whose ore's stand-in is ready is drawn exactly once - full or far - every frame (pops: it vanished / appeared at the swap)
     for (const g of L) { const sh = g.inst ? 1 : g.far ? 2 : 0; if (g.inst && g.far) dup++; if (g.inst) nt += (W.tpl[g.kind] && W.tpl[g.kind].tris) || 0; const Lk = W.lod[g.kind];
@@ -111,8 +112,8 @@ const WorldGolems = (() => {
     Object.assign(st, { farDraws: draws, farInst: inst, farTris: tris, nearTris: nt, dup, dupMax: Math.max(st.dupMax, dup), drawsMax: Math.max(st.drawsMax, draws), instMax: Math.max(st.instMax, inst) }); }
   function build(g) { const T = tplFor(g.kind); if (!T) return false; const I = Creatures.clone(T); I.root.scale.setScalar(U()); I.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.isInk; o.receiveShadow = false; o.frustumCulled = false; /* (t772u: a skinned golem's bind-pose bounds at map scale culled it in and out as it walked) */ } });
     const dpr = Math.min((typeof QUALITY !== 'undefined' && QUALITY.dpr) || 2, window.devicePixelRatio || 1); for (const m of T.mats) if (m.userData.uniforms && m.userData.uniforms.uRes) m.userData.uniforms.uRes.value.set(innerWidth * dpr, innerHeight * dpr);
-    g.inst = I; g.anim = null; loop(g, 'idle'); M3.scene.add(I.root); place(g); return true; }
-  function release(g) { if (!g.inst) return; if (g.inst.root.parent) g.inst.root.parent.remove(g.inst.root); g.inst.mixer.stopAllAction(); g.inst = null; if (W.tgt === g) disengage(); }
+    g.inst = I; g.anim = null; loop(g, 'idle'); M3.scene.add(I.root); place(g); if (I.fx && g.air) { I.fx.air = g.air; I.fx.lp = I.root.position.clone(); } return true; }
+  function release(g) { if (!g.inst) return; if (g.inst.root.parent) g.inst.root.parent.remove(g.inst.root); g.inst.mixer.stopAllAction(); g.air = (g.inst.fx && g.inst.fx.air) || 0; /* (t781u: a flyer released mid-air: its stand-in keeps the height and settles) */ g.inst = null; if (W.tgt === g) disengage(); }
   function place(g) { const I = g.inst; if (!I) return; let y = Explore.hAt(g.x, g.y); if (g.dead > 0 && g.sink > 0) y -= g.sink * g.C.height * U(); I.root.position.set(g.x, y, g.y); I.root.rotation.y = g.face; I.root.visible = !(g.dead > 0 && g.sink >= 0.6 - 1e-6); } /* (t575s2576: sunk = gone for the rest of its hidden respawn wait) */
   function loop(g, k) { if (!g.inst || g.anim === k) return; g.inst.play(g.C.clips[k]); g.anim = k; }
   function once(g, k) { if (!g.inst) return; const a = g.inst.play(g.C.clips[k], true); g.anim = k; g.once = a ? a.getClip().duration : 0.6; }
@@ -147,7 +148,7 @@ const WorldGolems = (() => {
     if (!canStand(g, nx, ny, mode || 1)) { W.stats.refused++; return false; } g.x = nx; g.y = ny; g.face = Math.atan2(dx, dy); W.stats.steps++; const sl = slopeDeg(nx, ny); if (sl > W.stats.maxSlope) W.stats.maxSlope = sl; return true; }
   function respawn(g) { if (g.inst && typeof MobFx !== 'undefined') MobFx.reset(g.inst); g.dead = 0; g.sink = 0; g.hp = g.C.hp; g.x = g.sx; g.y = g.sy; g.hunt = false; g.wp = null; g.anim = null; g.settled = false; loop(g, 'idle'); }
   // (t718s2692) a built golem past ANIM_M: eased into Idle for SETTLE_S, then held on Idle's first key (= the bind pose = Art's LOD pose) until she comes back
-  function settle(g, dt) { const I = g.inst; loop(g, 'idle'); g.setT = (g.setT || 0) + dt; I.mixer.update(dt); if (g.setT < D().SETTLE_S) return; const a = I.mixer.existingAction(I.clips[g.C.clips.idle]); if (a) a.time = 0; I.mixer.update(0); g.settled = true; g.setT = 0; }
+  function settle(g, dt) { const I = g.inst; loop(g, 'idle'); g.setT = (g.setT || 0) + dt; I.mixer.update(dt); if (g.setT < D().SETTLE_S || (I.fx && I.fx.air > 0.01)) return; /* (t781u: a flyer lands first) */ const a = I.mixer.existingAction(I.clips[g.C.clips.idle]); if (a) a.time = 0; I.mixer.update(0); g.settled = true; g.setT = 0; }
   function ai(g, dt) { const T = D(), C = g.C;
     if (g.inst && typeof MobFx !== 'undefined') MobFx.combat(g.inst, g.hunt || (W.eng && W.tgt === g && W.fought));
     if (g.dead > 0) { g.dead -= dt; const t0 = (C.respawnS || 6) - g.dead; if (g.inst && g.inst.fx && g.inst.fx.dead >= 0) { if (t0 >= MobFx.popS()) g.sink = 0.6; } /* (t772u: gone once it pops) */ else if (t0 > (C.deathHitAt || 1) + 0.8) g.sink = Math.min(1, (t0 - (C.deathHitAt || 1) - 0.8) / 1.2) * 0.6; if (g.dead <= 0) respawn(g); return; }
@@ -172,7 +173,7 @@ const WorldGolems = (() => {
     for (const g of L) { if (!g.inst && near.includes(g)) build(g); if (!g.inst) continue; live++;
       if (g.d < T.ANIM_M) { g.settled = false; ai(g, dt); aid++; place(g); g.inst.mixer.update(dt); animd++; } else if (!g.settled && g.dead <= 0) settle(g, dt); }
     for (const g of L) if (g.dead > 0 && !(g.inst && g.d < T.ANIM_M)) { g.dead -= dt; if (g.dead <= 0) { respawn(g); place(g); } } /* (a dead golem out of AI range still respawns on time: its stand-in comes back) */
-    farTick(L); st.live = live; st.animated = animd; st.ai = aid; st.far = L.length - live; herTick(dt); numsTick(dt); bars(dt); if (typeof CoinDrops !== 'undefined') { const got = CoinDrops.tick('map', dt, h[0], h[1]); if (got) num(null, '+' + got + ' gold', 'info'); } }
+    farTick(L, dt); st.live = live; st.animated = animd; st.ai = aid; st.far = L.length - live; herTick(dt); numsTick(dt); bars(dt); if (typeof CoinDrops !== 'undefined') { const got = CoinDrops.tick('map', dt, h[0], h[1]); if (got) num(null, '+' + got + ' gold', 'info'); } }
   // ---- tap: the nearest built golem under the tap (base-to-top segment on screen, as Explore's own pick), before anything else on the map
   function hit(sx, sy) { if (!W.list) return null; let best = null, bd = 1e9; for (const g of W.list) { if (g.dead > 0 || g.d > (g.inst ? D().ANIM_M : Math.min(D().ANIM_M, D().SPAWN_M)) || (!g.inst && !g.far)) continue; /* (t772u: a stand-in she can see is tappable too - it is built for the fight next frame) */ const a = M3.project(g.x, g.y, 0), b = M3.project(g.x, g.y, g.C.height * U()); if (a[0] < -999 || b[0] < -999) continue;
       const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)), d = Math.hypot(a[0] + vx * t - sx, a[1] + vy * t - sy), rad = Math.max(18, Math.sqrt(l2) * 0.3); if (d < rad && d / rad < bd) { bd = d / rad; best = g; } } return best; }
