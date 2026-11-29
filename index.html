@@ -951,7 +951,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='c86b8017';
+<script>window.HD_BUILD='c961138a';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,8 +973,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c86b8017</div>
-<script src="assets/vendor/three.min.js?v=c86b8017"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c961138a</div>
+<script src="assets/vendor/three.min.js?v=c961138a"></script>
 <script>
 'use strict';
 
@@ -10195,7 +10195,7 @@ const MOSSMAW_TOAD = Object.assign({}, MONSTER_BASE, {
 });
 const SKYTALON_HAWK = Object.assign({}, MONSTER_BASE, {
   id: 'skytalon_hawk', name: 'Skytalon', icon: '🦅',
-  model: 'assets/models/creatures/skytalon_hawk_i23d.glb', // arms_out_v1/hawk/fal_v3 skytalon_hawk_i23d_slim.glb: 15,998 tris, 8 bones, 1.0 MB
+  model: 'assets/models/creatures/skytalon_hawk_i23d.glb', // (t779) arms_out_v1/hawk/elbow_v1 skytalon_hawk_elbow_v1.glb (WebP, the same texture bytes as fal_v3's game file): 15,998 tris, 10 bones (+ forewing.L / .R elbows at mid-span), Idle / Walk / Attack / Hit / Death unchanged + Landed (1 s hold, wings tucked down), 0.96 MB
   height: 1.5,      // metres (Art's build: 1.50 m), wings spread 2.80 m, 1.20 m deep
   bodyR: 0.5,       // metres to its body surface (the body, not the spread wings)
   deathRestY: 0.005, // Death lands on its back; the held end sat 0.5 cm under the floor
@@ -10464,12 +10464,12 @@ const MOB_FX = {
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
   rows: {
     skytalon_hawk: {
-      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands and tucks its wings down along its sides
-      // (t775u, Dominic: 'tucked down, not back towards his back') landed fold, in order, model axes: 45 deg back (Y), 75 deg down (Z), 20 deg roll (X) - the wing
-      // hangs down his side, its flat face against him; node check (hd-notes/t775/pick.js): tips at +-0.50, 0.17, -0.88 m, 0.71 m below the shoulders (0.88 m up),
-      // 0.17 m off the ground (the one-bone wing is 1.13 m long, so straight down would put it 0.25 m into the ground). Applied by MobFx after the mixer, so the
-      // boneClamp's 32 deg down-beat limit (Art's clips and the flap) does not apply to the landed fold
-      wings: { 'wing.L': { flap: [0, 0, 1, 40], fold: [[0, 1, 0, 45], [0, 0, 1, -75], [1, 0, 0, 20]] }, 'wing.R': { flap: [0, 0, -1, 40], fold: [[0, 1, 0, -45], [0, 0, 1, 75], [1, 0, 0, 20]] } },
+      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands into Art's Landed pose
+      // (t779, Art's elbow_v1 hawk, Dominic approved) landed: his wings hold Art's 'Landed' clip pose (wings tucked down along his sides, folded at the new
+      // forewing.L / .R elbows), eased in as he lands and out as he lifts off; MobFx writes these four bones after the mixer, so no clip and no flap fights them.
+      // Replaces t775u's procedural one-bone fold (45 back / 75 down / 20 roll), which the 1.13 m single-bone wing could not tuck without a long trailing tip
+      land: { clip: 'Landed', bones: ['wing.L', 'wing.R', 'forewing.L', 'forewing.R'] },
+      wings: { 'wing.L': { flap: [0, 0, 1, 40] }, 'wing.R': { flap: [0, 0, -1, 40] } }, // the flap in flight (wing bone, model axes); the forewings stay straight
       lunge: { fwdM: 0.9, dyM: -0.75, outS: 0.45 },          // the attack: a swoop down at her
     },
     glassback_dragonfly: { wingK: 5, wingRe: '^wing', lunge: { fwdM: 0.7, dyM: -0.45, outS: 0.4 } }, // wings 5x as fast (their tracks split off and looped faster)
@@ -10619,7 +10619,7 @@ const WORLD_GOLEMS = {
     // fit = [scale, dx, dy, dz] (creature metres) puts it where the full one is drawn: the full row's height fit for the three that are not keepOrigin (toad 2x),
     // and dy lifts the ground creatures' lowest point (2-6 mm under y 0 after decimation) onto the ground; flyers keep Art's hover (dy 0).
     // Measured offline (hd-notes/t775/far.js: full rest bbox vs far bbox). The dragonfly's two parts (Stone + WingGlass 43% alpha) are two InstancedMeshes, glass translucent.
-    // The hawk's far is his Idle first key (wings spread); Art may refresh it when the wing elbows land
+    // (t779) the hawk's far is Art's hawk_far_v2 (lod_far): his Landed pose (wings tucked down), 3,200 tris, the same fit (full rest bbox unchanged; lowest point 1.6 mm up)
     stalk_lurker: { model: 'assets/models/creatures/stalk_lurker_far.glb', raw: true, fit: [0.9997, -0.0004, 0.0016, 0] },
     mossmaw_toad: { model: 'assets/models/creatures/mossmaw_toad_far.glb', raw: true, fit: [2.0009, -0.0006, 0.0051, -0.0022] },
     skytalon_hawk: { model: 'assets/models/creatures/skytalon_hawk_far.glb', raw: true, fit: [0.9996, 0.0002, -0.0016, -0.0005] },
@@ -11593,7 +11593,7 @@ const Creatures = (() => {
 const MobFx = (() => {
   const T = () => (typeof MOB_FX !== 'undefined' ? MOB_FX : null), D2R = Math.PI / 180, TAU = Math.PI * 2;
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  let TX = null, CTX = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
+  let TX = null, CTX = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
   function tex() { if (TX) return TX; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); TX = new THREE.CanvasTexture(c); return TX; }
   function coinTex() { if (CTX) return CTX; const u = typeof COIN_DROPS !== 'undefined' && COIN_DROPS.ICON && COIN_DROPS.ICON.one; CTX = u ? new THREE.TextureLoader().load(u) : tex(); if (u) { if ('colorSpace' in CTX) CTX.colorSpace = THREE.SRGBColorSpace; else CTX.encoding = THREE.sRGBEncoding; } return CTX; }
   const rowOf = (I) => { const t = T(), id = I.def && I.def.id; return t && id ? t.rows[id] || null : null; };
@@ -11607,6 +11607,7 @@ const MobFx = (() => {
     const C = I.def.clips || {};
     if (R.wingK) { const re = new RegExp(R.wingRe || '^wing'), idle = I.clips[C.idle]; for (const k in I.clips) { const c = I.clips[k]; if (!c._fxW) { c._fxW = c.tracks.filter((t) => re.test(t.name.split('.')[0])); c.tracks = c.tracks.filter((t) => !re.test(t.name.split('.')[0])); } }
       if (idle && idle._fxW.length) { const wc = idle._fxWc || (idle._fxWc = new THREE.AnimationClip('fxWings', idle.duration, idle._fxW)), a = I.mixer.clipAction(wc); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = R.wingK; a.play(); S.wingA = a; } }
+    if (R.land) { const c = I.clips[R.land.clip]; S.land = {}; if (c) for (const n of R.land.bones) { const t = c.tracks.find((q) => q.name === n + '.quaternion'); if (t && B[n]) S.land[n] = new THREE.Quaternion().fromArray(t.values, 0); } } /* (t779) Art's Landed hold: its first key per wing bone */
     if (R.gait) { const w = I.clips[C.walk]; if (w && !w._fxG) { const st = new Set(R.gait.strip); w._fxG = true; w.tracks = w.tracks.filter((t) => !st.has(t.name.split('.')[0])); } S.walkDur = w ? w.duration : 1; }
     if ((R.breath || R.wave) && typeof THREE !== 'undefined') { const g = new THREE.Group(); g.name = 'mobFx'; I.root.add(g); S.parts = []; S.fxG = g; const col = R.breath ? R.breath.color : R.wave.color;
       for (let i = 0; i < T().PARTS; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })); sp.visible = false; sp.raycast = () => {}; sp.renderOrder = 6; g.add(sp); S.parts.push({ sp, life: 0, max: 1, v: new THREE.Vector3(), s0: 0.1, s1: 0.3 }); } }
@@ -11628,7 +11629,9 @@ const MobFx = (() => {
           /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, Math.sin(ph + g[4] * D2R) * S.walkW); L.copy(b.quaternion); } oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
       // flight: lift off in a fight, land out of one; flap while up, wings folded down on the ground
       if (R.fly) { const F = R.fly; S.air += ((S.combat && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
-        for (const n in R.wings) { const b = B[n], W = R.wings[n]; if (!b || !S.rest[n]) continue; b.quaternion.copy(S.rest[n]); const flap = Math.sin(S.t * F.flapHz * TAU) * S.air; turn(I, b, W.flap, flap); for (const f of W.fold) turn(I, b, f, 1 - S.air); } }
+        for (const n in R.wings) { const b = B[n], W = R.wings[n]; if (!b || !S.rest[n]) continue; b.quaternion.copy(S.rest[n]); const flap = Math.sin(S.t * F.flapHz * TAU) * S.air; turn(I, b, W.flap, flap); for (const f of W.fold || []) turn(I, b, f, 1 - S.air); }
+        /* (t779) landed = Art's Landed pose on the wings and forewings, slerped to the flight pose (rest + flap) by S.air; written after the mixer, so it holds */
+        if (S.land) for (const n in S.land) { const b = B[n]; if (!b) continue; _q3.copy(R.wings[n] ? b.quaternion : S.rest[n]); b.quaternion.copy(S.land[n]).slerp(_q3, S.air); } }
       // attack moves, timed to the hit
       if (atk) { const k = ss(hit * 0.25, hit, at) * (1 - ss(hit + 0.08, hit + ((R.lunge || R.jump || R.swing || {}).outS || 0.4), at));
         if (R.lunge) { oz += R.lunge.fwdM * k; oy += R.lunge.dyM * k; }

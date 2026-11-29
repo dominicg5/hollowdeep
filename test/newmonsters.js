@@ -39,6 +39,16 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
       const r = Math.hypot(m.x, m.z), clips = ['Idle', 'Walk', 'Attack', 'Hit', 'Death'].filter((c) => m.clips.includes(c)).length; return [id, L.length, true, clips, +r.toFixed(2), +m.y.toFixed(3), m.root.parent === g.arena, mats.every((q) => q.map && q.map.encoding === THREE.sRGBEncoding && q.toneMapped === false && q.map.image && q.map.image.width > 0)]; }) }; }, IDS);
   for (const r of P.rows) ok(r[1] === 1 && r[2] && r[3] === 5 && r[4] < 7 && Math.abs(r[5]) < 0.01 && r[6] && r[7], `playground: ${r[0]} once, built in the arena with Idle / Walk / Attack / Hit / Death, sRGB WebP maps, no tone mapping ${JSON.stringify(r)}`);
   ok(P.n === 12, 'playground has the mushroom + the Tin Golem + the 10 new monsters: ' + P.n);
+  // (t779) Art's elbow hawk: landed (no fight), MobFx holds his wings + forewings on the Landed clip's pose; in a fight they ease back to the flight pose.
+  // Its far stand-in (Landed pose) draws with the same Texture objects as the full hawk (Creatures' shared texture cache)
+  const HK = await p.evaluate(async () => { await Creatures.load('skytalon_hawk'); const I = Creatures.make('skytalon_hawk', { screenEnc: true }), c = I.clips.Landed, B = {}; for (const b of I.bones) B[b.name] = b;
+    const ang = (n) => { const t = c.tracks.find((q) => q.name === n + '.quaternion'), q = new THREE.Quaternion().fromArray(t.values, 0); return +(2 * Math.acos(Math.min(1, Math.abs(q.dot(B[n].quaternion)))) * 180 / Math.PI).toFixed(2); };
+    for (let i = 0; i < 20; i++) I.mixer.update(1 / 30); const bones = ['wing.L', 'wing.R', 'forewing.L', 'forewing.R'], landed = bones.map(ang);
+    MobFx.combat(I, true); for (let i = 0; i < 90; i++) I.mixer.update(1 / 30); const air = bones.map(ang);
+    const L = WorldGolems.W.lod.skytalon_hawk, maps = []; I.root.traverse((o) => { if (o.isMesh && !o.userData.isInk && o.material.map) maps.push(o.material.map); });
+    return { clips: I.names.join(), nb: I.bones.length, landed, air, shared: !!(L && L.im && maps.length && L.im.material.map === maps[0]), lodTris: L && L.tris }; });
+  ok(HK.nb === 10 && /Landed/.test(HK.clips) && HK.landed.every((a) => a < 1) && Math.max(...HK.air) > 10, 't779: elbow hawk (10 bones, + Landed): landed, his wings and forewings hold the Landed pose (deg off it), in a fight they leave it ' + JSON.stringify(HK));
+  ok(HK.shared && HK.lodTris === 3200, 't779: the hawk far v2 (3,200 tris) shares the full hawk\'s texture ' + JSON.stringify(HK));
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();

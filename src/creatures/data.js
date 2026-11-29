@@ -153,7 +153,7 @@ const MOSSMAW_TOAD = Object.assign({}, MONSTER_BASE, {
 });
 const SKYTALON_HAWK = Object.assign({}, MONSTER_BASE, {
   id: 'skytalon_hawk', name: 'Skytalon', icon: '🦅',
-  model: 'assets/models/creatures/skytalon_hawk_i23d.glb', // arms_out_v1/hawk/fal_v3 skytalon_hawk_i23d_slim.glb: 15,998 tris, 8 bones, 1.0 MB
+  model: 'assets/models/creatures/skytalon_hawk_i23d.glb', // (t779) arms_out_v1/hawk/elbow_v1 skytalon_hawk_elbow_v1.glb (WebP, the same texture bytes as fal_v3's game file): 15,998 tris, 10 bones (+ forewing.L / .R elbows at mid-span), Idle / Walk / Attack / Hit / Death unchanged + Landed (1 s hold, wings tucked down), 0.96 MB
   height: 1.5,      // metres (Art's build: 1.50 m), wings spread 2.80 m, 1.20 m deep
   bodyR: 0.5,       // metres to its body surface (the body, not the spread wings)
   deathRestY: 0.005, // Death lands on its back; the held end sat 0.5 cm under the floor
@@ -422,12 +422,12 @@ const MOB_FX = {
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
   rows: {
     skytalon_hawk: {
-      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands and tucks its wings down along its sides
-      // (t775u, Dominic: 'tucked down, not back towards his back') landed fold, in order, model axes: 45 deg back (Y), 75 deg down (Z), 20 deg roll (X) - the wing
-      // hangs down his side, its flat face against him; node check (hd-notes/t775/pick.js): tips at +-0.50, 0.17, -0.88 m, 0.71 m below the shoulders (0.88 m up),
-      // 0.17 m off the ground (the one-bone wing is 1.13 m long, so straight down would put it 0.25 m into the ground). Applied by MobFx after the mixer, so the
-      // boneClamp's 32 deg down-beat limit (Art's clips and the flap) does not apply to the landed fold
-      wings: { 'wing.L': { flap: [0, 0, 1, 40], fold: [[0, 1, 0, 45], [0, 0, 1, -75], [1, 0, 0, 20]] }, 'wing.R': { flap: [0, 0, -1, 40], fold: [[0, 1, 0, -45], [0, 0, 1, 75], [1, 0, 0, 20]] } },
+      fly: { h: 1.0, easeS: 0.7, flapHz: 3.0, bob: 0.06 },   // in a fight it lifts off and flaps; out of one it lands into Art's Landed pose
+      // (t779, Art's elbow_v1 hawk, Dominic approved) landed: his wings hold Art's 'Landed' clip pose (wings tucked down along his sides, folded at the new
+      // forewing.L / .R elbows), eased in as he lands and out as he lifts off; MobFx writes these four bones after the mixer, so no clip and no flap fights them.
+      // Replaces t775u's procedural one-bone fold (45 back / 75 down / 20 roll), which the 1.13 m single-bone wing could not tuck without a long trailing tip
+      land: { clip: 'Landed', bones: ['wing.L', 'wing.R', 'forewing.L', 'forewing.R'] },
+      wings: { 'wing.L': { flap: [0, 0, 1, 40] }, 'wing.R': { flap: [0, 0, -1, 40] } }, // the flap in flight (wing bone, model axes); the forewings stay straight
       lunge: { fwdM: 0.9, dyM: -0.75, outS: 0.45 },          // the attack: a swoop down at her
     },
     glassback_dragonfly: { wingK: 5, wingRe: '^wing', lunge: { fwdM: 0.7, dyM: -0.45, outS: 0.4 } }, // wings 5x as fast (their tracks split off and looped faster)

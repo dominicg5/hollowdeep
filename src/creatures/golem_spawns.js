@@ -44,7 +44,7 @@ const WORLD_GOLEMS = {
     // fit = [scale, dx, dy, dz] (creature metres) puts it where the full one is drawn: the full row's height fit for the three that are not keepOrigin (toad 2x),
     // and dy lifts the ground creatures' lowest point (2-6 mm under y 0 after decimation) onto the ground; flyers keep Art's hover (dy 0).
     // Measured offline (hd-notes/t775/far.js: full rest bbox vs far bbox). The dragonfly's two parts (Stone + WingGlass 43% alpha) are two InstancedMeshes, glass translucent.
-    // The hawk's far is his Idle first key (wings spread); Art may refresh it when the wing elbows land
+    // (t779) the hawk's far is Art's hawk_far_v2 (lod_far): his Landed pose (wings tucked down), 3,200 tris, the same fit (full rest bbox unchanged; lowest point 1.6 mm up)
     stalk_lurker: { model: 'assets/models/creatures/stalk_lurker_far.glb', raw: true, fit: [0.9997, -0.0004, 0.0016, 0] },
     mossmaw_toad: { model: 'assets/models/creatures/mossmaw_toad_far.glb', raw: true, fit: [2.0009, -0.0006, 0.0051, -0.0022] },
     skytalon_hawk: { model: 'assets/models/creatures/skytalon_hawk_far.glb', raw: true, fit: [0.9996, 0.0002, -0.0016, -0.0005] },
