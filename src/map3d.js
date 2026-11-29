@@ -1168,16 +1168,20 @@ diffuseColor *= sdc;
     icuTick(); renderer.info.reset(); renderer.render(scene, camera); st.rN = (st.rN || 0) + 1; st.calls = renderer.info.render.calls; st.tris = renderer.info.render.triangles;
     if (st.overlay) { const enc = renderer.outputEncoding, tm = renderer.toneMapping, ac = renderer.autoClear; renderer.autoClear = false; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; const np = typeof CharView !== 'undefined' && CharView.neuPass; if (np) np(true); renderer.render(st.overlay, camera); if (np) np(false); renderer.outputEncoding = enc; renderer.toneMapping = tm; renderer.autoClear = ac; } // Explore: Wren drawn with her own Character-tab lights and colour response, depth-tested against the map
   }
-  /* (t790u boot) shader warm-up: renderer.compile (synchronous in r149) of every material in the map scene, a few top-level groups per slice with a paint
-     between, then her overlay scene with the overlay pass's own output settings (linear, no tone mapping) - so the first frames don't stall compiling
-     dozens of programs. Each slice keeps every light-bearing child in the scene, so the programs match the real frame's light setup (no recompiles). */
+  /* (t790u boot) shader warm-up: renderer.compile (synchronous in r149) of the materials the first frames will actually draw - every VISIBLE mesh of the map
+     scene (run793: compiling the whole scene, hidden LODs and all, was 97 programs / 20 s under software GL), a slice at a time with a paint between, then her
+     overlay scene with the overlay pass's own output settings (linear, no tone mapping). Each slice is compiled through a stand-in scene that holds every light
+     of the real one (same light setup, so the same programs) and that slice's meshes - listed, not re-parented: the real scene is never touched. */
   function warm(onProg, onDone) { if (!st.ok || !renderer) return onDone && onDone();
-    const all0 = scene.children.slice(), hasL = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }, lit = all0.filter(hasL), rest = all0.filter((o) => !lit.includes(o)), N = 8, per = Math.max(1, Math.ceil(rest.length / N)); let i = 0; const t0 = performance.now();
+    const lights = [], meshes = []; scene.traverseVisible((o) => { if (o.isLight) lights.push(o); else if (o.material) meshes.push(o); });
+    const N = 8, per = Math.max(1, Math.ceil(meshes.length / N)); let i = 0; const t0 = performance.now(), p0 = renderer.info.programs ? renderer.info.programs.length : 0;
+    const proxy = (list, src) => { const P = new THREE.Scene(); P.fog = src.fog; P.environment = src.environment; P.overrideMaterial = null; P.children = list; return P; };
     const Y = (f) => (typeof Boot !== 'undefined' && Boot.on ? Boot.yieldPaint(f) : setTimeout(f, 0));
-    const step = () => { try { const live = scene.children, part = rest.slice(i, i + per).filter((o) => o.parent === scene); scene.children = lit.filter((o) => o.parent === scene).concat(part); try { renderer.compile(scene, camera); } finally { scene.children = live; } } catch (e) { console.warn('warm', e); }
-      i += per; if (onProg) onProg(Math.min(0.9, (i / rest.length) * 0.9)); if (i < rest.length) return Y(step);
-      try { const ov = st.overlay; if (ov) { const enc = renderer.outputEncoding, tm = renderer.toneMapping; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping; try { renderer.compile(ov, camera); } finally { renderer.outputEncoding = enc; renderer.toneMapping = tm; } } } catch (e) { console.warn('warm overlay', e); }
-      st.warmMs = Math.round(performance.now() - t0); st.warmProgs = renderer.info.programs ? renderer.info.programs.length : null; if (onProg) onProg(1); if (onDone) onDone(); };
+    const step = () => { try { renderer.compile(proxy(lights.concat(meshes.slice(i, i + per)), scene), camera); } catch (e) { console.warn('warm', e); }
+      i += per; if (onProg) onProg(Math.min(0.9, (i / Math.max(1, meshes.length)) * 0.9)); if (i < meshes.length) return Y(step);
+      try { const ov = st.overlay; if (ov) { const L2 = [], M2 = []; ov.traverseVisible((o) => { if (o.isLight) L2.push(o); else if (o.material) M2.push(o); }); const enc = renderer.outputEncoding, tm = renderer.toneMapping; renderer.outputEncoding = THREE.LinearEncoding; renderer.toneMapping = THREE.NoToneMapping;
+          try { renderer.compile(proxy(L2.concat(M2), ov), camera); } finally { renderer.outputEncoding = enc; renderer.toneMapping = tm; } } } catch (e) { console.warn('warm overlay', e); }
+      st.warmMs = Math.round(performance.now() - t0); st.warmProgs = renderer.info.programs ? renderer.info.programs.length - p0 : null; st.warmN = meshes.length; if (onProg) onProg(1); if (onDone) onDone(); };
     Y(step); }
   function tapSprites(sx, sy, list) { // screen-space hit test against standing billboards: distance to the segment from base to top
     let best = null, bd = 1e9;

@@ -14,7 +14,7 @@ const init = () => { const T = window.__bt = { gaps: [], ps: [], ready: null, sn
     if (d) { T.on0 = d.classList.contains('on'); new MutationObserver(() => { T.ps.push([performance.now(), +d.dataset.p, d.dataset.step]); if (!T.rev && d.classList.contains('out')) T.rev = performance.now(); }).observe(d, { attributes: true }); }
     const L = document.getElementById('cityLoader'); if (L && !d) new MutationObserver(() => { if (L.classList.contains('hidden') && typeof M3 !== 'undefined' && M3.st.ok) T.rev = performance.now(); }).observe(L, { attributes: true, attributeFilter: ['class'] }); });
   window.addEventListener('hd:ready', (e) => { T.ready = e.detail; const c = CharView.worldRig || CharView.rig;
-    T.snap = { m3: !!M3.st.ok, ex: !!Explore.on, art: !!(c && c.art), town: !!Town.ST.built, kit: NpcKit.ST.state, pend: Creatures.pending(), bootPend: Boot.pending(), detail: M3.st.detail, warmMs: M3.st.warmMs, progs: M3.st.warmProgs, rN: M3.st.rN, field: field(), frac: Boot.frac() }; }); };
+    T.snap = { m3: !!M3.st.ok, ex: !!Explore.on, art: !!(c && c.art), town: !!Town.ST.built, kit: NpcKit.ST.state, pend: Creatures.pending(), bootPend: Boot.pending(), detail: M3.st.detail, warmMs: M3.st.warmMs, progs: M3.st.warmProgs, warmN: M3.st.warmN, rN: M3.st.rN, field: field(), frac: Boot.frac() }; }); };
 async function one(b, url, label) {
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
@@ -38,10 +38,11 @@ async function one(b, url, label) {
   ok(N.on0 === true, 'the loading screen is up from the first paint (in the page before the game script)');
   ok(!!N.ready && !D.timedOut && !D.why && !(D.pending || []).length && !(D.errors || []).length, 'the game says it is ready (hd:ready) without the timeout, nothing pending, no step errors ' + JSON.stringify(D));
   ok(N.nP >= 8 && N.mono && N.pLast === 100, `the bar moves with the load steps: ${N.nP} distinct values, never goes back, ends at 100% (steps seen: ${N.steps.join(' > ')})`);
-  ok(Sn.m3 && Sn.ex && Sn.art && Sn.town && Sn.kit !== 'loading' && Sn.pend === 0 && Sn.bootPend === 0 && Sn.detail === 'ok' && Sn.warmMs >= 0 && Sn.field, 'at the reveal everything is in: 3D map, she is out on it with her model, the town, no GLB / texture / image in flight, the close-up ground paint, shaders warmed ' + JSON.stringify(Sn));
+  ok(Sn.m3 && Sn.ex && Sn.art && Sn.town && Sn.kit !== 'loading' && Sn.pend === 0 && Sn.bootPend === 0 && Sn.detail === 'ok' && Sn.warmMs >= 0 && Sn.warmN > 0 && Sn.field, 'at the reveal everything is in: 3D map, she is out on it with her model, the town, no GLB / texture / image in flight, the close-up ground paint, shaders warmed ' + JSON.stringify(Sn));
   ok(N.goneAfter && N.tab === 'city', 'the loading screen goes away after the reveal and the game is on the map');
   ok(N.full && N.rev && N.full <= N.rev + 50, `the playing field is complete when it is shown (complete ${N.full} ms, shown ${N.rev} ms)`);
-  ok(N.postN >= FRAMES_AFTER && N.postMax < 2000, `no freeze after the reveal: longest frame ${N.postMax} ms over ${N.postN} frames (median ${N.postMed} ms, ${N.post200} over 200 ms; software GL here, so ms are only relative)` + (O ? ` - previous build: longest ${O.postMax} ms, ${O.post200} over 200 ms, median ${O.postMed} ms` : ''));
+  /* software GL here: every frame is seconds long, so a freeze is judged relative to the run's own median frame (run793: an absolute 2 s bar could never pass) */
+  ok(N.postN >= FRAMES_AFTER && N.postMax <= 2.5 * N.postMed, `no freeze after the reveal: longest frame ${N.postMax} ms <= 2.5 x the median ${N.postMed} ms over ${N.postN} frames` + (O ? ` - previous build: longest ${O.postMax} ms = ${(O.postMax / Math.max(1, O.postMed)).toFixed(1)} x its median ${O.postMed} ms` : ''));
   if (O) console.log(`INFO before/after (ms from navigation, software GL): shown ${O.rev} -> ${N.rev}; field complete ${O.full} -> ${N.full}; field complete after shown ${O.full && O.rev ? O.full - O.rev : '?'} -> ${N.full && N.rev ? N.full - N.rev : '?'}; longest frame after shown ${O.postMax} -> ${N.postMax}`);
   ok(!N.errs.length, 'no page / console errors ' + N.errs.join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); })();

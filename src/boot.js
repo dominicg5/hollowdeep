@@ -5,11 +5,14 @@
      -> town -> assets (every GLB / texture / image in flight: Creatures, NpcKit, THREE.DefaultLoadingManager, tracked <img>) -> detail (close-up ground paint)
      -> shaders (M3.warm: renderer.compile of the map + her overlay, in chunks) -> frame (frames drawn behind the screen settle).
    The bar is the weighted sum of those steps (BOOT_CFG.STEPS). The heavy builds run one per slice with a paint in between (Boot.yieldPaint) so it keeps moving.
-   Never hangs: after BOOT_CFG.TIMEOUT_S the game is shown anyway (HD_READY.timedOut, pending steps listed).
+   Never hangs: once the bar has been stuck for BOOT_CFG.STALL_S (or after TIMEOUT_S in all) the game is shown anyway (HD_READY.timedOut, pending steps listed).
+   Taps: the screen blocks them while it is up; under automation (navigator.webdriver: the test browsers) it lets pointer events through, so tests that
+   drive the map before the reveal keep working.
    When it is up: window.HD_READY = { ms, timedOut, steps: { id: ms } } and a 'hd:ready' event on window.
    Look: BootUI below is the whole view (placeholder; Art restyles src/boot.html and/or replaces BootUI.set / BootUI.hide). ===== */
 const BOOT_CFG = {
-  TIMEOUT_S: 45,       // show the game anyway after this long (iPhone first load on a slow connection is ~10-20 s)
+  STALL_S: 20,         // never hangs: show the game anyway once the bar hasn't moved for this long (a step that will never finish) ...
+  TIMEOUT_S: 120,      // ... or after this long in all (run793: a fixed 45 s cut in during a slow but moving load under software GL)
   SETTLE_FRAMES: 3,    // after the shader warm-up: this many frames in a row ...
   SETTLE_MS: 120,      // ... each under this long (no hitch left) ...
   SETTLE_CAP_S: 5,     // ... or this long after the warm-up, whichever comes first (slow GPUs never get under SETTLE_MS)
@@ -28,10 +31,11 @@ const BootUI = (() => { // the view: placeholder look, tiny API (set / hide) for
 const Boot = (() => {
   const C = BOOT_CFG, B = { on: true, ready: false, timedOut: false, steps: {}, err: [], pend: 0, lm: 0, maxPend: 1, quiet: 0, warm: null, settle: 0, rN0: 0, exAt: 0, t: 0 };
   for (const k in C.STEPS) B.steps[k] = { w: C.STEPS[k], p: 0, done: false, ms: null };
+  B.moved = 0; B.lastF = -1; try { if (navigator.webdriver) { const d = BootUI.el(); if (d) d.style.pointerEvents = 'none'; } } catch (e) {}
   const now = () => performance.now();
   function frac() { let a = 0, w = 0; for (const k in B.steps) { const s = B.steps[k]; w += s.w; a += s.w * (s.done ? 1 : s.p); } return w ? a / w : 1; }
   function cur() { for (const k in B.steps) if (!B.steps[k].done) return k; return 'ready'; }
-  const paint = () => BootUI.set(frac(), cur());
+  const paint = () => { const f = frac(); if (f > B.lastF + 1e-4) { B.lastF = f; B.moved = now(); } BootUI.set(f, cur()); };
   function prog(k, p) { const s = B.steps[k]; if (!s || s.done || !(p >= 0)) return; s.p = Math.max(s.p, Math.min(1, p)); paint(); }
   function done(k, note) { const s = B.steps[k]; if (!s || s.done) return; s.done = true; s.p = 1; s.ms = Math.round(now()); if (note) s.note = note; paint(); }
   function fail(k, e) { const s = B.steps[k]; if (s && !s.done) { s.err = String(e); B.err.push(k + ': ' + e); } done(k, 'error'); }
@@ -65,9 +69,9 @@ const Boot = (() => {
   function reveal(timedOut, why) { if (!B.on) return; if (why) B.why = why; B.on = false; B.ready = true; B.timedOut = timedOut; clearInterval(iv); paint(); BootUI.set(1, 'ready'); BootUI.hide(C.FADE_MS);
     const steps = {}, left = []; for (const k in B.steps) { const s = B.steps[k]; steps[k] = s.ms; if (!s.done) left.push(k); else if (s.note) steps[k + '_note'] = s.note; }
     const D = { ms: Math.round(now()), timedOut, why: B.why || null, pending: left, errors: B.err.slice(), steps }; window.HD_READY = D;
-    if (timedOut) console.warn('[boot] shown after the ' + C.TIMEOUT_S + ' s timeout; still pending: ' + left.join(', ')); else console.info('[boot] ready in ' + D.ms + ' ms');
+    if (timedOut) console.warn('[boot] shown by the watchdog (stuck ' + C.STALL_S + ' s or ' + C.TIMEOUT_S + ' s in all); still pending: ' + left.join(', ')); else console.info('[boot] ready in ' + D.ms + ' ms');
     try { window.dispatchEvent(new CustomEvent('hd:ready', { detail: D })); } catch (e) {} }
-  setTimeout(() => reveal(true), C.TIMEOUT_S * 1000);
+  const wd = setInterval(() => { if (!B.on) return clearInterval(wd); if (now() - B.moved > C.STALL_S * 1000 || now() > C.TIMEOUT_S * 1000) { clearInterval(wd); reveal(true); } }, 1000);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
   paint();
   return { prog, done, fail, yieldPaint, img, pending, skipMap, reveal, B, get on() { return B.on; }, get ready() { return B.ready; }, frac };
