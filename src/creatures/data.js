@@ -415,7 +415,7 @@ const THEUS_RIG = {
 // (t784u, Dominic: 'the color needs to match on map what is showing in character view') NEUTRAL: an asIs player body (the female v9) is lit on the map by the Character
 // tab's own solo rig (CharView SOLO_STAGE, turned with the map camera) with the Character tab's sRGB output and no gain - her materials only. COLOR_TOL: the
 // newmonsters map vs Character tab check on her jacket / face / boots (luma relative, hue degrees, HSL saturation absolute)
-const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, NEU_GAIN: 1.04, /* (t790u) linear light gain on her map look (~+1.8% on screen): run788 / v2 stills had her face -1..-3%, boots -1%, jacket flat panel -3% vs the Character tab */ COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
+const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, NEU_GAIN: 1.14, /* (t790u) linear light gain on her map look (~+6% on screen): with 1.04, run790 / v3 stills at the vertex-anchored patches still had jacket -3..-4%, face -4..-6%, boots -2.5..-5% vs the Character tab */ COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
 
 // (t772u) the damage number on a creature: no wording, a red number with a dark stroke in the clear centre of Art's 'Impact burst' badge (Dominic's pick, A of
 // /workspace/mia/ui/damage_badge: a_burst_256 -> WebP). Art's sizing: a ~48 px number on the 128 px badge (NUM_K 0.375 of the badge), a little smaller for 100+

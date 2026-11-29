@@ -1338,6 +1338,10 @@ const CharView = (() => {
        (clip time = the swing's progress, weight = the swing envelope) instead of the motion rig's turns, which on her bones read as arms straight out */
     const SA = (SWG.R || SWG.L) && SWG.at && !swEff() ? SWG.at : null, wa = SA ? clamp(swEnv(SA.v, SA.t) * ss(0, 1, SWG.w), 0, 1) : 0, ka = 1 - wa;
     const r = f.run, wr = (r ? clamp(r.w, 0, 1) : 0) * ka, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = (f.mine ? clamp(f.mine.w, 0, 1) * (1 - (r ? clamp(r.w, 0, 1) : 0)) : 0) * ka, wi = Math.max(0, 1 - wr - wm - wa), dur = (a) => a.getClip().duration;
+    /* (t790u) three's mixer only writes a bone whose mixed value changed since its last write, so a bone a fallback motion turned (climb, Tether, smithing,
+       Mosby) kept that turn after the motion ended wherever her clip held still (run790: 180 deg off in Idle after the anvil). Put back what the mixer last
+       wrote before it runs again */
+    if (c._fbS) { for (const s of c._fbS) { s.b.quaternion.copy(s.q); s.b.position.copy(s.p); } c._fbS = null; }
     c._idleT = ((c._idleT || 0) + dt) % dur(X.idle);
     const set = (a, w, t) => { if (w > 0.0005) { a.enabled = true; if (!a.isRunning()) a.play(); a.setEffectiveWeight(w); a.time = t; } else if (a.enabled) { a.stop(); a.enabled = false; } };
     set(X.idle, wi, c._idleT); set(X.walk, wr * (1 - kr), r ? wrap1((r.ph || 0) + PM.gait.walk.ph0) * dur(X.walk) : 0); set(X.run, wr * kr, r ? wrap1((r.ph || 0) + PM.gait.run.ph0) * dur(X.run) : 0);
@@ -1345,6 +1349,7 @@ const CharView = (() => {
     // motions her clips do not have (wall climbing, the Tether, riding Mosby, smithing; swords use her own clips, above): her 19 body bones take the motion rig's turns (rotations only:
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
     const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
+    if (fb > 0.001) c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() }));
     if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
@@ -1354,7 +1359,7 @@ const CharView = (() => {
     const keep = []; for (const [o, k, kind] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, kind, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
     for (const k in ART_B) { const b = B[k], a = A[k], g = c.artGh[k]; g.p.copy(b.position); g.q.copy(b.quaternion); b.quaternion.copy(a.quaternion); b.position.copy(a.position); if (k === 'hips') b.position.add(I.root.position); }
     c.root.updateMatrixWorld(true);
-    const E = f.eq || {}; for (const t of keep) { const o = t.o; if (E.seq && (t.kind === 'pick' || t.kind === 'climb')) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) while the pickaxe / climbing picks are drawn or stowed, the tool code's path (over the shoulder into the back loop) leads; grip again once in hand */ { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
+    const E = f.eq || {}; for (const t of keep) { const o = t.o; if ((t.kind === 'pick' || t.kind === 'climb') && (E.seq || E.held !== t.kind)) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) the pickaxe / climbing picks stay children of her hand bones even when stowed (the tool code places them in the back loop / hip holsters each frame): only the tool she holds, with no draw / stow running, is put in her fist; otherwise the tool code's spot stands (run790 city: the stowed pickaxe was pulled into her right fist next to the climbing pick) */ { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
     c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
   // world-space two-bone IK on Art's bones: a (upper) > b (mid) > e (end); end origin to T, the mid joint toward the pole point; the end keeps world turn qe

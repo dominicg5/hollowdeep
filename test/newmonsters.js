@@ -85,16 +85,20 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
     't784u: the map draws her with the Character view\'s textures and material settings (same albedo / normal map objects, sides, colours, toon shading; no tone mapping on the map) ' + JSON.stringify({ map: MP.mats, char: CVI.mats }));
   const GT = await p.evaluate(() => PLAYER_MODELS.f.handGrip.tol), GR = [];
   const gr = async (kind, k, label) => { const g = await p.evaluate(({ src, kind, k }) => eval(src)(kind, k, false), { src: gripChk.toString(), kind, k }); g.label = label; GR.push(g); return g; };
+  await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'pick', { timeout: 30000 }).catch(() => {}); // (t790u) the draw finished (slow software GL frames stretch the 1.35 s draw)
   await gr('pick', 'R', 'Idle');
   // (t790u) mining for real before sampling: Mine started and its clip fully in (weight 1), mid-swing - not a fixed wait (run788 sampled while the draw still held Idle)
   await p.evaluate(() => CharView.setAnim('mine')); await p.waitForFunction(() => { const c = CharView.rig, a = c && c.artX && c.artX.mine; return CharView.an && CharView.an.act === 'mine' && a && a.enabled && a.getEffectiveWeight() > 0.9 && CharView.st.minePh > 0.3 && CharView.st.minePh < 0.6; }, null, { timeout: 20000, polling: 16 }).catch(() => {});
   const CVM = await p.evaluate((src) => { const herPose = eval(src); return { pose: herPose(CharView.rig), u: CharView.st.minePh }; }, herPose.toString());
   await gr('pick', 'R', 'Mine');
   ok(CVM.pose.fb === 0 && CVM.pose.ang < 0.1 && /mine/.test(CVM.pose.on), 't784u: mining she swings Art\'s Mine clip exactly ' + JSON.stringify(CVM));
-  await p.evaluate(() => CharView.setAnim('run')); await p.waitForTimeout(1500); await gr('pick', 'R', 'Run');
+  // (t790u) running she puts the pickaxe away (t652u: back loop) - it must not be held in her fist then (run788's Run 'grip' pass was the bug: the stow fought the grip)
+  await p.evaluate(() => CharView.setAnim('run')); await p.waitForTimeout(1500); await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'none', { timeout: 30000 }).catch(() => {});
+  { const RS = await p.evaluate(() => { const c = CharView.rig, ch = c.B.chest; c.root.updateMatrixWorld(true); const z = ch.worldToLocal(c.built.pick.getWorldPosition(new THREE.Vector3())).z, h = c.art.bones.find((b) => b.name === 'handR').getWorldPosition(new THREE.Vector3()), d = c.built.pick.getWorldPosition(new THREE.Vector3()).distanceTo(h) / c.root.getWorldScale(new THREE.Vector3()).x; return { held: CharView.an.eq.held, seq: CharView.an.eq.seq, z: +z.toFixed(3), dHand: +d.toFixed(3) }; });
+    ok(RS.held === 'none' && !RS.seq && RS.z < -0.08 && RS.dHand > 0.15, 't790u: running, her pickaxe rides in its back loop (not in her fist): ' + JSON.stringify(RS)); }
   await p.evaluate(() => CharView.setAnim('idle')); await p.waitForTimeout(600);
   // (t788u) the climbing picks (both fists), idle and on the trial wall (a fallback motion)
-  await p.evaluate(() => CharView.setTool('climb')); await p.waitForTimeout(2500); await gr('climb', 'R', 'Idle'); await gr('climb', 'L', 'Idle');
+  await p.evaluate(() => CharView.setTool('climb')); await p.waitForTimeout(2500); await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'climb', { timeout: 30000 }).catch(() => {}); await gr('climb', 'R', 'Idle'); await gr('climb', 'L', 'Idle');
   await p.evaluate(() => CharView.setAnim('climb')); await p.waitForTimeout(2500); await gr('climb', 'R', 'Climb'); await gr('climb', 'L', 'Climb');
   await p.evaluate(() => { CharView.setAnim('idle'); CharView.setTool('pick'); }); await p.waitForTimeout(1500);
   // (t788u) the smithing hammer (an anvil job held on without a timer: the hammer comes into her right hand)
