@@ -406,8 +406,9 @@ const THEUS_RIG = {
 // (the character view's light on a surface facing its camera) / (the map's light on a surface facing the map camera), eased, kept inside MIN..MAX
 const MAP_CHAR_LOOK = { ON: true, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
 
-// (t772u) the damage number on a creature: no wording, a red number on a badge. ICON: Art's badge image (a URL) once it exists - drawn behind the number in place of the placeholder ring
-const COMBAT_UI = { DMG_COLOR: '#ff3b30', CRIT_COLOR: '#ff1a0d', MISS_COLOR: '#e7b3ad', RING: '#ffe1b0', RING_BG: 'rgba(60,8,4,.55)', SIZE_PX: 34, CRIT_K: 1.25, ICON: null };
+// (t772u) the damage number on a creature: no wording, a red number with a dark stroke in the clear centre of Art's 'Impact burst' badge (Dominic's pick, A of
+// /workspace/mia/ui/damage_badge: a_burst_256 -> WebP). Art's sizing: a ~48 px number on the 128 px badge (NUM_K 0.375 of the badge), a little smaller for 100+
+const COMBAT_UI = { ICON: 'assets/ui/damage_badge/a_burst_256.webp', SIZE_PX: 72, CRIT_K: 1.2, NUM_K: 0.375, BIG_K: 0.8, DMG_COLOR: '#ff2a1f', CRIT_COLOR: '#ff1408', MISS_COLOR: '#e7b3ad', STROKE: '#2a0d08', STROKE_PX: 3 };
 
 // (t772u, Dominic 29 Nov) the procedural layer on top of Art's creature clips (src/creatures/mob_fx.js): coin-burst deaths, flinches, flight, attack lunges,
 // breath / flame waves and auras, the toad / mantis walk. Bone rotations are [axis x, y, z (the model's frame: +z its front, +y up, +x its left), degrees].
