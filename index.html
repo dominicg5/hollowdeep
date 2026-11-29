@@ -951,7 +951,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='efad911f';
+<script>window.HD_BUILD='7b37df6c';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,8 +973,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build efad911f</div>
-<script src="assets/vendor/three.min.js?v=efad911f"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 7b37df6c</div>
+<script src="assets/vendor/three.min.js?v=7b37df6c"></script>
 <script>
 'use strict';
 
@@ -10309,6 +10309,7 @@ const PLAYER_MODELS = {
                     // rigid pack: x -0.198..0.195, y -0.161..0.238, back face -0.302
     backZ: -0.325,  // (t741u; t-male-v5 unchanged: Fal's pack back face is at -0.302) chest-frame z of the sheaths and the stowed pick's back slot: on the back face of his pack (part of the mesh: nothing fits between)
     headTop: 1.520,  // top of the model (hair / helmet), metres
+    armOutDeg: 8,    // (t767u) his hanging arms eased this far out from the old rig's straight-down rest, toward his bind (23 deg) and Art's Idle; 0 once an arm is lifted 60 deg
     reachM: 0.06,    // (t741u) how far a shoulder may give toward a hand target past Art's arm reach (the arms are solved onto the old rig's palm points)
     footDH: 0.25,    // (t741u) most a foot is lifted / lowered onto sloped ground (and the hips drop for the downhill foot)
   },
@@ -10326,6 +10327,7 @@ const PLAYER_MODELS = {
     pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame: x -0.168..0.171, y about -0.22..0.10, back face -0.221 (smaller and closer in than the i23d's -0.271)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack; her braid hangs over the pack's top half (back-most -0.227), so this is just behind it
     headTop: 1.470,
+    armOutDeg: 12,  // (t767u) her hanging arms eased this far out (Art's Idle holds them about 23 deg off vertical, her bind 43): less armpit stretch
     reachM: 0.08,   // (her arms: 0.471 m shoulder to hand middle vs the old rig's 0.515)
     footDH: 0.25,
   },
@@ -12936,7 +12938,8 @@ const CharView = (() => {
     I.root.position.set(0, 0, -PM.hipZ); I.root.name = 'artBody'; c.root.add(I.root);
     if (st.explore && c === rig) exTone(I.root, true); /* (colour check t628u) her body loads after exploreOn: no map ACES on it either, like her gear and the monsters */
     const act = (k) => { const a = I.mixer.clipAction(I.clips[PM.clips[k]]); a.setLoop(THREE.LoopRepeat, Infinity); a.enabled = false; return a; };
-    Object.assign(c, { art: I, artB: A, artRest: rest, artGh: gh, artWalk: act('walk'), artRun: act('run'), artGrip: { R: new THREE.Vector3().fromArray(PM.grip), L: new THREE.Vector3().fromArray(PM.grip).multiply(V(PM.gripMirrorX ? -1 : 1, 1, 1)) }, /* (t-male-v5) per hand: a mitten centred off the hand bone sits mirrored left / right */ ghost: false, barHead: A.head /* her health bar: Art's head bone (top and head width measured off his mesh) */ }); return I; }
+    const wr = {}; for (const k of ['R', 'L']) { const q = new THREE.Quaternion().setFromUnitVectors(rest['hd' + k].clone().normalize(), V(0, -1, 0)); wr[k] = { C: q, Ci: q.clone().invert(), out: (k === 'L' ? 1 : -1) * (PM.armOutDeg || 0) * Math.PI / 180 }; } /* (t767u/t768u) Art's hands keep their bind turn on the forearm (C: his bind forearm direction onto the old rig's straight-down one); armOut: his hanging arms eased out to his clips' rest angle */
+    Object.assign(c, { art: I, artB: A, artRest: rest, artGh: gh, artWr: wr, artWalk: act('walk'), artRun: act('run'), artGrip: { R: new THREE.Vector3().fromArray(PM.grip), L: new THREE.Vector3().fromArray(PM.grip).multiply(V(PM.gripMirrorX ? -1 : 1, 1, 1)) }, /* (t-male-v5) per hand: a mitten centred off the hand bone sits mirrored left / right */ ghost: false, barHead: A.head /* her health bar: Art's head bone (top and head width measured off his mesh) */ }); return I; }
   function ghostIn(c) { if (!c.ghost) return; const B = c.B, G = c.artGh; for (const k in ART_B) { B[k].position.copy(G[k].p); B[k].quaternion.copy(G[k].q); } c.ghost = false; }
   // world-space two-bone IK on Art's bones: a (upper) > b (mid) > e (end); end origin to T, the mid joint toward the pole point; the end keeps world turn qe
   const _ik = { A: V(0, 0, 0), M: V(0, 0, 0), d: V(0, 0, 0), p: V(0, 0, 0), c: V(0, 0, 0), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
@@ -12948,7 +12951,7 @@ const CharView = (() => {
     artAim(a, K.A.clone(), Mc); b.getWorldPosition(K.c); artAim(b, K.c.clone(), Tc.clone()); if (qe) { b.getWorldQuaternion(K.q).invert(); e.quaternion.copy(K.q.multiply(qe)); e.updateMatrixWorld(true); } }
   const _ap = { P: { R: V(0, 0, 0), L: V(0, 0, 0) }, E: { R: V(0, 0, 0), L: V(0, 0, 0) }, Q: { R: new THREE.Quaternion(), L: new THREE.Quaternion() }, g: V(0, 0, 0), W: V(0, 0, 0), f: V(0, 0, 0), k: V(0, 0, 0), t: V(0, 0, 0), qf: new THREE.Quaternion() };
   function artPose(c, f) { const I = artBody(c); c.B.hips.visible = !!I || !!c.artErr; /* (t741u) no floating gear before Art's body is on (all of it hangs under the hips); if the GLB fails the gear still shows */ if (!I) return; const B = c.B, A = c.artB, G = c.artGh, PM = c.pm, R0 = c.artRest;
-    c.root.updateMatrixWorld(true); for (const k of ['R', 'L']) { B['hd' + k].localToWorld(_ap.P[k].copy(PALM)); B['fa' + k].getWorldPosition(_ap.E[k]); B['hd' + k].getWorldQuaternion(_ap.Q[k]); } /* the old rig's hands, before Art's body takes the pose */
+    c.root.updateMatrixWorld(true); for (const k of ['R', 'L']) { B['hd' + k].localToWorld(_ap.P[k].copy(PALM)); B['fa' + k].getWorldPosition(_ap.E[k]); B['hd' + k].getWorldQuaternion(_ap.Q[k]).multiply(c.artWr[k].C); } /* the old rig's hands, before Art's body takes the pose */
     for (const k in ART_B) { const g = G[k]; g.oq.copy(B[k].quaternion); if (k === 'hips') { const h = B.hips.position; g.op.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK); } else g.op.copy(R0[k]); }
     const r = f.run, w = r ? clamp(r.w, 0, 1) : 0;
     if (w > 0.001) { const k = clamp(r.k ?? 1, 0, 1); for (const [a, g, wt] of [[c.artWalk, PM.gait.walk, 1 - k], [c.artRun, PM.gait.run, k]]) { a.enabled = true; if (!a.isRunning()) a.play(); a.setEffectiveWeight(wt); a.time = ((((r.ph || 0) + g.ph0) % 1) + 1) % 1 * a.getClip().duration; }
@@ -12960,7 +12963,9 @@ const CharView = (() => {
     // face scratch short of their targets. Each arm is solved onto the old rig's palm point in the world (its elbow toward the old elbow, the hand at the old
     // hand's world turn): Art's fist lands where the old hand was and the tool in it follows. Past his reach the shoulder gives up to PM.reachM toward it.
     for (const k of ['R', 'L']) { const ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k], Pk = _ap.P[k]; _ap.g.copy(c.artGrip[k]).add(PALM).applyQuaternion(_ap.Q[k]); const W = _ap.W.copy(Pk).sub(_ap.g);
-      ua.getWorldPosition(_ap.t); const L = fa.position.length() + hd.position.length(), dd = W.distanceTo(_ap.t), over = dd - L * 0.998;
+      ua.getWorldPosition(_ap.t); { const ao = c.artWr[k].out; A.chest.getWorldQuaternion(_ap.qf); const fw = _ap.f.set(0, 0, 1).applyQuaternion(_ap.qf), dn = _ap.k.set(0, -1, 0).applyQuaternion(_ap.qf), v = W.clone().sub(_ap.t), h = v.lengthSq() > 1e-8 ? v.clone().normalize().dot(dn) : 0, k0 = clamp((h - 0.5) / 0.45, 0, 1), kk = k0 * k0 * (3 - 2 * k0);
+        if (kk > 0) { const rq = new THREE.Quaternion().setFromAxisAngle(fw, ao * kk); const Lf = 0.997 * (fa.position.length() + hd.position.length()), dv = v.length(); if (dv < Lf) v.multiplyScalar(1 + (Lf / dv - 1) * kk); W.copy(_ap.t).add(v.applyQuaternion(rq)); _ap.Q[k].premultiply(rq); _ap.E[k].sub(_ap.t).applyQuaternion(rq).add(_ap.t); } } /* (t767u) a hanging arm hangs like Art's Idle: eased out by PM.armOutDeg and straight (the old rig's palms sit higher on his shorter body, which bent the elbows in); none once the arm is lifted 60 deg */
+      const L = fa.position.length() + hd.position.length(), dd = W.distanceTo(_ap.t), over = dd - L * 0.998;
       if (over > 0) { const sh = A['sh' + k]; _ap.f.copy(W).sub(_ap.t).normalize().multiplyScalar(Math.min(over, PM.reachM)); sh.getWorldQuaternion(_ap.qf).invert(); ua.position.copy(R0['ua' + k]).add(_ap.f.applyQuaternion(_ap.qf)); ua.updateMatrixWorld(true); }
       artIK(ua, fa, hd, W, _ap.E[k], _ap.Q[k]); }
     // feet on the ground (t741u): on a walkable slope Art's feet (his clip's while running, the rig's at rest) are lifted / lowered onto the ground under each
@@ -12971,7 +12976,7 @@ const CharView = (() => {
         for (const k of ['R', 'L']) { const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k]; ft.getWorldQuaternion(_ap.qf); sn.getWorldPosition(_ap.k); _ap.k.add(V(0, 0, 0.3).applyQuaternion(c.root.getWorldQuaternion(_ap.qf.clone()))); ft.getWorldQuaternion(_ap.qf); artIK(th, sn, ft, tg[k], _ap.k, _ap.qf.clone()); } } } }
     // the rig follows Art's body (positions in its parents' frames: Art's root sits at (0, 0, -hipZ) under the rig root, identity otherwise)
     for (const k in ART_B) { const b = B[k], a = A[k], g = G[k]; g.p.copy(b.position); g.q.copy(b.quaternion); b.quaternion.copy(a.quaternion); b.position.copy(a.position); if (k === 'hips') b.position.add(I.root.position); }
-    for (const k of ['R', 'L']) B['hd' + k].position.add(_av.copy(c.artGrip[k]).applyQuaternion(A['hd' + k].quaternion)); /* the tools' palm point lands in the fist */
+    for (const k of ['R', 'L']) { const Wk = c.artWr[k]; B['hd' + k].position.add(_av.copy(PALM).applyQuaternion(Wk.Ci).negate().add(PALM).add(c.artGrip[k]).applyQuaternion(A['hd' + k].quaternion)); B['hd' + k].quaternion.multiply(Wk.Ci); } /* the tools' palm point lands in the fist, the tools at the old hand's turn (t767u: C undone) */
     c.ghost = true; c.root.updateMatrixWorld(true); }
   function animate(c, t, dt) { const { B } = c, f = {}; ghostIn(c);
     // run / mine modes: ease in over ~0.25 s, and back out to idle before switching
@@ -15720,7 +15725,7 @@ const Explore = (() => {
     ORE.spots = ORE_SPOTS.map(([px, py, type], si) => { const x = (px - 744.5) * 16.05, y = (py - 715.4) * 16.05, cliff = slopeAt(x, y) > SLOPE_WALK * 1.6, K = cliff ? 0.6 : 1, Rf = fitR(x, y, K), sp = { id: si, x, y, type, cliff, nodes: [], R: Rf, fit: Math.round(Rf / WS) }, blk = [];
       const ring = (f0, f1) => { let a = 0, d = 0, e = 1; for (let t = 0; t < 16; t++) { a = R() * Math.PI * 2; d = Rf * Math.sqrt(f0 * f0 + (f1 * f1 - f0 * f0) * R()); const px = x + Math.cos(a) * d * 1.3, py = y + Math.sin(a) * d * 1.3; e = mineEdge(px, py, x, y); if (d * 1.3 <= Rf * e * f1 + 1 && d * 1.3 >= Rf * e * f0 - 1 && oreGrassIn(px, py, x, y) < 0.5) return [px, py]; } return [x + Math.cos(a) * d * e, y + Math.sin(a) * d * e]; }; /* rings are read against the field's own irregular edge (mineEdge), not a circle, and skip its surviving grass patches */
       const spot = (rad) => { for (let t = 0; t < 12; t++) { const a = R() * 6.2832, d = Rf * 1.3 * Math.sqrt(R()) * Math.min(1, rad / 25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, dn = d / (Rf * mineEdge(px, py, x, y)), p = dn < 0.5 ? 1 : dn < 1 ? 1 - 0.75 * (dn - 0.5) / 0.5 : dn < 1.25 ? 0.1 : 0; if (R() < p && oreGrassIn(px, py, x, y) < 0.6) return [px, py]; } return ring(0, 0.5); }; /* small stuff (pebbles, chips, crystals, scree) thins out from the core toward the irregular edge, a few stragglers past it */
-      const free = (qx, qy, r, gap) => !blk.some((b) => Math.hypot(b[0] - qx, b[1] - qy) < b[2] + r + gap) && !oreBad(qx, qy, r) && !(typeof chasmDist === 'function' && chasmDist(qx, qy) < r + WS);
+      const free = (qx, qy, r, gap) => !blk.some((b) => Math.hypot(b[0] - qx, b[1] - qy) < b[2] + r + gap) && !oreBad(qx, qy, r) && !(typeof chasmDist === 'function' && chasmDist(qx, qy) < r + WS) && !(typeof Mosby !== 'undefined' && Mosby.trailHit && Mosby.trailHit(qx, qy, r)); /* (t766u) no ore node in the giant Mosby's trail (as for trees): his feet planted on a field's edge node */
       const ga = R() * 6.283; /* copper's two giants sit far apart, on opposite sides */
       (LAY[type] || LAY.coal).forEach(([cnt, s0, sr, f0, f1, hero, gapM], ti) => { const n = Math.max(ti < 2 ? 1 : 2, Math.round((cnt + (ti > 1 ? (R() - 0.5) * cnt * 0.3 : R() < 0.35 ? 1 : 0)) * K * K * (Rf / (WS * 79.1 * K)) ** (ti < 2 ? 0.5 : 2)));
         for (let k = 0, tries = 0; k < n && tries < n * 16; tries++) { let [nx2, ny2] = ring(f0, f1); if (type === 'copper' && ti === 0 && tries < 6) { const an = ga + k * Math.PI + (R() - 0.5) * 0.5, d = Rf * (0.5 + R() * 0.25); nx2 = x + Math.cos(an) * d; ny2 = y + Math.sin(an) * d; }
