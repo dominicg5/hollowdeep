@@ -329,8 +329,9 @@ const PLAYER_MODELS = {
     // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
     handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
       items: { pick: { y: -0.2, roll: 0 }, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0 }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
-    pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it)
+    pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
+    sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top
     headTop: 1.470,
     toolK: 0.82,    // (t772u) the pickaxe's scale on her (1.47 m vs the old rig's ~1.79 m with hat)
     reachM: 0.08,
@@ -414,7 +415,7 @@ const THEUS_RIG = {
 // (t784u, Dominic: 'the color needs to match on map what is showing in character view') NEUTRAL: an asIs player body (the female v9) is lit on the map by the Character
 // tab's own solo rig (CharView SOLO_STAGE, turned with the map camera) with the Character tab's sRGB output and no gain - her materials only. COLOR_TOL: the
 // newmonsters map vs Character tab check on her jacket / face / boots (luma relative, hue degrees, HSL saturation absolute)
-const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
+const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, NEU_GAIN: 1.04, /* (t790u) linear light gain on her map look (~+1.8% on screen): run788 / v2 stills had her face -1..-3%, boots -1%, jacket flat panel -3% vs the Character tab */ COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
 
 // (t772u) the damage number on a creature: no wording, a red number with a dark stroke in the clear centre of Art's 'Impact burst' badge (Dominic's pick, A of
 // /workspace/mia/ui/damage_badge: a_burst_256 -> WebP). Art's sizing: a ~48 px number on the 128 px badge (NUM_K 0.375 of the badge), a little smaller for 100+

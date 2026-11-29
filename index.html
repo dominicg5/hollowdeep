@@ -951,7 +951,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="toasts"></div>
-<script>window.HD_BUILD='edd94ec1';
+<script>window.HD_BUILD='35268167';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -973,8 +973,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build edd94ec1</div>
-<script src="assets/vendor/three.min.js?v=edd94ec1"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 35268167</div>
+<script src="assets/vendor/three.min.js?v=35268167"></script>
 <script>
 'use strict';
 
@@ -10431,8 +10431,9 @@ const PLAYER_MODELS = {
     // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
     handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
       items: { pick: { y: -0.2, roll: 0 }, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0 }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
-    pack: { W: 0.34, H: 0.32, D: 0.13, y0: -0.06, zb: -0.225 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it)
+    pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
+    sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top
     headTop: 1.470,
     toolK: 0.82,    // (t772u) the pickaxe's scale on her (1.47 m vs the old rig's ~1.79 m with hat)
     reachM: 0.08,
@@ -10516,7 +10517,7 @@ const THEUS_RIG = {
 // (t784u, Dominic: 'the color needs to match on map what is showing in character view') NEUTRAL: an asIs player body (the female v9) is lit on the map by the Character
 // tab's own solo rig (CharView SOLO_STAGE, turned with the map camera) with the Character tab's sRGB output and no gain - her materials only. COLOR_TOL: the
 // newmonsters map vs Character tab check on her jacket / face / boots (luma relative, hue degrees, HSL saturation absolute)
-const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
+const MAP_CHAR_LOOK = { ON: true, NEUTRAL: true, NEU_GAIN: 1.04, /* (t790u) linear light gain on her map look (~+1.8% on screen): run788 / v2 stills had her face -1..-3%, boots -1%, jacket flat panel -3% vs the Character tab */ COLOR_TOL: { luma: 0.05, hue: 8, sat: 0.05 }, MIN: 0.85, MAX: 2.2, EASE_S: 0.6, GROUND_LUM: [0.36, 0.38] /* char hemi ground 0x7a5236, map hemi ground 0x5a6a40 (lum) */ };
 
 // (t772u) the damage number on a creature: no wording, a red number with a dark stroke in the clear centre of Art's 'Impact burst' badge (Dominic's pick, A of
 // /workspace/mia/ui/damage_badge: a_burst_256 -> WebP). Art's sizing: a ~48 px number on the 128 px badge (NUM_K 0.375 of the badge), a little smaller for 100+
@@ -13635,14 +13636,17 @@ const CharView = (() => {
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
     // original timing, so the pick lands on the game's 0.52 hit), Idle the rest of the time; weights sum to 1 (nothing of the bind pose leaks in)
-    const r = f.run, wr = r ? clamp(r.w, 0, 1) : 0, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = f.mine ? clamp(f.mine.w, 0, 1) * (1 - wr) : 0, wi = Math.max(0, 1 - wr - wm), dur = (a) => a.getClip().duration;
+    /* (t790u, Dominic: never the T-pose with swords) holding swords she keeps her own clips (Idle / Walk / Run, arms relaxed, blade in her fist); a sword swing plays Art's Attack clip
+       (clip time = the swing's progress, weight = the swing envelope) instead of the motion rig's turns, which on her bones read as arms straight out */
+    const SA = (SWG.R || SWG.L) && SWG.at && !swEff() ? SWG.at : null, wa = SA ? clamp(swEnv(SA.v, SA.t) * ss(0, 1, SWG.w), 0, 1) : 0, ka = 1 - wa;
+    const r = f.run, wr = (r ? clamp(r.w, 0, 1) : 0) * ka, kr = r ? clamp(r.k ?? 1, 0, 1) : 0, wm = (f.mine ? clamp(f.mine.w, 0, 1) * (1 - (r ? clamp(r.w, 0, 1) : 0)) : 0) * ka, wi = Math.max(0, 1 - wr - wm - wa), dur = (a) => a.getClip().duration;
     c._idleT = ((c._idleT || 0) + dt) % dur(X.idle);
     const set = (a, w, t) => { if (w > 0.0005) { a.enabled = true; if (!a.isRunning()) a.play(); a.setEffectiveWeight(w); a.time = t; } else if (a.enabled) { a.stop(); a.enabled = false; } };
     set(X.idle, wi, c._idleT); set(X.walk, wr * (1 - kr), r ? wrap1((r.ph || 0) + PM.gait.walk.ph0) * dur(X.walk) : 0); set(X.run, wr * kr, r ? wrap1((r.ph || 0) + PM.gait.run.ph0) * dur(X.run) : 0);
-    set(X.mine, wm, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, 0, 0); I.mixer.update(0);
-    // motions her clips do not have (wall climbing, the Tether, swords, riding Mosby, smithing): her 19 body bones take the motion rig's turns (rotations only:
+    set(X.mine, wm, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, wa, SA ? clamp(SA.t / Math.max(SA.T, 1e-3), 0, 1) * dur(X.attack) * 0.999 : 0); I.mixer.update(0);
+    // motions her clips do not have (wall climbing, the Tether, riding Mosby, smithing; swords use her own clips, above): her 19 body bones take the motion rig's turns (rotations only:
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
-    const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, f.swF ? f.swF.w : 0, (SWG.R || SWG.L) ? ss(0, 1, SWG.w) : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
+    const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
     if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
@@ -13652,7 +13656,7 @@ const CharView = (() => {
     const keep = []; for (const [o, k, kind] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, kind, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
     for (const k in ART_B) { const b = B[k], a = A[k], g = c.artGh[k]; g.p.copy(b.position); g.q.copy(b.quaternion); b.quaternion.copy(a.quaternion); b.position.copy(a.position); if (k === 'hips') b.position.add(I.root.position); }
     c.root.updateMatrixWorld(true);
-    for (const t of keep) { const o = t.o; { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
+    const E = f.eq || {}; for (const t of keep) { const o = t.o; if (E.seq && (t.kind === 'pick' || t.kind === 'climb')) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) while the pickaxe / climbing picks are drawn or stowed, the tool code's path (over the shoulder into the back loop) leads; grip again once in hand */ { const G = handGrip(c, t.k, t.kind); if (G) { o.quaternion.copy(G.q); o.position.copy(G.at).addScaledVector(G.y, -G.gy * o.scale.y); continue; } }
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
     c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
   // world-space two-bone IK on Art's bones: a (upper) > b (mid) > e (end); end origin to T, the mid joint toward the pole point; the end keeps world turn qe
@@ -14185,7 +14189,7 @@ const CharView = (() => {
   // (t607u) each equipped sword gets its sheath on her back; sheathed (SWG.sh) it rides in it, hilt up over the left shoulder; drawn, the sheath stays (empty)
   function swHolster() { if (!rig) return; const b = rig.built; b.sheaths = b.sheaths || { R: null, L: null }; holsterPack(b);
     for (const k of ['R', 'L']) { const sw = b.swords && b.swords[k]; let sh = b.sheaths[k]; if (sh && (!sw || sh.userData.sig !== sw.userData.sig)) { if (sh.parent) sh.parent.remove(sh); dropObj(sh); sh = b.sheaths[k] = null; }
-      if (sw && !sh) { sh = sw.userData.grade === 'stick' ? Object.assign(new THREE.Group(), { name: 'stickRest' }) : makeSheath(sw, k === 'R'); if (sh.name === 'stickRest') sh.userData = { fx: [], flip: false }; /* (t649u, Dominic: no scabbard for the Stick sword - the bare stick rests on her back at the same spot, an empty mount; other grades keep theirs) */ sh.userData.sig = sw.userData.sig; const A = SHEATH_AT[k]; sh.position.set(A.p[0], rig.pm && rig.pm.pack ? rig.pm.pack.y0 + rig.pm.pack.H / 2 + A.dyTop : A.p[1], rig.pm ? rig.pm.backZ : A.p[2]); /* (t772u) the mouths sit where they did on his pack - against the top of whichever pack she wears (v9's is smaller and lower: they rode 10 cm above it) */ /* (t741u) on the back face of Art's pack (it is part of his mesh: nothing fits between) */ sh.rotation.set(A.rx, 0, A.rz); rig.B.chest.add(sh); b.sheaths[k] = sh; }
+      if (sw && !sh) { sh = sw.userData.grade === 'stick' ? Object.assign(new THREE.Group(), { name: 'stickRest' }) : makeSheath(sw, k === 'R'); if (sh.name === 'stickRest') sh.userData = { fx: [], flip: false }; /* (t649u, Dominic: no scabbard for the Stick sword - the bare stick rests on her back at the same spot, an empty mount; other grades keep theirs) */ sh.userData.sig = sw.userData.sig; const A = SHEATH_AT[k]; sh.position.set(A.p[0], rig.pm && rig.pm.pack ? rig.pm.pack.y0 + rig.pm.pack.H / 2 + A.dyTop : A.p[1], rig.pm ? (rig.pm.sheath ? rig.pm.sheath.z : rig.pm.backZ) : A.p[2]); /* (t772u) the mouths sit where they did on his pack - against the top of whichever pack she wears (v9's is smaller and lower: they rode 10 cm above it) */ /* (t741u) on the back face of Art's pack (it is part of his mesh: nothing fits between) */ sh.rotation.set(rig.pm && rig.pm.sheath ? rig.pm.sheath.rx : A.rx, 0, A.rz); /* (t790u) her pack's back is rounded (top 4-7 cm further forward than its bottom): her sheaths lean back with it (PM.sheath) */ rig.B.chest.add(sh); b.sheaths[k] = sh; }
       if (!sw) continue; const hf = sw.userData.hiltFx || []; sw.traverse((o) => { if ((o.isPoints || o === sw.userData.glow || o === sw.userData.ribbons) && !hf.includes(o)) o.visible = !swEff(); }); /* (blade flames / glow / sparks stay in the scabbard; the hilt's own effects - the Onyx torch tongues (t616u), crystal / gem / rune glows (meshes) - keep going) */ for (const m of swBladeParts(sw)) m.visible = !swEff() || sh.name === 'stickRest'; /* (t650u, Dominic: sheathed, nothing past the hilt shows - the blade meshes hide so none pokes out of the scabbard; the guard, grip, pommel and its effects stay; the Stick has no scabbard, so it shows whole) */ if (swEff()) { if (sw.parent !== sh) sh.add(sw); sw.position.set(0, sw.userData.y0, 0); sw.quaternion.setFromEuler(new THREE.Euler(Math.PI, sh.userData.flip ? Math.PI : 0, 0)); sw.visible = true; }
       else if (sw.parent !== rig.B['hd' + k]) { rig.B['hd' + k].add(sw); sw.position.copy(sw.userData.hp[0]); sw.quaternion.copy(sw.userData.hp[1]); sw.visible = false; } } }
   // the blade's meshes (t650u): every mesh lying wholly above the guard top (y0, the blade's root) in the sword's own frame - blade, edge, fuller and blade-borne fx
@@ -14901,8 +14905,8 @@ const CharView = (() => {
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|neu'; m.needsUpdate = true; }
   function neuTick() { if (!NEU.on.value || typeof M3 === 'undefined' || !M3.camera || !rig) return; const C = M3.camera, p = rig.root.getWorldPosition(V(0, 0, 0)), az = Math.atan2(C.position.x - p.x, C.position.z - p.z), S = SOLO_STAGE, PI = Math.PI;
     C.updateMatrixWorld(); const vi = C.matrixWorldInverse, tw = (d) => V(d[0], d[1], d[2]).normalize().applyAxisAngle(V(0, 1, 0), az).transformDirection(vi);
-    NEU.hs.value.set(S.hemi[0]).multiplyScalar(S.hemi[2] * PI); NEU.hg.value.set(S.hemi[1]).multiplyScalar(S.hemi[2] * PI); NEU.up.value.copy(V(0, 1, 0).transformDirection(vi));
-    S.dir.forEach((L, i) => { NEU.dir.value[i].copy(tw(L[2])); NEU.col.value[i].set(L[0]).multiplyScalar(L[1] * PI); }); }
+    const G = (typeof MAP_CHAR_LOOK !== 'undefined' && MAP_CHAR_LOOK.NEU_GAIN) || 1; /* (t790u) her map draw comes out ~2% darker than the Character tab in every region (she is ~0.65x the size: coarser texture mips + edge blending) - a small even light gain on her materials only */ NEU.hs.value.set(S.hemi[0]).multiplyScalar(S.hemi[2] * PI * G); NEU.hg.value.set(S.hemi[1]).multiplyScalar(S.hemi[2] * PI * G); NEU.up.value.copy(V(0, 1, 0).transformDirection(vi));
+    S.dir.forEach((L, i) => { NEU.dir.value[i].copy(tw(L[2])); NEU.col.value[i].set(L[0]).multiplyScalar(L[1] * PI * G); }); }
   function mapNeutral(on) { NEU.on.value = on ? 1 : 0; if (on) neuTick(); return NEU.on.value; }
   function exTone(root, on) { if (!on) EXG.value = 1; NEU.on.value = on && (typeof MAP_CHAR_LOOK === 'undefined' || MAP_CHAR_LOOK.NEUTRAL !== false) ? 1 : 0; root.traverse((o) => { if (!o.isMesh) return; if (on) { if (o.userData.rs0 === undefined) o.userData.rs0 = o.receiveShadow; o.receiveShadow = false; for (const m of [].concat(o.material)) { exGain(m); if (m.toneMapped) { m.toneMapped = false; m.userData.tm0 = 1; m.needsUpdate = true; } } }
       else { if (o.userData.rs0 !== undefined) o.receiveShadow = o.userData.rs0; for (const m of [].concat(o.material)) if (m.userData.tm0) { m.toneMapped = true; m.userData.tm0 = 0; m.needsUpdate = true; } } }); }
