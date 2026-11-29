@@ -39,6 +39,22 @@ const WORLD_GOLEMS = {
     tin_golem: { model: 'assets/models/creatures/tin_golem_lod.glb', lumVerts: 942 },
     copper_golem: { model: 'assets/models/creatures/copper_golem_lod.glb', lumVerts: 942 },
     coal_golem: { model: 'assets/models/creatures/coal_golem_lod.glb', lumVerts: 942 },
+    // (t776, Dominic approved Art's far stand-ins for the 10 new monsters: 'Yes good to send') creature_pipeline/production/lod_far/<name>_far.glb, ~3,200 tris each,
+    // unskinned, no clips (Idle first key), Art's WebP textures unchanged. raw: loaded at Art's own scale and origin (the same glTF space as the full GLB), then
+    // fit = [scale, dx, dy, dz] (creature metres) puts it where the full one is drawn: the full row's height fit for the three that are not keepOrigin (toad 2x),
+    // and dy lifts the ground creatures' lowest point (2-6 mm under y 0 after decimation) onto the ground; flyers keep Art's hover (dy 0).
+    // Measured offline (hd-notes/t775/far.js: full rest bbox vs far bbox). The dragonfly's two parts (Stone + WingGlass 43% alpha) are two InstancedMeshes, glass translucent.
+    // The hawk's far is his Idle first key (wings spread); Art may refresh it when the wing elbows land
+    stalk_lurker: { model: 'assets/models/creatures/stalk_lurker_far.glb', raw: true, fit: [0.9997, -0.0004, 0.0016, 0] },
+    mossmaw_toad: { model: 'assets/models/creatures/mossmaw_toad_far.glb', raw: true, fit: [2.0009, -0.0006, 0.0051, -0.0022] },
+    skytalon_hawk: { model: 'assets/models/creatures/skytalon_hawk_far.glb', raw: true, fit: [0.9996, 0.0002, -0.0016, -0.0005] },
+    glassback_dragonfly: { model: 'assets/models/creatures/glassback_dragonfly_far.glb', raw: true, fit: [1, 0, 0, 0] },
+    pebblepuff: { model: 'assets/models/creatures/pebblepuff_far.glb', raw: true, fit: [1, 0, 0.0024, 0] },
+    skyfin: { model: 'assets/models/creatures/skyfin_far.glb', raw: true, fit: [1, 0, 0, 0] },
+    reed_crab: { model: 'assets/models/creatures/reed_crab_far.glb', raw: true, fit: [1, 0, 0.0025, 0] },
+    cinder_wisp: { model: 'assets/models/creatures/cinder_wisp_far.glb', raw: true, fit: [1, 0, 0, 0] },
+    stubwing_drake: { model: 'assets/models/creatures/stubwing_drake_far.glb', raw: true, fit: [1, 0, 0.0058, 0] },
+    stonehide_hog: { model: 'assets/models/creatures/stonehide_hog_far.glb', raw: true, fit: [1, 0, 0.0049, 0] },
   },
   WALK_PAUSE_S: [2, 6],  // idle pause between wander legs
   LEG_M: [6, 22],        // length of one wander leg
@@ -55,7 +71,7 @@ const WORLD_GOLEMS = {
   ORE_KIND: { tin: 'tin_golem', copper: 'copper_golem', coal: 'coal_golem' },
   // (t772u, Dominic: 'double the quantity of golems and have more enemies to attack within their region') on top of Art's 600: per field GOLEMS more of its ore's golem
   // and MONSTERS of the new creatures (all on Tin stats) that suit that ground, seeded, then put on good ground by the same spawn check as his (fixSpawns: walkable,
-  // <= SPAWN_SLOPE_DEG, NODE_CLEAR_M off the rocks, SPAWN_GAP_M apart, inside its field's zone). The new creatures have no far stand-in (LOD) yet: drawn within SPAWN_M only
+  // <= SPAWN_SLOPE_DEG, NODE_CLEAR_M off the rocks, SPAWN_GAP_M apart, inside its field's zone). (t776) the new creatures' far stand-ins: LOD below
   EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 6, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
     KINDS: { tin: ['stalk_lurker', 'stonehide_hog', 'pebblepuff', 'skytalon_hawk'], copper: ['mossmaw_toad', 'glassback_dragonfly', 'pebblepuff', 'stonehide_hog'], coal: ['cinder_wisp', 'stubwing_drake', 'pebblepuff', 'stonehide_hog'] } },
   // [field id, ore, centre x, centre y, radius] - Art's field table (the game's Explore.oreSpots(), the same seed)

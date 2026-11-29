@@ -81,24 +81,29 @@ const WorldGolems = (() => {
     m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|lodLum'; m.userData.lodLum = U; return m; }
   function lodFor(kind) { const L = W.lod[kind] || (W.lod[kind] = { kind, st: 0, im: null, list: [], tris: 0 }); if (L.st === 2 || L.st < 0) return L; const T = D(), cfg = T.LOD && T.LOD[kind], id = kind + '_lod';
     if (!cfg || !Creatures.get(kind)) { L.st = -1; return L; }
-    if (L.st === 0) { Creatures.def(id, Object.assign({}, Creatures.get(kind), { model: cfg.model, clips: {}, rigid: null })); L.st = 1; Creatures.load(id).catch((e) => { L.st = -1; W.err[id] = String(e); }); return L; }
+    if (L.st === 0) { Creatures.def(id, Object.assign({}, Creatures.get(kind), { model: cfg.model, clips: {}, rigid: null }, cfg.raw ? { keepOrigin: true } : {})); L.st = 1; Creatures.load(id).catch((e) => { L.st = -1; W.err[id] = String(e); }); return L; }
     if (!Creatures.ready(id)) return L; const C = Creatures.get(kind), I = Creatures.make(id, { screenEnc: true }); if (!I) { L.st = -1; return L; } I.root.updateMatrixWorld(true);
-    let body = null; I.root.traverse((o) => { if (o.isMesh && !o.userData.isInk && !body) body = o; }); if (!body) { L.st = -1; return L; }
+    /* (t776) every drawn part (the dragonfly: Stone + WingGlass) is its own InstancedMesh; fit = [scale, dx, dy, dz] (WORLD_GOLEMS.LOD) on top of Art's own space */
+    const parts = []; I.root.traverse((o) => { if (o.isMesh && !o.userData.isInk && !o.userData.fxAura) parts.push(o); }); const body = parts[0]; if (!body) { L.st = -1; return L; }
+    const fm = cfg.fit ? new THREE.Matrix4().compose(new THREE.Vector3(cfg.fit[1], cfg.fit[2], cfg.fit[3]), new THREE.Quaternion(), new THREE.Vector3().setScalar(cfg.fit[0])) : new THREE.Matrix4();
     const geo = body.geometry, n = geo.attributes.position.count, nl = Math.min(cfg.lumVerts || 0, n), lum = new Float32Array(n); lum.fill(1, 0, nl); geo.setAttribute('hdLum', new THREE.BufferAttribute(lum, 1));
     const cg = C.crystalGain, ca = geo.attributes.color; if (cg && ca) { const a = ca.array, k = ca.itemSize, q = ca.normalized ? (a instanceof Uint16Array ? 65535 : a instanceof Uint8Array ? 255 : 1) : 1, f = new Float32Array(a.length); /* (float paint: a gain past 1.0 is not clipped, as the full golem's material colour x paint) */
       for (let i = 0; i < a.length; i++) f[i] = a[i] / q; for (let i = 0; i < nl; i++) for (let c = 0; c < 3; c++) f[i * k + c] *= cg[c]; geo.setAttribute('color', new THREE.BufferAttribute(f, k)); }
     const gm = ((Creatures.gl(id) || {}).materials || [])[0] || {}, mat = lodBind(body.material, gm.extras || {}); mat.userData.lod = { lumVerts: nl, crystalGain: cg || null };
-    const im = new THREE.InstancedMesh(geo, mat, T.FAR_MAX); im.count = 0; im.visible = false; im.frustumCulled = false; /* (r149: instances are not culled per instance; the whole set is one draw) */ im.castShadow = !!T.FAR_SHADOW; im.receiveShadow = false; im.name = kind + 'FarLOD';
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); Object.assign(L, { st: 2, im, base: body.matrixWorld.clone(), tris: (geo.index ? geo.index.count : n) / 3, verts: n }); return L; }
-  const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
+    const mk = (g2, m2, nm) => { const im = new THREE.InstancedMesh(g2, m2, T.FAR_MAX); im.count = 0; im.visible = false; im.frustumCulled = false; /* (r149: instances are not culled per instance; the whole set is one draw) */ im.castShadow = !!T.FAR_SHADOW && !m2.transparent; im.receiveShadow = false; im.name = nm; if (m2.transparent) im.renderOrder = 1; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return im; };
+    const im = mk(geo, mat, kind + 'FarLOD'), ims = [{ im, base: fm.clone().multiply(body.matrixWorld) }]; let tris = (geo.index ? geo.index.count : n) / 3, verts = n;
+    for (let i = 1; i < parts.length; i++) { const o = parts[i], g2 = o.geometry, n2 = g2.attributes.position.count; g2.setAttribute('hdLum', new THREE.BufferAttribute(new Float32Array(n2), 1)); const m2 = lodBind(o.material, gm.extras || {}); m2.userData.lod = { lumVerts: 0, crystalGain: null };
+      ims.push({ im: mk(g2, m2, kind + 'FarLOD' + i), base: fm.clone().multiply(o.matrixWorld) }); tris += (g2.index ? g2.index.count : n2) / 3; verts += n2; }
+    Object.assign(L, { st: 2, im, ims, base: ims[0].base, tris, verts }); return L; }
+  const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _w = _m && new THREE.Matrix4(), _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
   // every frame after build / release: each ore's stand-ins = its golems within FAR_M that are not built and not dead (the nearest FAR_MAX); never a built one (dup = 0)
   function farTick(L) { const T = D(), st = W.stats; for (const k in W.lod) W.lod[k].list.length = 0;
     for (const g of L) { g.far = false; if (g.inst || g.dead > 0 || g.d >= T.FAR_M) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); }
     let draws = 0, inst = 0, tris = 0, dup = 0, nt = 0;
-    for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const im = Lk.im, A = Lk.list; if (im.parent !== M3.scene) M3.scene.add(im); if (A.length > T.FAR_MAX) { A.sort((a, b) => a.d - b.d); A.length = T.FAR_MAX; }
+    for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const A = Lk.list; for (const P of Lk.ims) if (P.im.parent !== M3.scene) M3.scene.add(P.im); if (A.length > T.FAR_MAX) { A.sort((a, b) => a.d - b.d); A.length = T.FAR_MAX; }
       for (let i = 0; i < A.length; i++) { const g = A[i]; if (g.fx !== g.x || g.fy !== g.y) { g.fx = g.x; g.fy = g.y; g.fh = Explore.hAt(g.x, g.y); }
-        _m.compose(_v.set(g.x, g.fh, g.y), _q.setFromAxisAngle(_up, g.face), _s.setScalar(U())).multiply(Lk.base); im.setMatrixAt(i, _m); g.far = true; }
-      im.count = A.length; im.visible = A.length > 0; im.instanceMatrix.needsUpdate = true; if (A.length) { draws++; inst += A.length; tris += A.length * Lk.tris; } }
+        _w.compose(_v.set(g.x, g.fh, g.y), _q.setFromAxisAngle(_up, g.face), _s.setScalar(U())); for (const P of Lk.ims) P.im.setMatrixAt(i, _m.multiplyMatrices(_w, P.base)); g.far = true; }
+      for (const P of Lk.ims) { P.im.count = A.length; P.im.visible = A.length > 0; P.im.instanceMatrix.needsUpdate = true; } if (A.length) { draws += Lk.ims.length; inst += A.length; tris += A.length * Lk.tris; } }
     // swap check: a golem alive in the swap band whose ore's stand-in is ready is drawn exactly once - full or far - every frame (pops: it vanished / appeared at the swap)
     for (const g of L) { const sh = g.inst ? 1 : g.far ? 2 : 0; if (g.inst && g.far) dup++; if (g.inst) nt += (W.tpl[g.kind] && W.tpl[g.kind].tris) || 0; const Lk = W.lod[g.kind];
       const rd = !!(Lk && Lk.st === 2); if (g.shown !== undefined && sh !== g.shown && g.dead <= 0 && !g.wasDead && rd && g.lodWas && g.d < T.DESPAWN_M + 10) { if (!sh || !g.shown) st.pops++; else st.swaps++; }
@@ -182,7 +187,7 @@ const WorldGolems = (() => {
     if (/\bdmg\b/.test(cls || '')) Combat.dmgStyle(el, /crit/.test(cls), /miss/.test(cls)); document.body.appendChild(el); W.nums.push({ el, g, t: 0, me: !g }); if (W.nums.length > 12) { const o = W.nums.shift(); o.el.remove(); } }
   function numsTick(dt) { const cv = M3.renderer && M3.renderer.domElement, r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 }, h = here();
     W.nums = W.nums.filter((n) => { n.t += dt; if (n.t > 1.2 || !h) { n.el.remove(); return false; } const x = n.g ? n.g.x : h[0], y = n.g ? n.g.y : h[1], up = (n.g ? n.g.C.height + 0.2 : 2.2) * U(), p = M3.project(x, y, up); n.el.style.left = (r.left + p[0] - 20) + 'px'; n.el.style.top = (r.top + p[1] - 30 * n.t) + 'px'; n.el.style.opacity = String(1 - Math.max(0, n.t - 0.7) / 0.5); return true; }); }
-  function hideAll() { if (typeof HealthBars !== 'undefined') HealthBars.clear('map'); if (typeof CoinDrops !== 'undefined') CoinDrops.clear('map'); for (const k in W.lod) { const im = W.lod[k].im; if (im) { im.count = 0; im.visible = false; } } if (!W.list) return; for (const g of W.list) { release(g); g.far = false; g.shown = undefined; } disengage(); for (const n of W.nums) n.el.remove(); W.nums = []; }
+  function hideAll() { if (typeof HealthBars !== 'undefined') HealthBars.clear('map'); if (typeof CoinDrops !== 'undefined') CoinDrops.clear('map'); for (const k in W.lod) for (const P of W.lod[k].ims || []) { P.im.count = 0; P.im.visible = false; } if (!W.list) return; for (const g of W.list) { release(g); g.far = false; g.shown = undefined; } disengage(); for (const n of W.nums) n.el.remove(); W.nums = []; }
   if (typeof Explore !== 'undefined') { const t0 = Explore.tick, tp0 = Explore.tap, x0 = Explore.exit;
     Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
     Explore.tap = (sx, sy, ...r) => { if (Explore.on) { const g = hit(sx, sy); if (g) { engage(g); return 'golem'; } if (W.eng) disengage(); /* (tapping elsewhere walks her off: her attacks stop; a hunting golem keeps on inside its leash) */ } return tp0(sx, sy, ...r); };
