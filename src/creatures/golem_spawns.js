@@ -18,7 +18,7 @@ const WORLD_GOLEMS = {
   SPAWN_M: 170,          // a golem is built (a clone of its ore's template) and drawn within this distance of her
   DESPAWN_M: 200,        // ...and released past this (hysteresis); farther golems are only a position
   ANIM_M: 90,            // its animation mixer and wander / fight AI run only within this
-  MAX_LIVE: 6,           // at most this many built at once (the nearest)
+  MAX_LIVE: 12,          // at most this many built at once (the nearest; t772u: 6 -> 12 with twice the golems - the 7th nearest was an untappable stand-in beside her)
   KEEP_BIAS_M: 5,        // (t718s2692) a built golem counts this much nearer when picking the MAX_LIVE (no build / release churn between two at the same distance)
   // (Dominic t718s2692 / Dominic t564u 'not to spawn them on literal mineable rocks') ore-node clearance, checked against the live game's Explore.ORE.nodes (Art's plan was
   // made offline: 2 of his 600 sit at 7.55 / 7.57 m) - a spawn closer than this is moved to the nearest clear, walkable, <= SPAWN_SLOPE_DEG spot in its own zone
@@ -53,6 +53,11 @@ const WORLD_GOLEMS = {
   MOB_TURN_K: 6,         // a targeted golem that is not hunting her stops wandering and eases round to face her at this rate
   KO_CALM_S: 4,          // knocked out on the map: every golem calms down and she is back on her feet at full HP after this
   ORE_KIND: { tin: 'tin_golem', copper: 'copper_golem', coal: 'coal_golem' },
+  // (t772u, Dominic: 'double the quantity of golems and have more enemies to attack within their region') on top of Art's 600: per field GOLEMS more of its ore's golem
+  // and MONSTERS of the new creatures (all on Tin stats) that suit that ground, seeded, then put on good ground by the same spawn check as his (fixSpawns: walkable,
+  // <= SPAWN_SLOPE_DEG, NODE_CLEAR_M off the rocks, SPAWN_GAP_M apart, inside its field's zone). The new creatures have no far stand-in (LOD) yet: drawn within SPAWN_M only
+  EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 6, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
+    KINDS: { tin: ['stalk_lurker', 'stonehide_hog', 'pebblepuff', 'skytalon_hawk'], copper: ['mossmaw_toad', 'glassback_dragonfly', 'pebblepuff', 'stonehide_hog'], coal: ['cinder_wisp', 'stubwing_drake', 'pebblepuff', 'stonehide_hog'] } },
   // [field id, ore, centre x, centre y, radius] - Art's field table (the game's Explore.oreSpots(), the same seed)
   FIELDS: [
     [0, 'coal', 56.2, 4985.1, 502.3],
