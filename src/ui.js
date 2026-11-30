@@ -345,6 +345,7 @@ function settingsModal() {
     <div class="switch"><div><b>Game clock</b><div class="dim">Day ${dayIndex() + 1}, ${fmtDur(S.gameTime % DAY)} in. Save is stored in this browser.</div></div></div>
     <div class="switch"><div><b>Seasons & journal</b><div class="dim">Debug the season/festival cycle on the Colossus map, or read Wren's journal.</div></div><div class="wrapgap"><button class="btn ghost sm" data-act="journal">📔 Journal</button></div></div>
     <div class="switch"><div><b>Graphics quality</b><div class="dim">${QUALITY.override ? 'Set by hand' : 'Auto (this device: ' + QUALITY.auto + ')'}. Mobile caps resolution, shadows and frame rate to keep phones cool.</div></div><div class="wrapgap">${['auto', 'high', 'mobile'].map((k) => `<button class="btn sm ${(k === 'auto' ? !QUALITY.override : QUALITY.override === k) ? 'alt' : 'ghost'}" data-act="quality" data-id="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
+    <div class="switch"><div><b>Character dev view</b><div class="dim">The Character view with every option (Try gear, animations, Attack Playground).</div></div><button class="btn ghost sm" data-act="chardev">🛠 Open</button></div>
     <div class="switch"><div><b>Reset save</b><div class="dim">Wipes all progress. No undo.</div></div><button class="btn red sm" data-act="reset">Reset</button></div>
     <button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'settings');
 }
@@ -352,12 +353,12 @@ function settingsModal() {
 function awayReturn(sum) { writeJournal(sum); ui.lastAway = sum; }
 
 /* ---------- render loop ---------- */
-const VIEWS = { city: () => '', char: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
+const VIEWS = { city: () => '', char: () => '', me: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
 function rerender(force) {
   renderResbar();
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
   // Capital / Hollow / Outposts / Raids / Training are dormant (no tab buttons; their views and systems stay so saves keep working and setTab() can still reach them)
-  if (ui.tab === 'char' || ui.tab === 'ledge' || ui.tab === 'home' || ui.tab === 'tree') { $('#view').style.display = 'none'; CityMap.hide(ui.tab === 'char'); CharView.show(ui.tab === 'char' ? null : ui.tab); return; } // (t584u: the Character tab sets her world self aside instead of taking her off the map)
+  if (ui.tab === 'char' || ui.tab === 'me' || ui.tab === 'ledge' || ui.tab === 'home' || ui.tab === 'tree') { const solo = ui.tab === 'char' || ui.tab === 'me'; $('#view').style.display = 'none'; CityMap.hide(solo); CharView.show(solo ? null : ui.tab); if (solo && CharView.meMode) CharView.meMode(ui.tab === 'me'); return; } // (t793u: 'me' = the player Character tab, the Character view without its options + the equipment slots; 'char' = that view with its dev options, from Settings; the Portaledges tab is gone, setTab('ledge') still reaches the camp) // (t584u: the Character tab sets her world self aside instead of taking her off the map)
   CharView.hide();
   if (ui.tab === 'city') { $('#view').style.display = 'none'; CityMap.show(); return; }
   $('#view').style.display = ''; CityMap.hide();
@@ -424,6 +425,7 @@ function onAct(act, ds) {
     case 'toggletest': S.testMode = !S.testMode; save(); settingsModal(); return rerender(true);
     case 'skip': { const sum = simulateAway(+ds.id * HOUR); closeModalQuiet(); awayReturn(sum); save(); return rerender(true); }
     case 'reset': if (confirm('Reset all Colossus Idle progress?')) resetSave(); return;
+    case 'chardev': closeModalQuiet(); return setTab('char');
     case 'journal': closeModalQuiet(); setTab('city'); setTimeout(() => { const b = document.querySelector('[data-city=journal]'); if (b) b.click(); }, 60); return;
     default: return CityMap.onAct(act, ds);
   }

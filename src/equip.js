@@ -1,0 +1,100 @@
+/* ---------- Equipment (t791u / t793u, Dominic): what she has equipped, in its own slots ----------
+   Nothing is on her unless it is equipped here: no pickaxe on her back, no sword sheaths. The slots (the Character tab):
+     Tool 1 / Tool 2 - her two hands. A pickaxe is two-handed: it fills Tool 1 and Tool 2 shows 'taken' (no sword can go in while it is equipped).
+                       Swords: Tool 1 = right hand, Tool 2 = left hand (S.swordR / S.swordL, the save fields the sword code already reads).
+     Tether          - placeholder only (the tether system is being redesigned): always empty, not tappable.
+     Pet 1..3        - the first open, the others locked until a requirement that is not decided yet ('Unlock Lv N' on Art's slot).
+   State: S.eq = { v, pick, pets, tether } (pick = a pickaxe is equipped: S.worn.pick, or the Stickaxe when none). Invariant kept here: a real pickaxe in
+   S.worn.pick is always equipped (never held out of sight), and a pickaxe and swords are never equipped together.
+   Her pose / gear is still decided in one place (CharView gearNow + artPoseAsIs) - it reads Equip.pickOn() and the save's swords. */
+const EQUIP_CFG = {
+  V: 1,
+  PET_SLOTS: 3, PET_OPEN: 1, PET_UNLOCK_LV: [0, null, null], // null = requirement not decided yet ('Unlock Lv N' placeholder on Art's locked slot)
+  START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
+  ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
+  ART_2X_DPR: 2.6,
+  LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
+  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: the unlock requirement is coming soon', tether: 'The Tether slot is coming soon' },
+};
+const Equip = (() => {
+  const C = EQUIP_CFG, has = () => typeof S !== 'undefined' && !!S, toast_ = (m) => { if (typeof toast === 'function') toast(m); };
+  const save_ = () => { if (typeof save === 'function') try { save(); } catch (e) {} };
+  const Cr = () => (typeof Craft !== 'undefined' ? Craft : null);
+  const W = () => (has() ? (S.worn || (S.worn = { pick: null })) : { pick: null });
+  const swords = () => (has() ? [S.swordR || null, S.swordL || null] : [null, null]);
+  function fresh(pick) { return { v: C.V, pick: !!pick, pets: Array.from({ length: C.PET_SLOTS }, () => null), tether: null }; }
+  // old saves (once): she always had a pickaxe in hand (a real one in S.worn.pick, or the Stickaxe) unless swords filled her hands. Lossless: a real pickaxe
+  // stays equipped (its swords come off - swords never leave the backpack, so nothing moves); a Stickaxe-only save with swords keeps the swords. Her back gear is gone.
+  function migrate() { if (!has()) return; const c = Cr(); if (c && c.migrateWorn) try { c.migrateWorn(); } catch (e) {}
+    const real = !!W().pick, sw = swords(), anySw = !!(sw[0] || sw[1]), old = S.eq && typeof S.eq === 'object' ? S.eq : null, E = fresh(real || (!anySw && C.START_PICK));
+    if (old && Array.isArray(old.pets)) old.pets.forEach((p, i) => { if (i < C.PET_SLOTS) E.pets[i] = p || null; });
+    const out = { at: new Date().toISOString(), pick: real ? W().pick : E.pick ? 'stick' : null, swords: sw.slice(), swordsOff: null, swSh: !!S.swSh, toolsStowed: !!S.toolsStowed };
+    if (E.pick && anySw) { out.swordsOff = sw.slice(); S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; }
+    S.swSh = false; S.toolsStowed = false; S.eq = E; S.eqMigrated = out; }
+  function eq() { if (!has()) return fresh(C.START_PICK); if (!S.eq || !(S.eq.v >= C.V)) migrate(); const E = S.eq;
+    if (W().pick && !E.pick) { E.pick = true; } // (a real pickaxe put in her hand by any path - Theus, the dev chooser - is equipped)
+    if (E.pick && (S.swordR || S.swordL)) { if (W().pick) { S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; } else E.pick = false; } // (never both: a real pickaxe wins, else the swords)
+    return E; }
+  const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL));
+  const canMine = () => pickOn();
+  function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
+  const pickName = () => { const id = W().pick, c = Cr(); return id && c ? c.nm(id) : 'Stickaxe'; };
+  function state() { const E = eq(), sw = swords(), p = pickOn(), lock = (i) => i >= C.PET_OPEN;
+    const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
+    return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : swS(sw[1], 'L'), tether: null,
+      pets: E.pets.map((id, i) => ({ id: lock(i) ? null : id, locked: lock(i), lv: C.PET_UNLOCK_LV[i] })) }; }
+  const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
+  function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
+  // equip a pickaxe (an item id, or null / 'stick' for the Stickaxe): both tool slots; any swords come off (they stay in the backpack)
+  function equipPick(id) { if (!has()) return false; const c = Cr(), E = eq(); let ok = true;
+    if (id && id !== 'stick') ok = !!(c && c.equip(id)); else if (W().pick) ok = !!(c && c.unequip(W().pick)); // (the Stickaxe: a real pickaxe in hand goes back to the backpack first)
+    if (!ok) return false; const off = clearSwords(); E.pick = true; save_(); if (off) toast_(C.MSG.swordsOff); notify('pick'); return true; }
+  // take the pickaxe off: a real one goes back into the backpack (blocked, with the backpack's message, when it is full)
+  function unequipPick() { if (!has()) return false; const c = Cr(), E = eq(); if (W().pick && !(c && c.unequip(W().pick))) return false; E.pick = false; save_(); notify('unpick'); return true; }
+  // a sword in hand k ('R' = Tool 1, 'L' = Tool 2; none given = the first free one). Blocked while the two-handed pickaxe is equipped.
+  function equipSword(g, k) { if (!has() || !g) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
+    if (c && c.swordOwned && !c.swordOwned(g)) return false; if (typeof Combat !== 'undefined' && Combat.canEquip && !Combat.canEquip(g)) { toast_('\ud83d\udd12 Combat Lv ' + (Combat.swordUnlock ? Combat.swordUnlock(g) : '?') + ' to hold this sword'); return false; }
+    if (!k) k = !S.swordR ? 'R' : !S.swordL ? 'L' : null; if (!k) { toast_(C.MSG.bothFull); return false; }
+    S['sword' + k] = g; S['swordT' + k] = null; eq().pick = false; save_(); notify('sword'); return true; }
+  function unequipSword(k) { if (!has() || !S['sword' + k]) return false; S['sword' + k] = null; S['swordT' + k] = null; save_(); notify('unsword'); return true; }
+  // (the dev Character view's Try gear: a sword needs both hands free of the pickaxe - a real one goes back to the backpack first)
+  function freeHandsForSwords() { if (!pickOn()) return true; if (W().pick) { const c = Cr(); if (!(c && c.unequip(W().pick))) return false; } eq().pick = false; save_(); return true; }
+  function unequipSlot(s) { const st = state(); if (s === 't1' || s === 't2') { if (st.t1 && st.t1.kind === 'pick') return unequipPick(); return unequipSword(s === 't1' ? 'R' : 'L'); } return false; }
+  function unequipAll() { let r = false; if (pickOn()) r = unequipPick(); if (clearSwords()) { save_(); notify('unsword'); r = true; } return r; }
+  // equip any backpack item (the backpack's Equip button): pickaxes and swords
+  function equipItem(id) { const c = Cr(), it = c && c.ITEMS[id]; if (!it || it.kind !== 'tool') return false; if (it.tool === 'pick') return equipPick(id); if (it.sword) return equipSword(it.grade); return false; }
+  // what can go into a slot now (the slot chooser): pickaxes in the backpack + the Stickaxe, swords she owns
+  function options(slot) { const c = Cr(); if (!c || !has()) return []; const O = [], b = S.backpack || {}, p = pickOn();
+    if (slot === 't1' || slot === 't2') { if (slot === 't1') { O.push({ id: 'stick', kind: 'pick', name: 'Stickaxe', on: p && !W().pick }); for (const id of Object.keys(b)) { const it = c.ITEMS[id]; if (b[id] > 0 && it && it.kind === 'tool' && it.tool === 'pick') O.push({ id, kind: 'pick', name: c.nm(id), lock: c.pickLocked && c.pickLocked(id) ? c.pickNeed(id) : 0 }); } }
+      for (const [g] of c.TIERS) if (c.swordOwned(g)) O.push({ id: 'tool:sword_' + g, kind: 'sword', g, name: c.nm('tool:sword_' + g), on: S.swordR === g || S.swordL === g, block: p ? 'twoHand' : '' }); }
+    return O; }
+  // ---------- the Character tab's equipment overlay (Art's slots, as-is) ----------
+  const img = (n, cls, alt) => `<img class="${cls || ''}" src="${C.ART}256/${n}_256.png" srcset="${C.ART}256/${n}_256.png 1x, ${C.ART}512/${n}_512.png ${C.ART_2X_DPR}x" alt="${alt || ''}" draggable="false">`;
+  const ico = (id) => { const c = Cr(); try { return c && c.pic ? c.pic(id, 1) : ''; } catch (e) { return ''; } };
+  function slotHTML(s, x) { const L = C.LABEL;
+    if (s === 't1' || s === 't2') { const lab = `<b class="meLab">${s === 't1' ? L.t1 : L.t2}</b>`;
+      if (!x) return `<button class="meSlot meTool" data-meslot="${s}" aria-label="${s === 't1' ? L.t1 : L.t2}: empty">${img('slot_weapon_empty', 'meArt')}${lab}</button>`;
+      if (x.kind === 'taken') return `<button class="meSlot meTool taken" data-meslot="${s}" aria-label="${L.t2}: taken by the two-handed pickaxe">${img('slot_weapon_2h_taken', 'meArt')}${lab}</button>`;
+      const bronze = x.kind === 'pick' && x.grade === 'bronze' && !(x.id || '').startsWith('tool:tpick_'); // (Art's filled slot is the Bronze Pickaxe; any other item sits in the bare frame with its own icon)
+      return `<button class="meSlot meTool full" data-meslot="${s}" data-id="${x.id || 'stick'}" aria-label="${s === 't1' ? L.t1 : L.t2}: ${x.kind === 'pick' ? x.name : (Cr() ? Cr().nm(x.id) : x.g)}">${bronze ? img('slot_weapon_filled', 'meArt') : img('slot_empty', 'meArt') + `<span class="meIco">${x.id ? ico(x.id) : '\u26cf\ufe0f'}</span>`}${lab}</button>`; }
+    if (s === 'tether') return `<div class="meSlot meTeth" data-meslot="tether" aria-label="${L.tether}: coming soon">${img('slot_tether_empty', 'meArt')}<b class="meLab">${L.tether}</b></div>`;
+    return ''; }
+  function html() { const st = state(), L = C.LABEL, two = st.t1 && st.t1.kind === 'pick';
+    const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Pet slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Pet slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
+    return `<div class="meCol meL">${slotHTML('t1', st.t1)}${two ? '<i class="me2h" aria-hidden="true"><b>2H</b></i>' : ''}${slotHTML('t2', st.t2)}${slotHTML('tether')}</div>`
+      + `<div class="meCol meR">${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
+  function render() { if (typeof document === 'undefined') return; const el = document.getElementById('meEq'), w = document.getElementById('charWrap'); if (!el || !w || !w.classList.contains('me')) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
+  // a slot's chooser (a small sheet): what can go in, and Unequip for what is there
+  function chooser(s) { if (typeof openModal !== 'function') return; const st = state(), x = st[s], c = Cr(), O = options(s), L = C.LABEL, nm = (o) => o.name;
+    const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>` : '<div class="meCur dim">Empty</div>';
+    const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
+    openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
+  if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-meslot],[data-mepet],[data-mebag],[data-mex]'); if (!t) return; const c = Cr();
+    if (t.dataset.mebag) { if (typeof closeModalQuiet === 'function') closeModalQuiet(); if (c && c.open) c.open('bag'); return; }
+    if (t.dataset.mepet != null) { const p = state().pets[+t.dataset.mepet]; toast_(p && p.locked ? C.MSG.locked : '\ud83d\udc3e No pets yet'); return; }
+    if (t.dataset.meslot) { const s = t.dataset.meslot; if (s === 'tether') return toast_(C.MSG.tether); return chooser(s); }
+    const a = t.dataset.mex, s = t.dataset.s, id = t.dataset.id; let ok = false;
+    if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
+    if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
+  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser };
+})();
