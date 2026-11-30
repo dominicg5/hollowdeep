@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='6923358a';
+<script>window.HD_BUILD='34b5348e';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 6923358a</div>
-<script src="assets/vendor/three.min.js?v=6923358a"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 34b5348e</div>
+<script src="assets/vendor/three.min.js?v=34b5348e"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10680,10 +10680,15 @@ const PLAYER_MODELS = {
     // pelvis turning with the stride and the chest against it. Arms: Art's Idle arms (wrists exactly as hers) swung at the shoulder (swing deg, back at that
     // side's landing + lag), the elbow bent elbow deg (+ elbowA x the swing, more forward), drawn in toward the body adduct deg and the forearm in inward deg
     motion: { run: 'proc', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7,
-      runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 16]], stancePitch: [[0, 6], [0.15, 0], [0.5, 0], [1, -32]], ball: 0.13, heel: 0.059, ankleH: 0.087,
-        swing: [[0.16, -16, 68, -38], [0.38, 4, 104, -22], [0.6, 36, 88, -6], [0.8, 40, 46, 4]], flightRise: 0.012,
+      // (t801u) stancePitch eased through flat; ball 0.19: her toe tip off the ankle (her skinned toes dipped 2.6 cm into the ground rolling over 0.13)
+      runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 26]], stancePitch: [[0, 6], [0.12, 1.5], [0.2, 0.5], [0.45, 0], [0.7, -9], [1, -26]], ball: 0.19, heel: 0.059, ankleH: 0.087, liftE: 3,
+        // (t801u) the swing foot's path [s, z off her hips m, ankle height m, ankle angle on the shin deg (0 = her bind angle, + toes up)]: fitted offline (hd-notes/t801/opt3.py)
+        // for the smoothest knee / hip / ankle turns with her toes >= 16 mm clear mid-swing and the knee folding to 104 deg; footIn: her feet land 3 cm in from under her hip joints
+        swingFoot: [[0.12, -0.276, 0.232, 12.2], [0.36, -0.175, 0.26, 14.7], [0.6, 0.032, 0.188, 4.0], [0.8, 0.188, 0.123, -19.9], [0.92, 0.232, 0.117, -19.6]], flightRise: 0.012, footIn: 0.03,
         lean: 9, leanSpine: 0.55, pelvisYaw: 7, chestYaw: 9, pelvisRoll: 2.5, headLevel: 0.85,
-        arm: { swing0: -1, swing: 26, lag: 0.04, elbow: 84, elbowA: 8, adduct: 14, inward: 14 } },
+        // (t801u, Dominic: 'a more natural swing') arms: shoulders a sinusoid swing0 +- swing deg opposite the legs, the elbow elbow +- elbowA deg on its own phase elbowLag behind
+        // (more bent forward), the upper arm adduct +- adductA deg (in toward her midline swinging forward)
+        arm: { swing0: 3, swing: 30, lag: 0.04, elbow: 85, elbowA: 7, elbowLag: 0.03, adduct: 14, adductA: 4, inward: 14 } },
       // (t800u, Dominic: 'holding the pickaxe as if she's hugging it the way her hands curl around the shaft') a hand on a shaft keeps her wrist as her Idle has it
       // (hand turn = her bind turn on the forearm): the hand and forearm turn round the shaft until the elbow is where her upper arm reaches (char3d shaftArm),
       // the upper arm's twist so the elbow bends as a hinge; elbowPref: which way the elbow points from the shoulder when two turns fit (character space, R hand)
@@ -13981,18 +13986,19 @@ const CharView = (() => {
      chest counter-turn, head level. Arms: Art's Idle arms (her own wrist turn, exactly) swung at the shoulder, elbows held ~76-92 deg. Running with the pickaxe
      her right arm takes the shoulder carry (motion.carry, shaftArm). c._runM: this frame's cycle numbers, for the tests */
   const D2R = Math.PI / 180;
-  function keyCurve(K, x) { const n = K.length; if (x <= K[0][0]) return K[0].slice(1); if (x >= K[n - 1][0]) return K[n - 1].slice(1); let i = 0; while (i < n - 2 && x > K[i + 1][0]) i++;
-    const a = K[i], b = K[i + 1], h = b[0] - a[0], t = (x - a[0]) / h, t2 = t * t, t3 = t2 * t, sl = (j, d) => { const p = K[Math.max(0, j - 1)], q = K[Math.min(n - 1, j + 1)]; return (q[d] - p[d]) / (q[0] - p[0]); }, out = [];
-    for (let d = 1; d < a.length; d++) out.push((2 * t3 - 3 * t2 + 1) * a[d] + (t3 - 2 * t2 + t) * h * sl(i, d) + (-2 * t3 + 3 * t2) * b[d] + (t3 - t2) * h * sl(i + 1, d)); return out; } // a smooth curve through [x, v...] keys (cubic Hermite, Catmull-Rom slopes)
+  function keyCurve(K, x, S0, S1) { const n = K.length; if (x <= K[0][0]) return K[0].slice(1); if (x >= K[n - 1][0]) return K[n - 1].slice(1); let i = 0; while (i < n - 2 && x > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], h = b[0] - a[0], t = (x - a[0]) / h, t2 = t * t, t3 = t2 * t, sl = (j, d) => { if (j === 0 && S0) return S0[d - 1]; if (j === n - 1 && S1) return S1[d - 1]; const p = K[Math.max(0, j - 1)], q = K[Math.min(n - 1, j + 1)]; return (q[d] - p[d]) / (q[0] - p[0]); }, out = [];
+    for (let d = 1; d < a.length; d++) out.push((2 * t3 - 3 * t2 + 1) * a[d] + (t3 - 2 * t2 + t) * h * sl(i, d) + (-2 * t3 + 3 * t2) * b[d] + (t3 - t2) * h * sl(i + 1, d)); return out; } // a smooth curve through [x, v...] keys (cubic Hermite, Catmull-Rom slopes; S0 / S1: the end slopes when given)
   function runProc(c, f, w) { const MO = c.pm.motion || {}, RC = MO.runCycle, A = c.artB, R0 = c.artRest, BQ = c.artBindQ, r = f.run; if (!RC || !r || !BQ || w <= 0.001) return;
     const Sg = c.pm.gait.run.S, reach = RC.reach, d = clamp(2 * reach / Sg, 0.05, 0.45), wrap1 = (x) => ((x % 1) + 1) % 1, uR = wrap1((r.ph || 0) - (RC.ph0 || 0));
     const l1 = A.snR.position.length(), l2 = A.ftR.position.length(), a1 = Math.atan2(A.snR.position.z, -A.snR.position.y) / D2R, a2 = Math.atan2(A.ftR.position.z, -A.ftR.position.y) / D2R;
     const ank0 = R0.hips.y + A.thR.position.y + A.snR.position.y + A.ftR.position.y, hipOff = -A.thR.position.y;
-    const lift = (p) => (p < 0 ? RC.ball * Math.sin(-p * D2R) : RC.heel * Math.sin(p * D2R)) + RC.ankleH * (Math.cos(p * D2R) - 1); // toe-down rolls over the ball, toe-up over the heel
+    const lE = Math.sin((RC.liftE || 3) * D2R), lift = (p) => { const sp = Math.sin(p * D2R); return 0.5 * (RC.heel - RC.ball) * sp + 0.5 * (RC.heel + RC.ball) * sp * Math.tanh(sp / lE) + RC.ankleH * (Math.cos(p * D2R) - 1); }; // toe-down rolls over the ball (her toe tip), toe-up over the heel; (t801u) eased through flat (the pivot hand-over was a kink in her ankle's speed)
     const Dk = (k) => Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(k * D2R));
     const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x * D2R, y * D2R, z * D2R, 'YXZ')), pelQ = (ug) => { const cu = Math.cos(TAU * ug); return BQ.hips.clone().multiply(E(0, (RC.pelvisYaw || 0) * cu, -(RC.pelvisRoll || 0) * cu)); };
-    const stn = (s, k, ug) => { const kn = keyCurve(RC.stanceKnee, s)[0], p = keyCurve(RC.stancePitch, s)[0], z = reach * (1 - 2 * s), ay = ank0 + lift(p), D = Dk(kn), o = A['th' + k].position.clone().applyQuaternion(pelQ(ug)), dz = z - o.z;
-      return { kn, p, z, ay, Hj: ay + Math.sqrt(Math.max(1e-6, D * D - dz * dz)) - o.y - hipOff }; }; // (Hj: the hip joints' rest height for this stance; her pelvis turn moves the stance joint, so it is taken out here)
+    const fx = (k) => R0.hips.x + A['th' + k].position.x * (1 - (RC.footIn || 0) / Math.abs(A['th' + k].position.x || 1)); // (t801u) her foot line: footIn m in from under her hip joint
+    const stn = (s, k, ug) => { const kn = keyCurve(RC.stanceKnee, s)[0], p = keyCurve(RC.stancePitch, s)[0], z = reach * (1 - 2 * s), ay = ank0 + lift(p), D = Dk(kn), o = A['th' + k].position.clone().applyQuaternion(pelQ(ug)), dz = z - o.z, dx = fx(k) - (A.hips.position.x + o.x);
+      return { kn, p, z, ay, Hj: ay + Math.sqrt(Math.max(1e-6, D * D - dz * dz - dx * dx)) - o.y - hipOff }; }; // (Hj: the hip joints' rest height for this stance; her pelvis turn moves the stance joint, so it is taken out here)
     const ik = (z, v) => { const D = clamp(Math.hypot(z, v), Math.abs(l1 - l2) + 1e-4, (l1 + l2) * 0.9999), kn = Math.acos(clamp((D * D - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), b1 = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)); return { hip: (Math.atan2(z, v) + b1) / D2R, kn: kn / D2R }; };
     const q = uR % 0.5, kS = uR < 0.5 ? 'R' : 'L', kN = kS === 'R' ? 'L' : 'R', b0 = uR - q, eps = 1e-3; let Hj; if (q < d) Hj = stn(q / d, kS, uR).Hj;
     else { const t = (q - d) / (0.5 - d), Lf = 0.5 - d, s1 = stn(1, kS, b0 + d), s0 = stn(0, kN, b0 + 0.5), m0 = (s1.Hj - stn(1 - eps, kS, b0 + d - eps * d).Hj) / (eps * d), m1 = (stn(eps, kN, b0 + 0.5 + eps * d).Hj - s0.Hj) / (eps * d), t2 = t * t, t3 = t2 * t;
@@ -14001,19 +14007,31 @@ const CharView = (() => {
     const TT = { hips: BQ.hips.clone().multiply(E(0, yaw, roll)), spine: BQ.spine.clone().multiply(E(lS, -yaw * 0.5, 0)), chest: BQ.chest.clone().multiply(E(ln - lS, -yaw * 0.5 - cy, -roll)), neck: BQ.neck.clone().multiply(E(-hl, cy * 0.5, 0)), head: BQ.head.clone().multiply(E(-hl, cy * 0.5, 0)) };
     for (const k in TT) A[k].quaternion.slerp(TT[k], w); A.hips.position.lerp(_ts.set(R0.hips.x, Hj + hipOff, R0.hips.z), w); c.root.updateMatrixWorld(true);
     const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), Ri = c.root.matrixWorld.clone().invert(), qx = (deg) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -deg * D2R), out = { d, Hj, uR, legs: {}, arms: {} };
-    const s1 = stn(1, 'R', 0), s0 = stn(0, 'R', 0), g1 = ik(s1.z, Math.sqrt(Math.max(1e-6, Dk(s1.kn) ** 2 - s1.z ** 2))), g0 = ik(s0.z, Math.sqrt(Math.max(1e-6, Dk(s0.kn) ** 2 - s0.z ** 2))), KS = [[0, g1.hip, g1.kn, s1.p], ...RC.swing, [1, g0.hip, g0.kn, s0.p]];
-    for (const k of ['R', 'L']) { const u = wrap1(uR + (k === 'L' ? 0.5 : 0)), th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k]; let hip, kn, p;
-      if (u < d) { const sd = stn(u / d, k, uR), J = th.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), Hw = A.hips.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), g = ik(Hw.z + sd.z - J.z, J.y - sd.ay); hip = g.hip; kn = g.kn; p = sd.p; } // (the stance foot from her actual hip joint: planted exactly)
-      else { [hip, kn, p] = keyCurve(KS, (u - d) / (1 - d)); const J = th.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), az = l1 * Math.sin(hip * D2R) + l2 * Math.sin((hip - kn) * D2R), ayy = J.y - l1 * Math.cos(hip * D2R) - l2 * Math.cos((hip - kn) * D2R), fl = ank0 + lift(p) + 0.002;
-        if (ayy < fl) { const g = ik(az, J.y - fl); hip = g.hip; kn = g.kn; } } // (a swing foot never dips through the ground as she comes down to land: it skims in)
-      const hW = th.parent.getWorldQuaternion(new THREE.Quaternion()), thW = RQ.clone().multiply(qx(hip - a1)), snW = RQ.clone().multiply(qx(hip - kn - a2)), ftW = RQ.clone().multiply(qx(p));
-      th.quaternion.slerp(hW.invert().multiply(thW), w); sn.quaternion.slerp(thW.clone().invert().multiply(snW), w); ft.quaternion.slerp(snW.clone().invert().multiply(ftW), w); out.legs[k] = { u: +u.toFixed(4), hip, kn, p, stance: u < d }; }
+    /* (t801u, Dominic: 'her legs are like bow-legged ... below her knees something's disproportional ... go frame by frame and ensure that this is a smooth motion and her feet
+       aren't glitching'; measured frame by frame off her bones (hd-notes/t800/legprobe.js): her swing foot was keyed as a world pitch, so mid-recovery her ankle folded
+       73 deg up toward the shin (Art's Run clip: +-11); her feet ran at full hip width (Art's clip: ~2.3 cm in); the swing curve's ends did not match the stance foot's
+       speed (landing jolt 3.4-4.9 m/s in one frame); the toes dipped 2.6 cm into the ground rolling over the ball). Now: each leg moves in one plane from its hip joint
+       to its foot line (footIn m in toward her midline, thigh adducted to it, the knee a pure hinge in that plane), the swing foot on a smooth path of its own
+       (swingFoot [s, z off her hips, ankle height, ankle angle on the shin]; knee and hip from it), leaving and meeting the stance foot at its own speed (C1 at toe-off and
+       landing), the ankle angle keyed on the shin, the foot kept level side to side; the toe roll pivots on her toe tip (ball), eased through flat */
+    const qz = (rad) => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rad);
+    const pose = (s) => { const sd = stn(s, 'R', 0), g = ik(sd.z, Math.sqrt(Math.max(1e-6, Dk(sd.kn) ** 2 - sd.z ** 2))); return [sd.z, sd.ay, sd.p - (g.hip - g.kn)]; }, e2 = 1e-3; // (the stance foot: z off her hips, ankle height, ankle angle on the shin)
+    const P1 = pose(1), P0 = pose(0), dS = (a, b) => a.map((x, i) => ((b[i] - x) / e2) * (1 - d) / d), S1e = dS(pose(1 - e2), P1), S0e = dS(P0, pose(e2)), KS = [[0, ...P1], ...RC.swingFoot, [1, ...P0]];
+    for (const k of ['R', 'L']) { const u = wrap1(uR + (k === 'L' ? 0.5 : 0)), th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], J = th.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), dx = fx(k) - J.x; let hip, kn, p, ad;
+      if (u < d) { const sd = stn(u / d, k, uR), Hw = A.hips.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), dy = J.y - sd.ay, g = ik(Hw.z + sd.z - J.z, Math.hypot(dx, dy)); hip = g.hip; kn = g.kn; p = sd.p; ad = Math.atan2(dx, dy); } // (the stance foot from her actual hip joint: planted exactly, on its line)
+      else { const [fz, fy, an] = keyCurve(KS, (u - d) / (1 - d), S1e, S0e), Hw = A.hips.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), zz = Hw.z + fz - J.z; let dy = J.y - fy, g = ik(zz, Math.hypot(dx, dy)); p = an + (g.hip - g.kn);
+        const fl = ank0 + lift(p) - 0.008; if (fy < fl) { dy = J.y - fl; g = ik(zz, Math.hypot(dx, dy)); p = an + (g.hip - g.kn); } hip = g.hip; kn = g.kn; ad = Math.atan2(dx, dy); } // (the swing foot on its own smooth path - swingFoot - clear of the ground; a last-resort lift if it ever dips 8 mm in)
+      const hW = th.parent.getWorldQuaternion(new THREE.Quaternion()), LQ = RQ.clone().multiply(qz(ad)), thW = LQ.clone().multiply(qx(hip - a1)), snW = LQ.clone().multiply(qx(hip - kn - a2)), ftW = RQ.clone().multiply(qx(p));
+      th.quaternion.slerp(hW.invert().multiply(thW), w); sn.quaternion.slerp(thW.clone().invert().multiply(snW), w); ft.quaternion.slerp(snW.clone().invert().multiply(ftW), w); out.legs[k] = { u: +u.toFixed(4), hip, kn, p, ad: ad / D2R, stance: u < d }; }
     c.root.updateMatrixWorld(true);
+    /* (t801u, Dominic: 'there needs to be a more natural swing in them ... her arms swinging more smoothly like an actual run') each arm a smooth sinusoid opposite its
+       leg at the shoulder (swing0 +- swing deg, forward-biased), the elbow on its own phase a touch behind the shoulder (elbowLag) bending elbowA more on the forward
+       swing, the upper arm coming in toward her midline as it swings forward (adductA) and out behind */
     const AR = RC.arm || {}, fwd = V(0, 0, 1).applyQuaternion(RQ), Rc = (ax, deg) => new THREE.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(RQ), deg * D2R), tgt = {};
     for (const k of ['R', 'L']) { const sg = k === 'R' ? -1 : 1, u = wrap1(uR + (k === 'L' ? 0.5 : 0)), ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k];
-      const al = AR.swing0 - AR.swing * Math.cos(TAU * (u - (AR.lag || 0))), be = AR.elbow + AR.elbowA * (al - AR.swing0) / AR.swing; // (back at her own side's landing)
+      const cs = -Math.cos(TAU * (u - (AR.lag || 0))), al = AR.swing0 + AR.swing * cs, be = AR.elbow + AR.elbowA * -Math.cos(TAU * (u - (AR.lag || 0) - (AR.elbowLag || 0))), adw = (AR.adduct || 0) + (AR.adductA || 0) * cs; // (back at her own side's landing)
       const S0 = ua.getWorldPosition(V(0, 0, 0)), E0 = fa.getWorldPosition(V(0, 0, 0)), H0 = hd.getWorldPosition(V(0, 0, 0)), uaW0 = ua.getWorldQuaternion(new THREE.Quaternion()), faW0 = fa.getWorldQuaternion(new THREE.Quaternion());
-      const sw = Rc(V(1, 0, 0), -al).multiply(Rc(V(0, 0, 1), -sg * (AR.adduct || 0))), uaW = sw.clone().multiply(uaW0), ud = E0.clone().sub(S0).applyQuaternion(sw).normalize();
+      const sw = Rc(V(1, 0, 0), -al).multiply(Rc(V(0, 0, 1), -sg * adw)), uaW = sw.clone().multiply(uaW0), ud = E0.clone().sub(S0).applyQuaternion(sw).normalize();
       const b0 = Math.acos(clamp(E0.clone().sub(S0).normalize().dot(H0.clone().sub(E0).normalize()), -1, 1)) / D2R, hx = V(0, 0, 0).crossVectors(ud, fwd).normalize();
       let faW = sw.clone().multiply(faW0); faW = new THREE.Quaternion().setFromAxisAngle(hx, (be - b0) * D2R).multiply(faW); faW = Rc(V(0, 1, 0), -sg * (AR.inward || 0)).multiply(faW);
       tgt[k] = { ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(uaW), fa: uaW.clone().invert().multiply(faW), hd: BQ['hd' + k].clone() }; out.arms[k] = { swing: al, elbow: be }; }

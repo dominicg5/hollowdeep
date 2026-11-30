@@ -154,19 +154,31 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
         const M = c._runM, o = { ph: CharView.an.rp, M: M ? { R: M.legs.R.stance, L: M.legs.L.stance } : null }, ch = P('chest');
         for (const sd of ['R', 'L']) { const th = P('thigh' + sd), sn = P('shin' + sd), ft = P('foot' + sd), ua = P('upperArm' + sd), fa = P('forearm' + sd), hd = P('hand' + sd);
           o['k' + sd] = ang(sn.clone().sub(th), ft.clone().sub(sn)); o['e' + sd] = ang(fa.clone().sub(ua), hd.clone().sub(fa)); o['w' + sd] = 2 * Math.acos(Math.min(1, Math.abs(by['hand' + sd].quaternion.dot(q0['hand' + sd])))) * D;
-          o['fz' + sd] = ft.z; o['hz' + sd] = hd.z - ch.z; o['hy' + sd] = hd.y - ua.y; o['hx' + sd] = hd.x; }
+          o['fz' + sd] = ft.z; o['fy' + sd] = ft.y; o['hz' + sd] = hd.z - ch.z; o['hy' + sd] = hd.y - ua.y; o['hx' + sd] = hd.x;
+          const fw = V3().set(0, 0, 1).applyQuaternion(by['foot' + sd].getWorldQuaternion(new THREE.Quaternion())).transformDirection(Ri); o['an' + sd] = ang(ft.clone().sub(sn), fw) - 90; // (t801u) her ankle on her shin (0 = square)
+          o['ax' + sd] = (ft.x - th.x) * (sd === 'R' ? -1 : 1); o['sh' + sd] = Math.atan2(fa.z - ua.z, ua.y - fa.y) * D; }
         const hp = P('hips'), nk = P('neck'); o.lean = Math.atan2(nk.z - hp.z, nk.y - hp.y) * D; o.hy = hp.y; F.push(o); }
       CharView.st.paused = false; const r = (k) => [+Math.min(...F.map((o) => o[k])).toFixed(1), +Math.max(...F.map((o) => o[k])).toFixed(1)], out = { n: F.length, proc: c.pm.motion.run, contact: { R: [], L: [] }, slide: 0, flight: 0 };
       for (const k of ['kR', 'kL', 'eR', 'eL', 'wR', 'wL', 'lean']) out[k] = r(k); out.bob = +(Math.max(...F.map((o) => o.hy)) - Math.min(...F.map((o) => o.hy))).toFixed(3);
       out.reach = +Math.max(...F.map((o) => Math.max(o.hzR, o.hzL))).toFixed(3); out.handH = (() => { const o = F.reduce((a, b) => (Math.max(b.hzR, b.hzL) > Math.max(a.hzR, a.hzL) ? b : a)); return +(o.hzR > o.hzL ? o.hyR : o.hyL).toFixed(3); })(); out.cross = [+Math.max(...F.map((o) => o.hxR)).toFixed(3), +Math.min(...F.map((o) => o.hxL)).toFixed(3)];
       for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i]; if (!a.M || !b.M) continue; if (!b.M.R && !b.M.L) out.flight++; for (const sd of ['R', 'L']) { if (b.M[sd] && !a.M[sd]) out.contact[sd].push(+b['k' + sd].toFixed(1)); if (a.M[sd] && b.M[sd]) out.slide = Math.max(out.slide, Math.abs(b['fz' + sd] - a['fz' + sd] + (((b.ph - a.ph) % 1) + 1) % 1 * S)); } }
-      out.slide = +out.slide.toFixed(4); return out; });
+      out.slide = +out.slide.toFixed(4);
+      // (t801u) her ankle on her shin, her feet's line in from under her hip joints, the largest jump in a foot's ground speed from one frame to the next, her shoulder swing
+      for (const k of ['anR', 'anL', 'axR', 'axL', 'shR', 'shL']) out[k] = [+Math.min(...F.map((o) => o[k])).toFixed(3), +Math.max(...F.map((o) => o[k])).toFixed(3)];
+      out.dv = 0; for (const sd of ['R', 'L']) { let pv = null; for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i], v = [(b['fz' + sd] - a['fz' + sd] + ((((b.ph - a.ph) % 1) + 1) % 1) * S) * 60, (b['fy' + sd] - a['fy' + sd]) * 60]; if (pv) out.dv = Math.max(out.dv, Math.hypot(v[0] - pv[0], v[1] - pv[1])); pv = v; } } out.dv = +out.dv.toFixed(3);
+      return out; });
     const cK = [...RC.contact.R, ...RC.contact.L];
     ok(RC.proc === 'proc' && RC.kR[1] >= 90 && RC.kR[1] <= 115 && RC.kL[1] >= 90 && RC.kL[1] <= 115 && cK.length >= 4 && cK.every((x) => x >= 18 && x <= 32) && RC.flight > 5 && RC.slide < 0.003,
       't800u: her run legs - the trailing knee folds 90-115 deg in recovery, the front knee 18-32 deg at each foot strike, a flight phase between strides, the planted foot does not slide (< 3 mm a frame): ' + JSON.stringify({ kR: RC.kR, kL: RC.kL, contact: RC.contact, flight: RC.flight, n: RC.n, slide: RC.slide }));
     ok(RC.lean[0] >= 4 && RC.lean[1] <= 10 && RC.bob < 0.08, 't800u: her trunk leans 4-10 deg (hips to neck; was 19-21), hips bob < 8 cm: ' + JSON.stringify({ lean: RC.lean, bob: RC.bob }));
     ok(RC.wR[1] < 3 && RC.wL[1] < 3 && RC.eR[0] >= 70 && RC.eR[1] <= 100 && RC.eL[0] >= 70 && RC.eL[1] <= 100 && RC.reach < 0.34 && RC.handH > -0.2 && RC.handH < 0.02 && RC.cross[0] < -0.08 && RC.cross[1] > 0.08,
-      't800u: her run arms - wrists on her own hand turn (no fold, < 3 deg), elbows 70-100 deg, the forward hand stops below her shoulder at chest height and never crosses her midline: ' + JSON.stringify({ wR: RC.wR, wL: RC.wL, eR: RC.eR, eL: RC.eL, reach: RC.reach, handH: RC.handH, cross: RC.cross })); }
+      't800u: her run arms - wrists on her own hand turn (no fold, < 3 deg), elbows 70-100 deg, the forward hand stops below her shoulder at chest height and never crosses her midline: ' + JSON.stringify({ wR: RC.wR, wL: RC.wL, eR: RC.eR, eL: RC.eL, reach: RC.reach, handH: RC.handH, cross: RC.cross }));
+    /* (t801u, Dominic: 'her legs are like bow-legged ... below her knees something's disproportional ... ensure that this is a smooth motion and her feet aren't glitching'; before, off
+       build 6923358a: ankle on the shin -8..+78 deg (folded up in recovery), feet straight under the hip joints, foot ground-speed jump 4.9 a frame at landing, shoulders -33..+27) */
+    ok(['anR', 'anL'].every((k) => RC[k][0] >= -30 && RC[k][1] <= 30) && ['axR', 'axL'].every((k) => RC[k][0] >= -0.05 && RC[k][1] <= -0.01) && RC.dv < 2.6 && RC.bob < 0.08,
+      't801u: her run feet - the ankle stays within 30 deg of square on the shin (no fold), her feet run 1-5 cm in from under her hip joints, no foot pop (ground-speed jump < 2.6 a frame): ' + JSON.stringify({ anR: RC.anR, anL: RC.anL, axR: RC.axR, axL: RC.axL, dv: RC.dv, bob: RC.bob }));
+    ok(['shR', 'shL'].every((k) => RC[k][1] >= 25 && RC[k][1] <= 40 && RC[k][0] <= -20 && RC[k][0] >= -40) && RC.eR[0] >= 78 && RC.eR[1] <= 96 && RC.eL[0] >= 78 && RC.eL[1] <= 96,
+      't801u: her run arm swing - shoulders 25-40 deg forward and 20-40 deg back, elbows 78-96 deg: ' + JSON.stringify({ shR: RC.shR, shL: RC.shL, eR: RC.eR, eL: RC.eL })); }
   await p.evaluate(() => { Equip.equipPick(window.__pk); CharView.setAnim('idle'); }); await p.waitForTimeout(600);
   // (t788u) the climbing picks (both fists), idle and on the trial wall (a fallback motion)
   await p.evaluate(() => CharView.setTool('climb')); await p.waitForTimeout(2500); await p.waitForFunction((h) => { const e = CharView.an && CharView.an.eq; return e && !e.seq && e.held === h; }, 'climb', { timeout: 30000 }).catch(() => {}); await gr('climb', 'R', 'Idle'); await gr('climb', 'L', 'Idle');

@@ -351,10 +351,15 @@ const PLAYER_MODELS = {
     // pelvis turning with the stride and the chest against it. Arms: Art's Idle arms (wrists exactly as hers) swung at the shoulder (swing deg, back at that
     // side's landing + lag), the elbow bent elbow deg (+ elbowA x the swing, more forward), drawn in toward the body adduct deg and the forearm in inward deg
     motion: { run: 'proc', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7,
-      runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 16]], stancePitch: [[0, 6], [0.15, 0], [0.5, 0], [1, -32]], ball: 0.13, heel: 0.059, ankleH: 0.087,
-        swing: [[0.16, -16, 68, -38], [0.38, 4, 104, -22], [0.6, 36, 88, -6], [0.8, 40, 46, 4]], flightRise: 0.012,
+      // (t801u) stancePitch eased through flat; ball 0.19: her toe tip off the ankle (her skinned toes dipped 2.6 cm into the ground rolling over 0.13)
+      runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 26]], stancePitch: [[0, 6], [0.12, 1.5], [0.2, 0.5], [0.45, 0], [0.7, -9], [1, -26]], ball: 0.19, heel: 0.059, ankleH: 0.087, liftE: 3,
+        // (t801u) the swing foot's path [s, z off her hips m, ankle height m, ankle angle on the shin deg (0 = her bind angle, + toes up)]: fitted offline (hd-notes/t801/opt3.py)
+        // for the smoothest knee / hip / ankle turns with her toes >= 16 mm clear mid-swing and the knee folding to 104 deg; footIn: her feet land 3 cm in from under her hip joints
+        swingFoot: [[0.12, -0.276, 0.232, 12.2], [0.36, -0.175, 0.26, 14.7], [0.6, 0.032, 0.188, 4.0], [0.8, 0.188, 0.123, -19.9], [0.92, 0.232, 0.117, -19.6]], flightRise: 0.012, footIn: 0.03,
         lean: 9, leanSpine: 0.55, pelvisYaw: 7, chestYaw: 9, pelvisRoll: 2.5, headLevel: 0.85,
-        arm: { swing0: -1, swing: 26, lag: 0.04, elbow: 84, elbowA: 8, adduct: 14, inward: 14 } },
+        // (t801u, Dominic: 'a more natural swing') arms: shoulders a sinusoid swing0 +- swing deg opposite the legs, the elbow elbow +- elbowA deg on its own phase elbowLag behind
+        // (more bent forward), the upper arm adduct +- adductA deg (in toward her midline swinging forward)
+        arm: { swing0: 3, swing: 30, lag: 0.04, elbow: 85, elbowA: 7, elbowLag: 0.03, adduct: 14, adductA: 4, inward: 14 } },
       // (t800u, Dominic: 'holding the pickaxe as if she's hugging it the way her hands curl around the shaft') a hand on a shaft keeps her wrist as her Idle has it
       // (hand turn = her bind turn on the forearm): the hand and forearm turn round the shaft until the elbow is where her upper arm reaches (char3d shaftArm),
       // the upper arm's twist so the elbow bends as a hinge; elbowPref: which way the elbow points from the shoulder when two turns fit (character space, R hand)
