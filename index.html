@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='dd25ece5';
+<script>window.HD_BUILD='54db56ea';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build dd25ece5</div>
-<script src="assets/vendor/three.min.js?v=dd25ece5"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 54db56ea</div>
+<script src="assets/vendor/three.min.js?v=54db56ea"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -14015,10 +14015,26 @@ const CharView = (() => {
     if (cw > 0) { const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), sR = c.root.getWorldScale(V(0, 0, 0)).x, d = V(PC.dir[0], PC.dir[1], PC.dir[2]).normalize(), bl = V(0, 0, 0).crossVectors(V(1, 0, 0), d).normalize(), zz = V(0, 0, 0).crossVectors(bl, d);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bl, d, zz)).premultiply(RQ), g = c.artB.uaR.getWorldPosition(V(0, 0, 0)).add(V(PC.at[0], PC.at[1], PC.at[2]).multiplyScalar(sR).applyQuaternion(RQ)); T.pick.q.slerp(q, cw); T.pick.g.lerp(g, cw); }
     if (bt.swords) for (const k of ['R', 'L']) { const o = bt.swords[k]; if (o && o.visible !== false) T[k] = tw(o, 'sword', k); } }
+  /* (t804u/t805u, Dominic: 'in her attacks her legs literally pull off her body and you can see the hollow inside of the leg') the motion rig's thigh turns (Mine,
+     sword swings) carry a 130-215 deg twist about the thigh's own length, which its simple legs never showed; copied onto her, each leg tube turned inside her shorts
+     and opened her leg-to-shorts seam (her model: the leg is a separate tube, its top rim 100% thigh, against the shorts' rim ~55% thigh / 40% hips) by ~10 cm.
+     Rebuilt here from where her hip, knee and ankle are and her foot's own turn: each thigh turned only as far as its direction needs, its knee hinge square to the
+     bend within 35 deg of her own side-to-side axis (a hip's natural turn-in / out), the shin a pure hinge, the foot exactly as it was. Rotations only. */
+  const _ut = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
+  function legUntwist(c) { const A = c.artB; if (!A) return; c.root.updateMatrixWorld(true); const side = V(1, 0, 0).applyQuaternion(A.hips.getWorldQuaternion(new THREE.Quaternion())); // (her pelvis' side-to-side axis)
+    for (const k of ['R', 'L']) { const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], J = th.getWorldPosition(V(0, 0, 0)), K = sn.getWorldPosition(V(0, 0, 0)), N = ft.getWorldPosition(V(0, 0, 0)), Fw = ft.getWorldQuaternion(new THREE.Quaternion());
+      const td = K.clone().sub(J).normalize(), sd = N.clone().sub(K).normalize(), h = V(0, 0, 0).crossVectors(td, sd), hl = h.length(), sp = side.clone().addScaledVector(td, -side.dot(td)).normalize(), wB = clamp((hl - 0.05) / 0.15, 0, 1);
+      const hn = hl > 1e-6 ? h.multiplyScalar(1 / hl) : sp.clone(), tA = Math.atan2(V(0, 0, 0).crossVectors(sp, hn).dot(td), sp.dot(hn)) * wB, X = sp.clone().applyAxisAngle(td, clamp(tA, -0.61, 0.61)); // (her knee's hinge: square to the bend, but turned no more than 35 deg off her own side-to-side axis - near straight, that axis)
+      const r = sn.position.clone().normalize(), Bl = new THREE.Matrix4().makeBasis(V(1, 0, 0), r.clone().negate(), V(1, 0, 0).cross(r.clone().negate())), Bw = new THREE.Matrix4().makeBasis(X, td.clone().negate(), X.clone().cross(td.clone().negate()));
+      const Qt = new THREE.Quaternion().setFromRotationMatrix(Bw.multiply(Bl.invert())), hW = th.parent.getWorldQuaternion(new THREE.Quaternion());
+      th.quaternion.copy(hW.clone().invert().multiply(Qt)); const sl = sd.clone().applyQuaternion(Qt.clone().invert()), rs = ft.position.clone().normalize(), an = Math.atan2(rs.y * sl.z - rs.z * sl.y, rs.y * sl.y + rs.z * sl.z);
+      sn.quaternion.setFromAxisAngle(V(1, 0, 0), an); ft.quaternion.copy(Qt.clone().multiply(sn.quaternion).invert().multiply(Fw)); }
+    c.root.updateMatrixWorld(true); }
   function rigBlend(c, I, wRig, kLeg) { const B = c.B, A = c.artB, PM = c.pm, R0 = c.artRest, MO = PM.motion || {}, ARM = /^(ua|fa|hd)[RL]$/, tq = new THREE.Quaternion();
     const arms = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
     const RT = c.artRigT = c.artRigT || {}; for (const k in ART_B) { if (ARM.test(k)) continue; const a = A[k]; tq.copy(B[k].quaternion); if (ART_LEG[k] && kLeg > 0) tq.slerp(a.quaternion, kLeg); (RT[k] = RT[k] || new THREE.Quaternion()).copy(tq); a.quaternion.slerp(tq, wRig); /* (artRigT: the full-weight target, for the tests) */
       if (k === 'hips') { const h = B.hips.position, ph = _ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK); if (kLeg > 0) ph.lerp(a.position, kLeg); a.position.lerp(ph, wRig); } }
+    if (wRig > 0.001) legUntwist(c); // (t804u) her legs straight from the rig's, without its thigh twist
     c.root.updateMatrixWorld(true); const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, T = c._rigT || {};
     for (const k of ['R', 'L']) { const ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k], sh = ua.getWorldPosition(V(0, 0, 0)), el = fa.getWorldPosition(V(0, 0, 0)), L = sh.distanceTo(el) + el.distanceTo(hd.getWorldPosition(V(0, 0, 0)));
       let W, Q; const t = T[k] || (k === 'R' && T.pick && T.carry > 0.001 ? T.pick : null); /* (t791u: the run carry - her right fist on the pickaxe on her shoulder) */
@@ -14062,9 +14078,9 @@ const CharView = (() => {
     const ank0 = R0.hips.y + A.thR.position.y + A.snR.position.y + A.ftR.position.y, hipOff = -A.thR.position.y;
     const lE = Math.sin((RC.liftE || 3) * D2R), lift = (p) => { const sp = Math.sin(p * D2R); return 0.5 * (RC.heel - RC.ball) * sp + 0.5 * (RC.heel + RC.ball) * sp * Math.tanh(sp / lE) + RC.ankleH * (Math.cos(p * D2R) - 1); }; // toe-down rolls over the ball (her toe tip), toe-up over the heel; (t801u) eased through flat (the pivot hand-over was a kink in her ankle's speed)
     const Dk = (k) => Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(k * D2R));
-    const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x * D2R, y * D2R, z * D2R, 'YXZ')), pelQ = (ug) => { if (CL) return runClipQ(CL, 'hips', ug, new THREE.Quaternion()); const cu = Math.cos(TAU * ug); return BQ.hips.clone().multiply(E(0, (RC.pelvisYaw || 0) * cu, -(RC.pelvisRoll || 0) * cu)); };
+    const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x * D2R, y * D2R, z * D2R, 'YXZ')), pelQ = (ug) => { if (CL) return runClipQ(CL, 'hips', ug, new THREE.Quaternion()).multiply(E(0, (RC.clipPelvisYaw || 0) * Math.cos(TAU * ug), 0)); const cu = Math.cos(TAU * ug); return BQ.hips.clone().multiply(E(0, (RC.pelvisYaw || 0) * cu, -(RC.pelvisRoll || 0) * cu)); };
     const fx = (k) => R0.hips.x + A['th' + k].position.x * (1 - (RC.footIn || 0) / Math.abs(A['th' + k].position.x || 1)); // (t801u) her foot line: footIn m in from under her hip joint
-    const stn = (s, k, ug) => { const kn = keyCurve(RC.stanceKnee, s)[0], p = keyCurve(RC.stancePitch, s)[0], z = reach * (1 - 2 * s), ay = ank0 + lift(p), D = Dk(kn), o = A['th' + k].position.clone().applyQuaternion(pelQ(ug)), dz = z - o.z, dx = fx(k) - (A.hips.position.x + o.x);
+    const stn = (s, k, ug) => { const kn = keyCurve(RC.stanceKnee, s)[0], p = keyCurve(RC.stancePitch, s)[0], z = reach * (1 - 2 * s) - (RC.stanceShift || 0), ay = ank0 + lift(p), D = Dk(kn), o = A['th' + k].position.clone().applyQuaternion(pelQ(ug)), dz = z - o.z, dx = fx(k) - (A.hips.position.x + o.x);
       return { kn, p, z, ay, Hj: ay + Math.sqrt(Math.max(1e-6, D * D - dz * dz - dx * dx)) - o.y - hipOff }; }; // (Hj: the hip joints' rest height for this stance; her pelvis turn moves the stance joint, so it is taken out here)
     const ik = (z, v) => { const D = clamp(Math.hypot(z, v), Math.abs(l1 - l2) + 1e-4, (l1 + l2) * 0.9999), kn = Math.acos(clamp((D * D - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), b1 = Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)); return { hip: (Math.atan2(z, v) + b1) / D2R, kn: kn / D2R }; };
     const q = uR % 0.5, kS = uR < 0.5 ? 'R' : 'L', kN = kS === 'R' ? 'L' : 'R', b0 = uR - q, eps = 1e-3; let Hj; if (q < d) Hj = stn(q / d, kS, uR).Hj;
@@ -14073,7 +14089,8 @@ const CharView = (() => {
     const cu = Math.cos(TAU * uR), yaw = (RC.pelvisYaw || 0) * cu, roll = -(RC.pelvisRoll || 0) * cu, cy = (RC.chestYaw || 0) * cu, ln = RC.lean || 0, lS = ln * (RC.leanSpine ?? 0.5), hl = (RC.headLevel ?? 1) * ln * 0.5;
     const TT = { hips: BQ.hips.clone().multiply(E(0, yaw, roll)), spine: BQ.spine.clone().multiply(E(lS, -yaw * 0.5, 0)), chest: BQ.chest.clone().multiply(E(ln - lS, -yaw * 0.5 - cy, -roll)), neck: BQ.neck.clone().multiply(E(-hl, cy * 0.5, 0)), head: BQ.head.clone().multiply(E(-hl, cy * 0.5, 0)) };
     if (CL) { const cw0 = MO.carry ? c._carry || 0 : 0; TT.shR = A.shR.quaternion.clone(); TT.shL = A.shL.quaternion.clone(); // (t802u) her trunk, head and collarbones as the clip has them -
-      for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'shL']) { const q = runClipQ(CL, _RCB[k], uR, new THREE.Quaternion()); TT[k] = cw0 > 0 && (k === 'neck' || k === 'head' || k === 'shR') ? q.slerp(TT[k], cw0) : q; } } // with the pickaxe on her right shoulder her right collarbone, neck and head stay as before, so the shaft still rests on her shoulder
+      for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'shL']) { const q = runClipQ(CL, _RCB[k], uR, new THREE.Quaternion()); TT[k] = cw0 > 0 && (k === 'neck' || k === 'head' || k === 'shR') ? q.slerp(TT[k], cw0) : q; } 
+      if (RC.clipPelvisYaw) { const py = RC.clipPelvisYaw * Math.cos(TAU * uR); TT.hips.multiply(E(0, py, 0)); TT.spine.premultiply(E(0, -py, 0)); } } // (t804u, Dominic: 'the legs hiking up ... too far down her legs') her pelvis turns with her legs - the swinging leg's hip comes forward with it - and her spine takes the turn back out, so her chest and arms stay as the clip has them // with the pickaxe on her right shoulder her right collarbone, neck and head stay as before, so the shaft still rests on her shoulder
     for (const k in TT) A[k].quaternion.slerp(TT[k], w); A.hips.position.lerp(_ts.set(R0.hips.x, Hj + hipOff, R0.hips.z), w); c.root.updateMatrixWorld(true);
     const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), Ri = c.root.matrixWorld.clone().invert(), qx = (deg) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -deg * D2R), out = { d, Hj, uR, legs: {}, arms: {} };
     /* (t801u, Dominic: 'her legs are like bow-legged ... below her knees something's disproportional ... go frame by frame and ensure that this is a smooth motion and her feet
@@ -14085,7 +14102,7 @@ const CharView = (() => {
        landing), the ankle angle keyed on the shin, the foot kept level side to side; the toe roll pivots on her toe tip (ball), eased through flat */
     const qz = (rad) => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rad);
     const pose = (s) => { const sd = stn(s, 'R', 0), g = ik(sd.z, Math.sqrt(Math.max(1e-6, Dk(sd.kn) ** 2 - sd.z ** 2))); return [sd.z, sd.ay, sd.p - (g.hip - g.kn)]; }, e2 = 1e-3; // (the stance foot: z off her hips, ankle height, ankle angle on the shin)
-    const P1 = pose(1), P0 = pose(0), dS = (a, b) => a.map((x, i) => ((b[i] - x) / e2) * (1 - d) / d), S1e = dS(pose(1 - e2), P1), S0e = dS(P0, pose(e2)), KS = [[0, ...P1], ...RC.swingFoot, [1, ...P0]];
+    const P1 = pose(1), P0 = pose(0), dS = (a, b) => a.map((x, i) => ((b[i] - x) / e2) * (1 - d) / d), S1e = dS(pose(1 - e2), P1), S0e = dS(P0, pose(e2)), KS = [[0, ...P1], ...RC.swingFoot.map((K) => [K[0], K[1] - (RC.stanceShift || 0), K[2], K[3]]), [1, ...P0]]; // (t804u) stanceShift: her stance foot lands closer under her and pushes off further behind (the swing path moves back with it)
     for (const k of ['R', 'L']) { const u = wrap1(uR + (k === 'L' ? 0.5 : 0)), th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], J = th.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), dx = fx(k) - J.x; let hip, kn, p, ad;
       if (u < d) { const sd = stn(u / d, k, uR), Hw = A.hips.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), dy = J.y - sd.ay, g = ik(Hw.z + sd.z - J.z, Math.hypot(dx, dy)); hip = g.hip; kn = g.kn; p = sd.p; ad = Math.atan2(dx, dy); } // (the stance foot from her actual hip joint: planted exactly, on its line)
       else { const [fz, fy, an] = keyCurve(KS, (u - d) / (1 - d), S1e, S0e), Hw = A.hips.getWorldPosition(V(0, 0, 0)).applyMatrix4(Ri), zz = Hw.z + fz - J.z; let dy = J.y - fy, g = ik(zz, Math.hypot(dx, dy)); p = an + (g.hip - g.kn);
@@ -14104,7 +14121,12 @@ const CharView = (() => {
       const b0 = Math.acos(clamp(E0.clone().sub(S0).normalize().dot(H0.clone().sub(E0).normalize()), -1, 1)) / D2R, hx = V(0, 0, 0).crossVectors(ud, fwd).normalize();
       let faW = sw.clone().multiply(faW0); faW = new THREE.Quaternion().setFromAxisAngle(hx, (be - b0) * D2R).multiply(faW); faW = Rc(V(0, 1, 0), -sg * (AR.inward || 0)).multiply(faW);
       tgt[k] = { ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(uaW), fa: uaW.clone().invert().multiply(faW), hd: BQ['hd' + k].clone() }; out.arms[k] = { swing: al, elbow: be };
-      if (CL) { tgt[k] = { ua: runClipQ(CL, _RCB['ua' + k], uR, new THREE.Quaternion()), fa: runClipQ(CL, _RCB['fa' + k], uR, new THREE.Quaternion()), hd: BQ['hd' + k].clone() }; out.arms[k] = { clip: true }; } } // (t802u) the clip's arms (re-centred swing, its elbows), her own wrists
+      if (CL) { tgt[k] = { ua: runClipQ(CL, _RCB['ua' + k], uR, new THREE.Quaternion()), fa: runClipQ(CL, _RCB['fa' + k], uR, new THREE.Quaternion()), hd: BQ['hd' + k].clone() }; out.arms[k] = { clip: true };
+        if (RC.armOut != null) { const Qp = ua.parent.getWorldQuaternion(new THREE.Quaternion()), RQi = RQ.clone().invert(), dl = fa.position.clone().normalize(); // (t804u, Dominic: 'her arms are squished against her body ... swinging way too narrow; her arms should be out more')
+          for (let it = 0; it < 2; it++) { const dW = dl.clone().applyQuaternion(Qp.clone().multiply(tgt[k].ua)).applyQuaternion(RQi), ab = Math.atan2(dW.x * sg, -dW.y) / D2R, sw = Math.atan2(dW.z, -dW.y) / D2R, want = RC.armOut - (RC.armOutA || 0) * clamp(sw / 32, -1, 1);
+            tgt[k].ua = Qp.clone().invert().multiply(Rc(V(0, 0, 1), sg * (want - ab)).multiply(Qp.clone().multiply(tgt[k].ua))); out.arms[k].ab = want; } // her upper arm armOut deg out from her side (armOutA less as it swings forward, more behind), turned about her forward axis so the swing is unchanged
+          if (RC.foreOut != null) { const eW = Qp.clone().multiply(tgt[k].ua), fW = eW.clone().multiply(tgt[k].fa), dF = hd.position.clone().normalize().applyQuaternion(fW).applyQuaternion(RQi), r = Math.hypot(dF.y, dF.z), fo = Math.atan2(dF.x * sg, r) / D2R; // her forearm no more than ~foreOut deg in toward her midline (her hands clear of her coat)
+            const fT = RC.foreOut + 6 * Math.log1p(Math.exp((fo - RC.foreOut) / 6)); if (fT - fo > 0.05) { const dT = V(sg * Math.tan(fT * D2R) * r, dF.y, dF.z).normalize(), /* (a soft floor, so the forearm eases off it with no kink) */ qR = new THREE.Quaternion().setFromUnitVectors(dF, dT), qW = RQ.clone().multiply(qR).multiply(RQi); tgt[k].fa = eW.clone().invert().multiply(qW.multiply(fW)); } } } } } // (t802u) the clip's arms (re-centred swing, its elbows), her own wrists
     // running with the pickaxe: the shaft on top of her right shoulder, her right fist on the lower shaft (motion.carry)
     const CY = MO.carry, cw = c._carry || 0, bt = c.built || {}, EQ = f.eq || {};
     if (CY && cw > 0.001 && bt.pick && bt.pick.parent === c.B.hdR && EQ.held === 'pick' && !EQ.seq) { const G = handGrip(c, 'R', 'pick');
