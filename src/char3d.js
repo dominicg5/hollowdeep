@@ -1391,6 +1391,8 @@ const CharView = (() => {
       let W, Q; const t = T[k];
       if (t) { Q = t.q.clone().multiply(t.G.q.clone().invert()); W = t.g.clone().sub(t.G.at.clone().multiplyScalar(kW).applyQuaternion(Q)); }
       else { Q = _ap.Q[k].clone(); W = _ap.P[k].clone().sub(c.artGrip[k].clone().add(PALM).multiplyScalar(kW).applyQuaternion(Q));
+        const lo = (MO.runArmLow || 0) * kLeg; if (lo > 0) { const dn = V(0, -1, 0).applyQuaternion(c.root.getWorldQuaternion(new THREE.Quaternion())), v = W.clone().sub(sh), d = v.dot(dn), need = lo * 0.997 * L; /* (t792u) running: the rig's fore-aft swing kept, the hand held down near her resting height (PM.motion.runArmLow x her arm reach below the shoulder) */
+          if (d < need) { const hz = v.addScaledVector(dn, -d), hm = Math.sqrt(Math.max(0, (0.997 * L) ** 2 - need * need)); if (hz.length() > hm) hz.setLength(hm); W = sh.clone().add(hz).addScaledVector(dn, need); } }
         const ao = (k === 'L' ? 1 : -1) * (MO.armOutDeg || 0) * Math.PI / 180; if (ao) { A.chest.getWorldQuaternion(_ap.qf); const fw = V(0, 0, 1).applyQuaternion(_ap.qf), dn = V(0, -1, 0).applyQuaternion(_ap.qf), v = W.clone().sub(sh), hh = v.lengthSq() > 1e-10 ? v.clone().normalize().dot(dn) : 0, k0 = clamp((hh - 0.5) / 0.45, 0, 1), kk = k0 * k0 * (3 - 2 * k0);
           if (kk > 0) { const rq = new THREE.Quaternion().setFromAxisAngle(fw, ao * kk), Lf = 0.997 * L, dv = v.length(); if (dv < Lf) v.multiplyScalar(1 + (Lf / dv - 1) * kk); W = sh.clone().add(v.applyQuaternion(rq)); Q.premultiply(rq); } } } /* (t767u) a hanging arm hangs like her Idle: eased out and straight; none once lifted 60 deg */
       armIK(ua, fa, hd, W, _ap.E[k].clone(), Q); }

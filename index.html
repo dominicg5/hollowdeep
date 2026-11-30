@@ -963,7 +963,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='2bd6afe5';
+<script>window.HD_BUILD='a22024fd';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -985,8 +985,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2bd6afe5</div>
-<script src="assets/vendor/three.min.js?v=2bd6afe5"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build a22024fd</div>
+<script src="assets/vendor/three.min.js?v=a22024fd"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10555,7 +10555,7 @@ const PLAYER_MODELS = {
     // arm swing), its Mine swing (both fists then on the pick: pickHold) and its four sword swings (slash / backhand / rising / lunge, full body) - put on her
     // bones as turns only (char3d rigBlend); 'clip' = Art's clip in the file (rekey2's re-keyed Mine / Attack swing the arms 62-84 / 52-92 deg against the old
     // clips' 14-130 / 17-150). Idle stays Art's Idle (and the sword idle stance). armOutDeg: the rig's hanging arms eased out like her Idle (as the old v9 row had)
-    motion: { run: 'rig', mine: 'rig', attack: 'rig', armOutDeg: 12 },
+    motion: { run: 'rig', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7 }, // runArmLow (t792u, run794: the rig's run held her hands only 7 cm under the shoulder): running, each hand at least this x her arm reach below its shoulder (her Idle ~0.9), the fore-aft swing kept
     pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top
@@ -13820,6 +13820,8 @@ const CharView = (() => {
       let W, Q; const t = T[k];
       if (t) { Q = t.q.clone().multiply(t.G.q.clone().invert()); W = t.g.clone().sub(t.G.at.clone().multiplyScalar(kW).applyQuaternion(Q)); }
       else { Q = _ap.Q[k].clone(); W = _ap.P[k].clone().sub(c.artGrip[k].clone().add(PALM).multiplyScalar(kW).applyQuaternion(Q));
+        const lo = (MO.runArmLow || 0) * kLeg; if (lo > 0) { const dn = V(0, -1, 0).applyQuaternion(c.root.getWorldQuaternion(new THREE.Quaternion())), v = W.clone().sub(sh), d = v.dot(dn), need = lo * 0.997 * L; /* (t792u) running: the rig's fore-aft swing kept, the hand held down near her resting height (PM.motion.runArmLow x her arm reach below the shoulder) */
+          if (d < need) { const hz = v.addScaledVector(dn, -d), hm = Math.sqrt(Math.max(0, (0.997 * L) ** 2 - need * need)); if (hz.length() > hm) hz.setLength(hm); W = sh.clone().add(hz).addScaledVector(dn, need); } }
         const ao = (k === 'L' ? 1 : -1) * (MO.armOutDeg || 0) * Math.PI / 180; if (ao) { A.chest.getWorldQuaternion(_ap.qf); const fw = V(0, 0, 1).applyQuaternion(_ap.qf), dn = V(0, -1, 0).applyQuaternion(_ap.qf), v = W.clone().sub(sh), hh = v.lengthSq() > 1e-10 ? v.clone().normalize().dot(dn) : 0, k0 = clamp((hh - 0.5) / 0.45, 0, 1), kk = k0 * k0 * (3 - 2 * k0);
           if (kk > 0) { const rq = new THREE.Quaternion().setFromAxisAngle(fw, ao * kk), Lf = 0.997 * L, dv = v.length(); if (dv < Lf) v.multiplyScalar(1 + (Lf / dv - 1) * kk); W = sh.clone().add(v.applyQuaternion(rq)); Q.premultiply(rq); } } } /* (t767u) a hanging arm hangs like her Idle: eased out and straight; none once lifted 60 deg */
       armIK(ua, fa, hd, W, _ap.E[k].clone(), Q); }
