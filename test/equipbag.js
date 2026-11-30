@@ -115,7 +115,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} document.querySelectorAll('#toasts .toast').forEach((t) => t.parentNode.removeChild(t)); });
   }
   // ---- the Iron Winch on her hip while ascending (Character tab)
-  await p.evaluate(() => document.querySelector('nav#tabs [data-tab=char]').click()); await p.waitForFunction(() => CharView.st.ok && CharView.rig, null, { timeout: 120000 }).catch(() => {});
+  await p.evaluate(() => setTab('char')); await p.waitForFunction(() => CharView.st.ok && CharView.rig, null, { timeout: 120000 }).catch(() => {});
   await p.click('#charAnim [data-anim=climb]', { force: true }); await p.evaluate(() => { const C = CharView, st = C.st; st.paused = true; C.sim(1 / 30, 90); st.dist = 6; C.pgGo({ wall: true, x: st.climbPos.x, y: 5.4 }); for (let i = 0; i < 1500 && st.pg; i++) C.sim(1 / 30, 1); C.sim(1 / 30, 15); C.advance(1 / 30, 2); });
   const tap = (sel) => p.evaluate((sel) => document.querySelector('#charClimb ' + sel).click(), sel);
   const until = (c, n = 600) => p.evaluate(([c, n]) => { const C = CharView, f = new Function('C', 'return ' + c); for (let i = 0; i < n && !f(C); i++) C.sim(1 / 30, 1); return f(C); }, [c, n]);
