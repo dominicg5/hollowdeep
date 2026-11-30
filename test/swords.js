@@ -98,7 +98,7 @@ const retired = (c, m) => console.log('INFO retired by t791u (no sheaths, nothin
     const runGo = () => p.evaluate(() => { const G = CharView.st.gnd; if (CharView.pga.on && G && G.arena) { const L = Math.hypot(G.x, G.z); return CharView.pgaWalk(L > 0.5 ? -G.x / L * 5 : 5, L > 0.5 ? -G.z / L * 5 : 0) ? 'walk' : 'none'; } document.querySelector('#charAnim [data-anim="run"]').click(); return 'button'; });
     const runEnd = (how) => how === 'button' ? p.evaluate(() => document.querySelector('#charAnim [data-anim="idle"]').click()) : null;
     await tap('#pvPanel [data-swg="bronze"]'); await tap('#pvPanel [data-swt="0"]'); await tap('#pvPanel [data-swh="R"]'); await wf(() => CharView.sw.R && !CharView.sw.seq);
-    const how = await runGo(); await wf(() => CharView.sw.run && CharView.sw.eff);
+    const how = await runGo(); await wf(() => CharView.sw.run); /* (t791u: no run-sheathing any more - sw.eff never comes on) */
     const R0 = await p.evaluate(() => { const b = CharView.rig.built, w = CharView.sw; return { had: !!(w.R && b.swords.R), run: w.run, eff: w.eff, inSheath: !!(b.swords.R && b.sheaths && b.sheaths.R && b.swords.R.parent === b.sheaths.R) }; });
     await tap('#pvPanel [data-swclr]'); await runEnd(how); await wf(() => !CharView.sw.run && !CharView.sw.seq && CharView.sw.held === 'none'); // (GD-27: the stowed pickaxe stays stowed)
     const R1 = await p.evaluate(() => { const b = CharView.rig.built; return { run: CharView.sw.run, save: [S.swordR || null, S.swordL || null], sw: [!!CharView.sw.R, !!CharView.sw.L], mesh: [!!b.swords.R, !!b.swords.L], sheath: [!!(b.sheaths && b.sheaths.R), !!(b.sheaths && b.sheaths.L)], held: CharView.sw.held }; });
