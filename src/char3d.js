@@ -2840,6 +2840,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   /* t626u (Dominic): the Skill Tree room behind the Ledge house - the old unopened back door is gone; an open arched walkway (AX centre, AW wide, AH high)
      runs through the back wall and a short corridor into a much larger room (X0..X1, Z0..Z1, RH high) where the lumenite Skill Tree hovers on its dais (tx, tz) */
   const SKR = { AX: -2.72, AW: 1.0, AH: 2.05, CZ0: -2.94, CZ1: -3.9, X0: -8.0, X1: 3.2, Z0: -12.9, Z1: -4.04, RH: 5.0, tx: -2.5, tz: -8.7, obsR: 0.9, drift: 0.4, yK: -0.45 }; /* (t636u: no dais - the tree hovers over the room's own stone floor; obsR covers its roots + drift; yK = the root knot under the trunk, tree-local) */
+  /* (30 Nov 2026, Dominic via Art) the Lumen Circle room behind the Skill Tree room: the same arch + walkway on the same centre line (SKR.AX), numbers in LUMEN_CIRCLE_CFG (src/lumen_circle.js) */
+  function lumenLayout() { const C = LUMEN_CIRCLE_CFG, R = C.ROOM, AX = SKR.AX, CZ0 = SKR.Z0 - R.WALL, CZ1 = CZ0 - R.CL, Z1 = CZ1 - R.WALL, Z0 = Z1 - R.D; return { AX, AW: SKR.AW, AH: SKR.AH, CZ0, CZ1, Z1, Z0, X0: AX - R.W / 2, X1: AX + R.W / 2, RH: R.RH, cx: AX, cz: Z1 - C.CIRCLE.CZ }; }
+  const LR = lumenLayout();
   const HM = { W: 7.2, BZ: -2.8, FZ: 2.8, H: 2.6, dw: 0.92, dh: 1.55, dx: -1.5, pc: 0.86, ring: 0.3, mode: null, open: 0, ports: null, sel: 'c', g: null, ext: null, room: null, obs: [] };
   const PORTS = ['c', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
   function homeState() { if (typeof S === 'undefined' || !S) return { ports: {}, open: 0 }; if (!S.home) S.home = { ports: {}, open: 0, tv: 2 }; return S.home; } // open: how many of the 8 small ports are unlocked
@@ -3274,12 +3277,16 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.14, bevelEnabled: false, curveSegments: 24 }); { const P = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / W, P.getY(i) / H); }
       const F = new THREE.Group(); g.add(F); walls.front = F; part(F, fg, wallM, [0, 0, R.Z1], null, null, { ink: false });
       const fr = archShape(R.AW + 0.2, R.AH + 0.1); fr.holes.push(new THREE.Path(archShape(R.AW, R.AH).getPoints(40))); part(F, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [R.AX, 0, R.Z1 - 0.04], null, null, { shadow: false }); }
-    walls.back = part(g, new THREE.BoxGeometry(W, H, 0.14), wallM, [xc, H / 2, R.Z0 - 0.07], null, null, { ink: false });
+    /* (30 Nov 2026) the back wall now has the same open arch, on the same centre line, through to the Lumen Circle room's walkway; its timber frame culls with the wall */
+    { const bs = new THREE.Shape(); bs.moveTo(R.X0, 0); bs.lineTo(R.X1, 0); bs.lineTo(R.X1, H); bs.lineTo(R.X0, H); bs.lineTo(R.X0, 0); bs.holes.push(new THREE.Path(archShape(R.AW, R.AH).getPoints(40).map((p) => new THREE.Vector2(p.x + LR.AX, p.y))));
+      const bg = new THREE.ExtrudeGeometry(bs, { depth: 0.14, bevelEnabled: false, curveSegments: 24 }); { const P = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / W, P.getY(i) / H); }
+      walls.back = part(g, bg, wallM, [0, 0, R.Z0 - 0.14], null, null, { ink: false });
+      const fr = archShape(R.AW + 0.2, R.AH + 0.1); fr.holes.push(new THREE.Path(archShape(R.AW, R.AH).getPoints(40))); (walls.backX = walls.backX || []).push(part(g, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [LR.AX, 0, R.Z0 - 0.02], null, null, { shadow: false })); }
     walls.left = part(g, new THREE.BoxGeometry(0.14, H, D), sideM, [R.X0 - 0.07, H / 2, zc], null, null, { ink: false });
     walls.right = part(g, new THREE.BoxGeometry(0.14, H, D), sideM, [R.X1 + 0.07, H / 2, zc], null, null, { ink: false });
     walls.ceil = part(g, new THREE.BoxGeometry(W + 0.28, 0.14, D + 0.28), toon(0x3e3a36), [xc, H + 0.07, zc], null, null, { ink: false, shadow: false });
     // timber posts along the walls (each belongs to its wall's culling) and a sill round the floor
-    { const add = (k, m) => { (walls[k + 'X'] = walls[k + 'X'] || []).push(m); }; for (let x = R.X0 + 1.4; x < R.X1 - 0.6; x += 2.4) { if (Math.abs(x - R.AX) > 1.0) add('front', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z1 - 0.1])); add('back', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z0 + 0.1])); }
+    { const add = (k, m) => { (walls[k + 'X'] = walls[k + 'X'] || []).push(m); }; for (let x = R.X0 + 1.4; x < R.X1 - 0.6; x += 2.4) { if (Math.abs(x - R.AX) > 1.0) add('front', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z1 - 0.1])); if (Math.abs(x - LR.AX) > 1.0) add('back', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z0 + 0.1])); }
       for (let z = R.Z1 - 1.5; z > R.Z0 + 0.6; z -= 2.4) { add('left', part(g, rbox(0.2, H, 0.24, 0.03), beam, [R.X0 + 0.1, H / 2, z])); add('right', part(g, rbox(0.2, H, 0.24, 0.03), beam, [R.X1 - 0.1, H / 2, z])); }
       add('back', part(g, rbox(W, 0.2, 0.2, 0.03), beamD, [xc, H - 0.1, R.Z0 + 0.1])); add('left', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X0 + 0.1, H - 0.1, zc])); add('right', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X1 - 0.1, H - 0.1, zc])); }
     // (t635u / t636u: no stone dais and no glow ring - the tree hovers over the room's flagstones in a pool of cold fog)
@@ -3331,8 +3338,8 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     HM.obs.push({ x: R.tx, z: R.tz, r: R.obsR }); /* (the roots, the knot and the fog's heart, wherever the tree drifts; the branches are above her head) */
     HM.sk = { g, T, F, GR, grow, art, gs: -1, walls, glows, mats, braid, light: lt, glow0: glows.map((s) => s.material.opacity), fog, DEF, K0 }; return g; }
   // near-wall culling for the Skill Tree room (as the house's): a wall the camera is at or beyond is cut away; the ceiling only while the camera is under it
-  function skillRoomCull(cp, nw) { const K = HM.sk; if (!K) return; const R = SKR, W = K.walls, on = HM.mode === 'in'; K.g.visible = on; if (!on) return;
-    const vis = { front: cp.z < R.Z1 - nw, back: cp.z > R.Z0 + nw, left: cp.x > R.X0 + nw, right: cp.x < R.X1 - nw };
+  function skillRoomCull(cp, nw) { lumenRoomCull(cp, nw); const K = HM.sk; if (!K) return; const R = SKR, W = K.walls, on = HM.mode === 'in'; K.g.visible = on; if (!on) return;
+    const vis = { front: cp.z < R.Z1 - nw, back: cp.z > R.Z0 + nw && !lumenDeep(), left: cp.x > R.X0 + nw, right: cp.x < R.X1 - nw };
     for (const k in vis) { W[k].visible = vis[k]; for (const m of W[k + 'X'] || []) m.visible = vis[k]; } W.ceil.visible = cp.y < R.RH - 0.05 && cp.z < R.Z1 && cp.x > R.X0 && cp.x < R.X1 && cp.z > R.Z0;
     const cut = !!HM._cut && cp.z > R.Z1; for (const m of W.corr) m.visible = !cut; /* (corridor: cut away too while she is through it and the camera is still on the house side) */ }
   // while she is through the walkway (corridor / Skill Tree room) the follow camera is still back in the house: the house's walls, ceiling and tall furnishings
@@ -3359,9 +3366,72 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     for (const f of K.fog) { const u = (t * f.sp0 + f.ph) % 1, rr = 0.25 + f.far * Math.sqrt(u), a = f.a + u * 0.8; f.sp.position.set(dx * (1 - u) + Math.cos(a) * rr, lerp(0.95, 0.16, ss(0, 0.45, u)) + 0.05 * Math.sin(t * 0.4 + f.a), dz * (1 - u) + Math.sin(a) * rr);
       const sc = lerp(0.7, 2.6, Math.sqrt(u)); f.sp.scale.set(sc * 1.5, sc * 0.75, 1); f.sp.material.opacity = 0.55 * Math.sin(Math.PI * u) ** 0.8; f.sp.material.rotation = f.rot * t; }
     const pu = 0.6 + 0.15 * Math.sin(t * 2.1); for (const sp of K.glows) sp.material.opacity = pu; for (const m of K.braid.children) if (m.userData.base) m.material.color.copy(m.userData.base).multiplyScalar(0.8 + 0.2 * Math.sin(t * 2.1 + m.id)); }
+  /* ---------- the Lumen Circle room (30 Nov 2026, Dominic via Art: tether_room_sheet_v1): further in the back of the Skill Tree room, through the same
+     open timber arch and short stone barrel-vault walkway as the house -> Skill Tree one, on the same centre line (house walkway -> past the tree -> here).
+     Roughly square, flagstones, dark timber posts with iron rings, a lantern toward the front of the left wall, a rope coil under it, a bench at the back
+     of the left wall, a plank along the right-hand floor, a few dark niches. On the floor the Lumen Circle: a dark stone disc, brass rims, a teal band,
+     a brass compass star, 1 centre slot + 8 outer slots (LUMEN_CIRCLE_CFG.SLOTS); the se slot (front right as she walks in) wears the locked brass cap.
+     Placeholder geometry / materials only (Art owns the real art). Slot state, task links and hover anchors for the next feature: LumenCircle (src/lumen_circle.js). ---------- */
+  function makeLumenRoom() { const g = new THREE.Group(); g.name = 'lumenRoom'; const L = LR, C = LUMEN_CIRCLE_CFG.CIRCLE, r = prng(801), H = L.RH, W = L.X1 - L.X0, D = L.Z1 - L.Z0, xc = (L.X0 + L.X1) / 2, zc = (L.Z0 + L.Z1) / 2;
+    const stM = (seed, rx, ry, base) => { const t = stoneTex(seed, base, 30); t.repeat.set(rx, ry); return toon(0xffffff, t); }, beam = toon(0x5a3820), beamD = toon(0x462b18), iron = toon(0x45474b), brass = toon(0xb8873a), brassD = toon(0x8e6528), walls = {};
+    const wallM = stM(801, W / 2.2, H / 2.2, [100, 98, 92]), sideM = stM(802, D / 2.2, H / 2.2, [100, 98, 92]), add = (k, m) => { (walls[k + 'X'] = walls[k + 'X'] || []).push(m); return m; };
+    // floor (room + walkway), flagstones
+    part(g, new THREE.BoxGeometry(W, 0.08, D), stM(803, W / 1.6, D / 1.6, [112, 108, 98]), [xc, -0.04, zc], null, null, { ink: false });
+    part(g, new THREE.BoxGeometry(L.AW + 0.3, 0.08, L.CZ0 - L.CZ1 + 0.2), stM(94, 0.8, 0.8, [118, 110, 100]), [L.AX, -0.04, (L.CZ0 + L.CZ1) / 2], null, null, { ink: false });
+    // the walkway: exactly the Skill Tree one (straight stone sides, a barrel vault); the Skill Tree side's arch frame is on that room's back wall
+    { const cl = L.CZ0 - L.CZ1, cz = (L.CZ0 + L.CZ1) / 2, sh = L.AH - L.AW / 2, cm = stM(95, cl / 1.1, sh / 1.1, [96, 92, 88]); for (const sx of [-1, 1]) part(g, new THREE.BoxGeometry(0.14, sh, cl), cm, [L.AX + sx * (L.AW / 2 + 0.07), sh / 2, cz], null, null, { ink: false });
+      const vault = new THREE.CylinderGeometry(L.AW / 2 + 0.07, L.AW / 2 + 0.07, cl, 16, 1, true, -Math.PI / 2, Math.PI); part(g, vault, toon(0x5e5852, null, { side: THREE.DoubleSide }), [L.AX, sh, cz], [-Math.PI / 2, 0, 0], null, { ink: false });
+      walls.corr = g.children.slice(-3); }
+    // walls: the entry wall with the arch cut and its timber frame, back, left, right; a ceiling
+    { const fs = new THREE.Shape(); fs.moveTo(L.X0, 0); fs.lineTo(L.X1, 0); fs.lineTo(L.X1, H); fs.lineTo(L.X0, H); fs.lineTo(L.X0, 0); fs.holes.push(new THREE.Path(archShape(L.AW, L.AH).getPoints(40).map((p) => new THREE.Vector2(p.x + L.AX, p.y))));
+      const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.14, bevelEnabled: false, curveSegments: 24 }); { const P = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / W, P.getY(i) / H); }
+      const F = new THREE.Group(); g.add(F); walls.front = F; part(F, fg, wallM, [0, 0, L.Z1], null, null, { ink: false });
+      const fr = archShape(L.AW + 0.2, L.AH + 0.1); fr.holes.push(new THREE.Path(archShape(L.AW, L.AH).getPoints(40))); part(F, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [L.AX, 0, L.Z1 - 0.04], null, null, { shadow: false }); }
+    walls.back = part(g, new THREE.BoxGeometry(W, H, 0.14), wallM, [xc, H / 2, L.Z0 - 0.07], null, null, { ink: false });
+    walls.left = part(g, new THREE.BoxGeometry(0.14, H, D), sideM, [L.X0 - 0.07, H / 2, zc], null, null, { ink: false });
+    walls.right = part(g, new THREE.BoxGeometry(0.14, H, D), sideM, [L.X1 + 0.07, H / 2, zc], null, null, { ink: false });
+    walls.ceil = part(g, new THREE.BoxGeometry(W + 0.28, 0.14, D + 0.28), toon(0x3e3a36), [xc, H + 0.07, zc], null, null, { ink: false, shadow: false });
+    // timber posts with iron rings, a beam round the top (each culls with its wall)
+    { const ring = (k, p, ry) => { const m = part(g, new THREE.TorusGeometry(0.085, 0.013, 6, 16), iron, p, [0, ry, 0], null, { shadow: false }); add(k, m); };
+      for (let x = L.X0 + 1.4; x < L.X1 - 0.6; x += 2.4) { if (Math.abs(x - L.AX) > 1.0) add('front', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, L.Z1 - 0.1])); add('back', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, L.Z0 + 0.1])); ring('back', [x, 1.55, L.Z0 + 0.22], 0); }
+      for (let z = L.Z1 - 1.5; z > L.Z0 + 0.6; z -= 2.4) { add('left', part(g, rbox(0.2, H, 0.24, 0.03), beam, [L.X0 + 0.1, H / 2, z])); add('right', part(g, rbox(0.2, H, 0.24, 0.03), beam, [L.X1 - 0.1, H / 2, z])); ring('left', [L.X0 + 0.22, 1.55, z], Math.PI / 2); ring('right', [L.X1 - 0.22, 1.55, z], Math.PI / 2); }
+      add('back', part(g, rbox(W, 0.2, 0.2, 0.03), beamD, [xc, H - 0.1, L.Z0 + 0.1])); add('left', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [L.X0 + 0.1, H - 0.1, zc])); add('right', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [L.X1 - 0.1, H - 0.1, zc])); }
+    // a few dark niches between the posts (two in the far wall, one each side)
+    { const nM = new THREE.MeshBasicMaterial({ color: 0x15110e }), nG = new THREE.ShapeGeometry(archShape(0.5, 0.62), 12), sill = stM(804, 0.4, 0.2, [96, 92, 88]);
+      const niche = (k, x, z, ry) => { const q = new THREE.Group(); q.position.set(x, 1.35, z); q.rotation.y = ry; g.add(q); add(k, q); part(q, nG, nM, [0, 0, 0], null, null, { ink: false, shadow: false }); part(q, new THREE.BoxGeometry(0.62, 0.06, 0.12), sill, [0, -0.03, 0.05], null, null, { ink: false }); };
+      niche('back', L.AX - 1.2, L.Z0 + 0.006, 0); niche('back', L.AX + 1.2, L.Z0 + 0.006, 0); niche('left', L.X0 + 0.006, zc - 1.2, Math.PI / 2); niche('right', L.X1 - 0.006, zc + 0.6, -Math.PI / 2); }
+    // dressing from the concept: lantern toward the front of the left wall, a rope coil below it, a bench at the back of the left wall, a plank along the right-hand floor
+    wallLantern(g, V(L.X0 + 0.32, 1.7, L.Z1 - 0.9), Math.PI / 2);
+    { const rope = toon(0x8a6a44), cx0 = L.X0 + 0.55, cz0 = L.Z1 - 1.75; for (let i = 0; i < 4; i++) part(g, new THREE.TorusGeometry(0.26 - i * 0.012, 0.035, 6, 20), rope, [cx0, 0.035 + i * 0.06, cz0], [Math.PI / 2, 0, r() * 3], null, { shadow: false }); HM.obs.push({ x: cx0, z: cz0, r: 0.32 }); }
+    { const wood = toon(0x6e4426), woodD = toon(0x4e301b), bz = L.Z0 + 0.42, bx = L.X0 + 1.9, bw = 1.5; part(g, rbox(bw, 0.08, 0.4, 0.02), wood, [bx, 0.44, bz]); for (const s of [-1, 1]) part(g, rbox(0.08, 0.4, 0.34, 0.015), woodD, [bx + s * (bw / 2 - 0.16), 0.2, bz]);
+      HM.obs.push({ x: bx - 0.4, z: bz, r: 0.42 }, { x: bx + 0.4, z: bz, r: 0.42 }); }
+    { const pt = plankTex(805); pt.repeat.set(1, 3); part(g, rbox(0.34, 0.035, 2.8, 0.01), toon(0xffffff, pt), [L.X1 - 0.6, 0.018, zc + 0.3], [0, 0.03, 0], null, { shadow: false }); }
+    // the Lumen Circle on the floor, centred on the walkway's line
+    const Cg = new THREE.Group(); Cg.name = 'lumenCircle'; Cg.position.set(L.cx, 0, L.cz); g.add(Cg); const flat = [-Math.PI / 2, 0, 0], nk = { ink: false, shadow: false };
+    part(Cg, cyl(C.R, C.R, 0.02, 72), toon(0x48433d), [0, 0.01, 0], null, null, nk);
+    part(Cg, new THREE.RingGeometry(C.teal0, C.teal1, 72), toon(0x1f7a72, null, { emissive: 0x06241f }), [0, 0.026, 0], flat, null, nk);
+    for (const rr of [C.R - 0.05, C.teal1 + 0.02, C.teal0 - 0.02]) part(Cg, new THREE.TorusGeometry(rr, rr > C.teal1 ? 0.04 : 0.022, 6, 72), brass, [0, 0.028, 0], flat, null, nk);
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8, mid = (C.teal0 + C.teal1) / 2, len = C.teal1 - C.teal0; part(Cg, new THREE.BoxGeometry(0.05, 0.012, len), brassD, [Math.sin(a) * mid, 0.03, -Math.cos(a) * mid], [0, -a, 0], null, nk); }
+    { const sh = new THREE.Shape(), n = 16, ri = 0.26; for (let i = 0; i <= n; i++) { const a = i * TAU / n, rr = i % 2 ? ri : (i % 4 === 0 ? C.starR : C.starR * 0.72), x = Math.sin(a) * rr, y = Math.cos(a) * rr; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+      part(Cg, new THREE.ShapeGeometry(sh), brass, [0, 0.032, 0], flat, null, nk); }
+    const hole = new THREE.MeshBasicMaterial({ color: 0x0f1513 }), slots = {}; LumenCircle.place({ x: L.cx, y: 0, z: L.cz });
+    for (const s of LumenCircle.slots()) { const q = new THREE.Group(); q.name = 'lumenSlot:' + s.id; q.position.set(s.local.x, 0, s.local.z); Cg.add(q); part(q, new THREE.CircleGeometry(s.r - 0.015, 24), hole, [0, 0.036, 0], flat, null, nk); part(q, new THREE.TorusGeometry(s.r, 0.032, 6, 28), brass, [0, 0.04, 0], flat, null, nk);
+      let cap = null; if (LUMEN_CIRCLE_CFG.SLOTS.find((d) => d.id === s.id).locked) { cap = new THREE.Group(); cap.name = 'lumenCap'; q.add(cap); part(cap, cyl(s.r + 0.03, s.r + 0.01, 0.06, 24), brass, [0, 0.05, 0], null, null, { ink: false }); part(cap, new THREE.SphereGeometry(s.r * 0.55, 16, 8, 0, TAU, 0, Math.PI / 2), brassD, [0, 0.08, 0], null, [1, 0.45, 1], { ink: false }); part(cap, new THREE.BoxGeometry(0.03, 0.012, 0.07), hole, [0, 0.112, 0], null, null, nk); cap.visible = s.locked; }
+      slots[s.id] = { g: q, cap }; }
+    const lt = new THREE.PointLight(0xffd2a0, 0.7, 7.5, 1.4); lt.position.set(L.cx, 3.2, L.cz); g.add(lt); (HM.inLights = HM.inLights || []).push(lt);
+    HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
+  // the locked cap shows while its slot is locked (unlocking takes it off); no other visible slot state yet
+  function lumenCapsRefresh() { const K = HM.lr; if (!K) return; for (const id in K.slots) if (K.slots[id].cap) K.slots[id].cap.visible = LumenCircle.isLocked(id); }
+  function lumenDeep() { return HM.mode === 'in' && !!st.gnd && st.gnd.z < SKR.Z0 - 0.3; } // she is through the Skill Tree room's back walkway
+  // near-wall culling for the Lumen Circle room (as the Skill Tree room's); while she is through its walkway the Skill Tree room's back wall is cut too (skillRoomCull)
+  function lumenRoomCull(cp, nw) { const K = HM.lr; if (!K) return; const L = LR, W = K.walls, on = HM.mode === 'in'; K.g.visible = on; if (!on) return;
+    const vis = { front: cp.z < L.Z1 - nw, back: cp.z > L.Z0 + nw, left: cp.x > L.X0 + nw, right: cp.x < L.X1 - nw };
+    for (const k in vis) { W[k].visible = vis[k]; for (const m of W[k + 'X'] || []) m.visible = vis[k]; } W.ceil.visible = cp.y < L.RH - 0.05 && cp.z < L.Z1 && cp.z > L.Z0 && cp.x > L.X0 && cp.x < L.X1;
+    const cut = lumenDeep() && cp.z > L.Z1; for (const m of W.corr) m.visible = !cut; }
   // where she may stand in the Ledge (house, corridor, Skill Tree room), centre of her body
-  function homeInb(x, z) { const R = SKR, m = 0.35, mr = 0.45; if (x >= -HM.W / 2 + m && x <= HM.W / 2 - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true; if (Math.abs(x - R.AX) <= R.AW / 2 - 0.22 && z <= HM.BZ + 0.5 && z >= R.Z1 - 0.5) return true; return x >= R.X0 + mr && x <= R.X1 - mr && z >= R.Z0 + mr && z <= R.Z1 - mr; }
-  function makeHome() { const g = new THREE.Group(); g.name = 'home'; HM.room = makeRoom(); furnishRoom(HM.room); furnishSmithing(HM.room); furnishGlobe(HM.room);  g.add(HM.room); g.add(makeSkillRoom()); HM.ext = makeHomeExt(); g.add(HM.ext); HM.cords = new THREE.Group(); g.add(HM.cords); HM.tw = twinOf(S && (S.homeStrands || (LGRADES[S.homeLine] ? { grade: S.homeLine, dir: 'in' } : null)), { a: { grade: 'lumen', dir: 'to' }, b: { grade: 'lumen', dir: 'from' } }); refreshPorts(); return g; }
+  function homeInb(x, z) { const R = SKR, m = 0.35, mr = 0.45; if (x >= -HM.W / 2 + m && x <= HM.W / 2 - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true; if (Math.abs(x - R.AX) <= R.AW / 2 - 0.22 && z <= HM.BZ + 0.5 && z >= R.Z1 - 0.5) return true; if (x >= R.X0 + mr && x <= R.X1 - mr && z >= R.Z0 + mr && z <= R.Z1 - mr) return true;
+    /* (the Lumen Circle room: its walkway, then the room) */ const L = LR; if (Math.abs(x - L.AX) <= L.AW / 2 - 0.22 && z <= R.Z0 + 0.5 && z >= L.Z1 - 0.5) return true; return x >= L.X0 + mr && x <= L.X1 - mr && z >= L.Z0 + mr && z <= L.Z1 - mr; }
+  function makeHome() { const g = new THREE.Group(); g.name = 'home'; HM.room = makeRoom(); furnishRoom(HM.room); furnishSmithing(HM.room); furnishGlobe(HM.room);  g.add(HM.room); g.add(makeSkillRoom()); g.add(makeLumenRoom()); HM.ext = makeHomeExt(); g.add(HM.ext); HM.cords = new THREE.Group(); g.add(HM.cords); HM.tw = twinOf(S && (S.homeStrands || (LGRADES[S.homeLine] ? { grade: S.homeLine, dir: 'in' } : null)), { a: { grade: 'lumen', dir: 'to' }, b: { grade: 'lumen', dir: 'from' } }); refreshPorts(); return g; }
   // ports: locks on the 8 small ones until unlocked; plugged Ledge Tethers get a brass plug and a cord (outside: down off the shelf; inside, the centre port's line runs to the vault)
   // rounded corners for a polyline route (exterior Ledge Tether cords)
   function rounded(pts, r = 0.05) { const o = [pts[0]]; for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], d1 = b.clone().sub(a), d2 = c.clone().sub(b), r1 = Math.min(r, d1.length() * 0.45), r2 = Math.min(r, d2.length() * 0.45); d1.normalize(); d2.normalize(); o.push(b.clone().addScaledVector(d1, -r1), b.clone().addScaledVector(d1, -r1 * 0.3).addScaledVector(d2, r2 * 0.3), b.clone().addScaledVector(d2, r2)); } o.push(pts[pts.length - 1]); return o; }
@@ -3438,8 +3508,8 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   function setHomeStrand(w, ch) { const hs = homeState(), P2 = hs.ports[HM.sel]; w = w === 'b' ? 'b' : 'a'; if (P2) { const t = twinOf(P2); Object.assign(t[w], ch); hs.ports[HM.sel] = t; refreshPorts(); } else { Object.assign(HM.tw[w], ch); HM.tw = twinOf(HM.tw); if (typeof S !== 'undefined' && S) { S.homeStrands = HM.tw; delete S.homeLine; } } if (typeof save === 'function') save(); homeMark(); }
   function unlockPort() { const hs = homeState(); if (hs.open >= 8) return false; hs.open++; if (typeof save === 'function') save(); refreshPorts(); homeUI(true); return true; }
   // walking: the shared ground walker with the room's bounds and furniture as round obstacles
-  function homeWalker(x, z, face) { st.gnd = { home: true, x, z, face, mv: 0, back: 0, bnd: HM.mode === 'in' ? { X0: SKR.X0 + 0.35, X1: HM.W / 2 - 0.35, Z0: SKR.Z0 + 0.35, Z1: HM.FZ - 0.4 } : { X0: HM.dx - 1.05, X1: HM.dx + 1.05, Z0: HM.FZ + 0.32, Z1: HM.FZ + 0.82 }, obs: HM.mode === 'in' ? HM.obs : [], inb: HM.mode === 'in' ? homeInb : null }; } /* (t626u: 'in' spans the house, the walkway corridor and the Skill Tree room; inb says which cells of that box are floor) */
-  function setHomeMode(m) { HM.mode = m === 'in' ? 'in' : 'door'; HM.ext.visible = HM.mode === 'door'; if (HM.sk) HM.sk.g.visible = HM.mode === 'in'; if (HM.mode === 'in') { homeWalker(HM.dx, HM.FZ - 0.75, Math.PI); Object.assign(st.orb, { az: 0.18, el: 0.75, d: 12 }); } else { homeWalker(HM.dx + 0.85, HM.FZ + 0.75, Math.PI); Object.assign(st.orb, { az: 0.3, el: 0.16, d: 3.9 }); } HM.open = 0; HM.anim = null; HM.menu = false; homeUI(true); doorMenu(false); }
+  function homeWalker(x, z, face) { st.gnd = { home: true, x, z, face, mv: 0, back: 0, bnd: HM.mode === 'in' ? { X0: SKR.X0 + 0.35, X1: HM.W / 2 - 0.35, Z0: LR.Z0 + 0.35, Z1: HM.FZ - 0.4 } : { X0: HM.dx - 1.05, X1: HM.dx + 1.05, Z0: HM.FZ + 0.32, Z1: HM.FZ + 0.82 }, obs: HM.mode === 'in' ? HM.obs : [], inb: HM.mode === 'in' ? homeInb : null }; } /* (t626u: 'in' spans the house, the walkway corridor and the Skill Tree room; inb says which cells of that box are floor) */
+  function setHomeMode(m) { HM.mode = m === 'in' ? 'in' : 'door'; HM.ext.visible = HM.mode === 'door'; if (HM.sk) HM.sk.g.visible = HM.mode === 'in'; if (HM.lr) HM.lr.g.visible = HM.mode === 'in'; if (HM.mode === 'in') { homeWalker(HM.dx, HM.FZ - 0.75, Math.PI); Object.assign(st.orb, { az: 0.18, el: 0.75, d: 12 }); } else { homeWalker(HM.dx + 0.85, HM.FZ + 0.75, Math.PI); Object.assign(st.orb, { az: 0.3, el: 0.16, d: 3.9 }); } HM.open = 0; HM.anim = null; HM.menu = false; homeUI(true); doorMenu(false); }
   // the door menu: hidden until the door (or one of its ports) is tapped; Enter Ledge, Ledge Tether ports (plug/unplug, unlock upgrade, type, flow)
   function doorMenu(on) { HM.menu = !!on && HM.mode === 'door'; const box = document.getElementById('homeCtl'); if (box) box.classList.toggle('shut', HM.mode !== 'door' || !HM.menu); /* (t602u) inside the Ledge there is no bar: only the door menu uses this box */ homeMark(); }
   // Enter Ledge: she walks up to the shut door, the view fades out and back in inside (the door never swings open)
