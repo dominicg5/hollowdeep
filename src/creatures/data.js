@@ -350,7 +350,8 @@ const PLAYER_MODELS = {
     // foot pitch], the toe-off and landing ends taken from the stance pose. Trunk: lean (hips to neck) split spine / chest, the head brought back level, the
     // pelvis turning with the stride and the chest against it. Arms: Art's Idle arms (wrists exactly as hers) swung at the shoulder (swing deg, back at that
     // side's landing + lag), the elbow bent elbow deg (+ elbowA x the swing, more forward), drawn in toward the body adduct deg and the forearm in inward deg
-    motion: { run: 'proc', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7,
+    // (t802u, Dominic: 'Use the Quaternius sprint') runClip: her run's trunk / arms and her leg numbers from Quaternius UAL1 Sprint_Loop (CC0) baked onto her bones (char3d runClipLoad); runCycle below is the fallback until it loads
+    motion: { run: 'proc', runClip: 'assets/anim/f_run_ual.json', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7,
       // (t801u) stancePitch eased through flat; ball 0.19: her toe tip off the ankle (her skinned toes dipped 2.6 cm into the ground rolling over 0.13)
       runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 26]], stancePitch: [[0, 6], [0.12, 1.5], [0.2, 0.5], [0.45, 0], [0.7, -9], [1, -26]], ball: 0.19, heel: 0.059, ankleH: 0.087, liftE: 3,
         // (t801u) the swing foot's path [s, z off her hips m, ankle height m, ankle angle on the shin deg (0 = her bind angle, + toes up)]: fitted offline (hd-notes/t801/opt3.py)

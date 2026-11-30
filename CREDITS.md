@@ -28,6 +28,11 @@ While a furnace or anvil batch runs, Wren works one loop per item. These motions
 - Clips used: `Sword_Regular_A` + `Sword_Regular_A_Rec`, `Sword_Regular_B` + `Sword_Regular_B_Rec`, `Sword_Regular_C`, `Sword_Dash` (in-place export `UAL2_Standard.glb`).
 - Processing: retargeted to the game's procedural rig (pelvis / upper-spine turns, feet, knee and elbow directions, fist path and blade direction), resampled to 15 fps and quantized to Int16, baked into `src/char3d.js` (`SW_ANIM`). No mesh, texture or raw animation file is shipped.
 
+## Her run (female player, `assets/anim/f_run_ual.json`)
+- Source: **Universal Animation Library [Standard]** by Quaternius, clip `Sprint_Loop` (`UAL1_Standard.glb`) - https://quaternius.com/packs/universalanimationlibrary.html (https://quaternius.itch.io/universal-animation-library), fetched Nov 30 2026.
+- License: **CC0 1.0 Universal (Public Domain Dedication)** - https://creativecommons.org/publicdomain/zero/1.0/. Credit not required; given anyway.
+- Processing (t802u, Dominic's choice 'Use the Quaternius sprint'): retargeted onto her 19 mapped bones; her trunk, head, collarbones and arms are stored as bone turns (lean eased to about 9 deg, arm swing re-centred to about -32..+32 deg with the elbows kept at 79-94 deg, wrists her own); her legs run through her planted-foot solver from the clip's knee / foot timing (`cycle`). Her model file is unchanged; no mesh, texture or raw animation file is shipped.
+
 ## Lumen Mushroom (Attack Playground target)
 
 | Used for | Asset | License |
