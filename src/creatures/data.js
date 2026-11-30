@@ -334,14 +334,36 @@ const PLAYER_MODELS = {
     // (pick units, the right one at handGrip.items.pick.y), ready hold at idle / walking (character space: left grip point, shaft pitch from up toward +z,
     // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
     // elbow poles off the clip's elbows (her frame, m). Fitted offline (hd-notes/t788/twohand.py, th_tune.py): Mine slide <= 9 cm, shaft >= 12 mm off her body at idle
-    pickHold: { L: -0.25, ready: { at: [0.0, 0.90, 0.20], pitch: 20, lean: -25 }, reach: 0.97, ease: 0.25, poleR: [-0.05, -0.05, -0.05], poleL: [0.05, -0.08, -0.05], tol: { at: 0.012, deg: 6 } },
+    pickHold: { L: -0.25, ready: { at: [0.0, 0.90, 0.20], pitch: 20, lean: -25 }, reach: 0.75, ease: 0.25, poleR: [-0.05, -0.05, -0.05], poleL: [0.05, -0.08, -0.05], tol: { at: 0.012, deg: 6 } },
     // (t794u-t797u, Dominic: attacks 'completely gone', run legs 'straight and swinging', run arms 'lower like her resting position ... like her previous run
     // style', 'not even swinging the pickaxe like she was before'; t796u: nothing about her body changes) where each of her motions comes from: 'rig' = her
     // previous motions, as before 762af8b - the motion rig's run / walk (her Walk / Run clip on the legs and hips, the rig's hip bob x legK, its body lean and low
     // arm swing), its Mine swing (both fists then on the pick: pickHold) and its four sword swings (slash / backhand / rising / lunge, full body) - put on her
     // bones as turns only (char3d rigBlend); 'clip' = Art's clip in the file (rekey2's re-keyed Mine / Attack swing the arms 62-84 / 52-92 deg against the old
     // clips' 14-130 / 17-150). Idle stays Art's Idle (and the sword idle stance). armOutDeg: the rig's hanging arms eased out like her Idle (as the old v9 row had)
-    motion: { run: 'rig', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7, pickCarry: { at: [0.03, -0.09, 0.16], dir: [0, 0.62, -0.78] } }, // runArmLow (t792u, run794: the rig's run held her hands only 7 cm under the shoulder): running, each hand at least this x her arm reach below its shoulder (her Idle ~0.9), the fore-aft swing kept. pickCarry (t791u): running with the pickaxe, her right fist's grip point from her right upper-arm joint (metres, her character space: x to her left, y up, z forward) and the shaft's direction from the fist to the head - it rests on her shoulder, the head behind her
+    // (t800u, Dominic: 'You did not fix the run ... her hands are folding when they move forward ... leaning forward too much ... legs are not bending') run: 'proc' =
+    // her run authored here on her own bones (char3d runProc; turns only, plus the hips' height as her clips move it), phase-locked to the distance she covers
+    // (gait.run.S per cycle) so a planted foot never slides. Angles in degrees (flex forward / up is +), lengths in metres of her body. Per foot, its cycle u
+    // (0 = that foot lands; R lands at ph0, L half a cycle later): stance on u < 2 * reach / gait.run.S (the stance foot under her hip from +reach to -reach,
+    // flat, then rolling onto the ball: stancePitch, toe-down about ball m ahead of the ankle), the hips at the height that bends the stance knee to stanceKnee,
+    // a flight phase between stances (the hips rising flightRise over the straight line); swing keys [s 0..1 from toe-off to landing, hip flex, knee flex,
+    // foot pitch], the toe-off and landing ends taken from the stance pose. Trunk: lean (hips to neck) split spine / chest, the head brought back level, the
+    // pelvis turning with the stride and the chest against it. Arms: Art's Idle arms (wrists exactly as hers) swung at the shoulder (swing deg, back at that
+    // side's landing + lag), the elbow bent elbow deg (+ elbowA x the swing, more forward), drawn in toward the body adduct deg and the forearm in inward deg
+    motion: { run: 'proc', mine: 'rig', attack: 'rig', armOutDeg: 12, runArmLow: 0.7,
+      runCycle: { ph0: 0.0, reach: 0.18, stanceKnee: [[0, 21], [0.45, 40], [1, 16]], stancePitch: [[0, 6], [0.15, 0], [0.5, 0], [1, -32]], ball: 0.13, heel: 0.059, ankleH: 0.087,
+        swing: [[0.16, -16, 68, -38], [0.38, 4, 104, -22], [0.6, 36, 88, -6], [0.8, 40, 46, 4]], flightRise: 0.012,
+        lean: 9, leanSpine: 0.55, pelvisYaw: 7, chestYaw: 9, pelvisRoll: 2.5, headLevel: 0.85,
+        arm: { swing0: -1, swing: 26, lag: 0.04, elbow: 84, elbowA: 8, adduct: 14, inward: 14 } },
+      // (t800u, Dominic: 'holding the pickaxe as if she's hugging it the way her hands curl around the shaft') a hand on a shaft keeps her wrist as her Idle has it
+      // (hand turn = her bind turn on the forearm): the hand and forearm turn round the shaft until the elbow is where her upper arm reaches (char3d shaftArm),
+      // the upper arm's twist so the elbow bends as a hinge; elbowPref: which way the elbow points from the shoulder when two turns fit (character space, R hand)
+      shaftHold: { elbowPref: [-0.45, -1, -0.25], keep: 40 },
+      // (t800u, Dominic: 'it isn't even resting on her shoulder. It's held out in front of her') running with the pickaxe: the shaft rests ON TOP of her right
+      // shoulder (top: a point on the shaft line from her right upper-arm joint, chest frame, set off her skinned mesh so the shaft lies 2-4 mm off her shoulder top over the whole run cycle, never in it), rising up and back
+      // at rise deg with the head behind her (out deg to her right, clear of her head), her right fist on the lower shaft (gy, pick units, near the butt) fist m
+      // in front of the shoulder contact along the shaft; roll: the head's spike turned down behind her
+      carry: { top: [-0.015, 0.102, -0.035], clear: 0.002, rise: 30, out: 8, fist: 0.23, gy: -0.2, roll: 0 } },
     pack: { W: 0.34, H: 0.38, D: 0.13, y0: 0.0, zb: -0.222 }, // her backpack in the chest frame (Tether coil, winch and lantern hang on it); (t790u) re-measured from rekey2.glb's skinned pack verts (braid excluded): x -0.17..0.17, y -0.19..0.19, back face z -0.222 (her braid lies on it to -0.228, so the sheaths' backZ -0.25 clears both)
     backZ: -0.25,   // sheaths / stowed pick's back slot on the back of her pack
     sheath: { z: -0.205, rx: 0.3 }, // (t790u) her sheaths: mouth z and back-lean (rad) fitted offline to her pack + braid surface (hd-notes/t788/sheath_fit.py): >= 6.7 mm clear along 0.55 m, mouths <= 4.5 cm off the pack's rounded top

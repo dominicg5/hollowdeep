@@ -148,7 +148,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.isVisible('#cityCanvas'), 'tab switching round-trip');
   await p.evaluate(() => setTab('capital')); ok(await p.isVisible('text=Lantern Hall'), 'capital tab renders'); ok(!(await p.isVisible('#cityCanvas')), 'city hidden on other tabs');
   // Character tab: own 3D stage, sex toggle persisted, fidgets advance, hidden on other tabs
-  ok(await p.evaluate(() => [...document.querySelectorAll('nav#tabs [data-tab]')].map((b) => b.dataset.tab).join(',')) === 'city,me,home,tree,bag', 't793u: tab bar is Colossus, Character (the player view), Ledge, Lumen Tree, Backpack - no Portaledges tab');
+  ok(await p.evaluate(() => [...document.querySelectorAll('nav#tabs [data-tab]')].map((b) => b.dataset.tab).join(',')) === 'city,me,home,atk,bag', 't800u: tab bar is Colossus, Character (the player view), Ledge, Attack (the Attack Playground, in place of the Lumen Tree tab; the tree is entered by its great door), Backpack - no Portaledges tab');
   await p.evaluate(() => setTab('ledge')); /* (t793u: no Portaledges tab button; the camp is still reachable) */ await p.waitForTimeout(1500);
   ok(await p.evaluate(() => CharView.st.ledge && !!CharView.ledge && CharView.ledge.visible && CharView.LP.on && CharView.st.gnd && CharView.st.gnd.mine && document.getElementById('charWrap').classList.contains('ledge') && !document.getElementById('cityCanvas').offsetParent), 'portaledges tab shows the hanging camp with her mining');
   ok(await p.isVisible('#ledgeInfo') && /Mithril/.test(await p.textContent('#ledgeInfo')), 'portaledge info panel names the ore');

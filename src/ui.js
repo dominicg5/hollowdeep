@@ -353,12 +353,13 @@ function settingsModal() {
 function awayReturn(sum) { writeJournal(sum); ui.lastAway = sum; }
 
 /* ---------- render loop ---------- */
-const VIEWS = { city: () => '', char: () => '', me: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
+const VIEWS = { city: () => '', char: () => '', me: () => '', atk: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
 function rerender(force) {
   renderResbar();
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
   // Capital / Hollow / Outposts / Raids / Training are dormant (no tab buttons; their views and systems stay so saves keep working and setTab() can still reach them)
-  if (ui.tab === 'char' || ui.tab === 'me' || ui.tab === 'ledge' || ui.tab === 'home' || ui.tab === 'tree') { const solo = ui.tab === 'char' || ui.tab === 'me'; $('#view').style.display = 'none'; CityMap.hide(solo); CharView.show(solo ? null : ui.tab); if (solo && CharView.meMode) CharView.meMode(ui.tab === 'me'); return; } // (t793u: 'me' = the player Character tab, the Character view without its options + the equipment slots; 'char' = that view with its dev options, from Settings; the Portaledges tab is gone, setTab('ledge') still reaches the camp) // (t584u: the Character tab sets her world self aside instead of taking her off the map)
+  if (ui.tab !== 'atk' && ui._atk) { ui._atk = false; if (CharView.pgaEnd) CharView.pgaEnd(); } // (t800u) leaving the Attack Playground tab closes its arena
+  if (ui.tab === 'char' || ui.tab === 'me' || ui.tab === 'atk' || ui.tab === 'ledge' || ui.tab === 'home' || ui.tab === 'tree') { const solo = ui.tab === 'char' || ui.tab === 'me' || ui.tab === 'atk'; $('#view').style.display = 'none'; CityMap.hide(solo); CharView.show(solo ? null : ui.tab); if (solo && CharView.meMode) CharView.meMode(ui.tab === 'me'); if (ui.tab === 'atk' && !ui._atk && CharView.pgaTab && CharView.pgaTab()) ui._atk = true; return; } // (t793u: 'me' = the player Character tab, the Character view without its options + the equipment slots; 'char' = that view with its dev options, from Settings; the Portaledges tab is gone, setTab('ledge') still reaches the camp) // (t584u: the Character tab sets her world self aside instead of taking her off the map)
   CharView.hide();
   if (ui.tab === 'city') { $('#view').style.display = 'none'; CityMap.show(); return; }
   $('#view').style.display = ''; CityMap.hide();
@@ -385,7 +386,7 @@ const AreaLoader = (() => { const SC = { city: 'Colossus', home: 'your Ledge', l
     const ready = () => { const now = performance.now(); if (now - L.t0 >= 300 && (fr >= 2 || now - t1 > 2500)) return hide(); L.tm = setTimeout(ready, 40); }; const raf = () => { if (++fr < 2 && L.on) requestAnimationFrame(raf); }; requestAnimationFrame(raf); L.tm = setTimeout(ready, 40); }
   function hide() { if (!L.on) return; L.on = false; L.hides++; clearTimeout(L.tm); const d = el(); d.classList.add('out'); setTimeout(() => { if (!L.on) d.classList.remove('on', 'out'); }, 300); }
   return { show, hide, st: L, SC }; })();
-function setTab(t) { if (t !== ui.tab && AreaLoader.SC[t] && AreaLoader.SC[ui.tab]) AreaLoader.show(t); ui.tab = t; ui.lastHtml = ''; rerender(true); window.scrollTo(0, 0); }
+function setTab(t) { if (t !== ui.tab && AreaLoader.SC[t] && AreaLoader.SC[ui.tab]) AreaLoader.show(t); if (t !== ui.tab && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false); /* (t800u: the backpack sheet belongs to the screen it was opened on) */ ui.tab = t; ui.lastHtml = ''; rerender(true); window.scrollTo(0, 0); }
 
 let lastRender = 0, lastSave = 0;
 function tick() {

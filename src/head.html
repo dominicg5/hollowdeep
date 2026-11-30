@@ -154,7 +154,7 @@ body.cvSolo #cityWrap{display:none}
 #meEq .meCol{position:absolute;display:flex;flex-direction:column;align-items:center;gap:22px;--ms:clamp(58px,18.5vw,84px)}#meEq .meL{left:8px;top:clamp(140px,25%,230px)}#meEq .meR{right:8px;top:clamp(120px,21%,200px);gap:20px}
 #meEq .meSlot,#meEq .meBag{pointer-events:auto;position:relative;width:var(--ms,72px);height:var(--ms,72px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}#meEq .meSlot:active,#meEq .meBag:active{transform:scale(.96)}
 #meEq .meArt{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(40,20,8,.45))}#meEq .meIco{position:absolute;inset:18%;display:flex;align-items:center;justify-content:center;pointer-events:none}#meEq .meIco>*{max-width:100%;max-height:100%;transform:scale(1.25)}
-#meEq .meLab{position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;font:700 10px Georgia,serif;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:9px;padding:1px 8px;pointer-events:none}#meEq [data-meslot=t2] .meLab{top:auto;bottom:-17px}
+#meEq .meLab{position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;font:700 10px Georgia,serif;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:9px;padding:1px 8px;pointer-events:none}/* (t800u) every slot's label above its box, Tool 2 too */#meEq .meL{gap:40px}
 #meEq .me2h{display:block;position:relative;width:40px;height:22px;margin:-22px 0;pointer-events:none}#meEq .me2h::before{content:'';position:absolute;left:50%;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:linear-gradient(#d9b46a,#8a6128);border-radius:2px;box-shadow:0 1px 2px rgba(40,20,8,.4)}#meEq .me2h b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 9px system-ui;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:7px;padding:0 5px}
 #meEq .meTeth{cursor:default;margin-top:8px}#meEq .meBag{position:absolute;right:10px;bottom:34px;--ms:clamp(60px,17vw,78px)}#meEq .meBag .meLab{top:auto;bottom:-15px}
 .meCur{font:600 14px system-ui;margin:4px 0 8px}.meCur .tag2h,.meCur.tag2h{font:700 10px system-ui;background:#f3dfb2;border:1px solid #a87b3c;border-radius:6px;padding:0 4px;margin-left:4px}.meOpts{gap:6px}
@@ -955,7 +955,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     <button data-tab="city"><span><img class="tabi" src="assets/ui/tab_city.webp" alt=""></span>Colossus</button>
     <button data-tab="me" title="Your character and what is equipped"><span class="tabe">⛑️</span>Character</button>
     <button data-tab="home"><span class="tabe">🏠</span>Ledge</button>
-    <button data-tab="tree" title="Inside the Lumen Tree"><span class="tabe">🌳</span>Lumen Tree</button>
+    <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span class="tabe">⚔️</span>Attack</button>
     <button data-tab="bag" title="What Wren carries"><span class="tabe">🎒</span>Backpack</button>
   </div></nav>
 </div>
