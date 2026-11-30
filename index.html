@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='22c88172';
+<script>window.HD_BUILD='d3721c0d';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 22c88172</div>
-<script src="assets/vendor/three.min.js?v=22c88172"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build d3721c0d</div>
+<script src="assets/vendor/three.min.js?v=d3721c0d"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -14552,7 +14552,7 @@ const CharView = (() => {
   function gearNow() { const any = !!(SWG.R || SWG.L), eff = !!((SW_POSE.SHEATHS && SWG.sh) || (SW_POSE.RUN_SHEATHES && SWG.run) || SWG.act), hold = any && !eff; /* (t791u) no sheaths: equipped swords stay in her hands - standing, running, in the Character view; only a tool action that needs her hands (climbing, a work job) takes them out of sight */
     const toolAct = !!((st.gnd && (st.gnd.mine || st.gnd.exC)) || st.anim === 'mine' || st.wantClimb || (st.pg && (st.pg.ph === 'draw' || st.pg.ph === 'climb')) || (st.anim === 'climb' && !st.gnd) || WK.tl); if (toolAct && !SWG.run && toolStowed()) toolStow(false);
     const base = an.tv && an.tv.free ? 'none' : st.play ? (st.gnd && st.gnd.mine ? 'pick' : st.gnd && !st.wantClimb && !(st.pg && st.pg.ph === 'draw') ? st.tool : 'climb') : st.tool;
-    const pk = !any && eqPickOn(), tool = base === 'climb' ? 'climb' : pk ? 'pick' : 'none'; /* (t791u) the pickaxe is in her hands exactly while it is equipped (Equip.pickOn): standing (two-hand ready hold), running (one hand, on her shoulder: PICK_CARRY), mining (two-hand staggered grip); never on her back */
+    const pk = !any && eqPickOn(), tool = base === 'climb' ? 'climb' : pk && !(an.tv && an.tv.free) ? 'pick' : 'none'; /* (the Tether's rappel / ascend wants her hands free: an equipped pickaxe does not pull them back out) */ /* (t791u) the pickaxe is in her hands exactly while it is equipped (Equip.pickOn): standing (two-hand ready hold), running (one hand, on her shoulder: PICK_CARRY), mining (two-hand staggered grip); never on her back */
     const still = st.gnd ? (st.gnd.mv || 0) < 0.15 : st.anim === 'idle', swIdle = hold && !SWG.at && still; // (GD-23: swords out, standing, no swing playing)
     return { any, eff, hold, tool, run: !!SWG.run, sheathed: false, swIdle, tw: toolStowed(), toolAct, pick: pk, pickRun: tool === 'pick' && !!SWG.run }; }
   const eqPickOn = () => typeof Equip === 'undefined' || Equip.pickOn();
