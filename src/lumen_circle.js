@@ -26,13 +26,13 @@ const LUMEN_CIRCLE_CFG = {
     { id: 's', ring: 'outer', deg: 180 }, { id: 'sw', ring: 'outer', deg: 225 }, { id: 'w', ring: 'outer', deg: 270 }, { id: 'nw', ring: 'outer', deg: 315 }],
   HOVER_Y: 1.15, // the hover circle's anchor: this high over the slot's floor socket (m)
   // (Dominic, 30 Nov 2026) activated slots: a slot is linked to a drill out in the field through that drill's Ledge Tether (the test run); task id = 'drill:<drill id>'
-  LINK: { PREFIX: 'drill:', SYNC_MS: 250 }, // how often links are re-checked (a drill picked up or its tether unplugged clears its link)
+  LINK: { PREFIX: 'drill:', SYNC_MS: 250, ANY_DRILL: true }, // ANY_DRILL (v7): with no field tethers, any deployed field drill can be linked // how often links are re-checked (a drill picked up or its tether unplugged clears its link)
   NAMES: { c: 'Centre', n: 'North', ne: 'North-east', e: 'East', se: 'South-east', s: 'South', sw: 'South-west', w: 'West', nw: 'North-west' },
   // the levitating symbol circle (PLACEHOLDER for Art: a procedural canvas ring - rims, tick marks, 8 simple glyphs - with an additive glow sprite)
   SIGIL: { r: 0.36, spin: 0.35, bob: 0.05, bobHz: 0.45, opacity: 0.9, col: 0x9ff7ea, glow: 'rgba(120,240,220,0.5)', glowK: 2.4, glyphs: 8, ticks: 36, tex: 256,
     mapR: 0.9, mapY: 3.0 }, // r / bob in metres in the room; out in the world the circle is mapR m across-radius and hovers mapY m over the drill's foot (x Explore.WS map units per metre)
   EFFECT: { drillOreMul: 1 }, // placeholder, OFF (1 = no change): a linked drill's ore/h multiplier, for when Dominic decides what an active link does
-  TEXT: { title: 'Lumen Circle', intro: 'Link this slot to a drill out in the field through its Ledge Tether. While linked the slot is active.', none: 'No drills out in the field are on a Ledge Tether yet. String a drill to the Ledge door first.',
+  TEXT: { title: 'Lumen Circle', intro: 'Link this slot to a drill out in the field. While linked the slot is active.', none: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
     locked: '🔒 This slot is capped: it can\'t be linked yet', link: 'Link', move: 'Move here', unlink: 'Unlink', linked: 'Linked to', close: 'Close', elsewhere: 'linked to the {slot} slot' },
 };
 const LumenCircle = (() => {
@@ -57,7 +57,7 @@ const LumenCircle = (() => {
   function hoverAnchors() { return slots().filter((s) => s.active).map((s) => ({ id: s.id, task: s.task, slot: slotAnchor(s.id), world: s.task ? taskAnchor(s.task) : null })); }
   // ---- activated slots: linked to a field drill through its Ledge Tether ----
   const drillOf = (task) => { if (!task || task.indexOf(C.LINK.PREFIX) !== 0 || !has() || !S.drills || !S.drills.list) return null; const id = task.slice(C.LINK.PREFIX.length); return S.drills.list.find((d) => d.id === id) || null; };
-  const tethered = (d) => !!(d && !d.camp && d.port); // a field drill strung to the Ledge door
+  const tethered = (d) => !!(d && !d.camp && (d.port || (C.LINK.ANY_DRILL && !(typeof DRILL_CFG !== 'undefined' && DRILL_CFG.FIELD_TETHERS)))); // a field drill strung to the Ledge door (v7: field tethers are gone, so any field drill)
   function linkable() { return has() && S.drills && S.drills.list ? S.drills.list.filter(tethered) : []; }
   function drillWorld(id) { const d = has() && S.drills && S.drills.list ? S.drills.list.find((q) => q.id === id) : null; if (!d || typeof M3 === 'undefined') return null; const WS = typeof Explore !== 'undefined' ? Explore.WS : 6.35;
     const m = typeof Explore !== 'undefined' && Explore.DRILL && Explore.DRILL.meshes ? Explore.DRILL.meshes.get(id) : null; let x, y, z;

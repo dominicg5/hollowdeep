@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='9bca957d';
+<script>window.HD_BUILD='eb22f440';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 9bca957d</div>
-<script src="assets/vendor/three.min.js?v=9bca957d"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build eb22f440</div>
+<script src="assets/vendor/three.min.js?v=eb22f440"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1753,7 +1753,7 @@ function save() { S.lastReal = Date.now(); try { localStorage.setItem(CONFIG.sav
 function clearRaids(s) { if (CONFIG.raidsEnabled) return s; s.pendingReveal = null; s.lastRaid = null; s.nextRaidAt = 1e15; s.shieldUntil = 0;
   if (s.hero && s.hero.task && s.hero.task.type === 'raid') s.hero.task = null; return s; }
 function load() {
-  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ return out; } catch (e) { return null; }
+  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ return out; } catch (e) { return null; }
 }
 function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof Gold !== 'undefined') Gold.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to the Rim.'); }
 /* Mining and Smithing: one shared XP curve, no max level (Lv 300 is the practical ceiling).
@@ -12591,13 +12591,13 @@ const LUMEN_CIRCLE_CFG = {
     { id: 's', ring: 'outer', deg: 180 }, { id: 'sw', ring: 'outer', deg: 225 }, { id: 'w', ring: 'outer', deg: 270 }, { id: 'nw', ring: 'outer', deg: 315 }],
   HOVER_Y: 1.15, // the hover circle's anchor: this high over the slot's floor socket (m)
   // (Dominic, 30 Nov 2026) activated slots: a slot is linked to a drill out in the field through that drill's Ledge Tether (the test run); task id = 'drill:<drill id>'
-  LINK: { PREFIX: 'drill:', SYNC_MS: 250 }, // how often links are re-checked (a drill picked up or its tether unplugged clears its link)
+  LINK: { PREFIX: 'drill:', SYNC_MS: 250, ANY_DRILL: true }, // ANY_DRILL (v7): with no field tethers, any deployed field drill can be linked // how often links are re-checked (a drill picked up or its tether unplugged clears its link)
   NAMES: { c: 'Centre', n: 'North', ne: 'North-east', e: 'East', se: 'South-east', s: 'South', sw: 'South-west', w: 'West', nw: 'North-west' },
   // the levitating symbol circle (PLACEHOLDER for Art: a procedural canvas ring - rims, tick marks, 8 simple glyphs - with an additive glow sprite)
   SIGIL: { r: 0.36, spin: 0.35, bob: 0.05, bobHz: 0.45, opacity: 0.9, col: 0x9ff7ea, glow: 'rgba(120,240,220,0.5)', glowK: 2.4, glyphs: 8, ticks: 36, tex: 256,
     mapR: 0.9, mapY: 3.0 }, // r / bob in metres in the room; out in the world the circle is mapR m across-radius and hovers mapY m over the drill's foot (x Explore.WS map units per metre)
   EFFECT: { drillOreMul: 1 }, // placeholder, OFF (1 = no change): a linked drill's ore/h multiplier, for when Dominic decides what an active link does
-  TEXT: { title: 'Lumen Circle', intro: 'Link this slot to a drill out in the field through its Ledge Tether. While linked the slot is active.', none: 'No drills out in the field are on a Ledge Tether yet. String a drill to the Ledge door first.',
+  TEXT: { title: 'Lumen Circle', intro: 'Link this slot to a drill out in the field. While linked the slot is active.', none: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
     locked: '🔒 This slot is capped: it can\'t be linked yet', link: 'Link', move: 'Move here', unlink: 'Unlink', linked: 'Linked to', close: 'Close', elsewhere: 'linked to the {slot} slot' },
 };
 const LumenCircle = (() => {
@@ -12622,7 +12622,7 @@ const LumenCircle = (() => {
   function hoverAnchors() { return slots().filter((s) => s.active).map((s) => ({ id: s.id, task: s.task, slot: slotAnchor(s.id), world: s.task ? taskAnchor(s.task) : null })); }
   // ---- activated slots: linked to a field drill through its Ledge Tether ----
   const drillOf = (task) => { if (!task || task.indexOf(C.LINK.PREFIX) !== 0 || !has() || !S.drills || !S.drills.list) return null; const id = task.slice(C.LINK.PREFIX.length); return S.drills.list.find((d) => d.id === id) || null; };
-  const tethered = (d) => !!(d && !d.camp && d.port); // a field drill strung to the Ledge door
+  const tethered = (d) => !!(d && !d.camp && (d.port || (C.LINK.ANY_DRILL && !(typeof DRILL_CFG !== 'undefined' && DRILL_CFG.FIELD_TETHERS)))); // a field drill strung to the Ledge door (v7: field tethers are gone, so any field drill)
   function linkable() { return has() && S.drills && S.drills.list ? S.drills.list.filter(tethered) : []; }
   function drillWorld(id) { const d = has() && S.drills && S.drills.list ? S.drills.list.find((q) => q.id === id) : null; if (!d || typeof M3 === 'undefined') return null; const WS = typeof Explore !== 'undefined' ? Explore.WS : 6.35;
     const m = typeof Explore !== 'undefined' && Explore.DRILL && Explore.DRILL.meshes ? Explore.DRILL.meshes.get(id) : null; let x, y, z;
@@ -16801,6 +16801,168 @@ function trProfile(y) { const R = TR.R, b = R * (1 + 0.06 * Math.sin(Math.PI * M
     arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaTap, pgaWalk, pgaHurt, pgaBite,
     pgaScreen(x, z, y) { if (!cam || !canvas || !PGA.arena) return null; const p = V(x, y || 0, z).applyAxisAngle(V(0, 1, 0), st.yaw).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, get sw() { const gn = gearNow(); return { R: SWG.R, L: SWG.L, w: SWG.w, ip: SWG.ip, tw: gn.tw, want: gn.tool, toolAct: gn.toolAct, idle: gearNow().swIdle, pose: Object.assign({}, SW_POSE), n: SWG.n, sh: !!SWG.sh, run: !!SWG.run, act: !!SWG.act, eff: swEff(), held: an.eq ? an.eq.held : null, seq: an.eq ? an.eq.seq : null, at: SWG.at ? Object.assign({}, SWG.at) : null }; }, get pv() { return { g: PV.g, t: PV.t }; }, makePickaxe, onyxTint, flowLog, flowRate, EXK, CLIMB_EX, DOOR_LANE, makeLedgeDoor: () => makeDoor(), makeLedgeDoorSet: () => { const g = makeDoorSet(); XD.doors.push(g); syncDoorSet(g); return g; }, mapDoorPanel, syncDoors, mapDoorTick, setMapDoorSurf: (f) => { XD.surf = f; }, setMapDoorDest: (f) => { XD.dest = f; }, get mapDoorEnds() { const o = {}; for (const d of XD.doors) { const dr = d.userData.ports ? d : d.children.find((c) => c.userData && c.userData.ports); if (dr && dr.userData.ends) Object.assign(o, dr.userData.ends); } return o; }, get mapDoorOn() { return XD.on; }, get mapDoorBox() { return XD.box; }, IA, iaGo, orbPicker, tetherOrb, tetherOrbClose, tetherSwap, exploreOn, exploreOff, exploreStep, exploreCam, get rig() { return rig; }, get cam() { return cam; }, camPose, freeCam, CAM_FOLLOW,  trInside, trProfile, trWallR, get TR_DZ() { return TR_DZ; }, homeInside, LP, ledgeTap, ledgeScreen, lpF2W, lpW2F, lpMineSpot, orbStrands, orbRefresh, TR, trHeight, treeMode, treeTap, treeGo, treeScreen, globeWeave, globeRoute, openVault, homeVaultNear, vaultState, SMITH, HMP, mainLinePts, HM, homeMode, setHomeMode, openDoor, enterLedge, doorMenu, twinOf, setStrand, setLine, setHomeStrand, refreshPorts, goOutside, plugPort, unplugPort, unlockPort, homeTap, homeScreen, homeState, setGait, GAIT, navPlan, navTo, pathLen, segClear, wallBase, get FIELD_OBS() { return FIELD_OBS; }, get DMAX() { return DMAX; }, GW, pgGo, pgPick, pgScreen, get pgMarker() { return PGM; }, show, hide, st, LG, ORES, LGRADES, DTIERS, mapDrill, mapDrillTick, makeDrillStand, makeDrillBit, swapDrillBit, setDrillPose, setDrillAngle, drillSockLocal, drillPortWorld, drillPlugLeave, plugLoop, drillAim, drillTipOffset, drillPortUp, countTris, DRILL_ANG, BIT_SPARK, STAND_LOOK, CV_HOOK, PORTS, setOre, setDrillGrade, setLineGrade, setXfer, get ledge() { return LEDGE; }, CLIMB_T: 4 * CL.TS, get rig() { return rig; }, setPick, setTether, setAnim, setTool, setClimb, setClimbDir, tetherAct, CGRADES, makeClimbPick, TGRADES, makeTether, showcase, showcaseTether, showcaseClimb, GRADES, makePickaxe, setYaw: (y) => { st.yaw = y; st.yawV = 0; }, fidget: (k) => { an.fid = k; an.ft = 0; st.fidget = k; an.next = clk + 999; }, advance: (sec, n = 1) => { for (let i = 0; i < n; i++) renderAt(sec); }, sim: (sec, n = 1) => { st.noRender = true; try { for (let i = 0; i < n; i++) renderAt(sec); } finally { st.noRender = false; } } /* tests: step time without drawing (no GPU backlog) */, an };
 })();
+/* ---------- Field drill v7 (Dominic, 1 Dec 2026, Art's drill_tetherless_v7 sheet): no stand, no rear shaft, no tether port.
+   A deployed drill is the grooved auger bit with a small closed holder cap at its base, pitched ~36 deg with the tip buried in the
+   ground / ore, and a see-through glowing rune halo hovering round the base, coplanar with the back cap, so it reads as holding the
+   drill up. Eight tiers (bronze .. ember onyx) per the sheet's lineup.
+   Cheap on iPhone: one cached geometry + material set per tier, shared by every drill of that tier (the bit is ONE vertex-coloured
+   mesh + one ink hull; lumen adds its see-through crystal body, rune its glowing bands); one shared halo material/texture; per
+   drill only a small spark buffer. The per-frame tick allocates nothing.
+   Local frame: metres, tip at the origin of the tilt node's -Z side, the bit running along +Z to the back cap; the group is scaled
+   by Explore.WS. ---------- */
+const DRILL_CFG = {
+  FIELD_TETHERS: false, // (Dominic: remove all the tethers, keep the inventory tethers for now) no Ledge Tether ropes out in the field: no drill wiring, no drop tethers, no map cords
+  MIGRATE: { STEP_MS: 300000 }, // the one-time pull of old field drills settles their offline time in 5 min steps first
+  LEN: 2.4,             // m, tip to the back of the cap (a bit over her height; the sheet's game-cam bit is long)
+  R0: 0.25,            // m, body radius at the cap end
+  TAPER: 0.75,
+  GROOVE_SHADE: 0.55,   // groove floors darkened (vertex colour), like the sheet's shadowed channels           // body profile exponent (1 = straight cone, lower = fuller)
+  BODY_END: 0.90,       // the grooved body runs up to this fraction of LEN, then the cap
+  CAP: { r: 0.28, back: 0.014 }, // cap radius (m); the cap covers BODY_END .. 1 of the length; back bevel
+  PITCH_DEG: 36,        // pitched down into the ground / ore (sheet: 35-38 deg)
+  BURY: 0.17,
+  ENTRY_K: 0.12,        // the tip enters the ground this fraction of the ore cluster's size from its centre (its foot)           // m of the tip below the ground along the axis
+  SPIN_RPS: 1.1,        // bit spin while drilling
+  SPIN_EASE: 3,         // 1/s ease of the spin up / down
+  HALO: { additive: false, rIn: 0.40, rOut: 0.78, col: 0x3ff0e4, opacity: 1.0, spin: 0.22, pulseHz: 0.55, pulse: 0.16, bob: 0.012, z: 0.995, tex: 512 },
+  SPARK: { N: 48, size: 0.05, rate: 34, life: [0.22, 0.42], speed: [1.0, 2.2], up: [1.1, 2.2], g: 6.5 }, // size m
+  INK: { w: 0.006, col: 0x2a1a10 },
+  GRID: { nu: 56, nvPerGroove: 14, nvMin: 44 },
+  // per tier (the sheet's lineup). body / cap colours, grooves: n starts, turns over the body, depth (fraction of radius), width (cos threshold),
+  // tip: needle | star | spear | slim | crystal | ruby; cap: plain | rivets | studs | gear | flare | dark | brass | claw
+  TIERS: {
+    bronze: { body: 0xc4843f, cap: 0xa86e33, n: 2, turns: 2.0, depth: 0.36, width: 0.17, tip: 'needle', tipF: 0.26, capK: 'plain', shine: 26, spec: 0x3a2a14, spark: 0xffb35c },
+    iron: { body: 0x6c7179, cap: 0x55595f, n: 2, turns: 2.1, depth: 0.34, width: 0.19, tip: 'star', tipF: 0.17, capK: 'rivets', accent: 0x3b3e43, shine: 22, spec: 0x2a2c30, spark: 0xffd9a0 },
+    steel: { body: 0x9aa3ad, cap: 0x8a939d, n: 3, turns: 2.0, depth: 0.30, width: 0.20, tip: 'needle', tipF: 0.32, capK: 'studs', accent: 0x4a5058, shine: 40, spec: 0x50565e, spark: 0xe8f2ff },
+    gold: { body: 0xe0ae3e, cap: 0xc99630, n: 3, turns: 1.7, depth: 0.32, width: 0.19, tip: 'spear', tipF: 0.32, capK: 'gear', accent: 0xb07f22, shine: 48, spec: 0x6a4e18, spark: 0xffe27a },
+    mithril: { body: 0xc3d2e4, cap: 0xb3c3d8, n: 3, turns: 2.0, depth: 0.28, width: 0.22, tip: 'slim', tipF: 0.30, capK: 'flare', shine: 50, spec: 0x5a6676, spark: 0xbfe0ff },
+    rune: { body: 0x3a3f48, cap: 0x2b2f36, n: 3, turns: 1.8, depth: 0.30, width: 0.20, tip: 'needle', tipF: 0.28, capK: 'dark', shine: 30, spec: 0x30343a, bands: { col: 0xa070ff, at: [0.36, 0.58, 0.80], w: 0.075 }, spark: 0xb48cff },
+    lumen: { body: 0x6fe6e0, cap: 0xb8893a, n: 2, turns: 1.5, depth: 0.34, width: 0.17, tip: 'crystal', tipF: 0.16, capK: 'brass', glass: { opacity: 0.55, emissive: 0x168a8c }, shine: 70, spec: 0x9ffff8, spark: 0x7ff4ff },
+    onyx: { body: 0x23202a, cap: 0xb8893a, n: 3, turns: 2.0, depth: 0.32, width: 0.19, tip: 'ruby', tipF: 0.15, capK: 'claw', back: 0x1c1a20, accent: 0x8c6424, gem: 0xd23a4a, shine: 22, spec: 0x2a2630, spark: 0xc8301c },
+  },
+};
+const FieldDrill = (() => {
+  const C = DRILL_CFG, TAU = Math.PI * 2, DEG = Math.PI / 180, CACHE = {}; let HALO = null, INK = null, SPARKM = null, BANDM = null;
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // body radius before the grooves: a shallow convex taper from the tip shoulder to the cap
+  function baseR(T, f) { const f0 = T.tipF, rs = C.R0 * (T.tip === 'needle' || T.tip === 'slim' || T.tip === 'spear' ? 0.0 : 0.36);
+    if (f <= f0 && (T.tip === 'needle' || T.tip === 'slim' || T.tip === 'spear')) return C.R0 * 0.42 * Math.pow(f / f0, T.tip === 'spear' ? 1.0 : 1.15) * (f0 > 0 ? 1 : 0);
+    const t = (f - f0) / (C.BODY_END - f0); return (rs || C.R0 * 0.42) + (C.R0 - (rs || C.R0 * 0.42)) * Math.pow(Math.max(0, t), C.TAPER); }
+  // the grooved auger body on a helix-following grid: each column follows a groove, so the groove profile is resolved by the columns
+  // and the rows only carry the taper and the twist (few triangles for deep clean grooves)
+  function augerParts(T) { const nv = Math.max(C.GRID.nvMin, T.n * C.GRID.nvPerGroove), nu = C.GRID.nu, L = C.LEN, P = [], SH = [], idx = [];
+    const f0 = (T.tip === 'needle' || T.tip === 'slim' || T.tip === 'spear') ? 0 : T.tipF, f1 = C.BODY_END + 0.01;
+    for (let i = 0; i <= nu; i++) { const f = f0 + (f1 - f0) * (i / nu), gt = (f - T.tipF) / (C.BODY_END - T.tipF), rb = baseR(T, f), tw = TAU * T.turns * Math.max(0, gt);
+      const dep = T.depth * sstep(-0.02, 0.10, gt) * (1 - sstep(0.93, 1.0, gt));
+      for (let j = 0; j <= nv; j++) { const s = j / nv, th = s * TAU + tw, c = Math.cos(s * TAU * T.n), g = sstep(1 - T.width * 2, 1 - T.width * 1.35, c), r = rb * (1 - dep * g);
+        P.push(Math.cos(th) * r, Math.sin(th) * r, f * L); const sh = 1 - C.GROOVE_SHADE * dep / (T.depth || 1) * g; SH.push(sh, sh, sh); } }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(SH, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const N = g.attributes.normal; for (let i = 0; i <= nu; i++) { const a = i * (nv + 1), b = a + nv; const x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
+    return g; }
+  // turn [geo, colour, pos, rotEuler, scale] parts into one non-indexed geometry with vertex colours
+  function merge(items) { const P = [], Nn = [], Cc = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (const [g0, c, p, r, s] of items) { const g = g0.index ? g0.toNonIndexed() : g0; if (!g.attributes.normal) g.computeVertexNormals(); m.compose(v.set(...(p || [0, 0, 0])), q.setFromEuler(e.set(...(r || [0, 0, 0]))), s ? sc.set(...s) : sc.set(1, 1, 1)); g.applyMatrix4(m);
+      const a = g.attributes.position, n = g.attributes.normal, vc = g.attributes.color; col.set(c).convertSRGBToLinear(); for (let i = 0; i < a.count; i++) { P.push(a.getX(i), a.getY(i), a.getZ(i)); Nn.push(n.getX(i), n.getY(i), n.getZ(i)); const k = vc ? vc.getX(i) : 1; Cc.push(col.r * k, col.g * k, col.b * k); } if (g !== g0) g.dispose(); g0.dispose(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeBoundingSphere(); return g; }
+  const lathe = (pts, s) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), s).rotateX(Math.PI / 2); // lathe about +Z (y -> z)
+  // the holder cap: a short closed cylinder over the body's end with a bevelled flat back, then the tier's accents
+  function capParts(T) { const L = C.LEN, z0 = C.BODY_END * L - 0.01, z1 = L, R = C.CAP.r, b = C.CAP.back, out = [], k = T.capK, flare = k === 'flare';
+    const prof = flare ? [[C.R0 * 0.9, z0 - 0.02], [R * 0.96, z0 + 0.03], [R * 1.02, z0 + 0.10], [R * 1.16, z1 - 0.03], [R * 1.12, z1 - b * 0.3], [R * 1.05, z1], [0.001, z1]]
+      : [[C.R0 * 0.96, z0 - 0.015], [R * 0.97, z0], [R, z0 + 0.02], [R, z1 - b * 1.6], [R - b, z1], [0.001, z1]];
+    out.push([lathe(prof, 32), T.cap]);
+    if (T.back != null) out.push([lathe([[R * 0.78, z1 + 0.0015], [0.001, z1 + 0.0015]], 32), T.back]); // a darker back disc inside the rim (onyx: the sheet's black back with a brass ring)
+    if (k !== 'flare' && k !== 'dark') out.push([lathe([[R * 1.005, z0 + 0.035], [R * 1.035, z0 + 0.045], [R * 1.035, z0 + 0.075], [R * 1.005, z0 + 0.085]], 32), new THREE.Color(T.cap).multiplyScalar(0.8).getHex()]); // a raised band
+    const zc = (z0 + z1) / 2;
+    if (k === 'rivets') for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; out.push([new THREE.SphereGeometry(0.016, 8, 6), T.accent, [Math.cos(a) * R, Math.sin(a) * R, zc + 0.04]]); }
+    if (k === 'studs') for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; out.push([new THREE.ConeGeometry(0.02, 0.03, 4).rotateZ(-Math.PI / 2), T.accent, [Math.cos(a) * (R + 0.012), Math.sin(a) * (R + 0.012), zc + 0.03], [0, 0, a]]); }
+    if (k === 'gear' || k === 'claw') { const nT = k === 'gear' ? 14 : 5; for (let i = 0; i < nT; i++) { const a = (i + 0.5) / nT * TAU;
+        if (k === 'gear') out.push([new THREE.BoxGeometry(0.03, 0.04, z1 - z0 - 0.02), T.accent, [Math.cos(a) * (R + 0.012), Math.sin(a) * (R + 0.012), zc], [0, 0, a]]);
+        else out.push([new THREE.BoxGeometry(0.05, 0.05, 0.075), T.cap, [Math.cos(a) * (R + 0.022), Math.sin(a) * (R + 0.022), z0 + 0.02], [0, 0, a]], [new THREE.BoxGeometry(0.03, 0.035, 0.05), T.accent, [Math.cos(a) * (R + 0.05), Math.sin(a) * (R + 0.05), z0 + 0.06], [0, 0, a]]); } }
+        return out; }
+  // tips that are not part of the body surface
+  function tipParts(T) { const L = C.LEN, f0 = T.tipF * L, rs = C.R0 * 0.36, out = [];
+    if (T.tip === 'star') { out.push([new THREE.ConeGeometry(rs * 1.05, f0 * 0.95, 4).rotateX(-Math.PI / 2), T.body, [0, 0, f0 * 0.48], [0, 0, Math.PI / 4]]);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; out.push([new THREE.ConeGeometry(0.03, 0.15, 4).rotateZ(-Math.PI / 2), T.body, [Math.cos(a) * 0.1, Math.sin(a) * 0.1, f0 * 0.62], [0, 0, a], [1, 0.45, 1]]); } }
+    if (T.tip === 'ruby') { const gem = new THREE.OctahedronGeometry(1, 0); out.push([gem, T.gem, [0, 0, f0 * 0.5], [0, 0, Math.PI / 4], [rs * 1.7, rs * 1.7, f0 * 0.72]]);
+      out.push([lathe([[rs * 1.02, f0 - 0.01], [rs * 1.18, f0 + 0.015], [rs * 1.02, f0 + 0.04]], 16), T.cap]); }
+    return out; }
+  function crystalTip(T) { const f0 = T.tipF * C.LEN, rs = C.R0 * 0.36; const g = new THREE.ConeGeometry(rs * 1.05, f0 * 1.02, 6).rotateX(-Math.PI / 2); g.translate(0, 0, f0 * 0.49); return g; }
+  function bandGeo(T) { const B = T.bands, parts = []; for (const f of B.at) { const r = baseR(T, f) * 1.012 + 0.002; parts.push(new THREE.CylinderGeometry(r, baseR(T, f - B.w / 2) * 1.012 + 0.002, B.w * C.LEN, 32, 1, true).rotateX(Math.PI / 2).translate(0, 0, f * C.LEN)); }
+    const P = [], U = []; for (const g of parts) { const n = g.index ? g.toNonIndexed() : g, a = n.attributes.position, uv = n.attributes.uv; for (let i = 0; i < a.count; i++) { P.push(a.getX(i), a.getY(i), a.getZ(i)); U.push(uv.getX(i) * 3, uv.getY(i)); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; }
+  function canvasTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; return t; }
+  // a pseudo-rune: 2-4 short strokes in a small cell
+  function glyph(x, rnd, s) { x.beginPath(); const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { const a = [rnd() - 0.5, rnd() - 0.5], b = [rnd() - 0.5, rnd() - 0.5]; x.moveTo(a[0] * s, a[1] * s * 1.3); if (rnd() < 0.35) x.arc(0, 0, s * 0.3, rnd() * TAU, rnd() * TAU + 2); else x.lineTo(b[0] * s, b[1] * s * 1.3); } x.stroke(); }
+  function prng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function haloMat() { if (HALO) return HALO; const H = C.HALO, N = H.tex, ri = H.rIn / H.rOut;
+    const tex = canvasTex(N, N, (x, w) => { const c = w / 2, R = w / 2 * 0.985, rnd = prng(7); x.translate(c, c);
+      const band = (r0, r1, a) => { const g = x.createRadialGradient(0, 0, r0 * R, 0, 0, r1 * R); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r1 * R, 0, TAU); x.arc(0, 0, r0 * R, 0, TAU, true); x.fill(); };
+      band(ri - 0.1, 1.04, 0.3); // soft mist across the whole band
+      for (let i = 0; i < 70; i++) { const a = rnd() * TAU, r = (ri + (1 - ri) * rnd()) * R, s = 6 + rnd() * 18; const g = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, s); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(Math.cos(a) * r - s, Math.sin(a) * r - s, s * 2, s * 2); }
+      x.strokeStyle = 'rgba(255,255,255,0.95)'; x.shadowColor = 'rgba(255,255,255,0.9)'; x.shadowBlur = 6; x.lineCap = 'round';
+      for (const [rr, lw] of [[ri + 0.03, 3.0], [0.965, 3.4], [ri + 0.12, 1.4], [0.88, 1.4]]) { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, rr * R, 0, TAU); x.stroke(); }
+      const rr = (ri + 0.12 + 0.88) / 2 * R, n = 26; x.lineWidth = 2.8; for (let i = 0; i < n; i++) { const a = i / n * TAU; x.save(); x.rotate(a); x.translate(rr, 0); x.rotate(Math.PI / 2); glyph(x, rnd, (0.88 - ri - 0.12) * R * 0.62); x.restore(); }
+      for (let i = 0; i < 120; i++) { const a = rnd() * TAU, r = (ri - 0.04 + (1.06 - ri) * rnd()) * R; x.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rnd() * 1.6, 0, TAU); x.fill(); } });
+    tex.generateMipmaps = true;
+    HALO = new THREE.MeshBasicMaterial({ map: tex, color: H.col, transparent: true, opacity: H.opacity, blending: H.additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    HALO.userData.base = H.opacity; return HALO; }
+  function haloGeo() { const H = C.HALO; return CACHE._halo || (CACHE._halo = new THREE.RingGeometry(H.rIn * 0.8, H.rOut * 1.0, 64, 1)); }
+  function inkMat() { return INK || (INK = new THREE.ShaderMaterial({ uniforms: { uW: { value: C.INK.w }, uC: { value: new THREE.Color(C.INK.col) } }, side: THREE.BackSide,
+    vertexShader: 'uniform float uW; void main(){ vec3 p = position + normalize(normal) * uW; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' })); }
+  function bandMat() { return BANDM || (BANDM = (() => { const rnd = prng(11), tex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = 'rgba(40,10,90,0.55)'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 3; x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 5;
+      for (const y of [5, h - 5]) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } for (let i = 0; i < 6; i++) { x.save(); x.translate((i + 0.5) / 6 * w, h / 2); glyph(x, rnd, h * 0.62); x.restore(); } });
+    tex.wrapS = THREE.RepeatWrapping; return new THREE.MeshBasicMaterial({ map: tex, color: C.TIERS.rune.bands.col, transparent: true, side: THREE.FrontSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }); })()); }
+  // one shared set per tier: { geo, mat, ink, glass?, bands? }
+  function tierSet(key) { if (CACHE[key]) return CACHE[key]; const T = C.TIERS[key] || C.TIERS.bronze, items = [];
+    const body = augerParts(T); let glassGeo = null;
+    if (T.glass) { glassGeo = body; const tip = crystalTip(T); const m2 = merge([[glassGeo, T.body], [tip, T.body]]); glassGeo = m2; } else items.push([body, T.body]);
+    for (const p of capParts(T)) items.push(p); for (const p of tipParts(T)) items.push(p);
+    const set = { key, T, geo: merge(items), mat: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: T.shine, specular: T.spec, toneMapped: false }) };
+    if (glassGeo) set.glass = { geo: glassGeo, mat: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: T.glass.opacity, emissive: T.glass.emissive, shininess: T.shine, specular: T.spec, depthWrite: false, toneMapped: false }) };
+    if (T.bands) set.bands = { geo: bandGeo(T), mat: bandMat() };
+    return (CACHE[key] = set); }
+  function sparkMat() { return SPARKM || (SPARKM = new THREE.PointsMaterial({ vertexColors: true, size: C.SPARK.size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    map: canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }) })); }
+  // the bit (spins) inside the tilt node; null key = no bit (the halo still hovers, dim)
+  function fillBit(u, key) { const B = u.bit; for (const c of [...B.children]) B.remove(c); u.key = key || null; if (!key) return;
+    const S = tierSet(key), m = new THREE.Mesh(S.geo, S.mat); m.castShadow = true; m.name = 'drillV7Bit'; B.add(m); const ink = new THREE.Mesh(S.geo, inkMat()); B.add(ink);
+    if (S.glass) { const gm = new THREE.Mesh(S.glass.geo, S.glass.mat); gm.renderOrder = 2; B.add(gm); B.add(new THREE.Mesh(S.glass.geo, inkMat())); }
+    if (S.bands) { const bm = new THREE.Mesh(S.bands.geo, S.bands.mat); bm.renderOrder = 3; B.add(bm); }
+    u.bitCol.setHex(S.T.spark); }
+  /* build a field drill: the group's origin is where the axis meets the ground; yaw turns the bit's back away from the ore (+Z local = back) */
+  function build(key, ore, o = {}) { const g = new THREE.Group(); g.name = 'fieldDrillV7'; const tilt = new THREE.Group(); tilt.name = 'tilt'; g.add(tilt);
+    const pitch = (o.pitchDeg != null ? o.pitchDeg : C.PITCH_DEG) * DEG; tilt.rotation.x = -pitch; // raise the +Z (back) end up out of the ground
+    const bit = new THREE.Group(); bit.name = 'bit'; bit.position.z = -C.BURY; tilt.add(bit);
+    const halo = new THREE.Mesh(haloGeo(), haloMat()); halo.name = 'halo'; halo.renderOrder = 4; halo.position.z = C.HALO.z * C.LEN - C.BURY; tilt.add(halo);
+    const S = C.SPARK, N = S.N, pg = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3); for (let i = 0; i < N; i++) pos[i * 3 + 1] = -99;
+    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3)); pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 3);
+    const sp = new THREE.Points(pg, sparkMat()); sp.name = 'sparks'; g.add(sp);
+    const u = g.userData; Object.assign(u, { v7: true, tilt, bit, halo, sp, pos, col, vel: new Float32Array(N * 3), life: new Float32Array(N), rnd: prng(13 + (o.seed || 0)), spin: 0, t: (o.seed || 0) * 0.7, acc: 0,
+      oreCol: new THREE.Color(ore && typeof ore === 'number' ? ore : 0xff8a4a), bitCol: new THREE.Color(0xffb35c), pitch, yaw: o.yaw || 0 });
+    g.rotation.y = o.yaw || 0; fillBit(u, key); return g; }
+  function setTier(g, key) { const u = g && g.userData; if (!u || !u.v7) return; if ((key || null) !== u.key) fillBit(u, key); }
+  function setOre(g, hexCol) { const u = g && g.userData; if (u && u.v7) u.oreCol.setHex(hexCol); }
+  // per frame: bit spin, halo spin / pulse / bob, sparks at the ground entry. No allocations.
+  function tick(g, dt, on) { const u = g && g.userData; if (!u || !u.v7) return; const S = C.SPARK, H = C.HALO; u.t += dt;
+    const want = on && u.key ? C.SPIN_RPS * TAU : 0; u.spin += (want - u.spin) * (1 - Math.exp(-dt * C.SPIN_EASE)); u.bit.rotation.z -= u.spin * dt;
+    u.halo.rotation.z += H.spin * dt * (u.key ? 1 : 0.4); u.halo.position.z = H.z * C.LEN - C.BURY + Math.sin(u.t * 1.3) * H.bob;
+    const k = u.spin / (C.SPIN_RPS * TAU), P = u.pos, Vv = u.vel, L = u.life, Cc = u.col, r = u.rnd, cp = Math.cos(u.pitch), spt = Math.sin(u.pitch); let live = false;
+    for (let i = 0; i < S.N; i++) { const i3 = i * 3;
+      if (L[i] <= 0 && k > 0.05 && r() < k * dt * S.rate) { P[i3] = (r() - 0.5) * 0.08; P[i3 + 1] = 0.02; P[i3 + 2] = (r() - 0.5) * 0.08; const th = r() * TAU, s2 = S.speed[0] + r() * (S.speed[1] - S.speed[0]);
+        Vv[i3] = Math.cos(th) * s2; Vv[i3 + 1] = S.up[0] + r() * (S.up[1] - S.up[0]); Vv[i3 + 2] = Math.sin(th) * s2 * 0.6 + cp * 0.9; L[i] = S.life[0] + r() * (S.life[1] - S.life[0]);
+        const cr = r() < 0.25 ? u.bitCol : u.oreCol; Cc[i3] = cr.r; Cc[i3 + 1] = cr.g; Cc[i3 + 2] = cr.b; }
+      if (L[i] > 0) { live = true; L[i] -= dt; Vv[i3 + 1] -= S.g * dt; P[i3] += Vv[i3] * dt; P[i3 + 1] += Vv[i3 + 1] * dt; P[i3 + 2] += Vv[i3 + 2] * dt; if (L[i] <= 0 || P[i3 + 1] < -0.05) { L[i] = 0; P[i3 + 1] = -99; } } }
+    u.sp.visible = live; if (live || u.wasLive) { u.sp.geometry.attributes.position.needsUpdate = true; u.sp.geometry.attributes.color.needsUpdate = true; } u.wasLive = live; void spt; }
+  // shared halo pulse (one material for every drill): call once per frame
+  function tickShared(t) { if (HALO) HALO.opacity = HALO.userData.base * (1 - C.HALO.pulse * 0.5 + C.HALO.pulse * 0.5 * Math.sin(t * TAU * C.HALO.pulseHz)); }
+  // world (map) tip / back positions for a drill at ground point gx, gz (map units), yaw, scale (map units per metre)
+  function axisPoints(gx, gy, gz, yaw, sc, pitchDeg) { const p = (pitchDeg != null ? pitchDeg : C.PITCH_DEG) * DEG, cp = Math.cos(p), sp = Math.sin(p), sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const at = (z) => ({ x: gx + sy * cp * z * sc, y: gy + sp * z * sc, z: gz + cy * cp * z * sc }); return { tip: at(-C.BURY), back: at(C.LEN - C.BURY), halo: at(C.HALO.z * C.LEN - C.BURY) }; }
+  function stats(g) { let meshes = 0, tris = 0; g.traverse((o) => { if (!o.isMesh && !o.isPoints) return; meshes++; if (o.isMesh) { const q = o.geometry; tris += (q.index ? q.index.count : q.attributes.position.count) / 3; } }); return { meshes, tris: Math.round(tris) }; }
+  return { CFG: C, build, setTier, setOre, tick, tickShared, axisPoints, stats, tierSet, TIERS: Object.keys(C.TIERS) };
+})();
 /* ---------- Explore: Wren on the main map at true scale - tap to run / climb there across one connected core world ---------- */
 const Explore = (() => {
   const WS = 6.35; // map units per metre, set by the doors: every house door is 11.1 units tall (HOUSE_KIT.DOOR_H) and Wren (1.62 m) stands ~13 cm under its frame -> 11.1 / 1.75; her strides cover the map ~1.6x faster than at the old 4/m
@@ -17472,6 +17634,35 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   const DRILL_FUEL = { SELF_FUEL_ORES: ['coal'], SELF_BURN_MAX: 0.5 };
   const ORE_MIN = { copper: 0, tin: 0, coal: 0, iron: 1, gold: 2, mithril: 3, runite: 4, lumenite: 5, onyx: 6 }; // minimum bit tier that can cut that ore
 
+  const fieldTethers = () => !!(typeof DRILL_CFG !== 'undefined' && DRILL_CFG.FIELD_TETHERS);
+  const isV7 = (d) => !!(d && !d.camp && d.v7 && typeof FieldDrill !== 'undefined');
+  /* v7 (Dominic, 1 Dec 2026, Art's drill_tetherless_v7): a deployed drill is the bit alone, pitched DRILL_CFG.PITCH_DEG down with its tip buried where
+     the old tip sat (the cluster's edge, drillPos), its back turned away from the ore. d.gx/gy = where the axis meets the ground (the mesh origin);
+     d.sx/sy = the ground under the middle of the drill (prompts, distances, the walk-to spot). Fixed pitch: no stand, no angle notches. */
+  function drillPlaceV7(n) { const e0 = drillPos(n), C = DRILL_CFG, dx = e0[0] - n.x, dy = e0[1] - n.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, yaw = Math.atan2(ux, uy), p = C.PITCH_DEG * Math.PI / 180, mid = Math.cos(p) * (C.LEN * 0.5 - C.BURY) * WS;
+    const r = n.s * C.ENTRY_K, e = [n.x + ux * r, n.y + uy * r]; /* the tip goes in at the cluster's foot, on the side the old drill stood */
+    return { yaw, pitch: -p, gx: e[0], gy: e[1], x: e[0] + ux * mid, y: e[1] + uy * mid }; }
+  /* the v7 save migration (runs once, S.drillV7): every drill out in the field is pulled and goes back to her, so nothing is lost.
+     1) the time since the last save is settled first for those drills alone (the same drillStep rules, capped like the away screen), so offline
+        output is not dropped; 2) each drill's bit, its Drill Stand and the hopper ore go to the backpack (what does not fit goes to the vault; if
+        neither has room it is still added to the backpack), the hopper ore also gives its mining XP, the coal left in its tank goes to the vault
+        coal (as a pick-up does); 3) its Ledge Tether port is unplugged (tether metres are counted from the coils she owns, so nothing is used up);
+        4) every drop tether is taken up (its metres go back to the vault as that grade's coil, as Remove does); 5) Lumen Circle links to the pulled
+        drills are cleared. The camp drill (Hanging Camp ledge) stays. A summary is kept in S.drillV7. */
+  function migrateV7(D) { if (S.drillV7) return; const field = D.list.filter((d) => !d.camp); S.drillV7 = { at: Date.now(), pulled: 0, items: {}, drops: 0, settledMin: 0 };
+    const M = S.drillV7, add = (id, n) => { n = Math.floor(n || 0); if (n <= 0 || typeof Craft === 'undefined') return; M.items[id] = (M.items[id] || 0) + n; let left = n; if (Craft.addUpTo) left -= Craft.addUpTo('bag', id, left) || 0;
+      if (left > 0 && Craft.fits && Craft.fits('vault', id, left) && Craft.add('vault', id, left)) left = 0; if (left > 0) { const b = Craft.bag(); b[id] = (b[id] || 0) + left; } };
+    if (field.length) { try { const H = 3600e3, cap = (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours ? CONFIG.offlineCapHours : 12) * H, since = typeof HD_LOAD_REAL === 'number' ? HD_LOAD_REAL : null;
+        let ms = since ? Math.min(cap, Math.max(0, Date.now() - since) * (typeof speed === 'function' ? speed() : 1)) : 0; M.settledMin = Math.round(ms / 60000); const all = D.list; D.list = field.slice();
+        try { const st = DRILL_CFG.MIGRATE.STEP_MS; while (ms > 0) { const k = Math.min(st, ms); drillStep(k); ms -= k; } } finally { D.list = all; } } catch (e) { M.settleErr = String(e && e.message || e); }
+      for (const d of field) { if (d.port) { try { CharView.unplugPort(d.port); } catch (e) {} d.port = null; }
+        if (d.tier) add('bit:' + d.tier, 1); if (d.stand) add(DRILL_ITEM, 1); const hop = Math.floor(d.hop || 0); if (hop > 0) { add('ore:' + d.type, hop); if (typeof Skills !== 'undefined' && Skills.awardMine) Skills.awardMine(d.type, hop); }
+        if (S.res) S.res.coal = (S.res.coal || 0) + Math.floor(d.coal || 0); M.coal = (M.coal || 0) + Math.floor(d.coal || 0); const m = DRILL.meshes.get(d.id); if (m) { if (m.parent) m.parent.remove(m); DRILL.meshes.delete(d.id); } M.pulled++; }
+      D.list = D.list.filter((d) => d.camp); }
+    const DS = S.drops; if (DS && DS.list && DS.list.length) for (const dp of DS.list.slice()) { try { if (dropRemove(dp.id)) M.drops++; } catch (e) { M.dropErr = String(e && e.message || e); } }
+    if (typeof NV !== 'undefined') NV.tdest = {}; syncLeft(D); try { if (typeof LumenCircle !== 'undefined' && LumenCircle.sync) LumenCircle.sync(true); } catch (e) {}
+    if (M.pulled || M.drops) { DRILL.v7Note = `🛠️ New drills: ${M.pulled} drill${M.pulled === 1 ? '' : 's'} pulled from the field into your backpack${M.drops ? ` · ${M.drops} drop tether${M.drops === 1 ? '' : 's'} taken up` : ''}. Deploy again for the new look.`; setTimeout(() => { if (typeof toast === 'function' && DRILL.v7Note) toast(DRILL.v7Note); }, 2500); }
+    if (typeof save === 'function') save(); }
   const DRILL = { N0: 20, TANK: 200, FILL: 100, HOP: 300, TETHER_M: 3000, NEAR: WS * 4, meshes: new Map(), sel: null, prompts: new Map(), listOn: false, view: '', near: null, pgrp: null };
   const bitOf = (k) => BITS.find((b) => b.k === k) || BITS[0];
   // drill ore/h = the character's ore/h on that ore with a pick of the bit's tier, divided by 3 (replaces the old fixed BITS.rate table)
@@ -17533,7 +17724,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   function drillState() { if (typeof S === 'undefined' || !S) return null; if (typeof Craft !== 'undefined') { Craft.bag(); if (Craft.migrateDrillSplit) Craft.migrateDrillSplit(); }
     if (!S.drills) { S.drills = { left: 0, tetherM: DRILL.TETHER_M, list: [], nid: 1, bit: 'mithril' }; if (S.res) S.res.coal = Math.max(S.res.coal || 0, 5000); } // first run: stands + bits are seeded in the backpack (Craft.bag); Ledge Tether metres come from the backpack and vault coils, 5000 coal in the vault
     const D = S.drills; if (!D.list.some((d) => d.camp)) D.list.push({ id: 'camp', camp: true, name: 'Hanging Camp drill', type: (CharView.LG && CharView.LG.ore) || 'mithril', tier: (CharView.LG && CharView.LG.dg) || 'mithril', stand: 'drill', coal: DRILL.FILL, hop: 0, acc: 0, port: 'c', len: 0, pitch: 0, yaw: 0 });
-    for (const d of D.list) { if (!d.stand) d.stand = 'drill'; } syncLeft(D); dropState(); return D; }
+    for (const d of D.list) { if (!d.stand) d.stand = 'drill'; } syncLeft(D); dropState(); if (!S.drillV7 && !DRILL.migrating) { DRILL.migrating = true; try { migrateV7(D); } finally { DRILL.migrating = false; } } return D; }
   const tetherUsed = (D) => D.list.reduce((a, d) => a + (d.port && !d.camp ? d.len || 0 : 0), 0);
   // metres she actually owns: every Ledge Tether coil in the backpack and the vault (all grades, all stacks)
   function tetherOwned() { if (typeof Craft === 'undefined' || !Craft.have || !Craft.ITEMS) return 0; let n = 0; for (const id in Craft.ITEMS) if (Craft.ITEMS[id].kind === 'teth') n += Craft.have(id); return n; }
@@ -17628,11 +17819,12 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   function drillDeploy(n, opt) { const D = drillState(); if (!D || !n) return null; const i = ORE.nodes.indexOf(n), ex = D.list.find((d) => d.node === i); if (ex) return ex;
     opt = typeof opt === 'string' ? { bit: opt } : (opt || {});
     if (drillSlotFull(D)) { drillSlotToast(); return null; }
-    const pl = drillPlace(n); if (pl.err === 'range') { if (typeof toast === 'function') toast('Move the stand — that vein is outside the drill\'s pitch range (−60° to +15°)'); return null; }
+    const pl = (typeof FieldDrill !== 'undefined') ? drillPlaceV7(n) : drillPlace(n); if (pl.err === 'range') { if (typeof toast === 'function') toast('Move the stand — that vein is outside the drill\'s pitch range (−60° to +15°)'); return null; }
     const standId = takeStandPref(opt.stand); if (!standId) { if (typeof toast === 'function') toast('Need a drill stand'); return null; }
     const bit = takeBitPref(opt.bit || D.bit || 'mithril'); if (!bit) { giveBack(standId, true); if (typeof toast === 'function') toast('Need a drill bit'); return null; }
     const fill = Math.min(DRILL.FILL, Craft.get('bag', 'ore:coal')); if (fill > 0) Craft.add('bag', 'ore:coal', -fill); /* (t591u: the first fill comes from the backpack, never the vault) */
     const d = { id: 'd' + D.nid++, node: i, spot: n.spot.id, type: n.type, name: ORE_LOOK[n.type].name + ' drill #' + (D.nid - 1), tier: bit, stand: 'drill', coal: fill, hop: 0, acc: 0, port: null, len: 0, t: S.gameTime, yaw: pl.yaw, pitch: pl.pitch, sx: pl.x, sy: pl.y };
+    if (pl.gx != null) { d.v7 = 1; d.gx = pl.gx; d.gy = pl.gy; }
     D.bit = bit; D.list.push(d); syncLeft(D); drillHud(); if (typeof save === 'function') save(); return d; }
   // a landed strike's ore goes to the backpack, as much as fits (500 per slot); when it is full she stops with a clear message (the rest of that strike stays in the rock)
   const BAG_FULL = '🎒 Backpack full: stash ore in the Ledge Vault to keep mining';
@@ -17643,7 +17835,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (typeof Craft !== 'undefined' && Craft.addAll && !Craft.addAll('bag', gets)) { if (typeof toast === 'function') toast(Craft.FULL); return false; } /* (Dominic: the hopper, stand and bit all go to the backpack or the pickup is blocked; nothing overflows to the vault) */
     if (d.port) drillWire(d, false); if (hop && typeof Skills !== 'undefined') Skills.awardMine(d.type, hop); S.res.coal += Math.floor(d.coal);
     D.list.splice(D.list.indexOf(d), 1); syncLeft(D); if (DRILL.sel === d) DRILL.sel = null; const m = DRILL.meshes.get(d.id); if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); } if (typeof save === 'function') save(); }
-  function drillWire(d, on) { if (!d) return false; const D = drillState(), hs = CharView.homeState(); if (!on) { if (d.port && !d.camp) { CharView.unplugPort(d.port); d.port = null; } NV.tdest = {}; if (typeof save === 'function') save(); return true; }
+  function drillWire(d, on) { if (!d) return false; if (on && !fieldTethers()) { if (typeof toast === 'function') toast('Field tethers are retired: drills now stand on their own'); return false; } const D = drillState(), hs = CharView.homeState(); if (!on) { if (d.port && !d.camp) { CharView.unplugPort(d.port); d.port = null; } NV.tdest = {}; if (typeof save === 'function') save(); return true; }
     if (d.port) return true; const r = drillRoute(d); if (!r) return false; d.len = r.len; const owned = tetherOwned(), free = tetherFree(D); if (r.len > free) { if (typeof toast === 'function') toast(`Needs ${r.len} m of Ledge Tether, you have ${owned} m`); return false; }
     let id = CharView.PORTS.slice(1).find((p, i) => i < hs.open && !hs.ports[p]); if (!id && hs.open < 8) { CharView.unlockPort(); id = CharView.PORTS[hs.open]; } if (!id) { if (typeof toast === 'function') toast('Every door port is in use'); return false; }
     NV.tdest = {}; if (!CharView.plugPort(id, d.tier === 'onyx' ? 'lumen' : d.tier, 'to')) return false; d.port = id; if (typeof save === 'function') save(); CharView.refreshPorts(); return true; }
@@ -17661,7 +17853,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const flow = drillFlow(d); if (flow.wired && d.hop >= DRILL.HOP && flow.hopH === 0 && flow.caps && flow.oreH === flow.caps.pull && !flow.best) return 'Running · strand rate'; if (flow.starved) return 'Running · ' + flow.pct + '%'; return 'Running'; }
   function drillStatusIco(d) { return d.on ? 'stat_status_running' : d.hop >= DRILL.HOP ? 'stat_status_hopper_full' : (!d.tier || drillSoft(d) || d.coal <= 0) ? 'stat_status_stalled' : 'stat_status_off'; }
   function hopIco(d) { return d.hop <= 0 ? 'stat_hopper_empty' : d.hop >= DRILL.HOP * 0.8 ? 'stat_hopper_full' : 'stat_hopper_half'; }
-  function drillNeed(d) { if (!d) return 0; return d.port || d.camp ? d.len : (d.need != null ? d.need : (d.need = (drillRoute(d) || { len: 0 }).len)); }
+  function drillNeed(d) { if (!d) return 0; if (!fieldTethers() && !d.camp) return 0; /* (v7: no field tether to plan) */ return d.port || d.camp ? d.len : (d.need != null ? d.need : (d.need = (drillRoute(d) || { len: 0 }).len)); }
   function pinDrillScroll(on) {
     document.documentElement.classList.toggle('drill-open', !!on);
     const pin = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
@@ -17689,16 +17881,16 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (typeof Craft === 'undefined' || Craft.have('bit:' + v) < 1) { if (typeof toast === 'function') toast("You don't have that bit"); return false; }
     if (!Craft.take('bit:' + v, 1)) return false; if (d.tier && !giveBack('bit:' + d.tier)) { giveBack('bit:' + v, true); if (typeof toast === 'function') toast(Craft.FULL); return false; } d.tier = v; D.bit = v;
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade(v);
-    const m = DRILL.meshes.get(d.id); if (m && CharView.swapDrillBit) { CharView.swapDrillBit(m, v); if (m.userData.bitCol && CharView.BIT_SPARK) m.userData.bitCol.setHex(CharView.BIT_SPARK[v] || 0xffb35c); } else if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); }
+    const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, v); else if (m && CharView.swapDrillBit) { CharView.swapDrillBit(m, v); if (m.userData.bitCol && CharView.BIT_SPARK) m.userData.bitCol.setHex(CharView.BIT_SPARK[v] || 0xffb35c); } else if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); }
     if (typeof save === 'function') save(); return true; }
-  function drillPitch(d, dir) { if (!d) return null; const A = CharView.DRILL_ANG, cur = d.pitch != null ? d.pitch : (d.camp ? 0 : A.pitchDef);
+  function drillPitch(d, dir) { if (!d || isV7(d)) return null; /* (v7: fixed pitch, no stand to tilt) */ const A = CharView.DRILL_ANG, cur = d.pitch != null ? d.pitch : (d.camp ? 0 : A.pitchDef);
     const i = A.pitches.reduce((b, p, j) => Math.abs(p - cur) < Math.abs(A.pitches[b] - cur) ? j : b, 0), j = Math.max(0, Math.min(A.pitches.length - 1, i + (dir > 0 ? 1 : -1)));
     d.pitch = A.pitches[j]; const m = DRILL.meshes.get(d.id); if (m && CharView.setDrillAngle) CharView.setDrillAngle(m, d.pitch, d.yaw == null ? 0 : d.yaw);
     if (d.camp && CharView.LG && CharView.LG.standG && CharView.setDrillAngle) CharView.setDrillAngle(CharView.LG.standG, d.pitch, d.yaw || 0);
     if (typeof save === 'function') save(); return d.pitch; }
   function drillTakeBit(d) { if (!d || !d.tier) { if (typeof toast === 'function') toast('No bit on this drill'); return false; }
     if (!giveBack('bit:' + d.tier)) { if (typeof toast === 'function') toast('Backpack full'); return false; }
-    d.tier = null; const m = DRILL.meshes.get(d.id); if (m && CharView.swapDrillBit) CharView.swapDrillBit(m, null);
+    d.tier = null; const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, null); else if (m && CharView.swapDrillBit) CharView.swapDrillBit(m, null);
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade('bronze');
     if (typeof save === 'function') save(); return true; }
   function drillAct(d, k, v) { if (!d) return; if (k === 'x' || v === 'x') { if (DRILL.view) { DRILL.view = ''; drillUseUI(); return; } return drillClose(); }
@@ -17818,10 +18010,10 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
       + prow('swap', 'swap_bit', 'Swap bit')
       + prow('takebit', 'pickup_bit', 'Pick up bit', d.tier ? '' : ' dis')
       + prow('collect', 'collect_ore', 'Collect ore from hopper', d.hop ? '' : ' dis')
-      + prow('tset', 'tether_settings', 'Ledge Tether settings')
-      + (d.camp ? '' : prow('wire', 'tether_to_ledge', d.port ? 'Untether' : 'Tether to Ledge', !d.port && need > free ? ' dis' : ''))
+      + (d.camp || fieldTethers() ? prow('tset', 'tether_settings', 'Ledge Tether settings') : '')
+      + (d.camp || !fieldTethers() ? '' : prow('wire', 'tether_to_ledge', d.port ? 'Untether' : 'Tether to Ledge', !d.port && need > free ? ' dis' : ''))
       + (d.camp ? '' : prow('up', 'pickup_drill', 'Pick up drill'))
-      + `</div><div class="lrow extras"><span class="slab">Angle</span><div class="chips" data-k="pitch"><button data-v="-">− 15°</button><span>${pdeg}°</span><button data-v="+">+ 15°</button></div>`
+      + `</div><div class="lrow extras">` + (isV7(d) ? `<span class="slab">Angle</span><span class="sval">${Math.abs(pdeg)}°</span>` : `<span class="slab">Angle</span><div class="chips" data-k="pitch"><button data-v="-">− 15°</button><span>${pdeg}°</span><button data-v="+">+ 15°</button></div>`)
       + `<button data-k="act" data-v="fuel">+ Coal</button><small class="sval">coal ${Math.floor(d.coal)}/${DRILL.TANK} · vault ${Math.floor(S.res.coal || 0)}</small></div>`; }
 
   function drillHit(sx, sy) { const on = oreHit(sx, sy); if (on) { const d = drillAt(on); if (d) return d; }
@@ -17888,7 +18080,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     return { pts, len: Math.round((tetherLength(pts) + WS * 3) / WS), name: dp.name, drop: true }; }
   function freePort() { const hs = CharView.homeState(); let id = CharView.PORTS.slice(1).find((p, i) => i < hs.open && !hs.ports[p]); if (!id && hs.open < 8) { CharView.unlockPort(); id = CharView.PORTS[hs.open]; } return id || null; }
   function dropNeed(id) { id = id || TETHER_ITEM; if (!EX.on) return { err: 'explore' }; const h = here(), DS = dropState(), have = typeof Craft !== 'undefined' ? Craft.get('bag', id) : 0; const r = dropRoute({ x: h[0], y: h[1] }); if (!r) return { err: 'route' }; return { id, need: r.len, have, ok: r.len <= have, name: placeName(h[0], h[1], 'drop'), x: h[0], y: h[1], n: DS.list.length }; }
-  function dropCreate(cid) { const q = dropNeed(cid), T = (m) => typeof toast === 'function' && toast(m); if (q.err) { T('Lay a drop tether out on the map'); return q; } if (!q.ok) { T(`Not enough tether: needs ${q.need} m, you have ${q.have} m`); return Object.assign(q, { err: 'short' }); }
+  function dropCreate(cid) { if (!fieldTethers()) { if (typeof toast === 'function') toast('Field tethers are retired: drills now stand on their own'); return { err: 'retired' }; } /* (v7) */ const q = dropNeed(cid), T = (m) => typeof toast === 'function' && toast(m); if (q.err) { T('Lay a drop tether out on the map'); return q; } if (!q.ok) { T(`Not enough tether: needs ${q.need} m, you have ${q.have} m`); return Object.assign(q, { err: 'short' }); }
     const id = freePort(); if (!id) { T('Every door port is in use'); return Object.assign(q, { err: 'ports' }); } const g = (Craft.ITEMS[q.id] && Craft.ITEMS[q.id].grade) || 'mithril'; if (!CharView.plugPort(id, g, 'to')) return Object.assign(q, { err: 'plug' }); const DS = dropState(), dp = { id: 't' + DS.nid++, port: id, x: Math.round(q.x), y: Math.round(q.y), len: q.need, name: q.name };
     DS.list.push(dp); Craft.add('bag', q.id, -q.need); NV.tdest = {}; if (typeof save === 'function') save(); CharView.refreshPorts(); T(`🪢 Drop tether laid: ${dp.name} (${dp.len} m)`); return Object.assign(q, { drop: dp }); }
   function dropRemove(key) { const DS = dropState(), i = DS.list.findIndex((q) => q.id === key); if (i < 0) return false; const dp = DS.list[i]; const tw = CharView.twinOf(CharView.homeState().ports[dp.port] || {}); const g = (tw.a && tw.a.grade) || 'bronze'; CharView.unplugPort(dp.port); DS.list.splice(i, 1); Craft.add('vault', 'tether:' + g, dp.len); NV.tdest = {}; if (typeof save === 'function') save(); return true; }
@@ -17912,7 +18104,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (CharView.syncDoors) try { CharView.syncDoors(); } catch (e) {} if (typeof save === 'function') save(); return true; }
   // her own laid tethers as ropes on the ground with both ends (tap-a-tether bubble): the main Ledge line door -> Hanging Camp, every drill and drop tether door -> its end.
   // Only the owner's tethers are listed (tetherList is her own save); another player's ropes never get a bubble.
-  function tetherRoutes() { const L = tetherList(), F = ledgeFront(), H = W.playerDoor, nm = S.tnames || {}, door = { key: 'door', name: nm.door || 'Ledge door', sub: 'at your house', x: F.x, y: F.y }, out = [];
+  function tetherRoutes() { if (!fieldTethers()) return []; /* (v7: no field tethers) */ const L = tetherList(), F = ledgeFront(), H = W.playerDoor, nm = S.tnames || {}, door = { key: 'door', name: nm.door || 'Ledge door', sub: 'at your house', x: F.x, y: F.y }, out = [];
     const C = L.find((q) => q.key === 'camp'), m = H ? tetherDest('c', H) : null; if (C && m && m.pts && m.pts.length > 1) { const e = m.pts[m.pts.length - 1]; /* (checked) the main line's far end is the Hanging Camp: the rope runs over the ground to the Silverseam cliff top and down to the portaledge; teleportTo('camp') opens that camp (the Portaledges tab), so 'end' = Hanging Camp */ out.push({ key: 'camp', kind: 'main', name: 'Ledge Tether (main line)', pts: m.pts, a: door, b: { key: 'camp', name: nm.camp || 'Hanging Camp', sub: 'Silverseam portaledge \u00b7 opens Portaledges', x: e[0], y: e[1] } }); }
     for (const T of L) if ((T.kind === 'drill' || T.kind === 'drop') && T.pts && T.pts.length > 1) out.push({ key: T.key, kind: T.kind, name: T.name, pts: T.pts, a: door, b: { key: T.key, name: T.name, x: T.x, y: T.y } }); return out; }
   // teleport (the Tether Orb): out onto the map at that tether's end (the Hanging Camp end opens its portaledge)
@@ -17964,11 +18156,15 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   function drillMesh(d) { const n = drillNode(d); if (!n || !CharView.mapDrill) return null; let m = DRILL.meshes.get(d.id); if (m) return m; oreBuild(); if (!ORE.grp) return null;
     if (d.sx == null || d.pitch == null) { const pl = drillPlace(n); if (!pl.err) { d.sx = pl.x; d.sy = pl.y; d.yaw = pl.yaw; d.pitch = pl.pitch; } }
     const sx = d.sx != null ? d.sx : drillPos(n)[0], sy = d.sy != null ? d.sy : drillPos(n)[1];
+    if (isV7(d)) { if (d.gx == null) { const pl = drillPlaceV7(n); Object.assign(d, { gx: pl.gx, gy: pl.gy, yaw: pl.yaw, pitch: pl.pitch, sx: pl.x, sy: pl.y }); }
+      const O = CharView.ORES && CharView.ORES[d.type]; m = FieldDrill.build(d.tier, O ? O.spark : (d.type === 'tin' ? 0xdfe8ff : d.type === 'coal' ? 0xffb060 : 0xff8a4a), { yaw: d.yaw, seed: parseInt(String(d.id).slice(1), 10) || 0 });
+      m.position.set(d.gx, mH(d.gx, d.gy), d.gy); m.scale.setScalar(WS); ORE.grp.add(m); m.updateMatrixWorld(true); DRILL.meshes.set(d.id, m); return m; }
     m = CharView.mapDrill(d.tier, d.type, d.stand || 'iron', { pitch: d.pitch, yaw: d.yaw });
     m.position.set(sx, mH(sx, sy), sy); m.scale.setScalar(DRILL_SC); ORE.grp.add(m); m.updateMatrixWorld(true); DRILL.meshes.set(d.id, m); return m; }
   function drillTick(dt) { const D = drillState(); if (!D || !ORE.grp) return; const [x, y] = here();
     for (const d of D.list) { if (d.camp) continue; const n = drillNode(d); if (!n) continue; const m = drillMesh(d);
-      if (m && Math.hypot(n.x - x, n.y - y) < WS * 120) CharView.mapDrillTick(m, dt, d.on); }
+      if (m && Math.hypot(n.x - x, n.y - y) < WS * 120) { if (m.userData.v7) FieldDrill.tick(m, dt, d.on); else CharView.mapDrillTick(m, dt, d.on); } }
+    if (typeof FieldDrill !== 'undefined') FieldDrill.tickShared(performance.now() / 1000);
     drillPromptTick(dt); if ((DRILL.ui = (DRILL.ui || 0) + dt) > 0.5) { DRILL.ui = 0; drillRefresh(); } }
   if (CharView.CV_HOOK) CharView.CV_HOOK.veinHold = () => { const D = drillState(), d = D && D.list.find((q) => q.camp); if (d) drillInteract(d); };
   function doorLabel(text) { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.font = '600 38px system-ui,sans-serif'; const w = Math.min(500, x.measureText(text).width + 92);
@@ -17977,7 +18173,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   const DR = { list: null, grp: null, ledgeDoor: null };
   function doorsBuild() { if (DR.list) return; DR.grp = new THREE.Group(); DR.grp.name = 'exploreDoors'; DR.list = doorSpots().map((o) => { const ring = new THREE.Mesh(new THREE.RingGeometry(o.rr * 0.72, o.rr, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       ring.position.set(o.x, mH(o.x, o.y) + 0.8, o.y); ring.renderOrder = 3; const lab = doorLabel(o.label); lab.position.set(o.dx + o.nx * 6, o.up + (o.lh || o.hgt + 8), o.dy + o.nz * 6); DR.grp.add(ring, lab); return Object.assign(o, { ring, lab }); });
-    const H = W.playerDoor; if (H && CharView.makeLedgeDoor) { const d = CharView.makeLedgeDoorSet ? CharView.makeLedgeDoorSet() : CharView.makeLedgeDoor(), g = new THREE.Group(), sc = WS; g.add(d); g.scale.setScalar(sc); /* the Ledge tab's own door + timber frame, at true scale (1 m = WS) */ g.position.set(H.x + H.nx * 0.25, H.up, H.y + H.nz * 0.25); g.rotation.y = Math.atan2(H.nx, H.nz); g.name = 'ledgeDoorOnHouse'; DR.grp.add(g); DR.ledgeDoor = g; if (CharView.setMapDoorSurf) { CharView.setMapDoorSurf((x, y) => { const b = onBridge(x, y); return b ? deckH(b[0], b[1]) : mH(x, y); }); if (CharView.setMapDoorDest) CharView.setMapDoorDest((id) => tetherDest(id, H)); g.updateMatrixWorld(true); CharView.syncDoors(); } /* the tethers drape over the real ground from this door */
+    const H = W.playerDoor; if (H && CharView.makeLedgeDoor) { const d = CharView.makeLedgeDoorSet ? CharView.makeLedgeDoorSet() : CharView.makeLedgeDoor(), g = new THREE.Group(), sc = WS; g.add(d); g.scale.setScalar(sc); /* the Ledge tab's own door + timber frame, at true scale (1 m = WS) */ g.position.set(H.x + H.nx * 0.25, H.up, H.y + H.nz * 0.25); g.rotation.y = Math.atan2(H.nx, H.nz); g.name = 'ledgeDoorOnHouse'; DR.grp.add(g); DR.ledgeDoor = g; if (CharView.setMapDoorSurf) { CharView.setMapDoorSurf((x, y) => { const b = onBridge(x, y); return b ? deckH(b[0], b[1]) : mH(x, y); }); if (CharView.setMapDoorDest) CharView.setMapDoorDest((id) => (fieldTethers() ? tetherDest(id, H) : null)) /* (v7, Dominic 1 Dec 2026: no field tethers: the map door draws no ropes out over the ground) */; g.updateMatrixWorld(true); CharView.syncDoors(); } /* the tethers drape over the real ground from this door */
       /* the door + frame stand on the ground: under the sill, a timber step and post feet fill down to the lowest terrain under the frame (no floating gap) */
       { const tx = H.nz, tz = -H.nx; let gmin = 1e9; for (const [a2, b2] of [[-0.75, 0], [0.75, 0], [0, 0.4], [-0.75, 0.4], [0.75, 0.4], [0, 0]]) { const px = H.x + H.nx * (0.25 + b2 * WS) + tx * a2 * WS, py = H.y + H.nz * (0.25 + b2 * WS) + tz * a2 * WS; gmin = Math.min(gmin, mH(px, py)); }
         const drop = (H.up - gmin) / WS + 0.06; if (drop > 0.02) { const wd = new THREE.MeshLambertMaterial({ color: 0x5c381e }), st2 = new THREE.MeshLambertMaterial({ color: 0x6e5c48 }); const W0 = 1.22, step = new THREE.Mesh(new THREE.BoxGeometry(W0 + 0.3, drop, 0.55), st2); step.position.set(0, -drop / 2, 0.2); d.add(step);
@@ -18073,7 +18269,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     let sb = document.getElementById('exSkillsBtn'); if (!sb && on) { sb = document.createElement('button'); sb.id = 'exSkillsBtn'; sb.innerHTML = '<span>Skills</span>'; sb.setAttribute('aria-label', 'Open skills'); sb.addEventListener('click', () => typeof Skills !== 'undefined' && Skills.screen(!Skills.screenOn())); (document.getElementById('cityWrap') || document.body).appendChild(sb); } if (sb) sb.classList.toggle('on', !!on); if (!on && typeof Skills !== 'undefined' && Skills.screenOn && Skills.screenOn()) Skills.screen(false);
     let bb = document.getElementById('exBagBtn'); if (!bb && on) { bb = document.createElement('button'); bb.id = 'exBagBtn'; bb.innerHTML = '🎒<span>Bag</span>'; bb.setAttribute('aria-label', 'Open the backpack'); bb.addEventListener('click', () => typeof Craft !== 'undefined' && Craft.sheet(!Craft.sheetOn())); (document.getElementById('cityWrap') || document.body).appendChild(bb); } if (bb) bb.classList.toggle('on', !!on); if (!on && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false);
     const eb = document.querySelector('[data-city=explore]'); if (eb) eb.classList.toggle('on', !!on); if (typeof CityMap !== 'undefined' && CityMap.setView && !CityMap.setView._drillHud) { const sv = CityMap.setView; CityMap.setView = function (m) { const r = sv.apply(this, arguments); drillHud(); return r; }; CityMap.setView._drillHud = true; } drillHud(); if (!on && DRILL.sel) drillPanel(null); }
-  return { markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, DRILL_ITEM, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
+  return { markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillPickUp, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, DRILL_ITEM, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
 })();
 /* ---------- Explore: the Map screen - a full-screen stylized 2D map drawn from the nav grid / heightfield (toon hypsometric tint + hillshade, cliffs, water,
    crevices, the footpath network, every bridge marked), labelled places and Wren's marker; tap anywhere -> A* travel (snapped to the nearest reachable spot)
