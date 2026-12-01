@@ -672,7 +672,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   const DRILL = { N0: 20, TANK: 200, FILL: 100, HOP: 300, TETHER_M: 3000, NEAR: WS * 4, meshes: new Map(), sel: null, prompts: new Map(), listOn: false, view: '', near: null, pgrp: null };
   const bitOf = (k) => BITS.find((b) => b.k === k) || BITS[0];
   // drill ore/h = the character's ore/h on that ore with a pick of the bit's tier, divided by 3 (replaces the old fixed BITS.rate table)
-  function drillRate(d) { if (!d || !d.tier || drillSoft(d)) return 0; const b = bitOf(d.tier), t = b.tier != null ? b.tier : b.min; if (typeof Skills !== 'undefined' && Skills.drillOrePerHour) return Skills.drillOrePerHour(d.type, t, Skills.level('mining')); return 0; }
+  function drillRate(d) { if (!d || !d.tier || drillSoft(d)) return 0; const b = bitOf(d.tier), t = b.tier != null ? b.tier : b.min; if (typeof Skills !== 'undefined' && Skills.drillOrePerHour) return Skills.drillOrePerHour(d.type, t, Skills.level('mining')) * (typeof LumenCircle !== 'undefined' ? LumenCircle.drillMul(d) : 1); /* (Lumen Circle link: placeholder multiplier, 1 = off) */ return 0; }
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
 
   const TIER_N = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
@@ -1251,7 +1251,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (EX.climbing || G.exW > 0.05) camClear(P, L);
     M3.st.camOv = { P, L, D: Math.max(60, EX.d * WS * 3), near: 1.2, far: 30000 };
     if ((EX.vsT = (EX.vsT || 0) + dt) > 1) { EX.vsT = 0; viewSave(); }
-    occ(P, dt); doorsTick(dt); oreTick(dt); drillTick(dt); fdTick(dt);
+    occ(P, dt); doorsTick(dt); oreTick(dt); drillTick(dt); if (typeof LumenCircle !== 'undefined') LumenCircle.tickMap(dt); /* (the symbol circles over drills linked to the Lumen Circle) */ fdTick(dt);
     if (!EX.blob) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); EX.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); EX.blob.renderOrder = 4; } // a soft contact shadow on the map ground (she is lit in her own pass)
     if (!EX.blob.parent) M3.scene.add(EX.blob); const bs = 2.6 - Math.min(1.2, (G.y - G.hy(G.x, G.z)) * 0.5); EX.blob.scale.set(bs * WS * 0.5, 1, bs * WS * 0.5); if (EX.ride) { const f = toMap(new THREE.Vector3(G.x, G.y + 0.02, G.z)); EX.blob.position.copy(f); } else EX.blob.position.set(x, hAt(x, y) + 0.4, y); EX.blob.visible = !(G.exW > 0.3); /* no ground shadow while she hangs on a face */ CityMap.cam.x = x; CityMap.cam.y = y; }
   // Ledge-style cutaway: a great root, the bridge or the trunk standing between the camera and her fades see-through (whole unit) instead of the camera pulling in
