@@ -1491,12 +1491,26 @@ const CharView = (() => {
        front straps carry 15-40% collarbone weight, so they tore 3-6x (run795 p99) against her Idle. RC.trunk: her chest leans and counter-turns as one piece in the root
        frame, the spine takes half of the pelvis-to-chest turn and the chest the other half; the neck half of chest-to-head; her head stays level (headPitch); her
        collarbones stay at their bind with a small protraction with the arm swing (clav deg) */
-    if (CL && RC.trunk) { const TK = RC.trunk, cu2 = Math.cos(TAU * uR), py = (RC.clipPelvisYaw || 0) * cu2, hW = TT.hips.clone(), bob = (TK.bob || 0) * Math.cos(2 * TAU * (uR - (TK.bobPh || 0)));
-      const cW = E((TK.chestPitch || 0) + bob, -(TK.counter || 0) * py, -(TK.roll || 0) * cu2), sW = hW.clone().slerp(cW, TK.spineShare ?? 0.5), hdW = E(TK.headPitch || 0, 0, 0), nW = cW.clone().slerp(hdW, TK.neckShare ?? 0.5);
-      const pre = { neck: TT.neck, head: TT.head, shR: TT.shR }, cw0 = MO.carry ? c._carry || 0 : 0; TT.spine = hW.clone().invert().multiply(sW); TT.chest = sW.clone().invert().multiply(cW); TT.neck = cW.clone().invert().multiply(nW); TT.head = nW.clone().invert().multiply(hdW);
+    let swayX = 0; if (RC.trunk) { const TK = RC.trunk, cu2 = Math.cos(TAU * uR), pyA = RC.clipPelvisYaw || RC.pelvisYaw || 0, py = pyA * cu2, sp = (TK.leanK0 ?? 1) + (1 - (TK.leanK0 ?? 1)) * (r.k ?? 1), bob = (TK.bob || 0) * sp * Math.cos(2 * TAU * (uR - (TK.bobPh || 0)));
+      /* (t825u, Dominic: the run looks unnatural because her torso and head stay completely still; wants subtle full-body emphasis, phase-locked to her legs)
+         pelvis twist already from clipPelvisYaw; add a little pelvis roll with the stride; chest counter-rotates and rolls the other way; a slight forward lean
+         that scales with run speed (k); the head stays mostly level with a small delayed follow-through (no 2x bobble); a small lateral weight shift toward the
+         stance foot; vertical: do not let the flight interpolation sag below the toe-off/landing line (that dip was the low point, just before contact) and a
+         modest mid-flight boost so the two lows sit at the foot strikes */
+      if ((TK.pelvisRoll || 0) !== 0) TT.hips.multiply(E(0, 0, (TK.pelvisRoll || 0) * cu2));
+      const hW = TT.hips.clone(), pitch = (TK.chestPitch || 0) * sp + bob, cYaw = -(TK.counter || 0) * py * sp, cRoll = -(TK.roll || 0) * cu2 * sp;
+      const cW = E(pitch, cYaw, cRoll), sW = hW.clone().slerp(cW, TK.spineShare ?? 0.5);
+      const cuH = Math.cos(TAU * (uR - (TK.headLag || 0))), hYaw = (TK.headFollow || 0) * (-(TK.counter || 0) * pyA * cuH) * sp, hRoll = (TK.headRoll ?? 0.15) * cRoll;
+      const hdW = E((TK.headPitch || 0) * sp, hYaw, hRoll), nW = cW.clone().slerp(hdW, TK.neckShare ?? 0.5);
+      const preSh = TT.shR, cw0 = MO.carry ? c._carry || 0 : 0; TT.spine = hW.clone().invert().multiply(sW); TT.chest = sW.clone().invert().multiply(cW); TT.neck = cW.clone().invert().multiply(nW); TT.head = nW.clone().invert().multiply(hdW);
       for (const k of ['R', 'L']) { const sg = k === 'R' ? -1 : 1, ca = -Math.cos(TAU * (wrap1(uR + (k === 'L' ? 0.5 : 0)) - ((RC.armSwing && RC.armSwing.lag) || 0))); TT['sh' + k] = BQ['sh' + k].clone().multiply(E(0, -sg * (TK.clav || 0) * ca, 0)); }
-      if (cw0 > 0) for (const k of ['neck', 'head', 'shR']) if (pre[k]) TT[k].slerp(pre[k], cw0); } // (with the pickaxe on her right shoulder her right collarbone stays as the carry has it)
-    for (const k in TT) A[k].quaternion.slerp(TT[k], w); A.hips.position.lerp(_ts.set(R0.hips.x, Hj + hipOff, R0.hips.z), w); c.root.updateMatrixWorld(true);
+      if (cw0 > 0 && preSh) TT.shR.slerp(preSh, cw0); // (pickaxe on her shoulder: only the right collarbone stays as the carry has it; her head stays stabilised)
+      if (q >= d) { const t = (q - d) / (0.5 - d), hToe = stn(1, kS, b0 + d).Hj, hLand = stn(0, kN, b0 + 0.5).Hj, line = hToe + (hLand - hToe) * t;
+        Hj += (TK.flightBoost || 0) * Math.sin(Math.PI * t); if ((TK.flightFill || 0) > 0 && Hj < line) Hj += (line - Hj) * TK.flightFill; }
+      if (TK.bobY) Hj += -(TK.bobY) * Math.cos(2 * TAU * (uR - (TK.bobYPh || 0)));
+      swayX = -(TK.sway || 0) * sp * Math.cos(TAU * (uR - (TK.swayPh ?? 0.08))); } // (R is -x: mid right-stance she shifts onto that foot)
+
+    for (const k in TT) A[k].quaternion.slerp(TT[k], w); A.hips.position.lerp(_ts.set(R0.hips.x + swayX, Hj + hipOff, R0.hips.z), w); c.root.updateMatrixWorld(true);
     const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), Ri = c.root.matrixWorld.clone().invert(), qx = (deg) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -deg * D2R), out = { d, Hj, uR, legs: {}, arms: {} };
     /* (t801u, Dominic: 'her legs are like bow-legged ... below her knees something's disproportional ... go frame by frame and ensure that this is a smooth motion and her feet
        aren't glitching'; measured frame by frame off her bones (hd-notes/t800/legprobe.js): her swing foot was keyed as a world pitch, so mid-recovery her ankle folded
