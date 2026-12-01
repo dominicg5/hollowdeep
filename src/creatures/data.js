@@ -315,7 +315,10 @@ const PLAYER_MODELS = {
     // two materials (body_material: albedo + normal map, double-sided; player_female: the lantern). asIs: drawn exactly as the file is - mesh, skin, bone lengths
     // and materials untouched (no reweighting, bone clamps or MobFx); her bones are posed by Art's clips or, per `motion` below, her previous motion-rig motions
     // (bone turns only); see artPoseAsIs in src/char3d.js
-    model: 'assets/models/player/player_female_v9_rekey2.glb',
+    // (t807u, Dominic via Art) rekey3_pruned (md5 de0b2fb8245ab514fd9abb14f34fddb1; Art's seam-fixed GLB of 30 Nov 2026 (see CREDITS.md) with only its 1.71 MB of unreferenced buffer views 0-5 dropped - every accessor and image byte-identical): the same file with only her seam / weights changed - a hidden strip under each shorts hem
+    // (+32 verts 30080-30111 appended after the old 30080, +70 tris, mixed thigh / hips / spine), the upper thigh blended over y 0.45-0.498 (leg-tube top rims no longer 100% thigh),
+    // duplicate armpit / neck verts averaged; rest pose, bones, inverse binds, the 5 clips, UVs, normals and textures byte-identical to rekey2 (which stays in the repo unchanged)
+    model: 'assets/models/player/player_female_v9_rekey3_pruned.glb',
     height: 1.47, keepOrigin: true, uv: true, asIs: true, // already game size (top 1.470 m, feet at y 0): no scale of her own (the map's EXK applies to both players)
     clips: { idle: 'Idle', walk: 'Walk', run: 'Run', mine: 'Mine', attack: 'Attack' }, // Idle 2.4, Walk 1.0, Run 0.66, Mine 1.2 (Art kept the original swing timing: the pick lands at the game's 0.52), Attack 0.9 s
     hipZ: 0.0014,   // her hips sit 1.4 mm forward of the origin (the whole body is set back by it)
