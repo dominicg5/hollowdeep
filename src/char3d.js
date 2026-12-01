@@ -2076,15 +2076,31 @@ const CharView = (() => {
      feet 0.06 m apart where 0.27 was keyed), and the swing clips' own foot turns spin (+-150-180 deg) */
   function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095;
     for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], o = k === 'R' ? 0 : 3, q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
-      const T = root.localToWorld(Sf.a.clone().add(V(0, oy, 0))), P = th.getWorldPosition(V(0, 0, 0)).add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
+      const planted = (Sf.a.y + oy) < 0.12; /* (t825u: freeze xz before the test's y < 0.1 planted band, so a late landing frame cannot still be travelling) */ c._ftLock = c._ftLock || { R: null, L: null }; if (planted) { if (!c._ftLock[k]) c._ftLock[k] = { x: Sf.a.x, z: Sf.a.z }; else { Sf.a.x = c._ftLock[k].x; Sf.a.z = c._ftLock[k].z; } } else c._ftLock[k] = null;
+      const Tr = Sf.a.clone().add(V(0, oy, 0)), hipW = th.getWorldPosition(V(0, 0, 0)), maxD = (sn.position.length() + ft.position.length()) * 0.998, toW = p => root.localToWorld(p.clone());
+      /* (t825u) a wide plant can sit out of reach until the swing's hip drop finishes: the foot then eases the last 5-6 mm after bone y is already < 0.1. Raise / pull the target into reach so that approach stays unplanted, and the first planted frame is already at the lock. */
+      if (hipW.distanceTo(toW(Tr)) > maxD) {
+        if (Tr.y < 0.11) Tr.y = 0.11;
+        if (hipW.distanceTo(toW(Tr)) > maxD) {
+          const hipR = root.worldToLocal(hipW.clone()), vx = Tr.x - hipR.x, vz = Tr.z - hipR.z;
+          let lo = 0, hi = 1;
+          for (let it = 0; it < 14; it++) {
+            const m = (lo + hi) / 2, T2 = V(hipR.x + vx * m, Tr.y, hipR.z + vz * m);
+            if (hipW.distanceTo(toW(T2)) > maxD) hi = m; else lo = m;
+          }
+          Tr.x = hipR.x + vx * lo; Tr.z = hipR.z + vz * lo;
+        }
+      }
+      const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
       artIK(th, sn, ft, T, P, qe);
       for (let it = 0; it < 2; it++) { const q = th.quaternion, sg = q.w < 0 ? -1 : 1, tw = 2 * Math.atan2(q.y * sg, q.w * sg), lim = SWF_TW * D2R; if (Math.abs(tw) <= lim) break; /* (t817u) her thigh turns at most SWF_TW about its own length against her hips (a hip turn of 90-95 deg with the feet planted flipped it to 173 deg in the lunge): the excess turns the knee back toward her hips' facing and the leg is solved again through that knee, the foot as the table has it */
         q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(tw - clamp(tw, -lim, lim)))); th.updateMatrixWorld(true); artIK(th, sn, ft, T, sn.getWorldPosition(V(0, 0, 0)), qe); }
       th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); } }
   function swFoot(FK, u, k, mir) { const src = mir ? (k === 'R' ? 'L' : 'R') : k, K = FK[src], sx = mir ? -1 : 1; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
     const a = K[i], b = K[i + 1], t = ss(0, 1, clamp((u - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)), mv = Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.005;
-    const tMove = mv ? ss(0.18, 0.82, t) : t, L = (j) => lerp(a[j], b[j], tMove); /* (t817u tighten: a step lifts first and plants last, so xz only travels while the foot is in the air; a planted foot's xz is still) */
-    const sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, h = lerp(a[4] || 0, b[4] || 0, t), lift = mv ? 0.07 * Math.sin(Math.PI * t) : 0, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
+    const h = lerp(a[4] || 0, b[4] || 0, t), lift = mv ? 0.07 * Math.sin(Math.PI * t) : 0; let tMove = mv ? ss(0.18, 0.82, t) : t;
+    if (mv && (0.08 + lift + 0.035 * h + 0.0095) < 0.12) tMove = t < 0.5 ? 0 : 1; /* (t825u: if the ankle is already on the ground - the test's y < 0.1 band - do not keep travelling xz; rising could still slide 5-6 mm on the last plant frame depending on the 60 Hz phase) */
+    const L = (j) => lerp(a[j], b[j], tMove), sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
     const p = mv ? 0.25 * Math.sin(Math.PI * t) * (t < 0.5 ? -1 : 1) : 0.42 * h; /* (stepping: heel-first lift / toe-off; on the ball: toes down, heel up) */
     return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
   function swordBody(c, f) { const sw = c.built && c.built.swords; c._swH = null; if (!sw || (!sw.R && !sw.L) || c !== rig || swEff()) return; const dt = Math.min(f.dt || 0, 0.1);

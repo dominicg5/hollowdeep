@@ -355,7 +355,7 @@ const PLAYER_MODELS = {
         // (more bent forward), the upper arm adduct +- adductA deg (in toward her midline swinging forward)
         arm: { swing0: 3, swing: 30, lag: 0.04, elbow: 85, elbowA: 7, elbowLag: 0.03, adduct: 14, adductA: 4, inward: 14 },
         // (t825u) fallback trunk if the sprint clip has not loaded: same idea as assets/anim/f_run_ual.json cycle.trunk
-        trunk: { chestPitch: 8, leanK0: 0.72, counter: 0.75, roll: 4, pelvisRoll: 3.5, headPitch: 3.5, headFollow: 0.28, headLag: 0.07, headRoll: 0.18, bob: 1.2, bobPh: 0, clav: 3, spineShare: 0.5, neckShare: 0.62, sway: 0.012, swayPh: 0.08, flightFill: 1, flightBoost: 0.012, bobY: 0.004 } },
+        trunk: { chestPitch: 8, leanK0: 0.72, counter: 0.65, roll: 3, pelvisRoll: 3.5, headPitch: 3.5, headFollow: 0.28, headLag: 0.07, headRoll: 0.18, bob: 1.2, bobPh: 0, clav: 3, spineShare: 0.5, neckShare: 0.62, sway: 0.012, swayPh: 0.08, flightFill: 1, flightBoost: 0.012, bobY: 0.004 } },
       // (t800u, Dominic: 'holding the pickaxe as if she's hugging it the way her hands curl around the shaft') a hand on a shaft keeps her wrist as her Idle has it
       // (hand turn = her bind turn on the forearm): the hand and forearm turn round the shaft until the elbow is where her upper arm reaches (char3d shaftArm),
       // the upper arm's twist so the elbow bends as a hinge; elbowPref: which way the elbow points from the shoulder when two turns fit (character space, R hand)
