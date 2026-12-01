@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='065eaaa2';
+<script>window.HD_BUILD='d627b5fc';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 065eaaa2</div>
-<script src="assets/vendor/three.min.js?v=065eaaa2"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build d627b5fc</div>
+<script src="assets/vendor/three.min.js?v=d627b5fc"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -13257,7 +13257,12 @@ const LUMEN_CIRCLE_CFG = {
   NAMES: { c: 'Centre', n: 'North', ne: 'North-east', e: 'East', se: 'South-east', s: 'South', sw: 'South-west', w: 'West', nw: 'North-west' },
   // the levitating symbol circle (PLACEHOLDER for Art: a procedural canvas ring - rims, tick marks, 8 simple glyphs - with an additive glow sprite)
   SIGIL: { r: 0.36, spin: 0.35, bob: 0.05, bobHz: 0.45, opacity: 0.9, col: 0x9ff7ea, glow: 'rgba(120,240,220,0.5)', glowK: 2.4, glyphs: 8, ticks: 36, tex: 256,
-    mapR: 0.9, mapY: 3.0 }, // r / bob in metres in the room; out in the world the circle is mapR m across-radius and hovers mapY m over the drill's foot (x Explore.WS map units per metre)
+    mapR: 0.9, mapY: 3.0 },
+  // (Dominic, 30 Nov 2026) an active slot's port hole lights up (PLACEHOLDER look for Art): a teal glow in the bore with a soft pulse, the rim ring brightened; fades with link / unlink
+  PORT_GLOW: { col: 0x5fe8f0, rimCol: 0x9ff6f8, bore: 0.9, boreMin: 0.55, rim: 0.75, rimMin: 0.5, pulseHz: 0.55, fadeS: 0.45, rimIn: 0.035, rimOut: 0.05, y: 0.038, rimY: 0.074 },
+  // ... and discrete motes of light rise from the port to its levitating circle (one pooled THREE.Points for every slot: no per-frame allocation)
+  STREAM: { col: 0x5fe8f0, n: 4, speed: 0.42, size: 0.075, sway: 0.045, twist: 0.75, fadeIn: 0.15, fadeOut: 0.22, y0: 0.05, below: 0.04, tex: 32 }, // n motes per stream, speed m/s, size m, sway radius m, twist turns per rise, fade fractions of the rise, start height, stop this far under the circle
+ // r / bob in metres in the room; out in the world the circle is mapR m across-radius and hovers mapY m over the drill's foot (x Explore.WS map units per metre)
   EFFECT: { drillOreMul: 1 }, // placeholder, OFF (1 = no change): a linked drill's ore/h multiplier, for when Dominic decides what an active link does
   TEXT: { title: 'Lumen Circle', intro: 'Link this slot to a drill out in the field. While linked the slot is active.', none: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
     locked: '🔒 This slot is capped: it can\'t be linked yet', link: 'Link', move: 'Move here', unlink: 'Unlink', linked: 'Linked to', close: 'Close', elsewhere: 'linked to the {slot} slot' },
@@ -13330,17 +13335,39 @@ const LumenCircle = (() => {
     P.rotation.x = -Math.PI / 2; P.renderOrder = 5; P.raycast = () => {}; g.add(P); const G = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8, fog: false })); G.scale.setScalar(r * C.SIGIL.glowK); G.renderOrder = 4; G.raycast = () => {}; g.add(G);
     g.userData = { plane: P, glow: G, unit }; g.visible = false; return g; }
   function place3(g, p, t, ph) { const u = g.userData.unit, S2 = C.SIGIL; g.position.set(p.x, p.y + Math.sin(t * S2.bobHz * Math.PI * 2 + ph) * S2.bob * u, p.z); g.rotation.y = (t * S2.spin + ph) % (Math.PI * 2); g.userData.glow.material.opacity = 0.65 + 0.2 * Math.sin(t * 1.7 + ph); g.userData.at = p; g.visible = true; }
-  function mountRoom(par) { SG.roomPar = par; for (const k in SG.room) { const g = SG.room[k]; if (g.parent) g.parent.remove(g); } SG.room = {}; }
+  function mountRoom(par, slotMeshes) { SG.roomPar = par; for (const k in SG.room) { const g = SG.room[k]; if (g.parent) g.parent.remove(g); } SG.room = {}; mountPorts(par, slotMeshes || {}); }
+  // ---- lit ports + rising motes (built once per room; per frame only numbers are written) ----
+  const PT = { list: [], pts: null, pos: null, col: null, lastT: null, dotTex: null };
+  function dotTex() { if (PT.dotTex) return PT.dotTex; const n = C.STREAM.tex, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); PT.dotTex = new THREE.CanvasTexture(c); return PT.dotTex; }
+  function mountPorts(par, M) { if (PT.pts && PT.pts.parent) PT.pts.parent.remove(PT.pts); PT.list = []; const P = C.PORT_GLOW, SN = C.STREAM.n, add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false };
+    C.SLOTS.forEach((s, i) => { const m = M[s.id]; if (!m || !m.g) return; const r = s.ring === 'centre' ? C.CIRCLE.centreR : C.CIRCLE.slotR;
+      const bore = new THREE.Mesh(new THREE.CircleGeometry(r - 0.015, 24), new THREE.MeshBasicMaterial(Object.assign({ color: P.col, opacity: 0 }, add))); bore.rotation.x = -Math.PI / 2; bore.position.y = P.y; bore.renderOrder = 4; bore.visible = false; bore.raycast = () => {}; bore.name = 'lumenPortBore:' + s.id; m.g.add(bore);
+      const rim = new THREE.Mesh(new THREE.RingGeometry(r - P.rimIn, r + P.rimOut, 32), new THREE.MeshBasicMaterial(Object.assign({ color: P.rimCol, opacity: 0, side: THREE.DoubleSide }, add))); rim.rotation.x = -Math.PI / 2; rim.position.y = P.rimY; rim.renderOrder = 4; rim.visible = false; rim.raycast = () => {}; rim.name = 'lumenPortRim:' + s.id; m.g.add(rim);
+      PT.list.push({ id: s.id, i, bore, rim, lv: 0, k0: PT.list.length * SN, y: new Float32Array(SN), a: new Float32Array(SN) }); });
+    const N = PT.list.length * SN, geo = new THREE.BufferGeometry(); PT.pos = new Float32Array(N * 3); PT.col = new Float32Array(N * 3); geo.setAttribute('position', new THREE.BufferAttribute(PT.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(PT.col, 3));
+    PT.pts = new THREE.Points(geo, new THREE.PointsMaterial(Object.assign({ size: C.STREAM.size, map: dotTex(), vertexColors: true, sizeAttenuation: true }, add))); PT.pts.name = 'lumenStreams'; PT.pts.frustumCulled = false; PT.pts.renderOrder = 6; PT.pts.raycast = () => {}; PT.pts.visible = false; par.add(PT.pts); PT.lastT = null; }
+  const ss01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const PCOL = { r: 0, g: 0, b: 0 }; // (scratch, no per-frame allocation)
+  function tickPorts(t, T) { if (!PT.pts) return; const gap = PT.lastT == null || t - PT.lastT > 0.5 || t < PT.lastT, dt = gap ? 0 : t - PT.lastT; PT.lastT = t; /* (after a gap - the room not shown - levels snap to their state) */ const P = C.PORT_GLOW, SM = C.STREAM, SN = SM.n, Sg = C.SIGIL, step = P.fadeS > 0 ? dt / P.fadeS : 1;
+    const cr = ((SM.col >> 16) & 255) / 255, cg = ((SM.col >> 8) & 255) / 255, cb = (SM.col & 255) / 255; let any = false;
+    for (const q of PT.list) { const want = !!T.active[q.id] && !locked(q.id) && !!drillOf(T.task[q.id]) ? 1 : 0; q.lv = gap ? want : q.lv + Math.max(-step, Math.min(step, want - q.lv)); const lv = q.lv * q.lv * (3 - 2 * q.lv);
+      const pu = 0.5 + 0.5 * Math.sin(t * P.pulseHz * Math.PI * 2 + q.i * 0.9); q.bore.material.opacity = lv * (P.boreMin + (P.bore - P.boreMin) * pu); q.rim.material.opacity = lv * (P.rimMin + (P.rim - P.rimMin) * pu); q.bore.visible = q.rim.visible = lv > 0.001;
+      const a = slotAnchor(q.id), ph = q.i * 0.7, top = a ? a.y + Math.sin(t * Sg.bobHz * Math.PI * 2 + ph) * Sg.bob - SM.below : 1, y0 = (origin ? origin.y : 0) + SM.y0, H = Math.max(0.1, top - y0), H0 = Math.max(0.1, C.HOVER_Y - SM.below - SM.y0); /* (the phase runs on the rest height H0 so the bob never jolts the motes; their heights stretch to the bobbing circle) */
+      for (let k = 0; k < SN; k++) { const j = (q.k0 + k) * 3, u = ((t * SM.speed / H0) + k / SN + q.i * 0.137) % 1, al = lv * ss01(0, SM.fadeIn, u) * (1 - ss01(1 - SM.fadeOut, 1, u)), ang = (u * SM.twist + k / SN) * Math.PI * 2 + q.i, rr = SM.sway * (0.6 + 0.4 * Math.sin(u * Math.PI));
+        const x = a ? a.x + Math.cos(ang) * rr : 0, z = a ? a.z + Math.sin(ang) * rr : 0, y = y0 + u * H; PT.pos[j] = x; PT.pos[j + 1] = y; PT.pos[j + 2] = z; PT.col[j] = cr * al; PT.col[j + 1] = cg * al; PT.col[j + 2] = cb * al; q.y[k] = y; q.a[k] = al; if (al > 0.002) any = true; } }
+    PT.pts.geometry.attributes.position.needsUpdate = true; PT.pts.geometry.attributes.color.needsUpdate = true; PT.pts.visible = any; }
+  // what the ports and streams are doing (tests / tuning): per slot its fade level, bore / rim opacity and each mote's height and brightness
+  function ports() { const o = {}; for (const q of PT.list) o[q.id] = { lv: +q.lv.toFixed(3), bore: +q.bore.material.opacity.toFixed(3), rim: +q.rim.material.opacity.toFixed(3), lit: q.bore.visible, motes: Array.from(q.y).map((y, k) => ({ y: +y.toFixed(3), a: +q.a[k].toFixed(3) })) }; return { slots: o, pointsVisible: !!(PT.pts && PT.pts.visible), inScene: !!(PT.pts && PT.pts.parent) }; }
   // in the room (CharView's Ledge scene, called from its Skill Tree room tick while the Lumen room is shown)
   function tickRoom(t) { sync(); if (!SG.roomPar) return; const T = st(); C.SLOTS.forEach((s, i) => { const on = !!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id]); let g = SG.room[s.id];
-    if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); }
+    if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); tickPorts(t, T); }
   // links still sync while she is out on the map; no symbol circle is spawned over the drill (t857u / t858u)
   function clearMapSigils() { for (const k in SG.map) { const g = SG.map[k]; g.visible = false; if (g.parent) g.parent.remove(g); } SG.map = {}; }
   function tickMap(dt) { sync(); clearMapSigils(); }
   window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; clearMapSigils(); });
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
-  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
+  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, ports, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
 })();
 /* ---------- (Dominic via Art, 2 Dec 2026: "the concept art for idle mining and combat with a character", lockin_halo_v1) the lock-in halo.
    A wide, flat, glowing rune ring floats over her head while she is LOCKED IN - mining (standing at an ore node / a cliff vein, striking) or in combat (engaged
@@ -17201,7 +17228,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       let cap = null; if (LUMEN_CIRCLE_CFG.SLOTS.find((d) => d.id === s.id).locked) { cap = new THREE.Group(); cap.name = 'lumenCap'; q.add(cap); part(cap, cyl(s.r + 0.03, s.r + 0.01, 0.06, 24), brass, [0, 0.05, 0], null, null, { ink: false }); part(cap, new THREE.SphereGeometry(s.r * 0.55, 16, 8, 0, TAU, 0, Math.PI / 2), brassD, [0, 0.08, 0], null, [1, 0.45, 1], { ink: false }); part(cap, new THREE.BoxGeometry(0.03, 0.012, 0.07), hole, [0, 0.112, 0], null, null, nk); cap.visible = s.locked; }
       slots[s.id] = { g: q, cap }; }
     const lt = new THREE.PointLight(0xffd2a0, 0.7, 7.5, 1.4); lt.position.set(L.cx, 3.2, L.cz); g.add(lt); (HM.inLights = HM.inLights || []).push(lt);
-    HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; LumenCircle.mountRoom(g); /* (the levitating symbol circles over active slots: LumenCircle.tickRoom) */ window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
+    HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; LumenCircle.mountRoom(g, slots); /* (the levitating symbol circles over active slots: LumenCircle.tickRoom) */ window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
   // the locked cap shows while its slot is locked (unlocking takes it off); no other visible slot state yet
   function lumenCapsRefresh() { const K = HM.lr; if (!K) return; for (const id in K.slots) if (K.slots[id].cap) K.slots[id].cap.visible = LumenCircle.isLocked(id); }
   function lumenDeep() { return HM.mode === 'in' && !!st.gnd && st.gnd.z < SKR.Z0 - 0.3; } // she is through the Skill Tree room's back walkway

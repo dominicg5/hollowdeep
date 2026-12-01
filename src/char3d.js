@@ -3797,7 +3797,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       let cap = null; if (LUMEN_CIRCLE_CFG.SLOTS.find((d) => d.id === s.id).locked) { cap = new THREE.Group(); cap.name = 'lumenCap'; q.add(cap); part(cap, cyl(s.r + 0.03, s.r + 0.01, 0.06, 24), brass, [0, 0.05, 0], null, null, { ink: false }); part(cap, new THREE.SphereGeometry(s.r * 0.55, 16, 8, 0, TAU, 0, Math.PI / 2), brassD, [0, 0.08, 0], null, [1, 0.45, 1], { ink: false }); part(cap, new THREE.BoxGeometry(0.03, 0.012, 0.07), hole, [0, 0.112, 0], null, null, nk); cap.visible = s.locked; }
       slots[s.id] = { g: q, cap }; }
     const lt = new THREE.PointLight(0xffd2a0, 0.7, 7.5, 1.4); lt.position.set(L.cx, 3.2, L.cz); g.add(lt); (HM.inLights = HM.inLights || []).push(lt);
-    HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; LumenCircle.mountRoom(g); /* (the levitating symbol circles over active slots: LumenCircle.tickRoom) */ window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
+    HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; LumenCircle.mountRoom(g, slots); /* (the levitating symbol circles over active slots: LumenCircle.tickRoom) */ window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
   // the locked cap shows while its slot is locked (unlocking takes it off); no other visible slot state yet
   function lumenCapsRefresh() { const K = HM.lr; if (!K) return; for (const id in K.slots) if (K.slots[id].cap) K.slots[id].cap.visible = LumenCircle.isLocked(id); }
   function lumenDeep() { return HM.mode === 'in' && !!st.gnd && st.gnd.z < SKR.Z0 - 0.3; } // she is through the Skill Tree room's back walkway

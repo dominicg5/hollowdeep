@@ -29,6 +29,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     o.pick = { f, opened: V.IA.opened, shown: !document.getElementById('modal').classList.contains('hidden'), btn: !!btn, at: [+st.gnd.x.toFixed(2), +st.gnd.z.toFixed(2)] }; if (btn) btn.click();
     o.link = { linkOf: LC.linkOf('n'), slot: LC.slot('n'), unlinkBtn: !!body().querySelector('[data-lc=unlink]') }; try { closeModalQuiet(); } catch (e) {}
     sim(6); { const sg = LC.sigils().room.n, a = LC.slotAnchor('n'); o.roomSigil = sg && { vis: sg.visible, inScene: sg.inScene, dx: +Math.abs(sg.pos[0] - a.x).toFixed(4), dy: +Math.abs(sg.pos[1] - a.y).toFixed(4), dz: +Math.abs(sg.pos[2] - a.z).toFixed(4), others: Object.keys(LC.sigils().room).filter((k) => k !== 'n' && LC.sigils().room[k].visible) }; }
+    // (t824u) the active slot's port hole is lit and motes of light rise from it to its circle; an inactive slot and the capped one stay dark
+    sim(20); { const P1 = LC.ports(), n1 = P1.slots.n, a = LC.slotAnchor('n'); sim(3); const n2 = LC.ports().slots.n, up = [];
+      n1.motes.forEach((m, k) => { const m2 = n2.motes[k]; if (m.a > 0.05 && m2.a > 0.05 && m2.y > m.y) up.push(+((m2.y - m.y) / 0.1).toFixed(3)); });
+      const lit = n1.motes.filter((m) => m.a > 0.05); o.ports = { n: { lv: n1.lv, lit: n1.lit, bore: n1.bore, rim: n1.rim, motes: lit.length, yMin: Math.min(...lit.map((m) => m.y)), yMax: Math.max(...lit.map((m) => m.y)), top: +(a.y + LUMEN_CIRCLE_CFG.SIGIL.bob).toFixed(3), up },
+        e: { lit: P1.slots.e.lit, bore: P1.slots.e.bore, a: Math.max(...P1.slots.e.motes.map((m) => m.a)) }, se: { lit: P1.slots.se.lit, a: Math.max(...P1.slots.se.motes.map((m) => m.a)) }, points: P1.pointsVisible, inScene: P1.inScene, cfg: { n: LUMEN_CIRCLE_CFG.STREAM.n, speed: LUMEN_CIRCLE_CFG.STREAM.speed } }; }
     // out in the world: the circle over the drill
     try { setTab('city'); } catch (e) {} Explore.enter(sp[0], sp[1]); for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
     { const sg = LC.sigils().map.n, m = Explore.DRILL.meshes.get(d.id), mp = m ? m.getWorldPosition(new THREE.Vector3()) : null, H = LC.hoverAnchors();
@@ -46,6 +51,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       // Unlink through the picker clears both circles
       try { closeModalQuiet(); } catch (e) {} document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; sim(30); if (HM.mode !== 'in') V.setHomeMode('in'); sim(6); o.roomOn = (LC.sigils().room.n || {}).visible;
       LC.openPicker('n'); const ub = document.querySelector('#modalBody [data-lc=unlink]'); if (ub) ub.click(); try { closeModalQuiet(); } catch (e) {} sim(3); LC.tickMap(1 / 30);
+      sim(20); const pu = LC.ports(); o.unlinkPort = { lv: pu.slots.n.lv, lit: pu.slots.n.lit, bore: pu.slots.n.bore, a: Math.max(...pu.slots.n.motes.map((m) => m.a)), points: pu.pointsVisible };
       o.unlink = { btn: !!ub, linkOf: LC.linkOf('n'), active: LC.slot('n').active, room: (LC.sigils().room.n || {}).visible, map: (LC.sigils().map.n || { visible: false }).visible, anchors: LC.hoverAnchors().length };
       // the tether unplugged -> the link clears; then the drill gone -> the link clears
       // (v7 / t860u) field tethers are gone, so unplugging is retired; picking the drill up still clears the link
@@ -62,10 +68,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r.pick.opened === 'lc:n' && r.pick.shown && r.pick.btn, `tapping the North slot walks her up and opens the picker with that drill ${JSON.stringify(r.pick)}`);
     ok(r.link.linkOf === r.drill.id && r.link.slot.active && r.link.slot.task === 'drill:' + r.drill.id && r.link.unlinkBtn, `Link activates the slot and ties it to the drill ${JSON.stringify(r.link)}`);
     { const q = r.roomSigil; ok(q && q.vis && q.inScene && q.dx < 1e-3 && q.dz < 1e-3 && q.dy <= 0.051 && !q.others.length, `a symbol circle hovers over the slot at its anchor (bobbing), none over other slots ${JSON.stringify(q)}`); }
+    { const q = r.ports, n = q.n; ok(n.lv === 1 && n.lit && n.bore >= 0.5 && n.rim >= 0.45 && q.points && q.inScene, `the active slot's port hole is lit (bore ${n.bore}, rim ${n.rim}, pulsing) ${JSON.stringify(n)}`);
+      ok(n.motes >= 2 && n.motes <= q.cfg.n && n.yMin >= 0.04 && n.yMax <= n.top && n.up.length >= 2 && n.up.every((v) => v > 0.2 && v < 0.6), `discrete motes of light (${n.motes} lit of ${q.cfg.n}) rise from the port (${n.yMin} m) toward its circle (<= ${n.top} m) at ${n.up} m/s`);
+      ok(!q.e.lit && q.e.bore === 0 && q.e.a === 0 && !q.se.lit && q.se.a === 0, `an inactive slot and the capped slot stay dark, no motes ${JSON.stringify([q.e, q.se])}`); }
     { const q = r.mapSigil; ok(q && !q.vis && !q.inScene && !q.names.length && !q.lab, `no symbol circle or Drill chip floats above the drill in the world ${JSON.stringify(q)}`); }
     ok(r.anchors.length === 1 && r.anchors[0].id === 'n' && r.anchors[0].world && r.anchors[0].slot, `hoverAnchors: the slot and the drill ${JSON.stringify(r.anchors)}`);
     ok(r.rate.cfg === 1 && r.rate.mul === 1, `no economy change: the link's ore/h multiplier placeholder is off (${r.rate.cfg})`);
     ok(r2.kept.linkOf === r.drill.id && r2.kept.active && r2.kept.world && r2.roomOn, `save + reload keeps the link and its room circle ${JSON.stringify([r2.kept, r2.roomOn])}`);
+    { const q = r2.unlinkPort; ok(q.lv === 0 && !q.lit && q.bore === 0 && q.a === 0 && !q.points, `Unlink fades the port and its motes out ${JSON.stringify(q)}`); }
     { const q = r2.unlink; ok(q.btn && !q.linkOf && !q.active && !q.room && !q.map && !q.anchors, `Unlink clears it and hides both circles ${JSON.stringify(q)}`); }
     ok(r2.unplug && r2.unplug.retired && r2.unplug.on1[0] && !r2.unplug.on1[1], `field tethers are retired: the room circle stays, none over the drill ${JSON.stringify(r2.unplug)}`);
     { const q = r2.gone; ok(q.l2 && q.on2 && q.picked && !q.linkOf && !q.room && !q.map && !q.task, `the drill picked up clears its link and hides the room circle ${JSON.stringify(q)}`); }
