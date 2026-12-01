@@ -9,8 +9,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   { const md5 = require('crypto').createHash('md5').update(require('fs').readFileSync(require('path').join(__dirname, '..', 'assets/models/player/player_female_v9_rekey2.glb'))).digest('hex');
     ok(md5 === 'c1c8a0ccda650381454d070e68c2fe60', 't796u: her model file is unchanged (md5 c1c8a0ccda650381454d070e68c2fe60): ' + md5); }
-  { const md5 = require('crypto').createHash('md5').update(require('fs').readFileSync(require('path').join(__dirname, '..', 'assets/models/player/player_female_v9_rekey3_pruned.glb'))).digest('hex');
-    ok(md5 === 'de0b2fb8245ab514fd9abb14f34fddb1', 't807u: her drawn model, Art\'s seam-fixed rekey3_pruned, is byte for byte (md5 de0b2fb8245ab514fd9abb14f34fddb1): ' + md5); }
+  { const md5 = require('crypto').createHash('md5').update(require('fs').readFileSync(require('path').join(__dirname, '..', 'assets/models/player/player_female_v9_rekey4_fingers.glb'))).digest('hex');
+    ok(md5 === '272d07a9d428a4d76598a3a1d4b23f4f', 't829u: her drawn model, Art\'s rekey4_fingers, is byte for byte (md5 272d07a9d428a4d76598a3a1d4b23f4f): ' + md5); }
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { if (!sessionStorage.getItem('eqs')) { sessionStorage.setItem('eqs', '1'); localStorage.clear(); } window.__eqN = 0; window.addEventListener('hd:equip', () => { window.__eqN++; }); });

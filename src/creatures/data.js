@@ -308,7 +308,11 @@ const PLAYER_MODELS = {
     // (t807u, Dominic via Art) rekey3_pruned (md5 de0b2fb8245ab514fd9abb14f34fddb1; Art's seam-fixed GLB of 30 Nov 2026 (see CREDITS.md) with only its 1.71 MB of unreferenced buffer views 0-5 dropped - every accessor and image byte-identical): the same file with only her seam / weights changed - a hidden strip under each shorts hem
     // (+32 verts 30080-30111 appended after the old 30080, +70 tris, mixed thigh / hips / spine), the upper thigh blended over y 0.45-0.498 (leg-tube top rims no longer 100% thigh),
     // duplicate armpit / neck verts averaged; rest pose, bones, inverse binds, the 5 clips, UVs, normals and textures byte-identical to rekey2 (which stays in the repo unchanged)
-    model: 'assets/models/player/player_female_v9_rekey3_pruned.glb',
+    // (t829u, Art 1 Dec 2026) rekey4_fingers (md5 272d07a9d428a4d76598a3a1d4b23f4f): the same body as rekey3_pruned (mesh POSITION/NORMAL/UV/indices, textures,
+    // original 26 bones, IBM, rest TRS and 5 clips byte-identical; skinned rest/anim differ by at most 1.57e-7 m) plus 30 finger bones,
+    // {thumb,index,middle,ring,pinky}{Proximal,Middle,Distal}{L,R}, chained hand > Proximal > Middle > Distal. Only the old hand-bone weight share moved onto them.
+    // Local +Y along the finger, +Z toward the palm; a positive local +X rotation curls toward the palm. rekey3_pruned stays in the repo unchanged.
+    model: 'assets/models/player/player_female_v9_rekey4_fingers.glb',
     height: 1.47, keepOrigin: true, uv: true, asIs: true, // already game size (top 1.470 m, feet at y 0): no scale of her own (the map's EXK applies to both players)
     clips: { idle: 'Idle', walk: 'Walk', run: 'Run', mine: 'Mine', attack: 'Attack' }, // Idle 2.4, Walk 1.0, Run 0.66, Mine 1.2 (Art kept the original swing timing: the pick lands at the game's 0.52), Attack 0.9 s
     hipZ: 0.0014,   // her hips sit 1.4 mm forward of the origin (the whole body is set back by it)
@@ -327,6 +331,15 @@ const PLAYER_MODELS = {
     // (pick units, the right one at handGrip.items.pick.y), ready hold at idle / walking (character space: left grip point, shaft pitch from up toward +z,
     // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
     // elbow poles off the clip's elbows (her frame, m). Fitted offline (hd-notes/t788/twohand.py, th_tune.py): Mine slide <= 9 cm, shaft >= 12 mm off her body at idle
+    // (t829u, Dominic: 'bending her fingers around them to hold them'; Art's rekey4_fingers rig) a data-table grip pose, applied whenever a sword is in that
+    // hand (idle, walk, run and swing) and blended back to rest when the hand is empty. Units: degrees about the finger bone's local axes, [x, y, z] per joint
+    // (Proximal, Middle, Distal); +x curls toward the palm. Unarmed hands stay at the file's rest (no curl). fade: blend time (s). Art's caveats: the glove
+    // fingers are low-poly (a full fist looks blocky) and a slit opens near the left index tip in a full fist, so these curls stay short of a tight fist;
+    // the thumb tip follows only ~74% of a thumb curl, so the thumb uses a little more than the four fingers.
+    fingerGrip: { fade: 0.16,
+      sword: {
+        R: { thumb: [[40, 10, 6], [44, 0, 0], [36, 0, 0]], index: [[38, 0, 0], [40, 0, 0], [14, 0, 0]], middle: [[44, 0, 0], [42, 0, 0], [18, 0, 0]], ring: [[46, 0, 0], [42, 0, 0], [18, 0, 0]], pinky: [[48, 0, 0], [42, 0, 0], [18, 0, 0]] },
+        L: { thumb: [[40, -10, -6], [44, 0, 0], [36, 0, 0]], index: [[34, 0, 0], [34, 0, 0], [10, 0, 0]], middle: [[42, 0, 0], [40, 0, 0], [16, 0, 0]], ring: [[44, 0, 0], [42, 0, 0], [16, 0, 0]], pinky: [[46, 0, 0], [42, 0, 0], [16, 0, 0]] } } },
     pickHold: { L: -0.25, ready: { at: [0.0, 0.90, 0.20], pitch: 20, lean: -25 }, reach: 0.97, mine: [[0, -0.05, -0.28, 0.2, 70, 0, 0.1, 1], [0.14, -0.15, -0.1, 0.19, 20, -0.4, 0.2, 1], [0.4, -0.22, 0.03, 0.04, -40, -0.5, 0.25, 1], [0.47, -0.09, 0, 0.24, 45, -0.12, 0.12, 0], [0.52, -0.04, -0.27, 0.22, 118, 0, 0.04, 2], [0.565, -0.04, -0.25, 0.23, 110, 0, 0.04, 1], [0.66, -0.04, -0.27, 0.22, 116, 0, 0.04, 1], [0.82, -0.05, -0.27, 0.22, 95, 0, 0.06, 1], [1, -0.05, -0.28, 0.2, 70, 0, 0.1, 1]] /* (t817u) her Mine swing at arm's length (char3d mineArt): [u, left fist x, y, z from mid-shoulders (m), shaft pitch, side lean, right fist up the shaft, ease] */, ease: 0.25, poleR: [-0.05, -0.05, -0.05], poleL: [0.05, -0.08, -0.05], tol: { at: 0.012, deg: 6 } },
     // (t794u-t797u, Dominic: attacks 'completely gone', run legs 'straight and swinging', run arms 'lower like her resting position ... like her previous run
     // style', 'not even swinging the pickaxe like she was before'; t796u: nothing about her body changes) where each of her motions comes from: 'rig' = her
