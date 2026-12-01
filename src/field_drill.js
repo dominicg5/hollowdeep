@@ -3,7 +3,7 @@
    ground / ore, and a see-through glowing rune halo hovering round the base, coplanar with the back cap, so it reads as holding the
    drill up. Eight tiers (bronze .. ember onyx) per the sheet's lineup.
    Cheap on iPhone: one cached geometry + material set per tier, shared by every drill of that tier (the bit is ONE vertex-coloured
-   mesh + one ink hull; lumen adds its see-through crystal body, rune its glowing bands); one shared halo material/texture; per
+   mesh + one ink hull; lumen adds its see-through crystal body, rune's plain purple bands are part of the bit mesh); one shared halo material/texture; per
    drill only a small spark buffer. The per-frame tick allocates nothing.
    Local frame: metres, tip at the origin of the tilt node's -Z side, the bit running along +Z to the back cap; the group is scaled
    by Explore.WS. ---------- */
@@ -17,8 +17,8 @@ const DRILL_CFG = {
   BODY_END: 0.87,       // the grooved body runs up to this fraction of LEN, then the cap
   CAP: { r: 0.385, back: 0.016 }, // cap radius (m); the cap covers BODY_END .. 1 of the length; back bevel
   PITCH_DEG: 38,        // pitched down into the ground / ore (sheet: 35-38 deg)
-  BURY: 0.42,           // m of the tip below the ground along the axis (the tip zone is sunk out of sight)
-  ENTRY_K: 0.3,         // the tip enters the ground this fraction of the ore cluster's size from its centre (at the crystals' foot)
+  BURY: 0.16,           // m of the tip below the ground along the axis (Dominic: backed out so more of the bit shows; was 0.42)
+  ENTRY_K: 0.42,        // the tip enters the ground this fraction of the ore cluster's size from its centre (the crystals' outer foot; was 0.3, which hid the bit in the crystals)
   SPIN_RPS: 1.1,        // bit spin while drilling
   SPIN_EASE: 3,         // 1/s ease of the spin up / down
   HALO: { additive: false, rIn: 0.46, rOut: 0.85, col: 0x3ff0e4, opacity: 1.0, spin: 0.22, pulseHz: 0.55, pulse: 0.14, bob: 0.012, z: 0.995, tex: 512 },
@@ -36,7 +36,7 @@ const DRILL_CFG = {
     steel: { body: 0x9aa3ad, cap: 0x8a939d, n: 3, turns: 1.9, depth: 0.24, W: 0.24, tip: 'needle', tipF: 0.36, sh: 0.66, capK: 'studs', accent: 0x4a5058, shine: 40, spec: 0x50565e, spark: 0xe8f2ff },
     gold: { body: 0xe0ae3e, cap: 0xc99630, n: 2, turns: 2.4, depth: 0.26, W: 0.22, tip: 'spear', tipF: 0.36, sh: 0.66, capK: 'gear', accent: 0xb07f22, shine: 48, spec: 0x6a4e18, spark: 0xffe27a },
     mithril: { body: 0xc3d2e4, cap: 0xb3c3d8, n: 3, turns: 2.0, depth: 0.22, W: 0.20, tip: 'slim', tipF: 0.38, sh: 0.62, capK: 'pale', accent: 0x9cb2cc, shine: 50, spec: 0x5a6676, spark: 0xbfe0ff },
-    rune: { body: 0x3a3f48, cap: 0x2b2f36, n: 2, turns: 2.0, depth: 0.26, W: 0.24, tip: 'needle', tipF: 0.34, sh: 0.66, capK: 'dark', shine: 30, spec: 0x30343a, bands: { col: 0xa070ff, at: [0.38, 0.60, 0.81], w: 0.075 }, spark: 0xb48cff },
+    rune: { body: 0x1d1b22, cap: 0x17151b, n: 2, turns: 2.0, depth: 0.26, W: 0.24, tip: 'needle', tipF: 0.34, sh: 0.66, capK: 'dark', shine: 6, spec: 0x000000, bands: { col: 0x8a4ff0, at: [0.38, 0.60, 0.81], w: 0.075 } /* (Dominic: just purple and black, no symbols) plain purple bands, part of the bit mesh */, spark: 0xb48cff },
     lumen: { body: 0x16a39a, cap: 0xb8893a, n: 2, turns: 1.6, depth: 0.30, W: 0.30, tip: 'crystal', tipF: 0.16, sh: 0.82, capK: 'brass', glass: true, shine: 80, spec: 0xbffff8, spark: 0x7ff4ff },
     onyx: { body: 0x23202a, cap: 0xb8893a, n: 2, turns: 2.6, depth: 0.26, W: 0.22, tip: 'ruby', tipF: 0.2, sh: 0.55, capK: 'claw', back: 0x1c1a20, accent: 0x8c6424, gem: 0xd23a4a, shine: 22, spec: 0x2a2630, spark: 0xc8301c },
   },
@@ -88,9 +88,9 @@ const FieldDrill = (() => {
       out.push([lathe([[rs * 1.02, f0 - 0.01], [rs * 1.18, f0 + 0.015], [rs * 1.02, f0 + 0.04]], 16), T.cap]); }
     return out; }
   function crystalTip(T) { const f0 = T.tipF * C.LEN, rs = C.R0 * T.sh; const g = new THREE.ConeGeometry(rs * 1.05, f0 * 1.02, 6).rotateX(-Math.PI / 2); g.translate(0, 0, f0 * 0.49); return g; }
-  function bandGeo(T) { const B = T.bands, parts = []; for (const f of B.at) { const r = baseR(T, f) * 1.012 + 0.002; parts.push(new THREE.CylinderGeometry(r, baseR(T, f - B.w / 2) * 1.012 + 0.002, B.w * C.LEN, 32, 1, true).rotateX(Math.PI / 2).translate(0, 0, f * C.LEN)); }
-    const P = [], U = []; for (const g of parts) { const n = g.index ? g.toNonIndexed() : g, a = n.attributes.position, uv = n.attributes.uv; for (let i = 0; i < a.count; i++) { P.push(a.getX(i), a.getY(i), a.getZ(i)); U.push(uv.getX(i) * 3, uv.getY(i)); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; }
+  // rune: plain purple bands round the body (closed sleeves sitting on the lands; no glyphs)
+  function bandParts(T) { const B = T.bands, out = []; for (const f of B.at) { const z0 = (f - B.w / 2) * C.LEN, z1 = (f + B.w / 2) * C.LEN, r0 = baseR(T, f - B.w / 2) * 1.015 + 0.003, r1 = baseR(T, f + B.w / 2) * 1.015 + 0.003;
+    out.push([lathe([[r0 * 0.86, z0], [r0, z0 + 0.004], [r1, z1 - 0.004], [r1 * 0.86, z1]], 40), B.col]); } return out; }
   function canvasTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; return t; }
   // a pseudo-rune: 2-4 short strokes in a small cell
   function glyph(x, rnd, s) { x.beginPath(); const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { const a = [rnd() - 0.5, rnd() - 0.5], b = [rnd() - 0.5, rnd() - 0.5]; x.moveTo(a[0] * s, a[1] * s * 1.3); if (rnd() < 0.35) x.arc(0, 0, s * 0.3, rnd() * TAU, rnd() * TAU + 2); else x.lineTo(b[0] * s, b[1] * s * 1.3); } x.stroke(); }
@@ -111,19 +111,15 @@ const FieldDrill = (() => {
   function inkMat() { return INK || (INK = new THREE.ShaderMaterial({ uniforms: { uW: { value: C.INK.w }, uC: { value: new THREE.Color(C.INK.col) } }, side: THREE.BackSide,
     vertexShader: 'uniform float uW; void main(){ vec3 p = position + normalize(normal) * uW; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
     fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' })); }
-  function bandMat() { return BANDM || (BANDM = (() => { const rnd = prng(11), tex = canvasTex(256, 64, (x, w, h) => { x.fillStyle = 'rgba(40,10,90,0.55)'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 3; x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 5;
-      for (const y of [5, h - 5]) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } for (let i = 0; i < 6; i++) { x.save(); x.translate((i + 0.5) / 6 * w, h / 2); glyph(x, rnd, h * 0.62); x.restore(); } });
-    tex.wrapS = THREE.RepeatWrapping; return new THREE.MeshBasicMaterial({ map: tex, color: C.TIERS.rune.bands.col, transparent: true, side: THREE.FrontSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }); })()); }
   // one shared set per tier: { geo, mat, ink, glass?, bands? }
   function tierSet(key) { if (CACHE[key]) return CACHE[key]; const T = C.TIERS[key] || C.TIERS.bronze, items = [];
     const body = augerParts(T); let glassGeo = null;
     if (T.glass) { glassGeo = body; const tip = crystalTip(T); const m2 = merge([[glassGeo, T.body], [tip, T.body]]); glassGeo = m2; } else items.push([body, T.body]);
-    for (const p of capParts(T)) items.push(p); for (const p of tipParts(T)) items.push(p);
+    for (const p of capParts(T)) items.push(p); for (const p of tipParts(T)) items.push(p); if (T.bands) for (const p of bandParts(T)) items.push(p);
     const set = { key, T, geo: merge(items), mat: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: T.shine, specular: T.spec, toneMapped: false }) };
     if (glassGeo) { const LU = C.LUMEN; set.glass = { geo: glassGeo, mat: new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: LU.shell, emissive: LU.emissive, shininess: T.shine, specular: T.spec, depthWrite: false, toneMapped: false }) };
       set.core = { geo: coreGeo(T), mat: new THREE.MeshBasicMaterial({ color: LU.core, toneMapped: false, fog: false }) };
       set.fres = { mat: fresnelMat() }; }
-    if (T.bands) set.bands = { geo: bandGeo(T), mat: bandMat() };
     return (CACHE[key] = set); }
   // lumen: the glowing core inside the glass (a smooth spindle along the axis, seen through the shell and its channels)
   function coreGeo(T) { const L = C.LEN, k = C.LUMEN.coreK, pts = []; for (let i = 0; i <= 18; i++) { const f = 0.02 + (C.BODY_END - 0.02) * i / 18; pts.push([Math.max(0.004, baseR(T, Math.max(f, T.tipF * 0.6)) * k * (f < T.tipF ? f / T.tipF : 1)), f * L]); }
@@ -140,7 +136,6 @@ const FieldDrill = (() => {
     const S = tierSet(key), m = new THREE.Mesh(S.geo, S.mat); m.castShadow = true; m.name = 'drillV7Bit'; B.add(m); const ink = new THREE.Mesh(S.geo, inkMat()); B.add(ink);
     if (S.glass) { const cm = new THREE.Mesh(S.core.geo, S.core.mat); cm.renderOrder = 1; B.add(cm); const gm = new THREE.Mesh(S.glass.geo, S.glass.mat); gm.renderOrder = 2; B.add(gm);
       const fm = new THREE.Mesh(S.glass.geo, S.fres.mat); fm.renderOrder = 3; B.add(fm); }
-    if (S.bands) { const bm = new THREE.Mesh(S.bands.geo, S.bands.mat); bm.renderOrder = 3; B.add(bm); }
     u.bitCol.setHex(S.T.spark); }
   // the crater ring at the entry: a low berm of dirt around a dark hole with a few ore chips on it (one mesh, cached per ore colour)
   function moundSet(oreHex) { const k = '_m' + oreHex; if (CACHE[k]) return CACHE[k]; const M = C.MOUND, rnd = prng(29), items = [];
