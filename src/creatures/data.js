@@ -5,7 +5,8 @@
 
 // (Dominic, card t575s2576: 'I would like the countdown respawn not visible') seconds from a creature's death to its respawn - hidden timers: nothing on screen
 // counts them down (no countdown in the playground status / overhead bars / map); each row's respawnS reads this table
-const RESPAWN_S = { lumen_mushroom: 20, tin_golem: 30, copper_golem: 45, coal_golem: 60, stalk_lurker: 30, mossmaw_toad: 30, skytalon_hawk: 30, glassback_dragonfly: 30, pebblepuff: 30, skyfin: 30, reed_crab: 30, cinder_wisp: 30, stubwing_drake: 30, stonehide_hog: 30 };
+const RESPAWN_S = { lumen_mushroom: 20, tin_golem: 30, copper_golem: 45, coal_golem: 60, stalk_lurker: 30, mossmaw_toad: 30, skytalon_hawk: 30, glassback_dragonfly: 30, pebblepuff: 30, skyfin: 30, reed_crab: 30, cinder_wisp: 30, stubwing_drake: 30, stonehide_hog: 30,
+  popbug: 30, kelpie_yearling: 30, mooring_leech: 30, galehare: 30, coaldigger_badger: 30, lantern_angler: 30, sunspot_leopard: 30, umbra_tarantula: 30, lodestone_horse: 30, goldgrain_griffin: 30, sunarm_gibbon: 30, ringmaw_centipede: 30, stonegaze_basilisk: 30, firedamp_tick: 30, slatescale_pangolin: 30, saptide_serpent: 30, ledge_lynx: 30, cinderslug: 30, heartwood_kirin: 30, glass_scorpion: 30, mossglider_ray: 30, rustjaw_hyena: 30, lumenjaw_croc: 30, gleamhorn_unicorn: 45, obsidian_jackal: 60, cinder_glyptodon: 60, ember_bulette: 60, caldera_snail: 60 }; // (arena28) Art's batch 28: 30 / 45 / 60 s by tier (Lv 1-7 / 8-14 / 15-20)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // LUMEN MUSHROOM - the Attack Playground's practice target (t653u). (GD-33, Dominic t553u: "that replaces the old Lumen Mushroom") Model: Art's own Mushnub
@@ -195,6 +196,108 @@ const STONEHIDE_HOG = Object.assign({}, MONSTER_BASE, {
   height: 0.93, bodyR: 0.38, deathHitAt: 0.767, deathRestY: -0.15, deathRestS: [0.5, 0.83],
 });
 // ---------------------------------------------------------------------------------------------------------------------------------------------
+// (arena28, Dominic via Art: "send the 28 creatures to game dev to implement into the attacking arena and tell him to expand the arena significantly to hold all of
+// these") Art's batch 28 (creature_pipeline/production/<slug>_sop_v1/anim/<slug>_animated_v1.glb, review _sop_batch28/batch28_anim_review.pdf), slimmed for the game
+// by /workspace/hd-notes/arena28/pipe/build28.cjs: the five glTF materials' base colour maps packed into one 1024 WebP atlas (the body's 2048 map at 768 px, each
+// patch / litfix map at 256 px; the baked normal map dropped), one primitive, meshoptimizer-simplified to ~9,000 tris (borders locked so the patch seams stay
+// closed), clips resampled, KHR_mesh_quantization. Bones and clip timing unchanged. Clips at 30 fps: Idle 3 s loop, Walk (legged) or Move (crawl / roll / swim /
+// glide) in place, Attack 1.3 s with the hit at 0.6 s (frame 19, Art's anim logs). No Hit / Death clips: MOB_FX flinches and coin-bursts them like the other monsters.
+// SIZE: Fal's native files are ~1 unit long; each row's height is the size picked for the game (comment: metres tall, wide x long, the factor on Fal's file).
+// WALK: walkSpd = Art's logged walk belt speed (<slug>_anim_log.json, Fal units/s) x that factor x clipSpeed.walk (the Walk clip sped up for the slow walkers, the
+// feet still matching the ground), so the root travels exactly as far as the feet push; walkSync keeps them matched when it is slowed or held back (char3d pgaMob).
+// Crawlers / rollers / flyers have no logged belt speed (no feet on the floor), so theirs is picked by eye. The Mossglider Ray hovers when it moves (its Move clip lifts it).
+// LEVELS: Art's roster levels (Lv 2-130) scaled into 1..MONSTER_LEVELS.CAP like the golems were (L' = 1 + (L - 1) x 19 / 129, rounded); HP / Str / Def / Acc
+// interpolated between the existing tiers at that level (Mushroom L1, Tin L5, Copper L13, Coal L20), XP = 4 x HP. PLACEHOLDERS, not approved.
+// Arena only (PLAYGROUND_COMBAT.CREATURES, lazy: loaded by zone as she nears them); not on the world map.
+const SOP28_BASE = { atkS: 3, atkHitAt: 0.6, atkReach: 0.8, aggro: 'provoked', leashR: 5, shade: 'hdToon', srgbOut: true, useMap: true, walkSync: true, hitByClip: true,
+  clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack' } }; // (atkHitAt: Art's logs, hit_frame 19 of the 1.3 s Attack)
+const SOP28_MOVE = { idle: 'Idle', walk: 'Move', attack: 'Attack' }; // the legless ones' in-place travel clip is 'Move'
+const POPBUG = Object.assign({}, SOP28_BASE, { id: 'popbug', name: 'Popbug', icon: '🐞', model: 'assets/models/creatures/popbug_sop.glb', // 9000 tris, 0.42 MB; 0.61 m tall, 0.68 x 0.9 m (Fal x0.914); rocks along (Move rocks, no feet)
+  level: 1, hp: 8, str: 1, def: 0, acc: 30, xp: 32, respawnS: RESPAWN_S.popbug, height: 0.61, bodyR: 0.27, atkReach: 0.68, walkSpd: 0.3, clips: SOP28_MOVE, // Art's roster Lv 2
+});
+const KELPIE_YEARLING = Object.assign({}, SOP28_BASE, { id: 'kelpie_yearling', name: 'Kelpie Yearling', icon: '🐴', model: 'assets/models/creatures/kelpie_yearling_sop.glb', // 12034 tris, 0.79 MB; 1.39 m tall, 0.8 x 1.55 m (Fal x1.578)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.kelpie_yearling, height: 1.39, bodyR: 0.43, atkReach: 0.81, walkSpd: 0.35, clipSpeed: { walk: 1.18 }, // Art's roster Lv 5; walk belt 0.1882 u/s x1.578 x clip 1.18
+});
+const MOORING_LEECH = Object.assign({}, SOP28_BASE, { id: 'mooring_leech', name: 'Mooring Leech', icon: '🪱', model: 'assets/models/creatures/mooring_leech_sop.glb', // 9000 tris, 0.33 MB; 0.45 m tall, 0.3 x 1.4 m (Fal x1.429); crawl wave, no feet
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.mooring_leech, height: 0.45, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.22, clips: SOP28_MOVE, // Art's roster Lv 7
+});
+const GALEHARE = Object.assign({}, SOP28_BASE, { id: 'galehare', name: 'Galehare', icon: '🐇', model: 'assets/models/creatures/galehare_sop.glb', // 9790 tris, 0.67 MB; 0.95 m tall, 0.34 x 0.59 m (Fal x0.974)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.galehare, height: 0.95, bodyR: 0.18, atkReach: 0.62, walkSpd: 0.29, clipSpeed: { walk: 1.6 }, // Art's roster Lv 9; walk belt 0.1863 u/s x0.974 x clip 1.6
+});
+const COALDIGGER_BADGER = Object.assign({}, SOP28_BASE, { id: 'coaldigger_badger', name: 'Coaldigger Badger', icon: '🦡', model: 'assets/models/creatures/coaldigger_badger_sop.glb', // 9119 tris, 0.53 MB; 0.63 m tall, 0.43 x 1.1 m (Fal x1.122)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.coaldigger_badger, height: 0.63, bodyR: 0.3, atkReach: 0.72, walkSpd: 0.157, clipSpeed: { walk: 1.6 }, // Art's roster Lv 10; walk belt 0.0876 u/s x1.122 x clip 1.6
+});
+const LANTERN_ANGLER = Object.assign({}, SOP28_BASE, { id: 'lantern_angler', name: 'Lantern Angler', icon: '🐡', model: 'assets/models/creatures/lantern_angler_sop.glb', // 8998 tris, 0.52 MB; 0.8 m tall, 0.92 x 1.2 m (Fal x1.223); swims through the air, no ground contact
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.lantern_angler, height: 0.8, bodyR: 0.36, atkReach: 0.74, walkSpd: 0.45, clips: SOP28_MOVE, // Art's roster Lv 12
+});
+const SUNSPOT_LEOPARD = Object.assign({}, SOP28_BASE, { id: 'sunspot_leopard', name: 'Sunspot Leopard', icon: '🐆', model: 'assets/models/creatures/sunspot_leopard_sop.glb', // 8998 tris, 0.60 MB; 0.93 m tall, 0.45 x 1.7 m (Fal x1.733)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.sunspot_leopard, height: 0.93, bodyR: 0.47, atkReach: 0.84, walkSpd: 0.337, clipSpeed: { walk: 1.6 }, // Art's roster Lv 12; walk belt 0.1216 u/s x1.733 x clip 1.6
+});
+const UMBRA_TARANTULA = Object.assign({}, SOP28_BASE, { id: 'umbra_tarantula', name: 'Umbra Tarantula', icon: '🕷️', model: 'assets/models/creatures/umbra_tarantula_sop.glb', // 10228 tris, 0.59 MB; 0.69 m tall, 1.52 x 1.4 m (Fal x1.556)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.umbra_tarantula, height: 0.69, bodyR: 0.42, atkReach: 0.78, walkSpd: 0.288, clipSpeed: { walk: 1.6 }, // Art's roster Lv 14; walk belt 0.1156 u/s x1.556 x clip 1.6
+});
+const LODESTONE_HORSE = Object.assign({}, SOP28_BASE, { id: 'lodestone_horse', name: 'Lodestone Horse', icon: '🐎', model: 'assets/models/creatures/lodestone_horse_sop.glb', // 10254 tris, 0.65 MB; 1.99 m tall, 0.81 x 2.3 m (Fal x2.345)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.lodestone_horse, height: 1.99, bodyR: 0.63, atkReach: 0.96, walkSpd: 0.458, // Art's roster Lv 15; walk belt 0.1953 u/s x2.345
+});
+const GOLDGRAIN_GRIFFIN = Object.assign({}, SOP28_BASE, { id: 'goldgrain_griffin', name: 'Goldgrain Griffin', icon: '🦅', model: 'assets/models/creatures/goldgrain_griffin_sop.glb', // 11701 tris, 0.78 MB; 1.35 m tall, 2.14 x 2 m (Fal x2.188)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.goldgrain_griffin, height: 1.35, bodyR: 0.6, atkReach: 0.9, walkSpd: 0.35, clipSpeed: { walk: 1.26 }, // Art's roster Lv 16; walk belt 0.1272 u/s x2.188 x clip 1.26
+});
+const SUNARM_GIBBON = Object.assign({}, SOP28_BASE, { id: 'sunarm_gibbon', name: 'Sunarm Gibbon', icon: '🐒', model: 'assets/models/creatures/sunarm_gibbon_sop.glb', // 9000 tris, 0.44 MB; 1.2 m tall, 1.1 x 0.55 m (Fal x1.234)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.sunarm_gibbon, height: 1.2, bodyR: 0.18, atkReach: 0.61, walkSpd: 0.35, clipSpeed: { walk: 1.06 }, // Art's roster Lv 16; walk belt 0.2673 u/s x1.234 x clip 1.06
+});
+const RINGMAW_CENTIPEDE = Object.assign({}, SOP28_BASE, { id: 'ringmaw_centipede', name: 'Ringmaw Centipede', icon: '🐛', model: 'assets/models/creatures/ringmaw_centipede_sop.glb', // 9300 tris, 0.67 MB; 0.84 m tall, 1.07 x 2.4 m (Fal x2.453)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.ringmaw_centipede, height: 0.84, bodyR: 0.66, atkReach: 0.98, walkSpd: 0.094, clipSpeed: { walk: 2.5 }, // Art's roster Lv 17; walk belt 0.0153 u/s x2.453 x clip 2.5
+});
+const STONEGAZE_BASILISK = Object.assign({}, SOP28_BASE, { id: 'stonegaze_basilisk', name: 'Stonegaze Basilisk', icon: '🦎', model: 'assets/models/creatures/stonegaze_basilisk_sop.glb', // 9000 tris, 0.55 MB; 0.88 m tall, 0.72 x 1.8 m (Fal x1.834)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.stonegaze_basilisk, height: 0.88, bodyR: 0.5, atkReach: 0.86, walkSpd: 0.18, clipSpeed: { walk: 1.6 }, // Art's roster Lv 17; walk belt 0.0612 u/s x1.834 x clip 1.6
+});
+const FIREDAMP_TICK = Object.assign({}, SOP28_BASE, { id: 'firedamp_tick', name: 'Firedamp Tick', icon: '🕷️', model: 'assets/models/creatures/firedamp_tick_sop.glb', // 10146 tris, 0.57 MB; 0.79 m tall, 1 x 1 m (Fal x1.021)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.firedamp_tick, height: 0.79, bodyR: 0.3, atkReach: 0.7, walkSpd: 0.08, clipSpeed: { walk: 2.5 }, // Art's roster Lv 18; walk belt 0.0314 u/s x1.021 x clip 2.5
+});
+const SLATESCALE_PANGOLIN = Object.assign({}, SOP28_BASE, { id: 'slatescale_pangolin', name: 'Slatescale Pangolin', icon: '🦔', model: 'assets/models/creatures/slatescale_pangolin_sop.glb', // 8997 tris, 0.58 MB; 0.55 m tall, 0.4 x 1.3 m (Fal x1.325)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.slatescale_pangolin, height: 0.55, bodyR: 0.36, atkReach: 0.76, walkSpd: 0.178, clipSpeed: { walk: 1.6 }, // Art's roster Lv 19; walk belt 0.0838 u/s x1.325 x clip 1.6
+});
+const SAPTIDE_SERPENT = Object.assign({}, SOP28_BASE, { id: 'saptide_serpent', name: 'Saptide Serpent', icon: '🐍', model: 'assets/models/creatures/saptide_serpent_sop.glb', // 9000 tris, 0.34 MB; 1.6 m tall, 1.59 x 1.43 m (Fal x1.639); serpent glide, no feet
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.saptide_serpent, height: 1.6, bodyR: 0.43, atkReach: 0.79, walkSpd: 0.3, clips: SOP28_MOVE, // Art's roster Lv 22
+});
+const LEDGE_LYNX = Object.assign({}, SOP28_BASE, { id: 'ledge_lynx', name: 'Ledge Lynx', icon: '🐈', model: 'assets/models/creatures/ledge_lynx_sop.glb', // 8992 tris, 0.56 MB; 1.03 m tall, 0.42 x 1.4 m (Fal x1.427)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.ledge_lynx, height: 1.03, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.346, clipSpeed: { walk: 1.6 }, // Art's roster Lv 24; walk belt 0.1517 u/s x1.427 x clip 1.6
+});
+const CINDERSLUG = Object.assign({}, SOP28_BASE, { id: 'cinderslug', name: 'Cinderslug', icon: '🐌', model: 'assets/models/creatures/cinderslug_sop.glb', // 9000 tris, 0.51 MB; 0.55 m tall, 0.41 x 1.6 m (Fal x1.634); crawl wave, no feet
+  level: 5, hp: 20, str: 2, def: 5, acc: 35, xp: 80, respawnS: RESPAWN_S.cinderslug, height: 0.55, bodyR: 0.44, atkReach: 0.82, walkSpd: 0.2, clips: SOP28_MOVE, // Art's roster Lv 28
+});
+const HEARTWOOD_KIRIN = Object.assign({}, SOP28_BASE, { id: 'heartwood_kirin', name: 'Heartwood Kirin', icon: '🦌', model: 'assets/models/creatures/heartwood_kirin_sop.glb', // 11892 tris, 0.82 MB; 1.42 m tall, 0.66 x 2.1 m (Fal x2.139)
+  level: 5, hp: 20, str: 2, def: 5, acc: 35, xp: 80, respawnS: RESPAWN_S.heartwood_kirin, height: 1.42, bodyR: 0.58, atkReach: 0.92, walkSpd: 0.35, clipSpeed: { walk: 1.39 }, // Art's roster Lv 30; walk belt 0.1179 u/s x2.139 x clip 1.39
+});
+const GLASS_SCORPION = Object.assign({}, SOP28_BASE, { id: 'glass_scorpion', name: 'Glass Scorpion', icon: '🦂', model: 'assets/models/creatures/glass_scorpion_sop.glb', // 10452 tris, 0.78 MB; 1.51 m tall, 1.26 x 1.8 m (Fal x1.831)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.glass_scorpion, height: 1.51, bodyR: 0.54, atkReach: 0.86, walkSpd: 0.35, clipSpeed: { walk: 1.46 }, // Art's roster Lv 32; walk belt 0.1311 u/s x1.831 x clip 1.46
+});
+const MOSSGLIDER_RAY = Object.assign({}, SOP28_BASE, { id: 'mossglider_ray', name: 'Mossglider Ray', icon: '🪼', model: 'assets/models/creatures/mossglider_ray_sop.glb', // 8998 tris, 0.45 MB; 0.44 m tall, 1.54 x 1.6 m (Fal x1.635); hovers when it moves (Art's Move clip lifts it)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.mossglider_ray, height: 0.44, bodyR: 0.48, atkReach: 0.82, walkSpd: 0.5, clips: SOP28_MOVE, // Art's roster Lv 34
+});
+const RUSTJAW_HYENA = Object.assign({}, SOP28_BASE, { id: 'rustjaw_hyena', name: 'Rustjaw Hyena', icon: '🐕', model: 'assets/models/creatures/rustjaw_hyena_sop.glb', // 8999 tris, 0.56 MB; 1.08 m tall, 0.49 x 1.6 m (Fal x1.635)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.rustjaw_hyena, height: 1.08, bodyR: 0.44, atkReach: 0.82, walkSpd: 0.35, clipSpeed: { walk: 1.57 }, // Art's roster Lv 34; walk belt 0.1367 u/s x1.635 x clip 1.57
+});
+const LUMENJAW_CROC = Object.assign({}, SOP28_BASE, { id: 'lumenjaw_croc', name: 'Lumenjaw Croc', icon: '🐊', model: 'assets/models/creatures/lumenjaw_croc_sop.glb', // 8998 tris, 0.58 MB; 0.73 m tall, 0.87 x 2.6 m (Fal x2.648)
+  level: 7, hp: 24, str: 2, def: 6, acc: 38, xp: 96, respawnS: RESPAWN_S.lumenjaw_croc, height: 0.73, bodyR: 0.72, atkReach: 1, walkSpd: 0.207, clipSpeed: { walk: 1.6 }, // Art's roster Lv 42; walk belt 0.0489 u/s x2.648 x clip 1.6
+});
+const GLEAMHORN_UNICORN = Object.assign({}, SOP28_BASE, { id: 'gleamhorn_unicorn', name: 'Gleamhorn Unicorn', icon: '🦄', model: 'assets/models/creatures/gleamhorn_unicorn_sop.glb', // 9000 tris, 0.54 MB; 1.51 m tall, 0.6 x 2 m (Fal x2.034)
+  level: 8, hp: 26, str: 2, def: 7, acc: 39, xp: 104, respawnS: RESPAWN_S.gleamhorn_unicorn, height: 1.51, bodyR: 0.55, atkReach: 0.9, walkSpd: 0.312, clipSpeed: { walk: 1.6 }, // Art's roster Lv 50; walk belt 0.0959 u/s x2.034 x clip 1.6
+});
+const OBSIDIAN_JACKAL = Object.assign({}, SOP28_BASE, { id: 'obsidian_jackal', name: 'Obsidian Jackal', icon: '🐺', model: 'assets/models/creatures/obsidian_jackal_sop.glb', // 8998 tris, 0.56 MB; 1.12 m tall, 0.35 x 1.4 m (Fal x1.427)
+  level: 18, hp: 46, str: 4, def: 14, acc: 52, xp: 184, respawnS: RESPAWN_S.obsidian_jackal, height: 1.12, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.35, clipSpeed: { walk: 1.57 }, // Art's roster Lv 115; walk belt 0.1563 u/s x1.427 x clip 1.57
+});
+const CINDER_GLYPTODON = Object.assign({}, SOP28_BASE, { id: 'cinder_glyptodon', name: 'Cinder Glyptodon', icon: '🐢', model: 'assets/models/creatures/cinder_glyptodon_sop.glb', // 9000 tris, 0.55 MB; 1.05 m tall, 0.95 x 2.2 m (Fal x2.247)
+  level: 19, hp: 48, str: 4, def: 14, acc: 54, xp: 192, respawnS: RESPAWN_S.cinder_glyptodon, height: 1.05, bodyR: 0.61, atkReach: 0.94, walkSpd: 0.188, clipSpeed: { walk: 1.6 }, // Art's roster Lv 122; walk belt 0.0524 u/s x2.247 x clip 1.6
+});
+const EMBER_BULETTE = Object.assign({}, SOP28_BASE, { id: 'ember_bulette', name: 'Ember Bulette', icon: '🦖', model: 'assets/models/creatures/ember_bulette_sop.glb', // 9000 tris, 0.55 MB; 1.23 m tall, 1.19 x 2.4 m (Fal x2.445)
+  level: 19, hp: 48, str: 4, def: 14, acc: 54, xp: 192, respawnS: RESPAWN_S.ember_bulette, height: 1.23, bodyR: 0.66, atkReach: 0.98, walkSpd: 0.35, clipSpeed: { walk: 1.22 }, // Art's roster Lv 125; walk belt 0.1169 u/s x2.445 x clip 1.22
+});
+const CALDERA_SNAIL = Object.assign({}, SOP28_BASE, { id: 'caldera_snail', name: 'Caldera Snail', icon: '🐌', model: 'assets/models/creatures/caldera_snail_sop.glb', // 8998 tris, 0.45 MB; 1.26 m tall, 1.01 x 1.5 m (Fal x1.531); crawl wave, no feet
+  level: 20, hp: 50, str: 4, def: 15, acc: 55, xp: 200, respawnS: RESPAWN_S.caldera_snail, height: 1.26, bodyR: 0.45, atkReach: 0.8, walkSpd: 0.15, clips: SOP28_MOVE, // Art's roster Lv 130
+});
+const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail']; // (arena28) by Art's roster level
+// ---------------------------------------------------------------------------------------------------------------------------------------------
 
 // (Dominic, card t573s2565 via Art: 'Monster levels shouldn't exceed what we can kill at whatever level requires iron ore') the cap = the level that unlocks
 // iron ore: Mining 20 (Skills ORES.iron.unlock), the same level as the iron swords (Combat SWORD_UNLOCK.iron 20). The old placeholders 1 / 10 / 25 / 40 scaled into
@@ -205,7 +308,8 @@ const MONSTER_LEVELS = {
   FROM: { lumen_mushroom: 1, tin_golem: 10, copper_golem: 25, coal_golem: 40 }, // the t566s2518 placeholders
   LEVEL: { lumen_mushroom: 1, tin_golem: 5, copper_golem: 13, coal_golem: 20 },  // = each row's level
 };
-const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG };
+const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG,
+  popbug: POPBUG, kelpie_yearling: KELPIE_YEARLING, mooring_leech: MOORING_LEECH, galehare: GALEHARE, coaldigger_badger: COALDIGGER_BADGER, lantern_angler: LANTERN_ANGLER, sunspot_leopard: SUNSPOT_LEOPARD, umbra_tarantula: UMBRA_TARANTULA, lodestone_horse: LODESTONE_HORSE, goldgrain_griffin: GOLDGRAIN_GRIFFIN, sunarm_gibbon: SUNARM_GIBBON, ringmaw_centipede: RINGMAW_CENTIPEDE, stonegaze_basilisk: STONEGAZE_BASILISK, firedamp_tick: FIREDAMP_TICK, slatescale_pangolin: SLATESCALE_PANGOLIN, saptide_serpent: SAPTIDE_SERPENT, ledge_lynx: LEDGE_LYNX, cinderslug: CINDERSLUG, heartwood_kirin: HEARTWOOD_KIRIN, glass_scorpion: GLASS_SCORPION, mossglider_ray: MOSSGLIDER_RAY, rustjaw_hyena: RUSTJAW_HYENA, lumenjaw_croc: LUMENJAW_CROC, gleamhorn_unicorn: GLEAMHORN_UNICORN, obsidian_jackal: OBSIDIAN_JACKAL, cinder_glyptodon: CINDER_GLYPTODON, ember_bulette: EMBER_BULETTE, caldera_snail: CALDERA_SNAIL };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // (Dominic t580u in Art's chat; t736u: "Mosby and Theus will be replaced by these completely and reinstalled with the same motions and noises as before. This
@@ -511,6 +615,7 @@ const MOB_FX = {
     },
     stalk_lurker: { flinch: true, gait: { strip: ['lf.L', 'lf.R', 'lb.L', 'lb.R', 'body', 'root'], bones: { 'lf.L': [1, 0, 0, 18, 0], 'lb.R': [1, 0, 0, 18, 0], 'lf.R': [1, 0, 0, 18, 180], 'lb.L': [1, 0, 0, 18, 180] }, bobM: 0.012 } },
     stonehide_hog: { flinch: true },
+    ...Object.fromEntries(SOP28_IDS.map((id) => [id, { flinch: true }])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
   },
 };
 
@@ -556,6 +661,15 @@ const COIN_DROPS = {
 };
 const PLAYGROUND_COMBAT = {
   ATTACK_INTERVAL_S: 3,
+  // (arena28, Dominic: 'expand the arena significantly to hold all of these') the arena's radius in metres (was 7): her walkable floor is ARENA_R - 0.3, wandering
+  // stays inside ARENA_R - 1.2, the low ring wall stands at ARENA_R + 0.7. The flagstone courses and radial joints keep their spacing as it grows
+  ARENA_R: 18,
+  // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
+  // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
+  LAZY: { LOAD_M: 13, FETCHES: 2 },
+  // (arena28, iPhone frame cost) lazy rows only: a creature outside the camera's view is hidden and its clips step every HIDDEN_EVERY frames (the dt adds up, so its
+  // timing holds); one farther than FAR_M from the camera steps every FAR_EVERY frames. The fight logic (walking, bites) runs every frame regardless
+  CULL: { HIDDEN_EVERY: 4, FAR_M: 16, FAR_EVERY: 2, PAD_M: 0.4 },
   MOB_START_SLACK_M: 0.25, // (GD-30 t706u) a hunting creature that has stopped beside her starts walking again only once she is this far past its reach (no walk / idle flicker)
   // (GD-30) who stands in the arena: the first row is her default target (the HUD); at = spawn spot (arena metres, she starts at the centre);
   // roam = metres it wanders round its spawn (0 / missing = the whole arena)
@@ -573,6 +687,35 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
+    // (arena28) Art's batch 28, one each: the 12 lowest levels on a ring 9.5 m out, the 16 higher ones on a ring 14.5 m out (lazy: loaded by zone, PLAYGROUND_COMBAT.LAZY)
+    { id: 'popbug', at: [2.46, 0, 9.18], roam: 1.6, lazy: true },
+    { id: 'kelpie_yearling', at: [6.72, 0, 6.72], roam: 1.6, lazy: true },
+    { id: 'mooring_leech', at: [9.18, 0, 2.46], roam: 1.6, lazy: true },
+    { id: 'galehare', at: [9.18, 0, -2.46], roam: 1.6, lazy: true },
+    { id: 'coaldigger_badger', at: [6.72, 0, -6.72], roam: 1.6, lazy: true },
+    { id: 'lantern_angler', at: [2.46, 0, -9.18], roam: 1.6, lazy: true },
+    { id: 'sunspot_leopard', at: [-2.46, 0, -9.18], roam: 1.6, lazy: true },
+    { id: 'umbra_tarantula', at: [-6.72, 0, -6.72], roam: 1.6, lazy: true },
+    { id: 'lodestone_horse', at: [-9.18, 0, -2.46], roam: 1.6, lazy: true },
+    { id: 'goldgrain_griffin', at: [-9.18, 0, 2.46], roam: 1.6, lazy: true },
+    { id: 'sunarm_gibbon', at: [-6.72, 0, 6.72], roam: 1.6, lazy: true },
+    { id: 'ringmaw_centipede', at: [-2.46, 0, 9.18], roam: 1.6, lazy: true },
+    { id: 'stonegaze_basilisk', at: [0.00, 0, 14.50], roam: 1.8, lazy: true },
+    { id: 'firedamp_tick', at: [5.55, 0, 13.40], roam: 1.8, lazy: true },
+    { id: 'slatescale_pangolin', at: [10.25, 0, 10.25], roam: 1.8, lazy: true },
+    { id: 'saptide_serpent', at: [13.40, 0, 5.55], roam: 1.8, lazy: true },
+    { id: 'ledge_lynx', at: [14.50, 0, 0.00], roam: 1.8, lazy: true },
+    { id: 'cinderslug', at: [13.40, 0, -5.55], roam: 1.8, lazy: true },
+    { id: 'heartwood_kirin', at: [10.25, 0, -10.25], roam: 1.8, lazy: true },
+    { id: 'glass_scorpion', at: [5.55, 0, -13.40], roam: 1.8, lazy: true },
+    { id: 'mossglider_ray', at: [0.00, 0, -14.50], roam: 1.8, lazy: true },
+    { id: 'rustjaw_hyena', at: [-5.55, 0, -13.40], roam: 1.8, lazy: true },
+    { id: 'lumenjaw_croc', at: [-10.25, 0, -10.25], roam: 1.8, lazy: true },
+    { id: 'gleamhorn_unicorn', at: [-13.40, 0, -5.55], roam: 1.8, lazy: true },
+    { id: 'obsidian_jackal', at: [-14.50, 0, -0.00], roam: 1.8, lazy: true },
+    { id: 'cinder_glyptodon', at: [-13.40, 0, 5.55], roam: 1.8, lazy: true },
+    { id: 'ember_bulette', at: [-10.25, 0, 10.25], roam: 1.8, lazy: true },
+    { id: 'caldera_snail', at: [-5.55, 0, 13.40], roam: 1.8, lazy: true },
   ],
   // (Dominic t698u) chasing a creature that walks away: once she is back in reach she starts AND finishes a whole attack sequence.
   // COMMIT_SWING: a started swing is never dropped to re-chase (she stays, keeps facing it); KEEP_REACH_M: hysteresis - a committed swing still lands at its

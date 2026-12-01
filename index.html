@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='dcaa87a9';
+<script>window.HD_BUILD='b4929394';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build dcaa87a9</div>
-<script src="assets/vendor/three.min.js?v=dcaa87a9"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build b4929394</div>
+<script src="assets/vendor/three.min.js?v=b4929394"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10317,7 +10317,8 @@ const CityMap = (() => {
 
 // (Dominic, card t575s2576: 'I would like the countdown respawn not visible') seconds from a creature's death to its respawn - hidden timers: nothing on screen
 // counts them down (no countdown in the playground status / overhead bars / map); each row's respawnS reads this table
-const RESPAWN_S = { lumen_mushroom: 20, tin_golem: 30, copper_golem: 45, coal_golem: 60, stalk_lurker: 30, mossmaw_toad: 30, skytalon_hawk: 30, glassback_dragonfly: 30, pebblepuff: 30, skyfin: 30, reed_crab: 30, cinder_wisp: 30, stubwing_drake: 30, stonehide_hog: 30 };
+const RESPAWN_S = { lumen_mushroom: 20, tin_golem: 30, copper_golem: 45, coal_golem: 60, stalk_lurker: 30, mossmaw_toad: 30, skytalon_hawk: 30, glassback_dragonfly: 30, pebblepuff: 30, skyfin: 30, reed_crab: 30, cinder_wisp: 30, stubwing_drake: 30, stonehide_hog: 30,
+  popbug: 30, kelpie_yearling: 30, mooring_leech: 30, galehare: 30, coaldigger_badger: 30, lantern_angler: 30, sunspot_leopard: 30, umbra_tarantula: 30, lodestone_horse: 30, goldgrain_griffin: 30, sunarm_gibbon: 30, ringmaw_centipede: 30, stonegaze_basilisk: 30, firedamp_tick: 30, slatescale_pangolin: 30, saptide_serpent: 30, ledge_lynx: 30, cinderslug: 30, heartwood_kirin: 30, glass_scorpion: 30, mossglider_ray: 30, rustjaw_hyena: 30, lumenjaw_croc: 30, gleamhorn_unicorn: 45, obsidian_jackal: 60, cinder_glyptodon: 60, ember_bulette: 60, caldera_snail: 60 }; // (arena28) Art's batch 28: 30 / 45 / 60 s by tier (Lv 1-7 / 8-14 / 15-20)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // LUMEN MUSHROOM - the Attack Playground's practice target (t653u). (GD-33, Dominic t553u: "that replaces the old Lumen Mushroom") Model: Art's own Mushnub
@@ -10507,6 +10508,108 @@ const STONEHIDE_HOG = Object.assign({}, MONSTER_BASE, {
   height: 0.93, bodyR: 0.38, deathHitAt: 0.767, deathRestY: -0.15, deathRestS: [0.5, 0.83],
 });
 // ---------------------------------------------------------------------------------------------------------------------------------------------
+// (arena28, Dominic via Art: "send the 28 creatures to game dev to implement into the attacking arena and tell him to expand the arena significantly to hold all of
+// these") Art's batch 28 (creature_pipeline/production/<slug>_sop_v1/anim/<slug>_animated_v1.glb, review _sop_batch28/batch28_anim_review.pdf), slimmed for the game
+// by /workspace/hd-notes/arena28/pipe/build28.cjs: the five glTF materials' base colour maps packed into one 1024 WebP atlas (the body's 2048 map at 768 px, each
+// patch / litfix map at 256 px; the baked normal map dropped), one primitive, meshoptimizer-simplified to ~9,000 tris (borders locked so the patch seams stay
+// closed), clips resampled, KHR_mesh_quantization. Bones and clip timing unchanged. Clips at 30 fps: Idle 3 s loop, Walk (legged) or Move (crawl / roll / swim /
+// glide) in place, Attack 1.3 s with the hit at 0.6 s (frame 19, Art's anim logs). No Hit / Death clips: MOB_FX flinches and coin-bursts them like the other monsters.
+// SIZE: Fal's native files are ~1 unit long; each row's height is the size picked for the game (comment: metres tall, wide x long, the factor on Fal's file).
+// WALK: walkSpd = Art's logged walk belt speed (<slug>_anim_log.json, Fal units/s) x that factor x clipSpeed.walk (the Walk clip sped up for the slow walkers, the
+// feet still matching the ground), so the root travels exactly as far as the feet push; walkSync keeps them matched when it is slowed or held back (char3d pgaMob).
+// Crawlers / rollers / flyers have no logged belt speed (no feet on the floor), so theirs is picked by eye. The Mossglider Ray hovers when it moves (its Move clip lifts it).
+// LEVELS: Art's roster levels (Lv 2-130) scaled into 1..MONSTER_LEVELS.CAP like the golems were (L' = 1 + (L - 1) x 19 / 129, rounded); HP / Str / Def / Acc
+// interpolated between the existing tiers at that level (Mushroom L1, Tin L5, Copper L13, Coal L20), XP = 4 x HP. PLACEHOLDERS, not approved.
+// Arena only (PLAYGROUND_COMBAT.CREATURES, lazy: loaded by zone as she nears them); not on the world map.
+const SOP28_BASE = { atkS: 3, atkHitAt: 0.6, atkReach: 0.8, aggro: 'provoked', leashR: 5, shade: 'hdToon', srgbOut: true, useMap: true, walkSync: true, hitByClip: true,
+  clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack' } }; // (atkHitAt: Art's logs, hit_frame 19 of the 1.3 s Attack)
+const SOP28_MOVE = { idle: 'Idle', walk: 'Move', attack: 'Attack' }; // the legless ones' in-place travel clip is 'Move'
+const POPBUG = Object.assign({}, SOP28_BASE, { id: 'popbug', name: 'Popbug', icon: '🐞', model: 'assets/models/creatures/popbug_sop.glb', // 9000 tris, 0.42 MB; 0.61 m tall, 0.68 x 0.9 m (Fal x0.914); rocks along (Move rocks, no feet)
+  level: 1, hp: 8, str: 1, def: 0, acc: 30, xp: 32, respawnS: RESPAWN_S.popbug, height: 0.61, bodyR: 0.27, atkReach: 0.68, walkSpd: 0.3, clips: SOP28_MOVE, // Art's roster Lv 2
+});
+const KELPIE_YEARLING = Object.assign({}, SOP28_BASE, { id: 'kelpie_yearling', name: 'Kelpie Yearling', icon: '🐴', model: 'assets/models/creatures/kelpie_yearling_sop.glb', // 12034 tris, 0.79 MB; 1.39 m tall, 0.8 x 1.55 m (Fal x1.578)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.kelpie_yearling, height: 1.39, bodyR: 0.43, atkReach: 0.81, walkSpd: 0.35, clipSpeed: { walk: 1.18 }, // Art's roster Lv 5; walk belt 0.1882 u/s x1.578 x clip 1.18
+});
+const MOORING_LEECH = Object.assign({}, SOP28_BASE, { id: 'mooring_leech', name: 'Mooring Leech', icon: '🪱', model: 'assets/models/creatures/mooring_leech_sop.glb', // 9000 tris, 0.33 MB; 0.45 m tall, 0.3 x 1.4 m (Fal x1.429); crawl wave, no feet
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.mooring_leech, height: 0.45, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.22, clips: SOP28_MOVE, // Art's roster Lv 7
+});
+const GALEHARE = Object.assign({}, SOP28_BASE, { id: 'galehare', name: 'Galehare', icon: '🐇', model: 'assets/models/creatures/galehare_sop.glb', // 9790 tris, 0.67 MB; 0.95 m tall, 0.34 x 0.59 m (Fal x0.974)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.galehare, height: 0.95, bodyR: 0.18, atkReach: 0.62, walkSpd: 0.29, clipSpeed: { walk: 1.6 }, // Art's roster Lv 9; walk belt 0.1863 u/s x0.974 x clip 1.6
+});
+const COALDIGGER_BADGER = Object.assign({}, SOP28_BASE, { id: 'coaldigger_badger', name: 'Coaldigger Badger', icon: '🦡', model: 'assets/models/creatures/coaldigger_badger_sop.glb', // 9119 tris, 0.53 MB; 0.63 m tall, 0.43 x 1.1 m (Fal x1.122)
+  level: 2, hp: 11, str: 1, def: 1, acc: 31, xp: 44, respawnS: RESPAWN_S.coaldigger_badger, height: 0.63, bodyR: 0.3, atkReach: 0.72, walkSpd: 0.157, clipSpeed: { walk: 1.6 }, // Art's roster Lv 10; walk belt 0.0876 u/s x1.122 x clip 1.6
+});
+const LANTERN_ANGLER = Object.assign({}, SOP28_BASE, { id: 'lantern_angler', name: 'Lantern Angler', icon: '🐡', model: 'assets/models/creatures/lantern_angler_sop.glb', // 8998 tris, 0.52 MB; 0.8 m tall, 0.92 x 1.2 m (Fal x1.223); swims through the air, no ground contact
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.lantern_angler, height: 0.8, bodyR: 0.36, atkReach: 0.74, walkSpd: 0.45, clips: SOP28_MOVE, // Art's roster Lv 12
+});
+const SUNSPOT_LEOPARD = Object.assign({}, SOP28_BASE, { id: 'sunspot_leopard', name: 'Sunspot Leopard', icon: '🐆', model: 'assets/models/creatures/sunspot_leopard_sop.glb', // 8998 tris, 0.60 MB; 0.93 m tall, 0.45 x 1.7 m (Fal x1.733)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.sunspot_leopard, height: 0.93, bodyR: 0.47, atkReach: 0.84, walkSpd: 0.337, clipSpeed: { walk: 1.6 }, // Art's roster Lv 12; walk belt 0.1216 u/s x1.733 x clip 1.6
+});
+const UMBRA_TARANTULA = Object.assign({}, SOP28_BASE, { id: 'umbra_tarantula', name: 'Umbra Tarantula', icon: '🕷️', model: 'assets/models/creatures/umbra_tarantula_sop.glb', // 10228 tris, 0.59 MB; 0.69 m tall, 1.52 x 1.4 m (Fal x1.556)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.umbra_tarantula, height: 0.69, bodyR: 0.42, atkReach: 0.78, walkSpd: 0.288, clipSpeed: { walk: 1.6 }, // Art's roster Lv 14; walk belt 0.1156 u/s x1.556 x clip 1.6
+});
+const LODESTONE_HORSE = Object.assign({}, SOP28_BASE, { id: 'lodestone_horse', name: 'Lodestone Horse', icon: '🐎', model: 'assets/models/creatures/lodestone_horse_sop.glb', // 10254 tris, 0.65 MB; 1.99 m tall, 0.81 x 2.3 m (Fal x2.345)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.lodestone_horse, height: 1.99, bodyR: 0.63, atkReach: 0.96, walkSpd: 0.458, // Art's roster Lv 15; walk belt 0.1953 u/s x2.345
+});
+const GOLDGRAIN_GRIFFIN = Object.assign({}, SOP28_BASE, { id: 'goldgrain_griffin', name: 'Goldgrain Griffin', icon: '🦅', model: 'assets/models/creatures/goldgrain_griffin_sop.glb', // 11701 tris, 0.78 MB; 1.35 m tall, 2.14 x 2 m (Fal x2.188)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.goldgrain_griffin, height: 1.35, bodyR: 0.6, atkReach: 0.9, walkSpd: 0.35, clipSpeed: { walk: 1.26 }, // Art's roster Lv 16; walk belt 0.1272 u/s x2.188 x clip 1.26
+});
+const SUNARM_GIBBON = Object.assign({}, SOP28_BASE, { id: 'sunarm_gibbon', name: 'Sunarm Gibbon', icon: '🐒', model: 'assets/models/creatures/sunarm_gibbon_sop.glb', // 9000 tris, 0.44 MB; 1.2 m tall, 1.1 x 0.55 m (Fal x1.234)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.sunarm_gibbon, height: 1.2, bodyR: 0.18, atkReach: 0.61, walkSpd: 0.35, clipSpeed: { walk: 1.06 }, // Art's roster Lv 16; walk belt 0.2673 u/s x1.234 x clip 1.06
+});
+const RINGMAW_CENTIPEDE = Object.assign({}, SOP28_BASE, { id: 'ringmaw_centipede', name: 'Ringmaw Centipede', icon: '🐛', model: 'assets/models/creatures/ringmaw_centipede_sop.glb', // 9300 tris, 0.67 MB; 0.84 m tall, 1.07 x 2.4 m (Fal x2.453)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.ringmaw_centipede, height: 0.84, bodyR: 0.66, atkReach: 0.98, walkSpd: 0.094, clipSpeed: { walk: 2.5 }, // Art's roster Lv 17; walk belt 0.0153 u/s x2.453 x clip 2.5
+});
+const STONEGAZE_BASILISK = Object.assign({}, SOP28_BASE, { id: 'stonegaze_basilisk', name: 'Stonegaze Basilisk', icon: '🦎', model: 'assets/models/creatures/stonegaze_basilisk_sop.glb', // 9000 tris, 0.55 MB; 0.88 m tall, 0.72 x 1.8 m (Fal x1.834)
+  level: 3, hp: 14, str: 2, def: 3, acc: 33, xp: 56, respawnS: RESPAWN_S.stonegaze_basilisk, height: 0.88, bodyR: 0.5, atkReach: 0.86, walkSpd: 0.18, clipSpeed: { walk: 1.6 }, // Art's roster Lv 17; walk belt 0.0612 u/s x1.834 x clip 1.6
+});
+const FIREDAMP_TICK = Object.assign({}, SOP28_BASE, { id: 'firedamp_tick', name: 'Firedamp Tick', icon: '🕷️', model: 'assets/models/creatures/firedamp_tick_sop.glb', // 10146 tris, 0.57 MB; 0.79 m tall, 1 x 1 m (Fal x1.021)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.firedamp_tick, height: 0.79, bodyR: 0.3, atkReach: 0.7, walkSpd: 0.08, clipSpeed: { walk: 2.5 }, // Art's roster Lv 18; walk belt 0.0314 u/s x1.021 x clip 2.5
+});
+const SLATESCALE_PANGOLIN = Object.assign({}, SOP28_BASE, { id: 'slatescale_pangolin', name: 'Slatescale Pangolin', icon: '🦔', model: 'assets/models/creatures/slatescale_pangolin_sop.glb', // 8997 tris, 0.58 MB; 0.55 m tall, 0.4 x 1.3 m (Fal x1.325)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.slatescale_pangolin, height: 0.55, bodyR: 0.36, atkReach: 0.76, walkSpd: 0.178, clipSpeed: { walk: 1.6 }, // Art's roster Lv 19; walk belt 0.0838 u/s x1.325 x clip 1.6
+});
+const SAPTIDE_SERPENT = Object.assign({}, SOP28_BASE, { id: 'saptide_serpent', name: 'Saptide Serpent', icon: '🐍', model: 'assets/models/creatures/saptide_serpent_sop.glb', // 9000 tris, 0.34 MB; 1.6 m tall, 1.59 x 1.43 m (Fal x1.639); serpent glide, no feet
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.saptide_serpent, height: 1.6, bodyR: 0.43, atkReach: 0.79, walkSpd: 0.3, clips: SOP28_MOVE, // Art's roster Lv 22
+});
+const LEDGE_LYNX = Object.assign({}, SOP28_BASE, { id: 'ledge_lynx', name: 'Ledge Lynx', icon: '🐈', model: 'assets/models/creatures/ledge_lynx_sop.glb', // 8992 tris, 0.56 MB; 1.03 m tall, 0.42 x 1.4 m (Fal x1.427)
+  level: 4, hp: 17, str: 2, def: 4, acc: 34, xp: 68, respawnS: RESPAWN_S.ledge_lynx, height: 1.03, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.346, clipSpeed: { walk: 1.6 }, // Art's roster Lv 24; walk belt 0.1517 u/s x1.427 x clip 1.6
+});
+const CINDERSLUG = Object.assign({}, SOP28_BASE, { id: 'cinderslug', name: 'Cinderslug', icon: '🐌', model: 'assets/models/creatures/cinderslug_sop.glb', // 9000 tris, 0.51 MB; 0.55 m tall, 0.41 x 1.6 m (Fal x1.634); crawl wave, no feet
+  level: 5, hp: 20, str: 2, def: 5, acc: 35, xp: 80, respawnS: RESPAWN_S.cinderslug, height: 0.55, bodyR: 0.44, atkReach: 0.82, walkSpd: 0.2, clips: SOP28_MOVE, // Art's roster Lv 28
+});
+const HEARTWOOD_KIRIN = Object.assign({}, SOP28_BASE, { id: 'heartwood_kirin', name: 'Heartwood Kirin', icon: '🦌', model: 'assets/models/creatures/heartwood_kirin_sop.glb', // 11892 tris, 0.82 MB; 1.42 m tall, 0.66 x 2.1 m (Fal x2.139)
+  level: 5, hp: 20, str: 2, def: 5, acc: 35, xp: 80, respawnS: RESPAWN_S.heartwood_kirin, height: 1.42, bodyR: 0.58, atkReach: 0.92, walkSpd: 0.35, clipSpeed: { walk: 1.39 }, // Art's roster Lv 30; walk belt 0.1179 u/s x2.139 x clip 1.39
+});
+const GLASS_SCORPION = Object.assign({}, SOP28_BASE, { id: 'glass_scorpion', name: 'Glass Scorpion', icon: '🦂', model: 'assets/models/creatures/glass_scorpion_sop.glb', // 10452 tris, 0.78 MB; 1.51 m tall, 1.26 x 1.8 m (Fal x1.831)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.glass_scorpion, height: 1.51, bodyR: 0.54, atkReach: 0.86, walkSpd: 0.35, clipSpeed: { walk: 1.46 }, // Art's roster Lv 32; walk belt 0.1311 u/s x1.831 x clip 1.46
+});
+const MOSSGLIDER_RAY = Object.assign({}, SOP28_BASE, { id: 'mossglider_ray', name: 'Mossglider Ray', icon: '🪼', model: 'assets/models/creatures/mossglider_ray_sop.glb', // 8998 tris, 0.45 MB; 0.44 m tall, 1.54 x 1.6 m (Fal x1.635); hovers when it moves (Art's Move clip lifts it)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.mossglider_ray, height: 0.44, bodyR: 0.48, atkReach: 0.82, walkSpd: 0.5, clips: SOP28_MOVE, // Art's roster Lv 34
+});
+const RUSTJAW_HYENA = Object.assign({}, SOP28_BASE, { id: 'rustjaw_hyena', name: 'Rustjaw Hyena', icon: '🐕', model: 'assets/models/creatures/rustjaw_hyena_sop.glb', // 8999 tris, 0.56 MB; 1.08 m tall, 0.49 x 1.6 m (Fal x1.635)
+  level: 6, hp: 22, str: 2, def: 6, acc: 36, xp: 88, respawnS: RESPAWN_S.rustjaw_hyena, height: 1.08, bodyR: 0.44, atkReach: 0.82, walkSpd: 0.35, clipSpeed: { walk: 1.57 }, // Art's roster Lv 34; walk belt 0.1367 u/s x1.635 x clip 1.57
+});
+const LUMENJAW_CROC = Object.assign({}, SOP28_BASE, { id: 'lumenjaw_croc', name: 'Lumenjaw Croc', icon: '🐊', model: 'assets/models/creatures/lumenjaw_croc_sop.glb', // 8998 tris, 0.58 MB; 0.73 m tall, 0.87 x 2.6 m (Fal x2.648)
+  level: 7, hp: 24, str: 2, def: 6, acc: 38, xp: 96, respawnS: RESPAWN_S.lumenjaw_croc, height: 0.73, bodyR: 0.72, atkReach: 1, walkSpd: 0.207, clipSpeed: { walk: 1.6 }, // Art's roster Lv 42; walk belt 0.0489 u/s x2.648 x clip 1.6
+});
+const GLEAMHORN_UNICORN = Object.assign({}, SOP28_BASE, { id: 'gleamhorn_unicorn', name: 'Gleamhorn Unicorn', icon: '🦄', model: 'assets/models/creatures/gleamhorn_unicorn_sop.glb', // 9000 tris, 0.54 MB; 1.51 m tall, 0.6 x 2 m (Fal x2.034)
+  level: 8, hp: 26, str: 2, def: 7, acc: 39, xp: 104, respawnS: RESPAWN_S.gleamhorn_unicorn, height: 1.51, bodyR: 0.55, atkReach: 0.9, walkSpd: 0.312, clipSpeed: { walk: 1.6 }, // Art's roster Lv 50; walk belt 0.0959 u/s x2.034 x clip 1.6
+});
+const OBSIDIAN_JACKAL = Object.assign({}, SOP28_BASE, { id: 'obsidian_jackal', name: 'Obsidian Jackal', icon: '🐺', model: 'assets/models/creatures/obsidian_jackal_sop.glb', // 8998 tris, 0.56 MB; 1.12 m tall, 0.35 x 1.4 m (Fal x1.427)
+  level: 18, hp: 46, str: 4, def: 14, acc: 52, xp: 184, respawnS: RESPAWN_S.obsidian_jackal, height: 1.12, bodyR: 0.39, atkReach: 0.78, walkSpd: 0.35, clipSpeed: { walk: 1.57 }, // Art's roster Lv 115; walk belt 0.1563 u/s x1.427 x clip 1.57
+});
+const CINDER_GLYPTODON = Object.assign({}, SOP28_BASE, { id: 'cinder_glyptodon', name: 'Cinder Glyptodon', icon: '🐢', model: 'assets/models/creatures/cinder_glyptodon_sop.glb', // 9000 tris, 0.55 MB; 1.05 m tall, 0.95 x 2.2 m (Fal x2.247)
+  level: 19, hp: 48, str: 4, def: 14, acc: 54, xp: 192, respawnS: RESPAWN_S.cinder_glyptodon, height: 1.05, bodyR: 0.61, atkReach: 0.94, walkSpd: 0.188, clipSpeed: { walk: 1.6 }, // Art's roster Lv 122; walk belt 0.0524 u/s x2.247 x clip 1.6
+});
+const EMBER_BULETTE = Object.assign({}, SOP28_BASE, { id: 'ember_bulette', name: 'Ember Bulette', icon: '🦖', model: 'assets/models/creatures/ember_bulette_sop.glb', // 9000 tris, 0.55 MB; 1.23 m tall, 1.19 x 2.4 m (Fal x2.445)
+  level: 19, hp: 48, str: 4, def: 14, acc: 54, xp: 192, respawnS: RESPAWN_S.ember_bulette, height: 1.23, bodyR: 0.66, atkReach: 0.98, walkSpd: 0.35, clipSpeed: { walk: 1.22 }, // Art's roster Lv 125; walk belt 0.1169 u/s x2.445 x clip 1.22
+});
+const CALDERA_SNAIL = Object.assign({}, SOP28_BASE, { id: 'caldera_snail', name: 'Caldera Snail', icon: '🐌', model: 'assets/models/creatures/caldera_snail_sop.glb', // 8998 tris, 0.45 MB; 1.26 m tall, 1.01 x 1.5 m (Fal x1.531); crawl wave, no feet
+  level: 20, hp: 50, str: 4, def: 15, acc: 55, xp: 200, respawnS: RESPAWN_S.caldera_snail, height: 1.26, bodyR: 0.45, atkReach: 0.8, walkSpd: 0.15, clips: SOP28_MOVE, // Art's roster Lv 130
+});
+const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail']; // (arena28) by Art's roster level
+// ---------------------------------------------------------------------------------------------------------------------------------------------
 
 // (Dominic, card t573s2565 via Art: 'Monster levels shouldn't exceed what we can kill at whatever level requires iron ore') the cap = the level that unlocks
 // iron ore: Mining 20 (Skills ORES.iron.unlock), the same level as the iron swords (Combat SWORD_UNLOCK.iron 20). The old placeholders 1 / 10 / 25 / 40 scaled into
@@ -10517,7 +10620,8 @@ const MONSTER_LEVELS = {
   FROM: { lumen_mushroom: 1, tin_golem: 10, copper_golem: 25, coal_golem: 40 }, // the t566s2518 placeholders
   LEVEL: { lumen_mushroom: 1, tin_golem: 5, copper_golem: 13, coal_golem: 20 },  // = each row's level
 };
-const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG };
+const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG,
+  popbug: POPBUG, kelpie_yearling: KELPIE_YEARLING, mooring_leech: MOORING_LEECH, galehare: GALEHARE, coaldigger_badger: COALDIGGER_BADGER, lantern_angler: LANTERN_ANGLER, sunspot_leopard: SUNSPOT_LEOPARD, umbra_tarantula: UMBRA_TARANTULA, lodestone_horse: LODESTONE_HORSE, goldgrain_griffin: GOLDGRAIN_GRIFFIN, sunarm_gibbon: SUNARM_GIBBON, ringmaw_centipede: RINGMAW_CENTIPEDE, stonegaze_basilisk: STONEGAZE_BASILISK, firedamp_tick: FIREDAMP_TICK, slatescale_pangolin: SLATESCALE_PANGOLIN, saptide_serpent: SAPTIDE_SERPENT, ledge_lynx: LEDGE_LYNX, cinderslug: CINDERSLUG, heartwood_kirin: HEARTWOOD_KIRIN, glass_scorpion: GLASS_SCORPION, mossglider_ray: MOSSGLIDER_RAY, rustjaw_hyena: RUSTJAW_HYENA, lumenjaw_croc: LUMENJAW_CROC, gleamhorn_unicorn: GLEAMHORN_UNICORN, obsidian_jackal: OBSIDIAN_JACKAL, cinder_glyptodon: CINDER_GLYPTODON, ember_bulette: EMBER_BULETTE, caldera_snail: CALDERA_SNAIL };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // (Dominic t580u in Art's chat; t736u: "Mosby and Theus will be replaced by these completely and reinstalled with the same motions and noises as before. This
@@ -10823,6 +10927,7 @@ const MOB_FX = {
     },
     stalk_lurker: { flinch: true, gait: { strip: ['lf.L', 'lf.R', 'lb.L', 'lb.R', 'body', 'root'], bones: { 'lf.L': [1, 0, 0, 18, 0], 'lb.R': [1, 0, 0, 18, 0], 'lf.R': [1, 0, 0, 18, 180], 'lb.L': [1, 0, 0, 18, 180] }, bobM: 0.012 } },
     stonehide_hog: { flinch: true },
+    ...Object.fromEntries(SOP28_IDS.map((id) => [id, { flinch: true }])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
   },
 };
 
@@ -10868,6 +10973,15 @@ const COIN_DROPS = {
 };
 const PLAYGROUND_COMBAT = {
   ATTACK_INTERVAL_S: 3,
+  // (arena28, Dominic: 'expand the arena significantly to hold all of these') the arena's radius in metres (was 7): her walkable floor is ARENA_R - 0.3, wandering
+  // stays inside ARENA_R - 1.2, the low ring wall stands at ARENA_R + 0.7. The flagstone courses and radial joints keep their spacing as it grows
+  ARENA_R: 18,
+  // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
+  // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
+  LAZY: { LOAD_M: 13, FETCHES: 2 },
+  // (arena28, iPhone frame cost) lazy rows only: a creature outside the camera's view is hidden and its clips step every HIDDEN_EVERY frames (the dt adds up, so its
+  // timing holds); one farther than FAR_M from the camera steps every FAR_EVERY frames. The fight logic (walking, bites) runs every frame regardless
+  CULL: { HIDDEN_EVERY: 4, FAR_M: 16, FAR_EVERY: 2, PAD_M: 0.4 },
   MOB_START_SLACK_M: 0.25, // (GD-30 t706u) a hunting creature that has stopped beside her starts walking again only once she is this far past its reach (no walk / idle flicker)
   // (GD-30) who stands in the arena: the first row is her default target (the HUD); at = spawn spot (arena metres, she starts at the centre);
   // roam = metres it wanders round its spawn (0 / missing = the whole arena)
@@ -10885,6 +10999,35 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
+    // (arena28) Art's batch 28, one each: the 12 lowest levels on a ring 9.5 m out, the 16 higher ones on a ring 14.5 m out (lazy: loaded by zone, PLAYGROUND_COMBAT.LAZY)
+    { id: 'popbug', at: [2.46, 0, 9.18], roam: 1.6, lazy: true },
+    { id: 'kelpie_yearling', at: [6.72, 0, 6.72], roam: 1.6, lazy: true },
+    { id: 'mooring_leech', at: [9.18, 0, 2.46], roam: 1.6, lazy: true },
+    { id: 'galehare', at: [9.18, 0, -2.46], roam: 1.6, lazy: true },
+    { id: 'coaldigger_badger', at: [6.72, 0, -6.72], roam: 1.6, lazy: true },
+    { id: 'lantern_angler', at: [2.46, 0, -9.18], roam: 1.6, lazy: true },
+    { id: 'sunspot_leopard', at: [-2.46, 0, -9.18], roam: 1.6, lazy: true },
+    { id: 'umbra_tarantula', at: [-6.72, 0, -6.72], roam: 1.6, lazy: true },
+    { id: 'lodestone_horse', at: [-9.18, 0, -2.46], roam: 1.6, lazy: true },
+    { id: 'goldgrain_griffin', at: [-9.18, 0, 2.46], roam: 1.6, lazy: true },
+    { id: 'sunarm_gibbon', at: [-6.72, 0, 6.72], roam: 1.6, lazy: true },
+    { id: 'ringmaw_centipede', at: [-2.46, 0, 9.18], roam: 1.6, lazy: true },
+    { id: 'stonegaze_basilisk', at: [0.00, 0, 14.50], roam: 1.8, lazy: true },
+    { id: 'firedamp_tick', at: [5.55, 0, 13.40], roam: 1.8, lazy: true },
+    { id: 'slatescale_pangolin', at: [10.25, 0, 10.25], roam: 1.8, lazy: true },
+    { id: 'saptide_serpent', at: [13.40, 0, 5.55], roam: 1.8, lazy: true },
+    { id: 'ledge_lynx', at: [14.50, 0, 0.00], roam: 1.8, lazy: true },
+    { id: 'cinderslug', at: [13.40, 0, -5.55], roam: 1.8, lazy: true },
+    { id: 'heartwood_kirin', at: [10.25, 0, -10.25], roam: 1.8, lazy: true },
+    { id: 'glass_scorpion', at: [5.55, 0, -13.40], roam: 1.8, lazy: true },
+    { id: 'mossglider_ray', at: [0.00, 0, -14.50], roam: 1.8, lazy: true },
+    { id: 'rustjaw_hyena', at: [-5.55, 0, -13.40], roam: 1.8, lazy: true },
+    { id: 'lumenjaw_croc', at: [-10.25, 0, -10.25], roam: 1.8, lazy: true },
+    { id: 'gleamhorn_unicorn', at: [-13.40, 0, -5.55], roam: 1.8, lazy: true },
+    { id: 'obsidian_jackal', at: [-14.50, 0, -0.00], roam: 1.8, lazy: true },
+    { id: 'cinder_glyptodon', at: [-13.40, 0, 5.55], roam: 1.8, lazy: true },
+    { id: 'ember_bulette', at: [-10.25, 0, 10.25], roam: 1.8, lazy: true },
+    { id: 'caldera_snail', at: [-5.55, 0, 13.40], roam: 1.8, lazy: true },
   ],
   // (Dominic t698u) chasing a creature that walks away: once she is back in reach she starts AND finishes a whole attack sequence.
   // COMMIT_SWING: a started swing is never dropped to re-chase (she stays, keeps facing it); KEEP_REACH_M: hysteresis - a committed swing still lands at its
@@ -11918,8 +12061,9 @@ const Creatures = (() => {
   // its mixer + play(): (GD-30 t706u: the golem's feet 'split as if a double animation') one clip at a time: every other running action fades out (not only the last one),
   // and a loop that is still fading out is taken back from where it is instead of being reset to frame 0 under the other clip (walk / idle flicker restarted Walk every switch)
   function player(I) { const mixer = new THREE.AnimationMixer(I.model), clips = I.clips, acts = new Set(); let starts = 0;
+    const CS = {}; if (I.def && I.def.clipSpeed) for (const k in I.def.clipSpeed) { const n = (I.def.clips || {})[k]; if (n) CS[n] = I.def.clipSpeed[k]; } /* (arena28) a row's clipSpeed: { walk: 1.6 } plays its Walk clip 1.6x (its walkSpd already counts it) */
     const play = (name, once) => { const c = clips[name]; if (!c) return null; const a = mixer.clipAction(c); acts.add(a); for (const o of acts) if (o !== a && o.enabled && o.getEffectiveWeight() > 0) o.fadeOut(0.12); /* (a finished clamped one-shot counts too) */
-      const live = !once && a.isRunning() && a.getEffectiveWeight() > 0.01; if (live) { a.stopFading(); a.setEffectiveWeight(1); } else { a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.fadeIn(0.12).play(); starts++; } return a; };
+      const live = !once && a.isRunning() && a.getEffectiveWeight() > 0.01; if (live) { a.stopFading(); a.setEffectiveWeight(1); } else { a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.timeScale = CS[name] || 1; a.fadeIn(0.12).play(); starts++; } return a; };
     /* (26 Nov, the Skytalon hawk) a row's boneClamp limits a bone's twist about its own axis to downMax deg on its 'down' side of the rest pose, after every
        mixer update (each clip writes the bone afresh, so this never builds up); the swing part of the pose is kept */
     const BC = (I.def.asIs ? [] : I.def.boneClamp || []).map((c) => ({ c, b: (I.bones || []).find((x) => x.name === c.bone), ax: new THREE.Vector3(...c.axis).normalize() })).filter((q) => q.b && I.rest[q.c.bone]);
@@ -11927,7 +12071,7 @@ const Creatures = (() => {
       mixer.update = (dt) => { const r = up(dt); for (const q of BC) { const R0 = I.rest[q.c.bone]; d.copy(R0).invert().multiply(q.b.quaternion); p.set(d.x, d.y, d.z); const k = p.dot(q.ax); tw.set(q.ax.x * k, q.ax.y * k, q.ax.z * k, d.w); if (tw.lengthSq() < 1e-12) continue; tw.normalize();
         let a = 2 * Math.atan2(tw.x * q.ax.x + tw.y * q.ax.y + tw.z * q.ax.z, tw.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; const lim = q.c.downMax * Math.PI / 180;
         if (a * q.c.down <= lim) continue; sw.copy(d).multiply(tw.clone().invert()); tw.setFromAxisAngle(q.ax, lim * q.c.down); q.b.quaternion.copy(R0).multiply(sw).multiply(tw); } return r; }; I.clamped = BC.map((q) => q.c.bone); }
-    Object.assign(I, { mixer, play }); Object.defineProperty(I, 'running', { get: () => [...acts].filter((o) => o.isRunning() && o.getEffectiveWeight() > 0.01).map((o) => o.getClip().name) }); Object.defineProperty(I, 'starts', { get: () => starts });
+    Object.assign(I, { mixer, play, clipRate: (name) => CS[name] || 1 }); Object.defineProperty(I, 'running', { get: () => [...acts].filter((o) => o.isRunning() && o.getEffectiveWeight() > 0.01).map((o) => o.getClip().name) }); Object.defineProperty(I, 'starts', { get: () => starts });
     if (typeof MobFx !== 'undefined' && !I.def.asIs) MobFx.install(I); /* (t784u: never on an asIs row - Art's player: only his clips move her bones) */ /* (t772u) the procedural layer: flight, lunges, flinches, coin-burst deaths, flames (src/creatures/mob_fx.js) */
     I.play((I.def.clips && I.def.clips.idle) || 'Idle'); return I; }
   // (GD-32) another instance of a built one: three's SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, r149 - not in our three.min.js), the same geometry and
@@ -14623,7 +14767,7 @@ const CharView = (() => {
   const pgaInt = () => (typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.ATTACK_INTERVAL_S) || 3; // (GD-19) seconds between her locked-on attack sequences (src/creatures/data.js)
   // (GD-30) several creatures share the arena (PLAYGROUND_COMBAT.CREATURES: the mushroom + Art's Tin Golem). Each has its own slot; the per-creature code below
   // works on "the loaded one" (PGA.mob / hp / hunt ...), so pgaUse(i) swaps slot i's fields in. PGA.tgt = the one she is fighting (HUD, her swings, CharView.pga).
-  const PGA_MF = ['id', 'mob', 'hp', 'dead', 'hunt', 'bite', 'atkT', 'once', 'anim', 'wp', 'wt', 'leashD', 'aggro', 'blobMob', 'AT', 'home', 'roam', 'sink', 'blk'];
+  const PGA_MF = ['id', 'mob', 'hp', 'dead', 'hunt', 'bite', 'atkT', 'once', 'anim', 'wp', 'wt', 'leashD', 'aggro', 'blobMob', 'AT', 'home', 'roam', 'sink', 'blk', 'atkA'];
   const pgaRows = () => ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.CREATURES) || [{ id: 'lumen_mushroom', at: [0.38, 0, 0.95] }]).filter((r) => Creatures.get(r.id));
   function pgaUse(i) { const L = PGA.mobs; if (!L || !L[i] || PGA.si === i) return; const o = L[PGA.si]; if (o) for (const k of PGA_MF) o[k] = PGA[k]; for (const k of PGA_MF) PGA[k] = L[i][k]; PGA.si = i; }
   function pgaSync() { const o = PGA.mobs && PGA.mobs[PGA.si]; if (o) for (const k of PGA_MF) o[k] = PGA[k]; return PGA.mobs || []; }
@@ -14641,22 +14785,39 @@ const CharView = (() => {
       items.push({ key: 'pga:' + i, name: C.name, level: C.level, dist: G ? Math.hypot(m.root.position.x - G.x, m.root.position.z - G.z) : 0, hp: o.hp, max: C.hp, root: m.root, head: m.hbHead, fighting: PGA.ko <= 0 && !(o.dead > 0) && !!(o.hunt || (i === PGA.tgt && PGA.eng && PGA.fought)) }); }
     if (w) HealthBars.frame('pga', { myLevel: Combat.playerStats().level, host: w, canvas: R.domElement, cam, m: 1, dt, items }); }
   function pgaArena() { const g = new THREE.Group(); g.name = 'pgaArena'; const R0 = PGA.R, lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})), flat = (geo, m, y) => { const e = new THREE.Mesh(geo, m); e.rotation.x = -Math.PI / 2; e.position.y = y || 0; g.add(e); return e; };
-    flat(new THREE.CircleGeometry(R0 + 0.7, 72), lam(0x8e8981)); const jm = new THREE.MeshBasicMaterial({ color: 0x6c675f });
-    for (let i = 1; i <= 3; i++) { const r = i * R0 / 3.1; flat(new THREE.RingGeometry(r - 0.025, r + 0.025, 96), jm, 0.003); } // flagstone courses
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + (k % 2) * 0.1, j = new THREE.Mesh(new THREE.PlaneGeometry(0.05, R0 * 0.68), jm); j.rotation.set(-Math.PI / 2, 0, a); j.position.set(Math.sin(a) * R0 * 0.62, 0.003, Math.cos(a) * R0 * 0.62); g.add(j); } // radial joints
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R0 + 0.7, R0 + 0.7, 0.5, 96, 1, true), lam(0x77726a, { side: THREE.DoubleSide })); wall.position.y = 0.25; g.add(wall); flat(new THREE.RingGeometry(R0 + 0.45, R0 + 0.95, 96), lam(0x9a958c), 0.5); // the low ring wall
+    const sg = Math.max(96, Math.round(R0 * 12)), nC = Math.max(3, Math.round(R0 * 3 / 7)); /* (arena28: the 7 m arena's look at any size - courses ~2.3 m apart, radial joints ~3.1 m apart along each ring band) */
+    flat(new THREE.CircleGeometry(R0 + 0.7, Math.max(72, sg)), lam(0x8e8981)); const jm = new THREE.MeshBasicMaterial({ color: 0x6c675f });
+    for (let i = 1; i <= nC; i++) { const r = i * R0 / (nC + 0.1); flat(new THREE.RingGeometry(r - 0.025, r + 0.025, sg), jm, 0.003); } // flagstone courses
+    if (nC <= 3) { for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + (k % 2) * 0.1, j = new THREE.Mesh(new THREE.PlaneGeometry(0.05, R0 * 0.68), jm); j.rotation.set(-Math.PI / 2, 0, a); j.position.set(Math.sin(a) * R0 * 0.62, 0.003, Math.cos(a) * R0 * 0.62); g.add(j); } } // radial joints
+    else { const rr = (i) => i * R0 / (nC + 0.1); for (let i = 1; i <= nC; i++) { const r0 = rr(i - 1) || R0 * 0.28 / 0.9, r1 = i === nC ? R0 + 0.45 : rr(i), mid = (r0 + r1) / 2, n = Math.max(7, Math.round(Math.PI * 2 * mid / 3.1)); /* (each band between two courses: joints staggered course to course, like laid flagstones) */
+      for (let k = 0; k < n; k++) { const a = (k + (i % 2) * 0.5) / n * Math.PI * 2, j = new THREE.Mesh(new THREE.PlaneGeometry(0.05, r1 - r0 - 0.05), jm); j.rotation.set(-Math.PI / 2, 0, a); j.position.set(Math.sin(a) * mid, 0.003, Math.cos(a) * mid); g.add(j); } } }
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R0 + 0.7, R0 + 0.7, 0.5, sg, 1, true), lam(0x77726a, { side: THREE.DoubleSide })); wall.position.y = 0.25; g.add(wall); flat(new THREE.RingGeometry(R0 + 0.45, R0 + 0.95, sg), lam(0x9a958c), 0.5); // the low ring wall
     const blob = (r) => flat(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: 0x1d1a16, transparent: true, opacity: 0.28, depthWrite: false }), 0.006); PGA.blobMe = blob(0.3); PGA.blobMob = blob(0.3); PGA.blobMob.visible = false;
     const mm = new THREE.MeshBasicMaterial({ color: 0xfff1c2, transparent: true, opacity: 0, depthWrite: false }); PGA.mark = flat(new THREE.RingGeometry(0.07, 0.11, 32), mm, 0.008); PGA.mark.visible = false; PGA.mark.userData.t = 9;
     return g; }
-  function pgaOpen() { if (PGA.on || !SOLO.on || !scene) return; PGA.on = true; PGA.cur = null; PGA.chased = false; PGA.inR = false; PGA.hp = pgaC().hp; PGA.dead = 0; PGA.n = 0; PGA.log = []; PGA.bites = []; PGA.F = null; PGA.ko = 0; PGA.eng = false; PGA.aggro = 0; PGA.hunt = false; PGA.swT = 0; PGA.clk = 0; PGA.sl = []; PGA.leashD = null; PGA.atkT = 1; PGA.bite = 0; PGA.once = 0; PGA.anim = null; PGA.wp = null; PGA.wt = 1.5;
+  function pgaOpen() { if (PGA.on || !SOLO.on || !scene) return; PGA.on = true; PGA.R = (typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.ARENA_R) || 7; /* (arena28: 18 m, was 7) */ PGA.fetching = 0; PGA.cur = null; PGA.chased = false; PGA.inR = false; PGA.hp = pgaC().hp; PGA.dead = 0; PGA.n = 0; PGA.log = []; PGA.bites = []; PGA.F = null; PGA.ko = 0; PGA.eng = false; PGA.aggro = 0; PGA.hunt = false; PGA.swT = 0; PGA.clk = 0; PGA.sl = []; PGA.leashD = null; PGA.atkT = 1; PGA.bite = 0; PGA.once = 0; PGA.anim = null; PGA.wp = null; PGA.wt = 1.5;
     PGA.dist0 = st.dist; PGA.tilt0 = st.tilt; st.dist = Math.max(st.dist, 7); st.tilt = Math.max(st.tilt || 0, 0.45); PGA.AT = [0.38, 0, 0.95]; /* (in front of her, a little to one side) */
     PGA.gnd0 = st.gnd; st.climbDir = 'stop'; st.gnd = PGA.G = { home: true, arena: true, x: 0, z: 0, face: 0, mv: 0, back: 0, cell: 0.3, circR: PGA.R - 0.3, inb: (px, pz) => Math.hypot(px, pz) <= PGA.R - 0.3, bnd: { X0: -PGA.R, X1: PGA.R, Z0: -PGA.R, Z1: PGA.R }, obs: [] };
     for (const o of scene.userData.floor || []) o.visible = false; ashPrep(); /* (GD-22: the ash plane goes on now, so the first death never stalls on a shader compile) */ PGA.arena = pgaArena(); PGA.arena.rotation.y = st.yaw; scene.add(PGA.arena); PGA.bg0 = scene.background; scene.background = new THREE.Color(0xaab4b8); pgaHud();
     const sc0 = scene, b0 = PGA.blobMob; PGA.mobs = pgaRows().map((r, i) => { const C = Creatures.get(r.id), at = r.at || [0.38, 0, 0.95], bl = i ? b0.clone() : b0; if (i) { bl.material = b0.material.clone(); PGA.arena.add(bl); } bl.scale.setScalar(Math.max(1, (C.bodyR || 0) / 0.3)); bl.visible = false;
-      return { id: r.id, mob: null, hp: C.hp, dead: 0, hunt: false, bite: 0, atkT: 1, once: 0, anim: null, wp: null, wt: 1.5 + i, leashD: null, aggro: 0, blobMob: bl, AT: at.slice(), home: [at[0], at[2]], roam: r.roam || 0, sink: 0, blk: 0 }; });
+      return { id: r.id, mob: null, hp: C.hp, dead: 0, hunt: false, bite: 0, atkT: 1, once: 0, anim: null, wp: null, wt: 1.5 + i, leashD: null, aggro: 0, blobMob: bl, AT: at.slice(), home: [at[0], at[2]], roam: r.roam || 0, sink: 0, blk: 0, lazy: !!r.lazy, req: false }; });
     PGA.si = -1; PGA.tgt = 0; pgaUse(0);
-    PGA.mobs.forEach((sl, i) => Creatures.load(sl.id).then(() => { if (!PGA.on || !SOLO.on || scene !== sc0 || !PGA.arena || PGA.mobs[i] !== sl) return; const m = Creatures.make(sl.id, { screenEnc: CHAR_STAGE.out === 'sRGB' }); /* (colour check) the stage encodes sRGB now: no srgbOut of their own (it would encode twice) */ if (!m) return; m.root.position.set(...sl.AT); m.root.rotation.y = Math.atan2(-sl.AT[0], -sl.AT[2]); PGA.arena.add(m.root);
-      pgaSync(); sl.mob = m; sl.anim = 'idle'; sl.blobMob.visible = true; if (PGA.si === i) { PGA.mob = m; PGA.anim = 'idle'; } pgaHud(); }).catch(() => pgaHud())); }
+    PGA.mobs.forEach((sl, i) => { if (!sl.lazy) pgaLoadSlot(i); }); /* (arena28: the lazy rows load by zone - pgaLazy) */ }
+  // (arena28) fetch + build slot i's creature (once); lazy rows come here from pgaLazy as she nears them
+  function pgaLoadSlot(i) { const sl = PGA.mobs && PGA.mobs[i], sc0 = scene; if (!sl || sl.req) return; sl.req = true; if (sl.lazy) PGA.fetching++; const done = () => { if (sl.lazy) PGA.fetching = Math.max(0, PGA.fetching - 1); };
+    Creatures.load(sl.id).then(() => { done(); if (!PGA.on || !SOLO.on || scene !== sc0 || !PGA.arena || PGA.mobs[i] !== sl) return; const m = Creatures.make(sl.id, { screenEnc: CHAR_STAGE.out === 'sRGB' }); /* (colour check) the stage encodes sRGB now: no srgbOut of their own (it would encode twice) */ if (!m) return; m.root.position.set(...sl.AT); m.root.rotation.y = Math.atan2(-sl.AT[0], -sl.AT[2]); PGA.arena.add(m.root);
+      pgaSync(); sl.mob = m; sl.anim = 'idle'; sl.blobMob.visible = true; if (PGA.si === i) { PGA.mob = m; PGA.anim = 'idle'; } pgaHud(); }).catch(() => { done(); sl.req = false; sl.fail = (sl.fail || 0) + 1; if (sl.fail > 2) sl.req = true; /* (a lazy fetch that failed is retried by pgaLazy, at most 3 tries) */ pgaHud(); }); }
+  // (arena28) zone loading: each lazy row loads once she - or, zoomed out, the camera's view - is within LAZY.LOAD_M of its spawn; nearest first, FETCHES at a time
+  // (arena28, iPhone frame cost) lazy rows: hidden outside the camera's view (bounding sphere vs the view frustum), their clips stepped every few frames
+  // there (and far away) with the skipped time added up; returns the dt to step the mixer by (0 = not this frame). Other rows: every frame, as before
+  const _cF = new THREE.Frustum(), _cM = new THREE.Matrix4(), _cS = new THREE.Sphere(), _cV = new THREE.Vector3();
+  function pgaCull(m, sl, C, dt) { const K = typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.CULL; if (!sl || !sl.lazy || !K || !cam) { if (sl && sl.lazy && m.model) m.model.visible = true; return dt; }
+    if (PGA.cfK !== PGA.clk) { PGA.cfK = PGA.clk; cam.updateMatrixWorld(); _cM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _cF.setFromProjectionMatrix(_cM); }
+    m.root.getWorldPosition(_cV); const h = C.height || 1; _cV.y += h / 2; _cS.set(_cV, Math.max(h, (C.bodyR || 0.5) * 2.6) * 0.75 + (K.PAD_M || 0.4)); const vis = _cF.intersectsSphere(_cS); if (m.model) m.model.visible = vis;
+    sl.cAcc = (sl.cAcc || 0) + dt; sl.cN = (sl.cN || 0) + 1; const every = (PGA.hunt || PGA.bite > 0 || PGA.si === PGA.tgt) ? 1 : !vis ? K.HIDDEN_EVERY || 4 : _cV.distanceTo(cam.position) > (K.FAR_M || 16) ? K.FAR_EVERY || 2 : 1; sl.cVis = vis;
+    if (sl.cN % every) return 0; const d = sl.cAcc; sl.cAcc = 0; return d; }
+  function pgaLazy() { const L = PGA.mobs, G = st.gnd; if (!L || !G || !G.arena) return; const Z = Object.assign({ LOAD_M: 13, FETCHES: 2 }, (typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.LAZY) || {}), R0 = Z.LOAD_M + Math.max(0, (st.dist || 7) - 7);
+    while (PGA.fetching < Z.FETCHES) { let bi = -1, bd = 1e9; for (let i = 0; i < L.length; i++) { const sl = L[i]; if (!sl.lazy || sl.req) continue; const d = Math.hypot(sl.home[0] - G.x, sl.home[1] - G.z); if (d < R0 && d < bd) { bd = d; bi = i; } } if (bi < 0) break; pgaLoadSlot(bi); } }
   function pgaClose() { if (!PGA.on) return; PGA.on = false; ashClear(); if (typeof CoinDrops !== 'undefined') CoinDrops.clear('pga'); if (typeof HealthBars !== 'undefined') HealthBars.clear('pga'); for (const sl of pgaSync()) { const m = sl.mob; sl.mob = null; if (m) { m.mixer.stopAllAction(); if (m.root.parent) m.root.parent.remove(m.root); dropObj(m.root); for (const q of m.mats) q.dispose(); } } PGA.mob = null; PGA.mobs = null; PGA.si = -1; PGA.tgt = 0; PGA.id = (pgaRows()[0] || { id: 'lumen_mushroom' }).id;
     if (PGA.arena) { if (PGA.arena.parent) PGA.arena.parent.remove(PGA.arena); dropObj(PGA.arena); PGA.arena.traverse((o) => { for (const q of [].concat(o.material || [])) q.dispose(); }); PGA.arena = null; }
     if (scene) { for (const o of scene.userData.floor || []) o.visible = true; if (PGA.bg0 !== undefined) scene.background = PGA.bg0; } PGA.bg0 = undefined; if (st.gnd && st.gnd.arena) { st.gnd.exLeanS = 0; st.gnd = PGA.gnd0 || null; } PGA.gnd0 = null; PGA.G = null; PGA.eng = false; PGA.F = null; PGA.ko = 0;
@@ -14672,7 +14833,7 @@ const CharView = (() => {
     pgaNum(String(r.dmg), 'dmg' + (r.heavy ? ' crit' : '') + (r.dmg > 0 ? '' : ' miss')); /* (t772u: no wording - the red number on its badge, COMBAT_UI) */ PGA.hunt = true; /* (GD-19: hit, it hunts her until she is past its leash) */
     if (PGA.hp <= 0) { PGA.dead = pgaC().respawnS; PGA.sink = 0; PGA.kills++; PGA.eng = false; PGA.hunt = false; PGA.bite = 0; PGA.once = 0; PGA.anim = 'death'; if (!(typeof MobFx !== 'undefined' && MobFx.death(m))) m.play(pgaC().clips.death, true); /* (t772u: no fall - it bursts into a rain of gold coins) */ Combat.fightKill(pgaMe()); if (typeof CoinDrops !== 'undefined' && PGA.arena) { CoinDrops.host('pga', { parent: PGA.arena, m: 1, y: () => 0 }); const cd = CoinDrops.kill('pga', pgaC(), m.root.position.x, m.root.position.z); pgaNum(cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */ if (pgaC().xp > 0 && typeof Combat !== 'undefined' && Combat.addXp) { Combat.addXp(pgaC().xp); if (typeof save === 'function') save(); pgaNum('+' + pgaC().xp + ' XP', 'info'); } } /* (t772u: just the XP - 'Combat' is implied) */
     else if (r.dmg > 0) { if (typeof MobFx !== 'undefined' && MobFx.hit(m)) { PGA.once = Math.max(PGA.once, MOB_FX.FLINCH.inS + MOB_FX.FLINCH.outS); PGA.anim = 'hit'; } else pgaOnce('hit'); } pgaHud(); return r; } /* (t772u: a flinch, not the Hit clip's tilt / wobble, for the MOB_FX flinch rows) */
-  function pgaOnce(k) { const m = PGA.mob, C = pgaC(), a = m && m.play(C.clips[k], true); PGA.anim = k; PGA.once = a ? a.getClip().duration : 0.6; }
+  function pgaOnce(k) { const m = PGA.mob, C = pgaC(), a = m && m.play(C.clips[k], true); PGA.anim = k; PGA.atkA = k === 'attack' ? a : null; PGA.once = a ? a.getClip().duration : 0.6; }
   function pgaLoop(k) { const m = PGA.mob; if (!m || PGA.anim === k) return; m.play(pgaC().clips[k]); PGA.anim = k; }
   // its bite lands (or not): parry, then acc vs her Defense, otherwise 0..str (GD-15)
   function pgaBite() { const q = pgaRel(), C = pgaC(); if (!q || PGA.ko > 0 || PGA.dead > 0 || q.d > C.atkReach + 0.35) return null; const r = Combat.creatureAttack(C, Combat.playerStats()); PGA.bites.push(r); if (PGA.bites.length > 50) PGA.bites.shift();
@@ -14739,12 +14900,14 @@ const CharView = (() => {
     else if (q && PGA.eng && PGA.si === PGA.tgt && pgaCh().HOLD_TARGET) { PGA.wp = null; PGA.atkT = Math.max(PGA.atkT, 0.6); } /* (t719u) her target, not yet hunting her: it stops wandering and turns to face her (below) */
     else { PGA.atkT = Math.max(PGA.atkT, 0.6); if (!PGA.wp && (PGA.wt -= dt) <= 0) { for (let i = 0; i < 8; i++) { const a = Math.random() * Math.PI * 2, rr = PGA.roam || PGA.R - 1.2, hx = PGA.roam ? PGA.home[0] : 0, hz = PGA.roam ? PGA.home[1] : 0, r = Math.sqrt(Math.random()) * rr, x = hx + Math.sin(a) * r, z = hz + Math.cos(a) * r; if (Math.hypot(x, z) > PGA.R - 1.2) continue; /* (GD-30: roam = round its own spot) */ if (Math.hypot(x - p.x, z - p.z) > 1 && Math.hypot(x - G.x, z - G.z) > 1.2) { PGA.wp = { x, z }; break; } } PGA.wt = 2 + Math.random() * 3; }
       if (PGA.wp) { gx = PGA.wp.x; gz = PGA.wp.z; if (Math.hypot(gx - p.x, gz - p.z) < 0.08) { PGA.wp = null; gx = null; } } }
-    if (PGA.bite > 0 && (PGA.bite -= dt) <= 0) pgaBite();
+    if (PGA.bite) { const A = C.hitByClip && PGA.atkA; /* (any non-zero: a clip-timed bite may count down past 0 while the clip catches up to its hit frame) */ if (A && A.isRunning()) { PGA.bite -= dt; if (A.time >= C.atkHitAt || PGA.bite <= -0.25) { PGA.bite = 0; pgaBite(); } } else if ((PGA.bite -= dt) <= 0) { PGA.bite = 0; pgaBite(); } } /* (arena28: hitByClip - the bite lands on the Attack clip's own hit frame (t >= atkHitAt), not a countdown that ran a frame early) */
     let face = null, stepS = 0; const x0 = p.x, z0 = p.z; if (gx !== null && PGA.once <= 0) { const ex = gx - p.x, ez = gz - p.z, L = Math.hypot(ex, ez), s = Math.min(L, (C.walkSpd || 0.5) * (PGA.eng && PGA.si === PGA.tgt && SWG.at && SWG.at.lock ? pgaCh().SLOW_TARGET : 1) * dt); /* (t698u: it flinches under her swing) */ p.x += ex / L * s; p.z += ez / L * s; stepS = s; face = Math.atan2(ex, ez); if (!(typeof MOB_FX !== 'undefined' && PGA.blk >= MOB_FX.BLOCK_S)) pgaLoop('walk'); }
     else { if (angry || (q && PGA.eng && PGA.si === PGA.tgt && pgaCh().HOLD_TARGET)) face = Math.atan2(-q.dx, -q.dz); if (PGA.once <= 0) pgaLoop('idle'); }
     if (face !== null) { const df = Math.atan2(Math.sin(face - m.root.rotation.y), Math.cos(face - m.root.rotation.y)); m.root.rotation.y += df * (1 - Math.exp(-dt * 6)); }
     { const L = Math.hypot(p.x, p.z), RM = PGA.R - 0.5; if (L > RM) { p.x *= RM / L; p.z *= RM / L; } if (q) { const ex = p.x - G.x, ez = p.z - G.z, L2 = Math.hypot(ex, ez); const K = 0.55 + pgaBR(); if (L2 < K && L2 > 1e-4) { p.x = G.x + ex / L2 * K; p.z = G.z + ez / L2 * K; } }
       for (const o of PGA.mobs || []) { if (o.id === PGA.id || !o.mob || o.dead > 0) continue; const op = o.mob.root.position, ex = p.x - op.x, ez = p.z - op.z, L3 = Math.hypot(ex, ez), K = pgaBR() + (Creatures.get(o.id).bodyR || 0) + 0.4; if (L3 < K && L3 > 1e-4) { p.x = op.x + ex / L3 * K; p.z = op.z + ez / L3 * K; } } }
+    /* (arena28) walkSync rows: the Walk / Move clip runs at the speed the root really travels (slowed under her swing, the last few cm, pushed back by a wall or another creature) - no foot slide */
+    if (C.walkSync && PGA.anim === 'walk' && dt > 0) { const a = m.mixer.existingAction(m.clips[C.clips.walk]); if (a) { const tk = m.clipRate(C.clips.walk) * Math.min(1.25, Math.hypot(p.x - x0, p.z - z0) / dt / (C.walkSpd || 0.5)); a.timeScale += (tk - a.timeScale) * Math.min(1, dt * 12); } }
     /* (t772u) held back - the arena wall, her, another creature - for MOB_FX.BLOCK_S: it stops walking (Idle) and drops that wander point */
     if (stepS > 0 && typeof MOB_FX !== 'undefined') { const got = Math.hypot(p.x - x0, p.z - z0); if (got < stepS * MOB_FX.BLOCK_K) { if ((PGA.blk += dt) >= MOB_FX.BLOCK_S) { PGA.wp = null; PGA.wt = Math.max(PGA.wt, 1.5); if (PGA.once <= 0) pgaLoop('idle'); } } else PGA.blk = 0; } else PGA.blk = 0; } /* (GD-30: creatures do not walk through each other) */
   function pgaTick(dt) { if (!PGA.on) return; if (!st.gnd && PGA.G) { st.gnd = PGA.G; st.anim = 'idle'; } /* (the view's Idle / Run buttons drop the walker: the arena keeps hers) */ pgaUse(PGA.tgt); const G = st.gnd; PGA.clk += dt; if (PGA.arena) PGA.arena.rotation.y = st.yaw;
@@ -14754,8 +14917,8 @@ const CharView = (() => {
       if (PGA.blobMe) { PGA.blobMe.position.x = G.x; PGA.blobMe.position.z = G.z; } }
     { const M = PGA.mark; if (M && M.visible) { M.userData.t += dt; M.material.opacity = 0.9 * Math.max(0, 1 - M.userData.t / 0.9); if (M.userData.t > 0.9) M.visible = false; } }
     { const A = SWG.at; if (PGA.mob && A && !A.pga && A.t >= Math.min(A.T, (SWINGS[A.v] ? SWINGS[A.v].T : A.T)) * 0.42) { A.pga = true; const r = pgaHit(A.lock && pgaCh().COMMIT_SWING ? pgaCh().KEEP_REACH_M : 0); if (A.lock) { A.lock.str = true; if (r) A.lock.roll++; } } } /* (one strike point per swing animation = one damage roll, on her target) */
-    const n = (PGA.mobs || []).length; for (let i = 0; i < n; i++) { pgaUse(i); pgaMobTick(dt); } pgaUse(PGA.tgt); pgaBars(dt); if (typeof CoinDrops !== 'undefined' && G && G.arena) { const got = CoinDrops.tick('pga', dt, G.x, G.z); if (got) pgaNum('+' + got + ' gold', 'info', true); } } /* (GD-30: every creature in the arena lives; then back to her target) */
-  function pgaMobTick(dt) { const m = PGA.mob, C = pgaC(); if (!m) return; m.mixer.update(dt); if (PGA.blobMob) { PGA.blobMob.position.x = m.root.position.x; PGA.blobMob.position.z = m.root.position.z; PGA.blobMob.visible = PGA.dead <= 0; }
+    pgaLazy(); const n = (PGA.mobs || []).length; for (let i = 0; i < n; i++) { pgaUse(i); pgaMobTick(dt); } pgaUse(PGA.tgt); pgaBars(dt); if (typeof CoinDrops !== 'undefined' && G && G.arena) { const got = CoinDrops.tick('pga', dt, G.x, G.z); if (got) pgaNum('+' + got + ' gold', 'info', true); } } /* (GD-30: every creature in the arena lives; then back to her target) */
+  function pgaMobTick(dt) { const m = PGA.mob, C = pgaC(); if (!m) return; { const md = pgaCull(m, PGA.mobs && PGA.mobs[PGA.si], C, dt); if (md > 0) m.mixer.update(md); } if (PGA.blobMob) { PGA.blobMob.position.x = m.root.position.x; PGA.blobMob.position.z = m.root.position.z; PGA.blobMob.visible = PGA.dead <= 0; }
     if (PGA.dead > 0) { PGA.dead -= dt; PGA.sink += dt; if (m.fx && m.fx.dead >= 0) { m.root.visible = PGA.sink < MobFx.popS(); } /* (t772u: the coin burst - gone once it pops) */ else if (C.deathHitAt != null) { const u = PGA.sink - C.deathHitAt - 0.8; m.root.position.y = (u > 0 ? -Math.min(1, u / 1.2) * C.height * 0.6 : 0) + (C.deathRestY || 0) * ss(...(C.deathRestS || [C.deathHitAt, C.deathHitAt + 0.15]), PGA.sink); m.root.visible = !(u >= 1.2); } /* (26 Nov: deathRestY puts the held Death pose on the floor) */ /* (t575s2576: the longer hidden wait - once sunk it is gone until the respawn, not a stump on the floor) */ /* (GD-30: it lands at deathHitAt, holds, then sinks into the floor) */
       if (PGA.dead <= 0) { PGA.dead = 0; PGA.sink = 0; m.root.position.y = 0; m.root.visible = true; if (typeof MobFx !== 'undefined') MobFx.reset(m); PGA.blk = 0; PGA.hp = C.hp; PGA.anim = null; PGA.aggro = 0; PGA.atkT = 1; m.play(C.clips.idle); PGA.anim = 'idle'; m.root.scale.setScalar(0.01); pgaNum('Respawned', 'info'); pgaHud(); } } /* (t575s2576: no countdown, so nothing to refresh each second while it waits) */
     else { if (m.root.scale.x < 1) m.root.scale.setScalar(Math.min(1, m.root.scale.x + dt * 4)); pgaMob(dt); } }
@@ -16824,7 +16987,7 @@ function trProfile(y) { const R = TR.R, b = R * (1 + 0.06 * Math.sin(Math.PI * M
   function treeScreen(p) { return homeScreen(p); }
   function treeGo(x, z) { const G = st.gnd; if (!G || !G.tree) return null; navTo(G, x, z, () => { st.pg = null; }); st.pg = { home: true, tree: true }; return G.goal; }
   return { FURN_MOUTH, ANVIL_HIT, get work() { const J = wkJob(); return { on: !!J, kind: J ? J.kind : null, clip: J ? (J.kind === 'anvil' ? 'hammer' : 'reach') : null, u: J ? wkPhase(J) : 0, item: J ? J.done : WK.item, w: WK.w, n: WK.n, hip: WK.hip, imp: WK.imp, hammer: WK.ham ? { inHand: WK.ham.parent === (rig && rig.B.hdR), head: WK.ham.localToWorld(WK.ham.userData.head.clone()).toArray() } : null, pickInHand: !!(rig && rig.built.pick && rig.built.pick.parent === rig.B.hdR), tool: st.tool }; }, wkFrame, CLIMB_LOCK, climbFacFor, climbSpeeds, ONYX_TIER_HEX, LUMEN_TIER_HEX, get renderer() { return R; }, get solo() { return SOLO.on; }, get worldGnd() { return SOLO.on && SOLO.w ? SOLO.w.st.gnd : st.gnd; }, get worldRig() { return SOLO.on && SOLO.w ? SOLO.w.rig : rig; }, neuPass, mapNeutral, get neutral() { return NEU.on.value; }, pvSet, pvBack, swEquip, swAttack, meMode, gearRefresh, get carry() { const c = rig; return c ? +(c._carry || 0) : 0; }, PICK_CARRY, makeSword, SWINGS, swSheathe, pgaTab: () => { /* (t800u) the Attack Playground tab: the dev Character view with the arena open (her gear as it is; Try gear for swords) */ if (!SOLO.on || !rig || !scene) return false; pgaOpen(); if (PGA.on && !(SWG.R || SWG.L) && typeof toast === 'function') toast('⚔️ Pick a sword in Try gear to attack'); return !!PGA.on; }, pgaEnd: () => pgaClose(), pgaRespawnSoon: (t) => { if (PGA.dead > t) PGA.dead = t; return PGA.dead; } /* (tests: skip the hidden respawn wait) */, get pga() { const F = PGA.on ? pgaMe() : null, q = pgaRel(); return { on: PGA.on, status: PGA.status ? Object.assign({}, PGA.status) : null, fought: !!PGA.fought, ready: !!PGA.mob, hp: PGA.hp, max: pgaC().hp, def: pgaC().def, dead: PGA.dead, kills: PGA.kills, log: PGA.log.slice(), n: PGA.n, clips: PGA.mob ? PGA.mob.names : [], mob: PGA.mob ? PGA.mob.root : null,
-    arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaTap, pgaWalk, pgaHurt, pgaBite,
+    arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, bite: sl.bite, lazy: !!sl.lazy, req: !!sl.req, cVis: sl.cVis, home: sl.home, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaPlace: (id, x, z, face, hold) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0) return false; const sl = L[i]; sl.home = [x, z]; sl.AT = [x, 0, z]; if (hold) sl.roam = 0.001; sl.wp = null; if (sl.mob) { sl.mob.root.position.set(x, 0, z); if (face != null) sl.mob.root.rotation.y = face; } if (PGA.si === i) for (const k of PGA_MF) PGA[k] = sl[k]; return true; } /* (arena28: tests / stills - move a creature's spawn; hold = it stays put) */, pgaProvoke: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; L[i].hunt = true; L[i].atkT = 0; if (PGA.si === i) { PGA.hunt = true; PGA.atkT = 0; } return true; } /* (arena28: tests - it turns on her as if she had hit it) */, pgaLoadAll: () => { (PGA.mobs || []).forEach((sl, i) => pgaLoadSlot(i)); return (PGA.mobs || []).length; } /* (arena28: tests / stills - every zone now) */, pgaTap, pgaWalk, pgaHurt, pgaBite,
     pgaScreen(x, z, y) { if (!cam || !canvas || !PGA.arena) return null; const p = V(x, y || 0, z).applyAxisAngle(V(0, 1, 0), st.yaw).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, get sw() { const gn = gearNow(); return { R: SWG.R, L: SWG.L, w: SWG.w, ip: SWG.ip, tw: gn.tw, want: gn.tool, toolAct: gn.toolAct, idle: gearNow().swIdle, pose: Object.assign({}, SW_POSE), n: SWG.n, sh: !!SWG.sh, run: !!SWG.run, act: !!SWG.act, eff: swEff(), held: an.eq ? an.eq.held : null, seq: an.eq ? an.eq.seq : null, at: SWG.at ? Object.assign({}, SWG.at) : null }; }, get pv() { return { g: PV.g, t: PV.t }; }, makePickaxe, onyxTint, flowLog, flowRate, EXK, CLIMB_EX, DOOR_LANE, makeLedgeDoor: () => makeDoor(), makeLedgeDoorSet: () => { const g = makeDoorSet(); XD.doors.push(g); syncDoorSet(g); return g; }, mapDoorPanel, syncDoors, mapDoorTick, setMapDoorSurf: (f) => { XD.surf = f; }, setMapDoorDest: (f) => { XD.dest = f; }, get mapDoorEnds() { const o = {}; for (const d of XD.doors) { const dr = d.userData.ports ? d : d.children.find((c) => c.userData && c.userData.ports); if (dr && dr.userData.ends) Object.assign(o, dr.userData.ends); } return o; }, get mapDoorOn() { return XD.on; }, get mapDoorBox() { return XD.box; }, IA, iaGo, orbPicker, tetherOrb, tetherOrbClose, tetherSwap, exploreOn, exploreOff, exploreStep, exploreCam, get rig() { return rig; }, get cam() { return cam; }, camPose, freeCam, CAM_FOLLOW,  trInside, trProfile, trWallR, get TR_DZ() { return TR_DZ; }, homeInside, LP, ledgeTap, ledgeScreen, lpF2W, lpW2F, lpMineSpot, orbStrands, orbRefresh, TR, trHeight, treeMode, treeTap, treeGo, treeScreen, globeWeave, globeRoute, openVault, homeVaultNear, vaultState, SMITH, HMP, mainLinePts, HM, homeMode, setHomeMode, openDoor, enterLedge, doorMenu, twinOf, setStrand, setLine, setHomeStrand, refreshPorts, goOutside, plugPort, unplugPort, unlockPort, homeTap, homeScreen, homeState, setGait, GAIT, navPlan, navTo, pathLen, segClear, wallBase, get FIELD_OBS() { return FIELD_OBS; }, get DMAX() { return DMAX; }, GW, pgGo, pgPick, pgScreen, get pgMarker() { return PGM; }, show, hide, st, LG, ORES, LGRADES, DTIERS, mapDrill, mapDrillTick, makeDrillStand, makeDrillBit, swapDrillBit, setDrillPose, setDrillAngle, drillSockLocal, drillPortWorld, drillPlugLeave, plugLoop, drillAim, drillTipOffset, drillPortUp, countTris, DRILL_ANG, BIT_SPARK, STAND_LOOK, CV_HOOK, PORTS, setOre, setDrillGrade, setLineGrade, setXfer, get ledge() { return LEDGE; }, CLIMB_T: 4 * CL.TS, get rig() { return rig; }, setPick, setTether, setAnim, setTool, setClimb, setClimbDir, tetherAct, CGRADES, makeClimbPick, TGRADES, makeTether, showcase, showcaseTether, showcaseClimb, GRADES, makePickaxe, setYaw: (y) => { st.yaw = y; st.yawV = 0; }, fidget: (k) => { an.fid = k; an.ft = 0; st.fidget = k; an.next = clk + 999; }, advance: (sec, n = 1) => { for (let i = 0; i < n; i++) renderAt(sec); }, sim: (sec, n = 1) => { st.noRender = true; try { for (let i = 0; i < n; i++) renderAt(sec); } finally { st.noRender = false; } } /* tests: step time without drawing (no GPU backlog) */, an };
 })();
 /* ---------- Field drill v7 (Dominic, 1 Dec 2026, Art's drill_tetherless_v7 sheet): no stand, no rear shaft, no tether port.

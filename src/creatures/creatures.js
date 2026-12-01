@@ -147,8 +147,9 @@ const Creatures = (() => {
   // its mixer + play(): (GD-30 t706u: the golem's feet 'split as if a double animation') one clip at a time: every other running action fades out (not only the last one),
   // and a loop that is still fading out is taken back from where it is instead of being reset to frame 0 under the other clip (walk / idle flicker restarted Walk every switch)
   function player(I) { const mixer = new THREE.AnimationMixer(I.model), clips = I.clips, acts = new Set(); let starts = 0;
+    const CS = {}; if (I.def && I.def.clipSpeed) for (const k in I.def.clipSpeed) { const n = (I.def.clips || {})[k]; if (n) CS[n] = I.def.clipSpeed[k]; } /* (arena28) a row's clipSpeed: { walk: 1.6 } plays its Walk clip 1.6x (its walkSpd already counts it) */
     const play = (name, once) => { const c = clips[name]; if (!c) return null; const a = mixer.clipAction(c); acts.add(a); for (const o of acts) if (o !== a && o.enabled && o.getEffectiveWeight() > 0) o.fadeOut(0.12); /* (a finished clamped one-shot counts too) */
-      const live = !once && a.isRunning() && a.getEffectiveWeight() > 0.01; if (live) { a.stopFading(); a.setEffectiveWeight(1); } else { a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.fadeIn(0.12).play(); starts++; } return a; };
+      const live = !once && a.isRunning() && a.getEffectiveWeight() > 0.01; if (live) { a.stopFading(); a.setEffectiveWeight(1); } else { a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.timeScale = CS[name] || 1; a.fadeIn(0.12).play(); starts++; } return a; };
     /* (26 Nov, the Skytalon hawk) a row's boneClamp limits a bone's twist about its own axis to downMax deg on its 'down' side of the rest pose, after every
        mixer update (each clip writes the bone afresh, so this never builds up); the swing part of the pose is kept */
     const BC = (I.def.asIs ? [] : I.def.boneClamp || []).map((c) => ({ c, b: (I.bones || []).find((x) => x.name === c.bone), ax: new THREE.Vector3(...c.axis).normalize() })).filter((q) => q.b && I.rest[q.c.bone]);
@@ -156,7 +157,7 @@ const Creatures = (() => {
       mixer.update = (dt) => { const r = up(dt); for (const q of BC) { const R0 = I.rest[q.c.bone]; d.copy(R0).invert().multiply(q.b.quaternion); p.set(d.x, d.y, d.z); const k = p.dot(q.ax); tw.set(q.ax.x * k, q.ax.y * k, q.ax.z * k, d.w); if (tw.lengthSq() < 1e-12) continue; tw.normalize();
         let a = 2 * Math.atan2(tw.x * q.ax.x + tw.y * q.ax.y + tw.z * q.ax.z, tw.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; const lim = q.c.downMax * Math.PI / 180;
         if (a * q.c.down <= lim) continue; sw.copy(d).multiply(tw.clone().invert()); tw.setFromAxisAngle(q.ax, lim * q.c.down); q.b.quaternion.copy(R0).multiply(sw).multiply(tw); } return r; }; I.clamped = BC.map((q) => q.c.bone); }
-    Object.assign(I, { mixer, play }); Object.defineProperty(I, 'running', { get: () => [...acts].filter((o) => o.isRunning() && o.getEffectiveWeight() > 0.01).map((o) => o.getClip().name) }); Object.defineProperty(I, 'starts', { get: () => starts });
+    Object.assign(I, { mixer, play, clipRate: (name) => CS[name] || 1 }); Object.defineProperty(I, 'running', { get: () => [...acts].filter((o) => o.isRunning() && o.getEffectiveWeight() > 0.01).map((o) => o.getClip().name) }); Object.defineProperty(I, 'starts', { get: () => starts });
     if (typeof MobFx !== 'undefined' && !I.def.asIs) MobFx.install(I); /* (t784u: never on an asIs row - Art's player: only his clips move her bones) */ /* (t772u) the procedural layer: flight, lunges, flinches, coin-burst deaths, flames (src/creatures/mob_fx.js) */
     I.play((I.def.clips && I.def.clips.idle) || 'Idle'); return I; }
   // (GD-32) another instance of a built one: three's SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, r149 - not in our three.min.js), the same geometry and
