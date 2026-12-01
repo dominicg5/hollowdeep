@@ -1362,7 +1362,7 @@ const CharView = (() => {
     // motions her clips do not have (wall climbing, the Tether, riding Mosby, smithing; swords use her own clips, above): her 19 body bones take the motion rig's turns (rotations only:
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
     const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
-    if ((fb > 0.001 || wRig > 0.001 || (proc && wr > 0.001)) && !c._fbS) c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() })); /* (the mixer's own values, before rigBlend / the fallback turn them) */
+    c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() })); /* (t790u) always the mixer's own values, before artCarry / twoHand / rigBlend / the fallback turn them. twoHand used to snapshot already-posed arms when this was skipped, and Idle's still tracks never wrote them back (mixer only writes a bone whose mixed value changed) */
     const legPre = f.swF && (f.swF.wF || f.swF.w) > 0.001 ? ['thR', 'snR', 'ftR', 'thL', 'snL', 'ftL'].map((n) => A[n].quaternion.clone()) : null; /* (her own legs before the rig's: the swing clips' feet spin) */
     if (wRig > 0.001) rigBlend(c, I, wRig, wRig > 0 ? gR / wRig : 0);
     if (legPre && fb < 0.999) artFeet(c, f, (f.swF.wF != null ? f.swF.wF : ss(0, 0.05, f.swF.w)) * (1 - fb), legPre); /* (full weight for the whole swing: its first and last keys are her idle feet) */ // (t817u) her sword footwork straight onto her own legs (SW_FEET)
@@ -1373,6 +1373,7 @@ const CharView = (() => {
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
     // in her grip (the pickaxe in her right hand, the climbing picks in both, on the ground): then it sits in her hand bone's grip
     twoHand(c, f, fb); // (t789u) the pickaxe in both fists, staggered (arm rotations only)
+    if (wRig > 0.5) { const RT = c.artRigT = c.artRigT || {}; for (const k of ['spine', 'chest', 'neck', 'head']) if (B[k] && A[k]) { (RT[k] = RT[k] || new THREE.Quaternion()).copy(B[k].quaternion); A[k].quaternion.copy(RT[k]); } } /* (t794u) refresh the body target from the motion rig as it is now (swordBody's head hold included) and put her bones on it */
     c.root.updateMatrixWorld(true); const bt = c.built || {}, TL = [[bt.pick, 'R', 'pick'], [bt.climb && bt.climb.R, 'R', 'climb'], [bt.climb && bt.climb.L, 'L', 'climb'], [bt.swords && bt.swords.R, 'R', 'sword'], [bt.swords && bt.swords.L, 'L', 'sword'], [WK.ham, 'R', 'hammer']];
     /* (t788u) every item her hand holds sits in her fist's grip (handGrip), in every motion - her clips and the fallback ones alike */
     const keep = []; for (const [o, k, kind] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, kind, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
@@ -1380,7 +1381,8 @@ const CharView = (() => {
     c.root.updateMatrixWorld(true);
     const E = f.eq || {}; for (const t of keep) { const o = t.o; if ((t.kind === 'pick' || t.kind === 'climb') && (E.seq || E.held !== t.kind)) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) the pickaxe / climbing picks stay children of her hand bones even when stowed (the tool code places them in the back loop / hip holsters each frame): only the tool she holds, with no draw / stow running, is put in her fist; otherwise the tool code's spot stands (run790 city: the stowed pickaxe was pulled into her right fist next to the climbing pick) */ { const G = handGrip(c, t.k, t.kind); if (G) { const pk = t.kind === 'pick' && t.k === 'R', pq = pk && c._pkQ ? c._pkQ : G.q, gy = pk && c._pkGy != null ? c._pkGy : G.gy; o.quaternion.copy(pq); o.position.copy(G.at).addScaledVector(V(0, 1, 0).applyQuaternion(pq), -gy * o.scale.y); continue; } } /* (t800u: the pickaxe turned round its shaft as her right hand holds it - shaftArm - and slid to the carry grip) */
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
-    c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true); }
+    c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true);
+    if (wRig > 0.5 && c.artRigT) { const RT = c.artRigT; for (const k of ['spine', 'chest', 'neck', 'head']) if (RT[k] && A[k]) RT[k].copy(A[k].quaternion); } }
   /* (t794u-t797u) her previous motions on her own bones (PM.motion 'rig'): the motion rig (c.B, this frame's pose - ghostIn + animate) drives them as it did
      before 762af8b. rigSnap reads the rig before her bones are posed: each palm point, elbow and hand turn (t741u), and every tool the rig holds (its world
      pose and grip point: pickaxe, swords). rigBlend then turns her bones toward it by wRig: body and legs take the rig's turns (the same frames: her bind and the
@@ -1610,7 +1612,6 @@ const CharView = (() => {
     for (let it = 0; it < 30; it++) for (const [a, fw, gg] of [[aR, wrR, g], [aL, wrL, gL]]) { const v = fw(gg).add(Dl).sub(a.S), L = v.length(); if (L > a.Rm) Dl.addScaledVector(v, -(1 - a.Rm / L)); }
     g.add(Dl); gL.add(Dl); c._thT = { g: g.clone(), gL: gL.clone(), Q: Q.clone(), wM, shift: Dl.length() / kW };
     const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
-    if (!c._fbS) c._fbS = ['R', 'L'].flatMap((k) => ['ua', 'fa', 'hd'].map((n) => ({ b: A[n + k], q: A[n + k].quaternion.clone(), p: A[n + k].position.clone() }))); /* the mixer's own values go back before it runs next frame (see artPoseAsIs) */
     if (c.artBindQ) { const sU = V(0, 1, 0).applyQuaternion(Q), hR = shaftArm(c, 'R', g, sU, GR, PH.uaTw), hL = shaftArm(c, 'L', gL, sU, GL, PH.uaTw); /* (t800u) both fists on the shaft, wrists as her own (no curl round it): shaftArm */
       for (const [k, h] of [['R', hR], ['L', hL]]) { A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); } c.root.updateMatrixWorld(true);
       c._pkQ = GR.q.clone().slerp(hR.Hd.clone().invert().multiply(Q), w); if (MA) c._pkGy = lerp(c._pkGy ?? GR.gy, yRm, w); c._thT.ok = [hR.ok, hL.ok]; }
@@ -1696,7 +1697,7 @@ const CharView = (() => {
     if (fid === 'tap') { const on = ss(0.05, 0.2, u) * ss(1, 0.85, u); f.tap = on * (0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 2.2)); hrx += 0.09 * on; hry -= 0.14 * on; crz += 0.025 * on; hrz -= 0.02 * on; hx += 0.012 * on; }
     if (fid === 'pick') { const e = Math.sin(Math.PI * ss(0.05, 0.85, u)); pickY = 0.07 * e - 0.015 * Math.sin(Math.PI * ss(0.55, 1, u)); pickRx = -0.45 * Math.sin(Math.PI * ss(0.1, 0.6, u)) + 0.15 * Math.sin(Math.PI * ss(0.5, 0.95, u)); crz -= 0.07 * e; hrzH += 0.1 * e; shY += 0.02 * e; hry += 0.25 * e; }
     if (fid === 'glance') { const g = ss(0.05, 0.3, u) * ss(1, 0.7, u), toCam = Math.atan2(Math.sin(-st.yaw), Math.cos(-st.yaw)); hry = lerp(hry, clamp(toCam, -1.1, 1.1) * 0.75, g); hrx = lerp(hrx, -0.06, g); cry += clamp(toCam, -1.1, 1.1) * 0.26 * g; smile += g; }
-    let leanS = 0, hipY = 0, hipX = 0; const iw = 1 - mw; hry *= iw; hrx *= iw;
+    let leanS = 0, hipY = 0, hipX = 0; const swW = (SWG.R || SWG.L) && SWG.at && !swEff() ? clamp(swEnv(SWG.at.v, SWG.at.t) * ss(0, 1, SWG.w), 0, 1) : 0; const iw = 1 - Math.max(mw, swW); hry *= iw; hrx *= iw; /* (t794u) during a sword swing the idle look-around is off: her head stays on the motion rig's turn, not a random glance */
     if (an.act === 'run') { const gk = an.gk = an.gk === undefined ? 1 : an.gk + (1 - an.gk) * (1 - Math.exp(-dt * 6)), Sg = lerp(c.pm ? c.pm.gait.walk.S : GAIT.walk.S, c.pm ? c.pm.gait.run.S : GAIT.run.S, gk) /* (t740u) Art's stride: his clips' feet plant at this rate */, vg = st.gnd ? (st.gnd.vel || 0) : lerp(GAIT.walk.v, GAIT.run.v, gk); an.rp = ((an.rp || 0) + vg * dt / Sg) % 1; st.gaitV = vg;
       const ph = an.rp, s1 = Math.sin(TAU * ph), w0 = mw, w = w0 * gk, ww = w0 * (1 - gk); f.run = { ph, w: w0, k: gk }; st.runPh = ph; st.gaitK = gk;
       // walk (ww): hips highest over the planted leg at mid-stance and lowest in double support (subtle bob), pelvis yaws forward with the swinging leg,
@@ -2067,8 +2068,9 @@ const CharView = (() => {
         q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(tw - clamp(tw, -lim, lim)))); th.updateMatrixWorld(true); artIK(th, sn, ft, T, sn.getWorldPosition(V(0, 0, 0)), qe); }
       th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); } }
   function swFoot(FK, u, k, mir) { const src = mir ? (k === 'R' ? 'L' : 'R') : k, K = FK[src], sx = mir ? -1 : 1; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
-    const a = K[i], b = K[i + 1], t = ss(0, 1, clamp((u - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)), L = (j) => lerp(a[j], b[j], t), mv = Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.005;
-    const sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, h = L(4), lift = mv ? 0.045 * Math.sin(Math.PI * t) : 0, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
+    const a = K[i], b = K[i + 1], t = ss(0, 1, clamp((u - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)), mv = Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.005;
+    const tMove = mv ? ss(0.18, 0.82, t) : t, L = (j) => lerp(a[j], b[j], tMove); /* (t817u tighten: a step lifts first and plants last, so xz only travels while the foot is in the air; a planted foot's xz is still) */
+    const sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, h = lerp(a[4] || 0, b[4] || 0, t), lift = mv ? 0.07 * Math.sin(Math.PI * t) : 0, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
     const p = mv ? 0.25 * Math.sin(Math.PI * t) * (t < 0.5 ? -1 : 1) : 0.42 * h; /* (stepping: heel-first lift / toe-off; on the ball: toes down, heel up) */
     return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
   function swordBody(c, f) { const sw = c.built && c.built.swords; c._swH = null; if (!sw || (!sw.R && !sw.L) || c !== rig || swEff()) return; const dt = Math.min(f.dt || 0, 0.1);
