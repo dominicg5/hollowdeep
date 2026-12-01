@@ -53,16 +53,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const wire = Explore.drillWire(d, true), drop = Explore.dropCreate(); const sl = LumenCircle.slots().find((s) => !s.locked) || LumenCircle.slots()[0]; const linked = LumenCircle.link(sl.id, d.id), linkOf = LumenCircle.linkOf(sl.id);
       const st = FieldDrill.stats(m); const picked = Explore.drillPickUp(d) !== false; LumenCircle.sync(true);
       return { v7: !!u.v7 && d.v7 === 1, bit: !!m.getObjectByName('drillV7Bit'), halo: !!u.halo && u.halo.material.transparent && u.halo.material.depthWrite === false, stand, names, pitch: +(Math.asin(ax.y) * 180 / Math.PI).toFixed(2), coplanar: +Math.abs(hn.dot(ax)).toFixed(4), haloAtBack: +(hz / DRILL_CFG.LEN).toFixed(3),
-        buried: +((M3.meshH(tip.x, tip.z) - tip.y) / Explore.WS).toFixed(3), wire, drop: drop && drop.err, linked, linkOf, after: LumenCircle.linkOf(sl.id), picked, st, gone: !Explore.DRILL.meshes.get(d.id) }; });
+        buried: +((Explore.surfH(tip.x, tip.z) - tip.y) / Explore.WS).toFixed(3), crater: (() => { const c = m.getObjectByName('crater'), w = c && c.getWorldPosition(V(0, 0, 0)); return c ? { vis: c.visible, dy: +((w.y - Explore.surfH(w.x, w.z)) / Explore.WS).toFixed(3) } : null; })(),
+        haloLow: (() => { const H = DRILL_CFG.HALO, c = u.halo.getWorldPosition(V(0, 0, 0)), dn = V(0, 1, 0).projectOnPlane(hn).normalize(); return +((c.y - dn.y * H.rOut * Explore.WS - Explore.surfH(c.x, c.z)) / Explore.WS).toFixed(3); })(), chips: !!m.getObjectByName('chips'), wire, drop: drop && drop.err, linked, linkOf, after: LumenCircle.linkOf(sl.id), picked, st, gone: !Explore.DRILL.meshes.get(d.id) }; });
     console.log(JSON.stringify(n));
     ok(n.v7 && n.bit && n.halo && !n.stand, `a new deploy builds the v7 drill: the grooved bit with its cap and the see-through halo, no stand / port / tether (${JSON.stringify(n.names)})`);
     ok(Math.abs(n.pitch - DRILL_CFG_PITCH()) < 0.5 && n.pitch >= 35 && n.pitch <= 38, `pitched ${n.pitch}° into the ground (sheet 35-38°)`);
     ok(n.coplanar > 0.999 && n.haloAtBack > 0.95, `the halo is coplanar with the back cap (normal·axis ${n.coplanar}, at ${n.haloAtBack} of the length)`);
-    ok(n.buried > 0, `its tip is in the ground (${n.buried} m below the surface)`);
+    ok(n.buried > 0.15, `its tip is sunk in the ground (${n.buried} m below the visible surface)`);
+    ok(n.crater && n.crater.vis && Math.abs(n.crater.dy) < 0.02 && n.chips, `a crater ring sits on the visible ground at the entry (${JSON.stringify(n.crater)}) and chips fly from it while drilling`);
+    ok(n.haloLow > 0.1, `the halo floats clear of the ground (lowest point ${n.haloLow} m up)`);
     ok(n.wire === false && n.drop === 'retired', `it cannot be wired to the Ledge door (${n.wire}) and no drop tether can be laid (${n.drop})`);
     ok(n.linked && n.linkOf && n.picked && n.gone && n.after === null, `a Lumen slot links to the field drill (${n.linkOf}) and clears when the drill is picked up (${n.after})`);
     ok(n.st && n.st.meshes <= 6, `cheap: ${n.st && n.st.meshes} draw objects, ${n.st && n.st.tris} triangles per drill`);
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   } catch (e) { ok(false, 'threw: ' + e.message); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); })();
-function DRILL_CFG_PITCH() { return 36; }
+function DRILL_CFG_PITCH() { return 38; }
