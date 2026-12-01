@@ -31,7 +31,10 @@ const WORLD_GOLEMS = {
   // pose) - one THREE.InstancedMesh per ore = one draw each, the same chalk toon / glow / crystal gain / map encoding as the full golem. Swapped in the same frame a full
   // golem is built or released (never both, never neither); a dead golem's stand-in is hidden until it respawns
   FAR_M: 300,            // stand-ins drawn within this distance of her (Art's plan: at most 72 golems within 300 m of any spot, 41 of one ore)
-  FAR_MAX: 40,           // instances per ore (the nearest); its InstancedMesh is allocated at this size
+  FAR_MAX: 96,           // instances per kind; its InstancedMesh is allocated at this size. (t820u: was 40, sized for Art's 41-of-one-ore - t772u doubled the golems, up to 86 coal
+                         // within 300 m, and only the nearest 40 were drawn: the rest blinked in / out as the nearest-40 ranking reshuffled under her every step.) Covers every one now
+  FAR_OUT_M: 315,        // (t820u) hysteresis: a drawn stand-in stays drawn until past this (drawn again inside FAR_M) - no blink when she stands at the edge
+  FAR_KEEP_M: 15,        // (t820u) if a kind ever has more than FAR_MAX in range, one drawn last frame ranks this much nearer (the cut does not reshuffle frame to frame)
   LOD_LOAD_M: 360,       // an ore's LOD GLB (85 KB) loads once, lazily, the first time one of its golems is within this (FAR_M + 60 m: loaded before any is in range)
   FAR_SHADOW: true,      // stand-ins cast shadows like the full golems (the map's sun shadow can reach past SPAWN_M when zoomed out: no shadow pop at the swap)
   SETTLE_S: 0.3,         // a full golem leaving ANIM_M eases into Idle for this long, then holds Idle's first key - the LOD's pose - so the swap at SPAWN_M shows no pose jump
