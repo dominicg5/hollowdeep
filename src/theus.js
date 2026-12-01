@@ -21,9 +21,10 @@ const Theus = (() => {
   // ---- the pick: his projected silhouette box (head to feet, ~0.45 of his height wide)
   function hit(sx, sy) { const M = typeof FORGE !== 'undefined' && FORGE.M; if (!M || !M.built || !M.ape || !M.ape.visible || typeof M3 === 'undefined' || !M3.camera) return false;
     for (let q = M.ape; q; q = q.parent) if (!q.visible) return false;
+    if (M3.st && M3.st.camOv && M3.place) M3.place(); /* (Explore follow camera: a missed frame — hidden tab / a test wait — leaves M3.camera at the map overview; s2w already re-places before a projection) */
     const el = M3.renderer && M3.renderer.domElement, w = el ? el.clientWidth : innerWidth, h = el ? el.clientHeight : innerHeight, rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((sx / w) * 2 - 1, -(sy / h) * 2 + 1), M3.camera);
-    // (t736u) Art's body (skinned, bounds refreshed per tap where three has it) and the hammer + tongs in his hands; not the ink outline
-    if (!M.glb) return false; M.ape.traverse((o) => { if (o.isSkinnedMesh && o.computeBoundingSphere) o.computeBoundingSphere(); });
+    // Art's body (skinned) and the hammer + tongs; not the ink outline. Bind-pose geometry spheres, enlarged for pose (a fresh skinned computeBoundingSphere on the v3 morph mesh was missing every tap).
+    if (!M.glb) return false; M.ape.traverse((o) => { if (o.isSkinnedMesh && o.geometry && !o.userData.isInk) { if (!o.geometry.userData.bindSphere) { o.geometry.computeBoundingSphere(); o.geometry.userData.bindSphere = o.geometry.boundingSphere.clone(); } o.geometry.boundingSphere.copy(o.geometry.userData.bindSphere); o.geometry.boundingSphere.radius *= 2; } });
     const hh = rc.intersectObjects([M.ape, M.hammer, M.tongs].filter(Boolean), true).find((q) => q.object.isMesh && !q.object.userData.isInk); if (!hh) return false;
     const g = M3.unproject && M3.unproject(sx, sy); if (g && M3.meshH) { const gd = M3.camera.position.distanceTo(new THREE.Vector3(g[0], M3.meshH(g[0], g[1]), g[1])); if (hh.distance > gd + (typeof Explore !== 'undefined' ? Explore.WS : 1) * 0.5) return false; } // (behind the ground / platform: not on him)
     return true; }

@@ -233,22 +233,12 @@ const NPC_MODELS = {
   },
   theus: {
     id: 'theus', name: 'Theus',
-    model: 'assets/models/creatures/theus_i23d.glb', // Art's theus_i23d_slim.glb (production/theus_i23d, t577u colour fixes; 16,000 tris, 10 bones, 1 MB)
-    nativeH: 9.803,   // metres tall in the GLB -> 98 m in game (the old baked ape was 91 m: 70 design m x 1.3)
+    model: 'assets/models/creatures/theus_v3_rigged.glb', // Art's four-arm Fal T-pose v3 (production/theus_sop_v3/rig, 27 bones incl. clav.U/L.L/R, corr_shoulder_raise; copied unchanged)
+    nativeH: 9.803,   // metres tall in the GLB (bind bounds y 0..9.8027, same as the retired i23d file) -> 98 m in game
     scaleM: 10,       // (Art's README: 1/10 scale) in-game metres per GLB metre
     shade: 'hdToon',
-    clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk', strike: 'Strike' }, // Idle 3.03, Walk 1.37, Talk 2.03, Strike 1.33 s
-    // (t772u, Dominic: 'chin and facial features aren't moving with his head' / 'his top and lower arms are tied together' / 'a pulled texture off his lower
-    // hands' fingers') Theus has two pairs of arms: the upper (armU, from the chest at y 7.25, hands out at x 3.6-4.7, y 3-4.5) and the lower (armL, from the body
-    // at y 5.88, hands at x 2.4-3.2, y 2.2-3.5). The auto-rig cut head from chest flat at y ~8.0 (the face below rode the chest), left ~55 vertices a side
-    // shared between the two arms where they lie together, and gave the lower hands some body / upper-arm weight. So: the face eases onto the head from
-    // y 7.55 to 8.05; a vertex shared by both arms goes wholly to the one it leans to (snap); each hand is all its own arm
-    reweight: [
-      { to: 'head', from: ['chest', 'body'], box: [-1.35, 7.4, 0.1, 1.35, 8.3, 1.9], axis: 1, ramp: [7.55, 8.05] },
-      { snap: ['armU.L', 'armL.L'], box: [1.8, 2.0, -2.0, 4.9, 7.0, 1.0] }, { snap: ['armU.R', 'armL.R'], box: [-4.9, 2.0, -2.0, -1.8, 7.0, 1.0] },
-      { to: 'armL.L', from: ['armL.L'], box: [2.2, 0, -2.0, 3.6, 3.7, 1.0], axis: 1, ramp: [3.7, 3.5] }, { to: 'armL.R', from: ['armL.R'], box: [-3.6, 0, -2.0, -2.2, 3.7, 1.0], axis: 1, ramp: [3.7, 3.5] },
-      { to: 'armU.L', from: ['armU.L'], box: [3.5, 0, -2.0, 5.0, 5.0, 1.0], axis: 1, ramp: [5.0, 4.8] }, { to: 'armU.R', from: ['armU.R'], box: [-5.0, 0, -2.0, -3.5, 5.0, 1.0], axis: 1, ramp: [5.0, 4.8] },
-    ],
+    useMap: true,     // v3 ships a base-colour map and no hd_usemap extras / COLOR_0; use the albedo
+    clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk', strike: 'Strike' }, // Idle 3.03, Walk 1.37, Talk 2.03, Strike 1.33 s, hit at 0.60 s
   },
   // (t740u) the Mole pet (src/pet_mole.js). (Dominic-approved rig_v2, 26 Nov) Art's arms-out mole, production/arms_out_v1/mole/rig_v2 mole_pet_i23d_slim.glb copied unchanged:
   // 15,998 tris, the same 7 bones, the shoulder pivot moved into the shoulder joint and the arms re-weighted (forearm + paw all on arm.L / arm.R), clips Idle / Walk / Deposit
@@ -427,8 +417,8 @@ const MOSBY_RIG = {
   houseW: 3.25, houseLift: -0.1, smallCols: [[3.7, 1.1], [0.6, 3.3], [-2.4, 3.2]],
 };
 
-// (t736u / t738u) Theus is Art's GLB moved by the original forge loop: the old rig's bones are posed exactly as before (no mesh) and Art's bones follow them
-// (THEUS_RIG.retarget); the old hammer and tongs (same sizes, FORGE.L.handle / head / tongs / grip, design metres) are held closed in his fists at the ends of his arms
+// Theus is Art's v3 GLB. The 27 s forge loop still places him (dip / walk / platform / return) on the original path; his body is the v3 clips (Idle / Walk / Talk / Strike),
+// with Strike timed so its 0.60 s hit lands on each loop blow. The hammer and tongs sit in his v3 hand bones (THEUS_RIG.hammer / tongs).
 const THEUS_RIG = {
   // (t738u) his motion is the original forge loop's (src/volcanic_forge.js setPose on the old rig's bones), retargeted onto Art's skeleton. Per Art bone: turn = the
   // old bone whose turn (from its bind) it takes (move: and its shift, bindAt = that bone's bind spot, design m); aim = the old hand / foot it points at (rel: from
@@ -446,7 +436,8 @@ const THEUS_RIG = {
   // arm bones' reach), hips and legs (thigh + shin + ankle = his leg's reach); sho: the right shoulder's extra offset (none: his own shoulder)
   bodyPlan: { hipW: 6.57, thigh: 16, shin: 14.4, ankle: 1.4, shA: [18.24, 19.8, 0], armA: [14.3, 12.8], shB: [16.41, 9.24, 0], armB: [12.6, 11.8], sho: 0 },
   strikeAlong: 6, // (design m) where the blows fall along the laid bar from its jaws end (the old 17.5 is past his arm + hammer's reach)
-  hammer: { bone: 'armU.R' }, tongs: { bone: 'armL.R', bone2: 'armL.L' }, handBandM: 4.0, // his fists: the lowest handBandM (GLB m) of each arm bone's vertices (bind)
+  hammer: { bone: 'armU.R.hand' }, tongs: { bone: 'armL.R.hand', bone2: 'armL.L.hand' }, handBandM: 1.2, // his fists: the hand bones of the v3 rig (lowest handBandM GLB m of each hand's vertices in bind)
+  clipHit: 0.60, // Strike: the blow is at 0.60 s (corr_shoulder_raise has already risen and fallen by then)
 };
 
 // (GD-19) her side of the playground fight. Tap a creature: she runs up, locks on (always facing it) and starts one attack sequence every ATTACK_INTERVAL_S
