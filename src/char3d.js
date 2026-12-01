@@ -919,7 +919,7 @@ const CharView = (() => {
       if (E.seq === 'pickDraw') { const C = { o: pO.clone(), q: pQ.clone(), h: pH }; pO = K.S.o.clone(); pQ = K.S.q.clone(); pH = K.S.h; toK(K.A, ss(0.3, 0.5, et)); toK(K.B, ss(0.5, 0.64, et)); toK(K.O, ss(0.64, 0.8, et)); toK(C, ss(0.8, 1, et)); wP = ss(0.06, 0.3, et); pUp = 1 - ss(0.72, 1, et); }
       else if (E.seq === 'pickStow') { toK(K.O, ss(0, 0.24, et)); toK(K.B, ss(0.24, 0.4, et)); toK(K.A, ss(0.4, 0.54, et)); toK(K.S, ss(0.54, 0.78, et)); wP = 1 - ss(0.8, 0.97, et); pUp = ss(0.04, 0.26, et); }
       else if (E.held !== 'pick') { pO = K.S.o.clone(); pQ = K.S.q.clone(); pH = K.S.h; wP = 0; } }
-    const cw = E.held === 'pick' && !E.seq && f.run && !(f.mine && f.mine.w > 0) ? ss(0, PICK_CARRY.w0, f.run.w) : 0; c._carry = cw; /* (t791u) running with the pickaxe: one hand, the shaft on her right shoulder */
+    const cwT = E.held === 'pick' && !E.seq ? 1 - ss(0, 1, f.mine ? f.mine.w : 0) : 0, cw = c._carry = cwT < (c._carry || 0) || !(f.dt > 0) ? cwT : Math.min(cwT, (c._carry || 0) + f.dt / 0.25); /* (t791u) running with the pickaxe: one hand, the shaft on her right shoulder; (t817u) standing / walking too - it leaves her shoulder only for the Mine swing */
     if (cw > 0) { const PC = PICK_CARRY, d = V(PC.dir[0], PC.dir[1], PC.dir[2]).normalize(), bl = V(0, 0, 0).crossVectors(V(1, 0, 0), d).normalize(), zz = V(0, 0, 0).crossVectors(bl, d); _m.makeBasis(bl, d, zz);
       const Qw = new THREE.Quaternion().setFromRotationMatrix(_m).premultiply(RQ), dW = V(0, 1, 0).applyQuaternion(Qw), Ow = B.shR.getWorldPosition(V(0, 0, 0)).add(V(PC.at[0], PC.at[1], PC.at[2]).applyQuaternion(RQ)).addScaledVector(dW, -pH);
       pO.lerp(B.chest.worldToLocal(Ow), cw); pQ.slerp(chQ.clone().invert().multiply(Qw), cw); }
@@ -1333,9 +1333,9 @@ const CharView = (() => {
   // (t788u) an item in her fist (PLAYER_MODELS.f.handGrip, hand-bone frame): its +y along the fist's channel out of the thumb side, its +x along her fingers,
   // its grip point (items[kind].y on its own +y, times its scale) on the channel centre. Her bones are never touched; only the item's local transform in the hand
   function handGrip(c, k, kind) { const H = c.pm.handGrip, h = H && H[k], it = H && H.items && H.items[kind]; if (!h || !it) return null; c._hg = c._hg || {}; const key = k + kind; if (c._hg[key]) return c._hg[key];
-    const y = V(...h.thumb).normalize(), x = V(...h.fingers); x.addScaledVector(y, -x.dot(y)).normalize(); const z = V(0, 0, 0).crossVectors(x, y);
+    const y = V(...h.thumb).normalize(), x = V(...h.fingers); if (it.tilt && it.tilt[k]) { const tq = new THREE.Quaternion().setFromEuler(new THREE.Euler(it.tilt[k][0] * Math.PI / 180, 0, it.tilt[k][1] * Math.PI / 180, 'ZYX')); y.applyQuaternion(tq); x.applyQuaternion(tq); } /* (t817u) per item: the grip line turned in her fist (items.*.tilt) */ x.addScaledVector(y, -x.dot(y)).normalize(); const z = V(0, 0, 0).crossVectors(x, y);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (it.roll || 0) * Math.PI / 180));
-    return (c._hg[key] = { at: V(...h.at), q, y: V(0, 1, 0).applyQuaternion(q), gy: it.y || 0 }); }
+    const at = V(...h.at); if (it.dAt && it.dAt[k]) at.add(V(...it.dAt[k])); /* (t817u) per item: where the grip runs through her fist */ return (c._hg[key] = { at, q, y: V(0, 1, 0).applyQuaternion(q), gy: it.y || 0 }); }
   const _tm = new THREE.Matrix4(), _tm2 = new THREE.Matrix4(), _ts = V(0, 0, 0);
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
@@ -1363,8 +1363,11 @@ const CharView = (() => {
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
     const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
     if ((fb > 0.001 || wRig > 0.001 || (proc && wr > 0.001)) && !c._fbS) c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() })); /* (the mixer's own values, before rigBlend / the fallback turn them) */
+    const legPre = f.swF && (f.swF.wF || f.swF.w) > 0.001 ? ['thR', 'snR', 'ftR', 'thL', 'snL', 'ftL'].map((n) => A[n].quaternion.clone()) : null; /* (her own legs before the rig's: the swing clips' feet spin) */
     if (wRig > 0.001) rigBlend(c, I, wRig, wRig > 0 ? gR / wRig : 0);
+    if (legPre && fb < 0.999) artFeet(c, f, (f.swF.wF != null ? f.swF.wF : ss(0, 0.05, f.swF.w)) * (1 - fb), legPre); /* (full weight for the whole swing: its first and last keys are her idle feet) */ // (t817u) her sword footwork straight onto her own legs (SW_FEET)
     if (proc && wr > 0.001 && fb < 0.999) runProc(c, f, wr * (1 - fb)); // (t800u) her authored run
+    if (fb < 0.999) artCarry(c, f, 1 - fb); // (t817u) the pickaxe on her right shoulder (standing, walking, running)
     if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
@@ -1449,6 +1452,19 @@ const CharView = (() => {
     const t2 = t * t, t3 = t2 * t, cr = (a, b2, c2, d) => 0.5 * (2 * b2 + (-a + c2) * t + (2 * a - 5 * b2 + 4 * c2 - d) * t2 + (-a + 3 * b2 - 3 * c2 + d) * t3); // (Catmull-Rom through the frames, round the loop)
     return out.set(cr(q0.x, q1.x, q2.x, q3.x), cr(q0.y, q1.y, q2.y, q3.y), cr(q0.z, q1.z, q2.z, q3.z), cr(q0.w, q1.w, q2.w, q3.w)).normalize(); }
   const _RCB = { hips: 'hips', spine: 'spine', chest: 'chest', neck: 'neck', head: 'head', shR: 'shoulderR', shL: 'shoulderL', uaR: 'upperArmR', uaL: 'upperArmL', faR: 'forearmR', faL: 'forearmL' };
+  /* (t817u, Dominic: 'holding the hilt on her chest in idle instead of gripping it naturally and putting it on her shoulder to rest') the pickaxe in hand rests on
+     top of her right shoulder whenever she is not mining - standing, walking and running alike (was: running only; standing held it two-handed up the front of her
+     chest, its butt 5.9 cm inside her coat): her right fist on the lower shaft (motion.carry), the shaft over her shoulder, the head behind it. Her left arm keeps
+     her own Idle / Run. c._carry (the tool code's weight) fades it out as the Mine swing comes in. */
+  function artCarry(c, f, wt) { const MO = c.pm.motion || {}, A = c.artB, RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), CY = MO.carry, cw = (c._carry || 0) * wt, bt = c.built || {}, EQ = f.eq || {}, out = {}; if (!A || !c.artBindQ) return;
+    if (CY && cw > 0.001 && bt.pick && bt.pick.parent === c.B.hdR && EQ.held === 'pick' && !EQ.seq) { const G = handGrip(c, 'R', 'pick');
+      if (G) { const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), S = A.uaR.getWorldPosition(V(0, 0, 0)), ri = CY.rise * D2R, oi = CY.out * D2R;
+        const s = V(-Math.sin(oi) * Math.cos(ri), Math.sin(ri), -Math.cos(oi) * Math.cos(ri)).applyQuaternion(CQ).normalize(), rad = 0.015 * bt.pick.scale.y * kW, up = V(0, 1, 0).applyQuaternion(CQ); up.addScaledVector(s, -up.dot(s)).normalize();
+        const Pc = S.clone().add(V(...CY.top).multiplyScalar(kW).applyQuaternion(CQ)).addScaledVector(up, rad + (CY.clear || 0) * kW), gp = Pc.clone().addScaledVector(s, -CY.fist * kW);
+        const sY = CY.headFwd ? s.clone().negate() : s, /* (t817u, Dominic: 'one hand near the head end, the handle resting on top of her shoulder') headFwd: her fist just under the head, the head in front, the handle back over her shoulder */ xa = V(0, 0, 0).crossVectors(sY, V(1, 0, 0).applyQuaternion(RQ)).normalize(), za = V(0, 0, 0).crossVectors(xa, sY).normalize(), Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, sY, za)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (CY.roll || 0) * D2R));
+        const h = shaftArm(c, 'R', gp, sY, G, CY.uaTw); A.uaR.quaternion.slerp(h.ua, cw); A.faR.quaternion.slerp(h.fa, cw); A.hdR.quaternion.slerp(h.hd, cw); c.root.updateMatrixWorld(true);
+        c._pkQ = G.q.clone().slerp(h.Hd.clone().invert().multiply(Q), cw); c._pkGy = lerp(G.gy, CY.gy, cw); out.carry = { ok: h.ok, f: h.f, dev: h.dev }; } }
+    c._carryM = out.carry || null; }
   function runProc(c, f, w) { const MO = c.pm.motion || {}, CL = c.runClip && c.runClip.cycle ? c.runClip : null, RC = CL ? Object.assign({}, MO.runCycle, CL.cycle) : MO.runCycle, A = c.artB, R0 = c.artRest, BQ = c.artBindQ, r = f.run; if (!RC || !r || !BQ || w <= 0.001) return;
     const Sg = c.pm.gait.run.S, reach = RC.reach, d = clamp(2 * reach / Sg, 0.05, 0.45), wrap1 = (x) => ((x % 1) + 1) % 1, uR = wrap1((r.ph || 0) - (RC.ph0 || 0));
     const l1 = A.snR.position.length(), l2 = A.ftR.position.length(), a1 = Math.atan2(A.snR.position.z, -A.snR.position.y) / D2R, a2 = Math.atan2(A.ftR.position.z, -A.ftR.position.y) / D2R;
@@ -1468,6 +1484,16 @@ const CharView = (() => {
     if (CL) { const cw0 = MO.carry ? c._carry || 0 : 0; TT.shR = A.shR.quaternion.clone(); TT.shL = A.shL.quaternion.clone(); // (t802u) her trunk, head and collarbones as the clip has them -
       for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'shL']) { const q = runClipQ(CL, _RCB[k], uR, new THREE.Quaternion()); TT[k] = cw0 > 0 && (k === 'neck' || k === 'head' || k === 'shR') ? q.slerp(TT[k], cw0) : q; } 
       if (RC.clipPelvisYaw) { const py = RC.clipPelvisYaw * Math.cos(TAU * uR); TT.hips.multiply(E(0, py, 0)); TT.spine.premultiply(E(0, -py, 0)); } } // (t804u, Dominic: 'the legs hiking up ... too far down her legs') her pelvis turns with her legs - the swinging leg's hip comes forward with it - and her spine takes the turn back out, so her chest and arms stay as the clip has them // with the pickaxe on her right shoulder her right collarbone, neck and head stay as before, so the shaft still rests on her shoulder
+    /* (t817u, Dominic: 'her back hoodie and strap on her front backpack strap ... getting severely stretched') the sprint clip's trunk zig-zagged bone to bone (spine +17.7 deg
+       forward, chest back 9-16, neck forward 14, head back 9-21) and its collarbones turned 56-109 deg (right) / 2-38 (left) off her bind - her hood, upper back and both
+       front straps carry 15-40% collarbone weight, so they tore 3-6x (run795 p99) against her Idle. RC.trunk: her chest leans and counter-turns as one piece in the root
+       frame, the spine takes half of the pelvis-to-chest turn and the chest the other half; the neck half of chest-to-head; her head stays level (headPitch); her
+       collarbones stay at their bind with a small protraction with the arm swing (clav deg) */
+    if (CL && RC.trunk) { const TK = RC.trunk, cu2 = Math.cos(TAU * uR), py = (RC.clipPelvisYaw || 0) * cu2, hW = TT.hips.clone(), bob = (TK.bob || 0) * Math.cos(2 * TAU * (uR - (TK.bobPh || 0)));
+      const cW = E((TK.chestPitch || 0) + bob, -(TK.counter || 0) * py, -(TK.roll || 0) * cu2), sW = hW.clone().slerp(cW, TK.spineShare ?? 0.5), hdW = E(TK.headPitch || 0, 0, 0), nW = cW.clone().slerp(hdW, TK.neckShare ?? 0.5);
+      const pre = { neck: TT.neck, head: TT.head, shR: TT.shR }, cw0 = MO.carry ? c._carry || 0 : 0; TT.spine = hW.clone().invert().multiply(sW); TT.chest = sW.clone().invert().multiply(cW); TT.neck = cW.clone().invert().multiply(nW); TT.head = nW.clone().invert().multiply(hdW);
+      for (const k of ['R', 'L']) { const sg = k === 'R' ? -1 : 1, ca = -Math.cos(TAU * (wrap1(uR + (k === 'L' ? 0.5 : 0)) - ((RC.armSwing && RC.armSwing.lag) || 0))); TT['sh' + k] = BQ['sh' + k].clone().multiply(E(0, -sg * (TK.clav || 0) * ca, 0)); }
+      if (cw0 > 0) for (const k of ['neck', 'head', 'shR']) if (pre[k]) TT[k].slerp(pre[k], cw0); } // (with the pickaxe on her right shoulder her right collarbone stays as the carry has it)
     for (const k in TT) A[k].quaternion.slerp(TT[k], w); A.hips.position.lerp(_ts.set(R0.hips.x, Hj + hipOff, R0.hips.z), w); c.root.updateMatrixWorld(true);
     const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), Ri = c.root.matrixWorld.clone().invert(), qx = (deg) => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -deg * D2R), out = { d, Hj, uR, legs: {}, arms: {} };
     /* (t801u, Dominic: 'her legs are like bow-legged ... below her knees something's disproportional ... go frame by frame and ensure that this is a smooth motion and her feet
@@ -1498,21 +1524,23 @@ const CharView = (() => {
       const b0 = Math.acos(clamp(E0.clone().sub(S0).normalize().dot(H0.clone().sub(E0).normalize()), -1, 1)) / D2R, hx = V(0, 0, 0).crossVectors(ud, fwd).normalize();
       let faW = sw.clone().multiply(faW0); faW = new THREE.Quaternion().setFromAxisAngle(hx, (be - b0) * D2R).multiply(faW); faW = Rc(V(0, 1, 0), -sg * (AR.inward || 0)).multiply(faW);
       tgt[k] = { ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(uaW), fa: uaW.clone().invert().multiply(faW), hd: BQ['hd' + k].clone() }; out.arms[k] = { swing: al, elbow: be };
-      if (CL) { tgt[k] = { ua: runClipQ(CL, _RCB['ua' + k], uR, new THREE.Quaternion()), fa: runClipQ(CL, _RCB['fa' + k], uR, new THREE.Quaternion()), hd: BQ['hd' + k].clone() }; out.arms[k] = { clip: true };
+      if (CL && RC.armSwing) { const AS = RC.armSwing, c1 = -Math.cos(TAU * (u - (AS.lag || 0))), c2 = -Math.cos(TAU * (u - (AS.lag || 0) - (AS.elbowLag || 0))); // (t817u, Dominic: 'her arms just aren't swinging naturally')
+        /* her arm swings forward and back from the shoulder in her stride's plane, opposite her legs (back as her own foot lands, forward at her own toe-off): the upper arm
+           lowered from her bind in her front plane to abd deg out from her side (more behind: abdA), then turned about her side-to-side axis by flex deg (+ forward);
+           the elbow bends in the arm's own plane (no roll at the elbow) el +- elA deg, more on the forward swing, a touch behind the shoulder (elbowLag: the forearm
+           follows through), its plane rolled inward by inw deg so the hand comes in a little toward her centre in front, never across it; her hand as her Idle has it */
+        const flex = AS.flex0 + AS.flexA * c1, abd = AS.abd + (AS.abdA || 0) * -c1, be = AS.el + AS.elA * c2, RQi = RQ.clone().invert(), dB = fa.position.clone().normalize(), dF = hd.position.clone().normalize();
+        const dA = V(sg * Math.sin(abd * D2R), -Math.cos(abd * D2R), 0), qL = new THREE.Quaternion().setFromUnitVectors(dB, dA), qS = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -flex * D2R); let uaR = qS.multiply(qL); const d0 = dB.clone().applyQuaternion(uaR);
+        if (AS.noTwist) { const dH = V(sg * Math.sin(AS.abd * D2R), -Math.cos(AS.abd * D2R), 0), qH = new THREE.Quaternion().setFromUnitVectors(dB, dH); uaR = new THREE.Quaternion().setFromUnitVectors(dH, d0).multiply(qH); } /* (t817u) the same arm direction swung straight from her hanging arm (no turn about its own length: turning about her side-to-side axis twisted it +-15 deg with the swing and pulled her front straps / hood, which carry 19% upper-arm weight) */
+        const hx = V(0, 0, 0).crossVectors(d0, V(0, 0, 1)).normalize(), f0 = d0.clone().applyAxisAngle(hx, be * D2R).applyAxisAngle(d0, sg * (AS.inw || 0) * D2R), faR = new THREE.Quaternion().setFromUnitVectors(dF.clone().applyQuaternion(uaR), f0).multiply(uaR);
+        const Qp = ua.parent.getWorldQuaternion(new THREE.Quaternion()), uaW = RQ.clone().multiply(uaR), faW = RQ.clone().multiply(faR);
+        tgt[k] = { ua: Qp.clone().invert().multiply(uaW), fa: uaW.clone().invert().multiply(faW), hd: BQ['hd' + k].clone() }; out.arms[k] = { flex, abd, el: be, ab: abd }; }
+      else if (CL) { tgt[k] = { ua: runClipQ(CL, _RCB['ua' + k], uR, new THREE.Quaternion()), fa: runClipQ(CL, _RCB['fa' + k], uR, new THREE.Quaternion()), hd: BQ['hd' + k].clone() }; out.arms[k] = { clip: true };
         if (RC.armOut != null) { const Qp = ua.parent.getWorldQuaternion(new THREE.Quaternion()), RQi = RQ.clone().invert(), dl = fa.position.clone().normalize(); // (t804u, Dominic: 'her arms are squished against her body ... swinging way too narrow; her arms should be out more')
           for (let it = 0; it < 2; it++) { const dW = dl.clone().applyQuaternion(Qp.clone().multiply(tgt[k].ua)).applyQuaternion(RQi), ab = Math.atan2(dW.x * sg, -dW.y) / D2R, sw = Math.atan2(dW.z, -dW.y) / D2R, want = RC.armOut - (RC.armOutA || 0) * clamp(sw / 32, -1, 1);
             tgt[k].ua = Qp.clone().invert().multiply(Rc(V(0, 0, 1), sg * (want - ab)).multiply(Qp.clone().multiply(tgt[k].ua))); out.arms[k].ab = want; } // her upper arm armOut deg out from her side (armOutA less as it swings forward, more behind), turned about her forward axis so the swing is unchanged
           if (RC.foreOut != null) { const eW = Qp.clone().multiply(tgt[k].ua), fW = eW.clone().multiply(tgt[k].fa), dF = hd.position.clone().normalize().applyQuaternion(fW).applyQuaternion(RQi), r = Math.hypot(dF.y, dF.z), fo = Math.atan2(dF.x * sg, r) / D2R; // her forearm no more than ~foreOut deg in toward her midline (her hands clear of her coat)
             const fT = RC.foreOut + 6 * Math.log1p(Math.exp((fo - RC.foreOut) / 6)); if (fT - fo > 0.05) { const dT = V(sg * Math.tan(fT * D2R) * r, dF.y, dF.z).normalize(), /* (a soft floor, so the forearm eases off it with no kink) */ qR = new THREE.Quaternion().setFromUnitVectors(dF, dT), qW = RQ.clone().multiply(qR).multiply(RQi); tgt[k].fa = eW.clone().invert().multiply(qW.multiply(fW)); } } } } } // (t802u) the clip's arms (re-centred swing, its elbows), her own wrists
-    // running with the pickaxe: the shaft on top of her right shoulder, her right fist on the lower shaft (motion.carry)
-    const CY = MO.carry, cw = c._carry || 0, bt = c.built || {}, EQ = f.eq || {};
-    if (CY && cw > 0.001 && bt.pick && bt.pick.parent === c.B.hdR && EQ.held === 'pick' && !EQ.seq) { const G = handGrip(c, 'R', 'pick');
-      if (G) { const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), S = A.uaR.getWorldPosition(V(0, 0, 0)), ri = CY.rise * D2R, oi = CY.out * D2R;
-        const s = V(-Math.sin(oi) * Math.cos(ri), Math.sin(ri), -Math.cos(oi) * Math.cos(ri)).applyQuaternion(CQ).normalize(), rad = 0.015 * bt.pick.scale.y * kW, up = V(0, 1, 0).applyQuaternion(CQ); up.addScaledVector(s, -up.dot(s)).normalize();
-        const Pc = S.clone().add(V(...CY.top).multiplyScalar(kW).applyQuaternion(CQ)).addScaledVector(up, rad + (CY.clear || 0) * kW), gp = Pc.clone().addScaledVector(s, -CY.fist * kW);
-        const xa = V(0, 0, 0).crossVectors(s, V(1, 0, 0).applyQuaternion(RQ)).normalize(), za = V(0, 0, 0).crossVectors(xa, s).normalize(), Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, s, za)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (CY.roll || 0) * D2R));
-        const h = shaftArm(c, 'R', gp, s, G), T2 = tgt.R; T2.ua.slerp(h.ua, cw); T2.fa.slerp(h.fa, cw); T2.hd.slerp(h.hd, cw);
-        c._pkQ = G.q.clone().slerp(h.Hd.clone().invert().multiply(Q), cw); c._pkGy = lerp(G.gy, CY.gy, cw); out.carry = { ok: h.ok, f: h.f, dev: h.dev }; } }
     for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) A[n + k].quaternion.slerp(tgt[k][n], w);
     c.root.updateMatrixWorld(true); out.w = w; out.clip = !!CL; c._runM = out; }
   /* (t800u, Dominic: 'holding the pickaxe as if she's hugging it the way her hands curl around the shaft rather than grip it'; run795: her wrists 125-130 deg off
@@ -1520,7 +1548,7 @@ const CharView = (() => {
      (grip point gp on its axis, axis s, her fist's channel G) keeps her wrist exactly as her Idle has it: hand + forearm turn round the shaft as one until the
      elbow sits where her upper arm reaches it (two fits: the one nearest last frame's, else toward motion.shaftHold.elbowPref); the upper arm then aims at that
      elbow, twisted so the elbow bends as a hinge (no twist at the elbow). Out of a fit: the hand stays on the shaft (two-bone onto its wrist point) at the turn needing the least wrist bend, the wrist takes that. Returns the arm's local turns */
-  function shaftArm(c, k, gp, s, G) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
+  function shaftArm(c, k, gp, s, G, uaTw) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
     const kW = hd.getWorldScale(V(0, 0, 0)).x, S = ua.getWorldPosition(V(0, 0, 0)), Lua = fa.position.length() * kW, hp = hd.position.clone().multiplyScalar(kW), BHi = BQ['hd' + k].clone().invert(), at = G.at.clone().multiplyScalar(kW);
     const H0 = new THREE.Quaternion().setFromUnitVectors(G.y, s), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), pr = SH.elbowPref || [-0.45, -1, -0.25], pref = V(pr[0] * (k === 'R' ? 1 : -1), pr[1], pr[2]).normalize().applyQuaternion(RQ);
     const ev = (rr) => { const Hd = new THREE.Quaternion().setFromAxisAngle(s, rr).multiply(H0), ho = gp.clone().sub(at.clone().applyQuaternion(Hd)), faW = Hd.clone().multiply(BHi), el = ho.clone().sub(hp.clone().applyQuaternion(faW)); return { r: rr, Hd, ho, faW, el, f: el.distanceTo(S) - Lua }; };
@@ -1541,7 +1569,7 @@ const CharView = (() => {
     const elT = so.el, uaW0 = ua.getWorldQuaternion(new THREE.Quaternion()), E0 = fa.getWorldPosition(V(0, 0, 0)), ax = elT.clone().sub(S).normalize();
     const uaA = new THREE.Quaternion().setFromUnitVectors(E0.sub(S).normalize(), ax).multiply(uaW0);
     let faW = best.faW; if (!ok) faW = new THREE.Quaternion().setFromUnitVectors(so.fd0, so.fd).multiply(faW);
-    const fAx = hd.position.clone().normalize(), BF = BQ['fa' + k].clone().invert(), tw = (t) => { const u = new THREE.Quaternion().setFromAxisAngle(ax, t).multiply(uaA), fl = u.clone().invert().multiply(faW), dq = BF.clone().multiply(fl); return { t, u, fl, tw: Math.abs(2 * Math.atan2(dq.x * fAx.x + dq.y * fAx.y + dq.z * fAx.z, dq.w)) }; };
+    const fAx = hd.position.clone().normalize(), BF = BQ['fa' + k].clone().invert(), tw = (t) => { const u = new THREE.Quaternion().setFromAxisAngle(ax, t).multiply(uaA), fl = u.clone().invert().multiply(faW), dq = BF.clone().multiply(fl); const ft = Math.abs(2 * Math.atan2(dq.x * fAx.x + dq.y * fAx.y + dq.z * fAx.z, dq.w)); return { t, u, fl, tw: ft + (uaTw || 0) * Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) + (uaTw && ft > (SH.foreMax || 90) * D2R ? 4 * (ft - SH.foreMax * D2R) : 0) }; }; /* (t817u) uaTw: how much a turn of her upper arm about its own length (from her own pose) costs against the forearm's (the forearm takes the hand's roll, up to foreMax deg, so the upper arm - and her front strap / hood, 19% upper-arm weight - stays as it hangs) */
     let bt = null; for (let i = 0; i < 36; i++) { const e = tw(i / 36 * TAU - Math.PI); if (!bt || e.tw < bt.tw) bt = e; }
     for (let st = TAU / 72; st > 1e-3; st /= 2) for (const t of [bt.t - st, bt.t + st]) { const e = tw(t); if (e.tw < bt.tw) bt = e; }
     return { ok, f: best.f, r: best.r, dev: so.dev / D2R, Hd: best.Hd, ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bt.u), fa: bt.fl, hd: faW.clone().invert().multiply(best.Hd) }; }
@@ -1556,6 +1584,16 @@ const CharView = (() => {
     const ca = clamp((L1 * L1 + dl * dl - L2 * L2) / (2 * L1 * dl), -1, 1), P = pole.clone().sub(A0); P.addScaledVector(D, -P.dot(D)); if (P.lengthSq() < 1e-10) P.set(0, -1, 0); P.normalize();
     const Mc = A0.clone().addScaledVector(D, ca * L1).addScaledVector(P, Math.sqrt(1 - ca * ca) * L1), Ec = A0.clone().addScaledVector(D, dl); rotW(ua, M0.sub(A0), Mc.clone().sub(A0));
     const M1 = fa.getWorldPosition(V(0, 0, 0)), E1 = hd.getWorldPosition(V(0, 0, 0)); rotW(fa, E1.sub(M1), Ec.sub(M1)); hd.quaternion.copy(fa.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qe)); hd.updateMatrixWorld(true); }
+  /* (t817u, Dominic: 'She is not holding the pickaxe right. It's way too close to her chest while swinging') her Mine swing on her own shoulders: the rig's swing
+     (MINE_K) was built for the rig's longer arms, so the reach clamp pulled the pick in until her elbows sat at 83-104 deg and the butt went 5.6 cm into her coat.
+     pickHold.mine keys, per swing phase u (the rig's timing, so the strike, sound and debris land as before): [u, x, y, z = her LEFT (bottom) fist from the
+     middle of her shoulders (her chest's facing, unleaned; m), shaft pitch from up toward forward (deg), its lean to her side (x), how far her right fist sits
+     up the shaft from the left (pick units: it slides up for the wind-up and down to the left fist for the strike), ease (1 smooth, 2 accelerate)]. */
+  function mineArt(c, PH, u, s, yL, yR, RQ) { const K = PH.mine, A = c.artB; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], t0 = clamp((u - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1), e = b[7], t = e === 1 ? ss(0, 1, t0) : e === 2 ? t0 * t0 : t0, L = (j) => lerp(a[j], b[j], t);
+    const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, S = A.uaR.getWorldPosition(V(0, 0, 0)).add(A.uaL.getWorldPosition(V(0, 0, 0))).multiplyScalar(0.5), RQi = RQ.clone().invert(), fw = V(0, 0, 1).applyQuaternion(A.chest.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(RQi), yaw = Math.atan2(fw.x, fw.z);
+    const FQ = RQ.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw)), th = L(4) * D2R, d = V(L(5), Math.cos(th), Math.sin(th)).normalize(), bl = V(0, 0, 0).crossVectors(V(1, 0, 0), d).normalize(), z = V(0, 0, 0).crossVectors(bl, d);
+    const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bl, d, z)).premultiply(FQ), up = V(0, 1, 0).applyQuaternion(Q), gLw = S.addScaledVector(V(L(1), L(2), L(3)).applyQuaternion(FQ), kW), yRk = yL + L(6);
+    return { Q, g: gLw.addScaledVector(up, (yRk - yL) * s), yR: yRk }; }
   function twoHand(c, f, fb) { const PH = c.pm.pickHold, A = c.artB, bt = c.built || {}, E = f.eq || {}, X = c.artX, dt = Math.min(f.dt || 0, 0.1); if (!PH || !A || !X || !bt.pick) { c.artTH = 0; return; }
     const on = bt.pick.parent === c.B.hdR && E.held === 'pick' && !E.seq && fb < 0.01 && !((c._carry || 0) > 0.5); /* (t791u: running she carries it one-handed on her shoulder) */ c._th = clamp((c._th || 0) + (on ? dt : -dt) / PH.ease, 0, 1); const w = ss(0, 1, c._th); c.artTH = w; if (w <= 0.001) return;
     const GR = handGrip(c, 'R', 'pick'), GL = handGrip(c, 'L', 'pick'); if (!GR || !GL) return; const yR = GR.gy, yL = PH.L, root = c.root; root.updateMatrixWorld(true);
@@ -1564,7 +1602,8 @@ const CharView = (() => {
     const QhA = A.hdR.getWorldQuaternion(new THREE.Quaternion()), RT = c._rigT && c._rigT.pick, QA = RT ? RT.q.clone() : QhA.clone().multiply(GR.q), gA = RT ? RT.g.clone() : A.hdR.localToWorld(GR.at.clone()); /* (t797u) Mine on the rig: the pick where the motion rig's swing puts it (its tool code, as before), both fists then go onto it */
     const R = PH.ready, th = R.pitch * Math.PI / 180, dL = V(Math.sin(R.lean * Math.PI / 180), Math.cos(th), Math.sin(th)).normalize(), xL = V(0, 0, 0).crossVectors(dL, V(1, 0, 0)).normalize();
     const QR = RQ.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xL, dL, V(0, 0, 0).crossVectors(xL, dL)))), gR0 = root.localToWorld(V(...R.at)).addScaledVector(V(0, 1, 0).applyQuaternion(QR), (yR - yL) * s);
-    const Q = QR.clone().slerp(QA, wM), g = gR0.lerp(gA, wM), up = V(0, 1, 0).applyQuaternion(Q), gL = g.clone().addScaledVector(up, (yL - yR) * s);
+    const MA = PH.mine && f.mine && wM > 0 ? mineArt(c, PH, f.mine.u, s, yL, yR, RQ) : null; if (MA) { QA.copy(MA.Q); gA.copy(MA.g); } /* (t817u) her own Mine swing: arms out, the pick at arm's length (pickHold.mine) */
+    const Q = QR.clone().slerp(QA, wM), g = gR0.lerp(gA, wM), up = V(0, 1, 0).applyQuaternion(Q), yRm = MA ? lerp(yR, MA.yR, wM) : yR, gL = g.clone().addScaledVector(up, (yL - yRm) * s);
     const QhR = Q.clone().multiply(GR.q.clone().invert()), QhL = Q.clone().multiply(GL.q.clone().invert()), wrR = (gg) => gg.clone().sub(GR.at.clone().multiplyScalar(kW).applyQuaternion(QhR)), wrL = (gg) => gg.clone().sub(GL.at.clone().multiplyScalar(kW).applyQuaternion(QhL));
     // slide the pick in until both wrists are within reach (PH.reach of each arm's length)
     const arm = (k) => { const a = A['ua' + k].getWorldPosition(V(0, 0, 0)), m = A['fa' + k].getWorldPosition(V(0, 0, 0)), e = A['hd' + k].getWorldPosition(V(0, 0, 0)); return { S: a, Rm: (a.distanceTo(m) + m.distanceTo(e)) * PH.reach, el: m }; }, aR = arm('R'), aL = arm('L'), Dl = V(0, 0, 0);
@@ -1572,9 +1611,9 @@ const CharView = (() => {
     g.add(Dl); gL.add(Dl); c._thT = { g: g.clone(), gL: gL.clone(), Q: Q.clone(), wM, shift: Dl.length() / kW };
     const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
     if (!c._fbS) c._fbS = ['R', 'L'].flatMap((k) => ['ua', 'fa', 'hd'].map((n) => ({ b: A[n + k], q: A[n + k].quaternion.clone(), p: A[n + k].position.clone() }))); /* the mixer's own values go back before it runs next frame (see artPoseAsIs) */
-    if (c.artBindQ) { const sU = V(0, 1, 0).applyQuaternion(Q), hR = shaftArm(c, 'R', g, sU, GR), hL = shaftArm(c, 'L', gL, sU, GL); /* (t800u) both fists on the shaft, wrists as her own (no curl round it): shaftArm */
+    if (c.artBindQ) { const sU = V(0, 1, 0).applyQuaternion(Q), hR = shaftArm(c, 'R', g, sU, GR, PH.uaTw), hL = shaftArm(c, 'L', gL, sU, GL, PH.uaTw); /* (t800u) both fists on the shaft, wrists as her own (no curl round it): shaftArm */
       for (const [k, h] of [['R', hR], ['L', hL]]) { A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); } c.root.updateMatrixWorld(true);
-      c._pkQ = GR.q.clone().slerp(hR.Hd.clone().invert().multiply(Q), w); c._thT.ok = [hR.ok, hL.ok]; }
+      c._pkQ = GR.q.clone().slerp(hR.Hd.clone().invert().multiply(Q), w); if (MA) c._pkGy = lerp(c._pkGy ?? GR.gy, yRm, w); c._thT.ok = [hR.ok, hL.ok]; }
     else { armIK(A.uaR, A.faR, A.hdR, wrR(g), aR.el.clone().add(V(...PH.poleR).multiplyScalar(kW).applyQuaternion(RQ)), QhR);
       armIK(A.uaL, A.faL, A.hdL, wrL(gL), aL.el.clone().add(V(...PH.poleL).multiplyScalar(kW).applyQuaternion(RQ)), QhL); }
     if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { const b = A[n + k]; b.quaternion.copy(keep[i][j].clone().slerp(b.quaternion, w)); }));
@@ -1997,6 +2036,41 @@ const CharView = (() => {
   function pgaAttack() { if (!rig || !(SWG.R || SWG.L)) return false; pgaOpen(); if (PGA.ko > 0) return false; return swAttack(); }
   function swAttack() { if (!rig || !(SWG.R || SWG.L)) return false; if (SWG.sh) { SWG.sh = false; swSaveSh(); swHolster(); pvDraw(); } /* (sheathed: Attack draws first) */ if (SWG.at) SWG.q = 1; else SWG.at = swStart(); return true; }
   // before the limbs: the swing clock, then hips / spine / chest turn and drop with the clip and the feet step (both blended by the clip envelope)
+  /* (t817u, Dominic: 'her feet do a weird pigeon toe turning thing while attacking ... keeping her feet positioned properly for the moves she's performing') the
+     clips' baked foot channels spun her feet (yaw jumps to +-150-180 deg for a few frames, toes in up to 43 deg), crossed her legs (rising: width -0.26 m) and slid the
+     planted feet 0.7-1.0 m per swing. Her footwork is keyed here instead, per swing, like a sword fighter's (right sword leading; mirrored for a left lead):
+     from her idle feet she steps into a staggered stance a little wider than her shoulders (lead foot ahead pointing at the target, back foot behind turned out
+     30-60 deg), steps the lead foot into a lunge as the swing commits, pivots the back (or lead) foot on its ball for the rotating cuts (heel up, toes turn), and
+     steps back to her idle feet in the recovery, one foot at a time. Keys per foot: [u (the lead clip's time / its length; t817u retimed from the two-sword swing length so every foot is home by the clip's end), x, z (her ankle, character space, m; +x her left),
+     toe-out (deg), heel lift (0 flat .. 1 up on the ball)]. A foot whose x / z do not change between keys stays planted (no slide); one that moves steps (lifted
+     on an arc). The knee aims over the toes. */
+  const SWF_I = { R: [-0.095, 0, 8], L: [0.1, -0.02, 9] }; const SWF_TW = 40; /* (t817u) the most her thigh turns about its own length against her hips in a swing (deg; t804u keeps it under 45 so her legs stay on her) */
+  const SW_FEET = (() => { const I = SWF_I, k = (u, a, h = 0) => [u, a[0], a[1], a[2], h], sR = [-0.115, 0.12, 5], sL = [0.145, -0.16, 45], pv = (a, d) => [a[0], a[1], d];
+    /* (timed to each clip's crouch: she steps into the stance while her hips drop and back out as they rise, so every keyed foot is within her leg's reach) */
+    return {
+      slash: { R: [k(0, I.R), k(0.05, I.R), k(0.21, sR), k(0.44, sR), k(0.57, [-0.125, 0.25, 5]), k(0.64, [-0.125, 0.25, 5]), k(0.83, I.R), k(1, I.R)],
+        L: [k(0, I.L), k(0.155, I.L), k(0.31, sL), k(0.465, sL), k(0.59, pv(sL, 20), 1), k(0.75, pv(sL, 20), 1), k(0.8, sL), k(0.84, sL), k(0.98, I.L), k(1, I.L)] },
+      backhand: { R: [k(0, I.R), k(0.057, I.R), k(0.23, sR), k(0.574, sR), k(0.715, pv(sR, 35), 1), k(0.78, pv(sR, 35), 1), k(0.83, sR), k(0.906, I.R), k(1, I.R)],
+        L: [k(0, I.L), k(0.172, I.L), k(0.345, sL), k(0.906, sL), k(0.99, I.L), k(1, I.L)] },
+      rising: { R: [k(0, I.R), k(0.3, I.R), k(0.4, [-0.125, 0.13, 5]), k(0.44, [-0.125, 0.13, 5]), k(0.5, [-0.125, 0.23, 5]), k(0.58, [-0.125, 0.23, 5]), k(0.7, I.R), k(1, I.R)],
+        L: [k(0, I.L), k(0.19, I.L), k(0.31, sL), k(0.46, sL), k(0.52, pv(sL, 25), 1), k(0.6, pv(sL, 25), 1), k(0.66, sL), k(0.72, sL), k(0.84, I.L), k(1, I.L)] },
+      lunge: { R: [k(0, I.R), k(0.042, I.R), k(0.167, sR), k(0.314, sR), k(0.46, [-0.125, 0.33, 3]), k(0.628, [-0.125, 0.33, 3]), k(0.754, I.R), k(1, I.R)],
+        L: [k(0, I.L), k(0.126, I.L), k(0.251, sL), k(0.46, sL), k(0.523, sL, 0.5), k(0.649, sL, 0.5), k(0.733, sL), k(0.775, sL), k(0.9, I.L), k(1, I.L)] } }; })();
+  /* (t817u) her legs solved onto the SW_FEET ankle targets (two-bone on her own thigh / shin, knee over the toes, foot turned to the table's toe-out and heel
+     lift), blended over her own pre-swing legs (pre): the motion rig's legs are not her length, so its feet landed 5-20 cm off the targets on her (a 0.3 m lift,
+     feet 0.06 m apart where 0.27 was keyed), and the swing clips' own foot turns spin (+-150-180 deg) */
+  function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095;
+    for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], o = k === 'R' ? 0 : 3, q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
+      const T = root.localToWorld(Sf.a.clone().add(V(0, oy, 0))), P = th.getWorldPosition(V(0, 0, 0)).add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
+      artIK(th, sn, ft, T, P, qe);
+      for (let it = 0; it < 2; it++) { const q = th.quaternion, sg = q.w < 0 ? -1 : 1, tw = 2 * Math.atan2(q.y * sg, q.w * sg), lim = SWF_TW * D2R; if (Math.abs(tw) <= lim) break; /* (t817u) her thigh turns at most SWF_TW about its own length against her hips (a hip turn of 90-95 deg with the feet planted flipped it to 173 deg in the lunge): the excess turns the knee back toward her hips' facing and the leg is solved again through that knee, the foot as the table has it */
+        q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(tw - clamp(tw, -lim, lim)))); th.updateMatrixWorld(true); artIK(th, sn, ft, T, sn.getWorldPosition(V(0, 0, 0)), qe); }
+      th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); } }
+  function swFoot(FK, u, k, mir) { const src = mir ? (k === 'R' ? 'L' : 'R') : k, K = FK[src], sx = mir ? -1 : 1; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], t = ss(0, 1, clamp((u - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)), L = (j) => lerp(a[j], b[j], t), mv = Math.hypot(b[1] - a[1], b[2] - a[2]) > 0.005;
+    const sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, h = L(4), lift = mv ? 0.045 * Math.sin(Math.PI * t) : 0, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
+    const p = mv ? 0.25 * Math.sin(Math.PI * t) * (t < 0.5 ? -1 : 1) : 0.42 * h; /* (stepping: heel-first lift / toe-off; on the ball: toes down, heel up) */
+    return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
   function swordBody(c, f) { const sw = c.built && c.built.swords; c._swH = null; if (!sw || (!sw.R && !sw.L) || c !== rig || swEff()) return; const dt = Math.min(f.dt || 0, 0.1);
     { const A = SWG.at; if (A) { A.t += dt; if (A.t >= A.T) { if (A.lock) A.lock.done = true; SWG.at = null; if (SWG.q) { SWG.q = 0; SWG.at = swStart(); } } } }
     const A = SWG.at, w = ss(0, 1, SWG.w); if (!A || w <= 0) return; const mir = A.lead === 'L', F = swFrame(A.v, A.t, mir), e1 = swEnv(A.v, A.t) * w; const B = c.B, root = c.root;
@@ -2007,7 +2081,7 @@ const CharView = (() => {
     const setW = (o, q) => { o.parent.updateMatrixWorld(true); o.quaternion.copy(wq(o.parent).invert().multiply(q)); o.updateMatrixWorld(true); };
     B.hips.position.add(V(F[0], F[1], F[2]).multiplyScalar(legS * e1)); setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
     const ft = (o) => ({ a: V(F[o] * legS, 0.08 + (F[o + 1] - SW_ANIM.foot0) * legS, F[o + 2] * legS), kp: V(F[o + 3], F[o + 4], F[o + 5]), y: F[o + 6], p: F[o + 7] });
-    f.swF = { w: e1, L: ft(11), R: ft(19) };
+    f.swF = { w: e1, L: ft(11), R: ft(19) }; { const FK = SW_FEET[SW_ANIM.clips[A.v].name]; if (FK) { const CT = SW_ANIM.clips[A.v].T; f.swF.wF = w; for (const k of ['R', 'L']) f.swF[k] = swFoot(FK, clamp(A.t / CT, 0, 1), k, mir); } } /* (t817u) her footwork from the SW_FEET table, on the lead clip's own time (A.T runs on past it with two swords; the table steps her back to her idle feet by the clip's end, one foot at a time, and holds them there), at full weight for the whole swing (the envelope fading there snapped her feet 8-10 cm in a frame; easing positions to idle instead slid planted feet 1.2 cm a frame) */
     const hd = (G, o, e) => ({ g: V(G[o], G[o + 1], G[o + 2]), d: V(G[o + 3], G[o + 4], G[o + 5]).normalize(), el: V(G[o + 6], G[o + 7], G[o + 8]).normalize(), e }), H = { q: qs, R: null, L: null };
     if (A.lead === 'R') { H.R = hd(F, 27, e1); if (sw.L) { const t2 = A.t - A.lag; H.L = hd(swFrame(A.v2, t2, true), 36, swEnv(A.v2, t2) * w); } else H.L = hd(F, 36, e1); }
     else { H.L = hd(F, 36, e1); H.R = hd(F, 27, e1); }
