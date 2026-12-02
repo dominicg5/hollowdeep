@@ -96,7 +96,7 @@ const WorldGolems = (() => {
       ims.push({ im: mk(g2, m2, kind + 'FarLOD' + i), base: fm.clone().multiply(o.matrixWorld) }); tris += (g2.index ? g2.index.count : n2) / 3; verts += n2; }
     Object.assign(L, { st: 2, im, ims, base: ims[0].base, tris, verts }); return L; }
   const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _w = _m && new THREE.Matrix4(), _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
-  // every frame after build / release: each ore's stand-ins = its golems within FAR_M that are not built and not dead (the nearest FAR_MAX); never a built one (dup = 0)
+  // every frame after build / release: each kind's stand-ins = its golems within FAR_M (FAR_OUT_M hysteresis if already drawn) that are not built and not dead; never a built one (dup = 0). The FAR_MAX cap is a hard ceiling, not a nearest-N trim on the current map (t820u)
   function farTick(L, dt) { const T = D(), st = W.stats, MF = typeof MOB_FX !== 'undefined' ? MOB_FX.rows : {}; for (const k in W.lod) W.lod[k].list.length = 0;
     for (const g of L) { const was = g.far; g.far = false; g.farWas = was; if (g.inst || g.dead > 0 || g.d >= (was ? T.FAR_OUT_M || T.FAR_M : T.FAR_M)) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); } /* (t820u: hysteresis at the edge) */
     let draws = 0, inst = 0, tris = 0, dup = 0, nt = 0;

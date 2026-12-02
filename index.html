@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='4649c408';
+<script>window.HD_BUILD='2764c849';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4649c408</div>
-<script src="assets/vendor/three.min.js?v=4649c408"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2764c849</div>
+<script src="assets/vendor/three.min.js?v=2764c849"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -11085,7 +11085,10 @@ const WORLD_GOLEMS = {
   // pose) - one THREE.InstancedMesh per ore = one draw each, the same chalk toon / glow / crystal gain / map encoding as the full golem. Swapped in the same frame a full
   // golem is built or released (never both, never neither); a dead golem's stand-in is hidden until it respawns
   FAR_M: 300,            // stand-ins drawn within this distance of her (Art's plan: at most 72 golems within 300 m of any spot, 41 of one ore)
-  FAR_MAX: 40,           // instances per ore (the nearest); its InstancedMesh is allocated at this size
+  FAR_MAX: 96,           // instances per kind; its InstancedMesh is allocated at this size. (t820u: was 40, sized for Art's 41-of-one-ore - t772u doubled the golems, up to 86 coal
+                         // within 300 m, and only the nearest 40 were drawn: the rest blinked in / out as the nearest-40 ranking reshuffled under her every step.) Covers every one now
+  FAR_OUT_M: 315,        // (t820u) hysteresis: a drawn stand-in stays drawn until past this (drawn again inside FAR_M) - no blink when she stands at the edge
+  FAR_KEEP_M: 15,        // (t820u) if a kind ever has more than FAR_MAX in range, one drawn last frame ranks this much nearer (the cut does not reshuffle frame to frame)
   LOD_LOAD_M: 360,       // an ore's LOD GLB (85 KB) loads once, lazily, the first time one of its golems is within this (FAR_M + 60 m: loaded before any is in range)
   FAR_SHADOW: true,      // stand-ins cast shadows like the full golems (the map's sun shadow can reach past SPAWN_M when zoomed out: no shadow pop at the swap)
   SETTLE_S: 0.3,         // a full golem leaving ANIM_M eases into Idle for this long, then holds Idle's first key - the LOD's pose - so the swap at SPAWN_M shows no pose jump
@@ -18863,11 +18866,11 @@ const WorldGolems = (() => {
       ims.push({ im: mk(g2, m2, kind + 'FarLOD' + i), base: fm.clone().multiply(o.matrixWorld) }); tris += (g2.index ? g2.index.count : n2) / 3; verts += n2; }
     Object.assign(L, { st: 2, im, ims, base: ims[0].base, tris, verts }); return L; }
   const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _w = _m && new THREE.Matrix4(), _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
-  // every frame after build / release: each ore's stand-ins = its golems within FAR_M that are not built and not dead (the nearest FAR_MAX); never a built one (dup = 0)
+  // every frame after build / release: each kind's stand-ins = its golems within FAR_M (FAR_OUT_M hysteresis if already drawn) that are not built and not dead; never a built one (dup = 0). The FAR_MAX cap is a hard ceiling, not a nearest-N trim on the current map (t820u)
   function farTick(L, dt) { const T = D(), st = W.stats, MF = typeof MOB_FX !== 'undefined' ? MOB_FX.rows : {}; for (const k in W.lod) W.lod[k].list.length = 0;
-    for (const g of L) { g.far = false; if (g.inst || g.dead > 0 || g.d >= T.FAR_M) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); }
+    for (const g of L) { const was = g.far; g.far = false; g.farWas = was; if (g.inst || g.dead > 0 || g.d >= (was ? T.FAR_OUT_M || T.FAR_M : T.FAR_M)) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); } /* (t820u: hysteresis at the edge) */
     let draws = 0, inst = 0, tris = 0, dup = 0, nt = 0;
-    for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const A = Lk.list; for (const P of Lk.ims) if (P.im.parent !== M3.scene) M3.scene.add(P.im); if (A.length > T.FAR_MAX) { A.sort((a, b) => a.d - b.d); A.length = T.FAR_MAX; }
+    for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const A = Lk.list; for (const P of Lk.ims) if (P.im.parent !== M3.scene) M3.scene.add(P.im); if (A.length > T.FAR_MAX) { const kb = T.FAR_KEEP_M || 0; A.sort((a, b) => (a.d - (a.farWas ? kb : 0)) - (b.d - (b.farWas ? kb : 0))); A.length = T.FAR_MAX; W.stats.farCut = (W.stats.farCut || 0) + 1; } /* (t820u: never hit on the map now) */
       for (let i = 0; i < A.length; i++) { const g = A[i]; if (g.fx !== g.x || g.fy !== g.y) { g.fx = g.x; g.fy = g.y; g.fh = Explore.hAt(g.x, g.y); }
         let fy = g.fh; if (g.air > 0) { const F = MF[g.kind] && MF[g.kind].fly; if (F) { g.air = g.air < 0.01 ? 0 : g.air * Math.exp(-(dt || 0) * 3 / F.easeS); fy += F.h * g.air * U(); } else g.air = 0; } /* (t781u) a stand-in is still: one released in flight eases down onto the ground */
         _w.compose(_v.set(g.x, fy, g.y), _q.setFromAxisAngle(_up, g.face), _s.setScalar(U())); for (const P of Lk.ims) P.im.setMatrixAt(i, _m.multiplyMatrices(_w, P.base)); g.far = true; }
