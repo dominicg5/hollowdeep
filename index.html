@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='1111f8dc';
+<script>window.HD_BUILD='409b9d7e';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1111f8dc</div>
-<script src="assets/vendor/three.min.js?v=1111f8dc"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 409b9d7e</div>
+<script src="assets/vendor/three.min.js?v=409b9d7e"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -16405,12 +16405,34 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const pl = new THREE.PointLight(0xffa04a, 0.32, 3.2, 1.8); pl.position.set(0, 0.05, 0.2); ln.add(pl); (HM.inLights = HM.inLights || []).push(pl); return ln; }
   function plant(g, p, s = 1, kind = 0) { const pg = new THREE.Group(); pg.position.copy(p); pg.scale.setScalar(s); g.add(pg); const pot = toon(0x9c5432), potD = toon(0x7c3e22); part(pg, cyl(0.1, 0.14, 0.2, 14), pot, [0, 0.1, 0]); part(pg, cyl(0.15, 0.15, 0.035, 14), potD, [0, 0.2, 0]); part(pg, cyl(0.13, 0.13, 0.01, 14), toon(0x3a2616), [0, 0.215, 0], null, null, { ink: false });
     const lm = [toon(0x557d32), toon(0x3f6a2a), toon(0x6d9440)], r = prng(Math.round(p.x * 100 + p.z * 7 + 99)); const n = kind ? 12 : 8; for (let i = 0; i < n; i++) { const a = i / n * TAU + r(), L = (kind ? 0.12 : 0.2) + r() * 0.08, l = part(pg, ell(kind ? 0.025 : 0.05, L, 0.012), lm[i % 3], [Math.cos(a) * 0.05, 0.22 + L * 0.8, Math.sin(a) * 0.05]); l.rotation.order = 'YXZ'; l.rotation.set(0.35 + r() * 0.5, -a + Math.PI / 2, 0); } return pg; }
-  // (t878u, Dominic: 'a glowing blue halo around the vault door itself' instead of the symbols; 'the hole ... glowing like we have in the Lumen Circle') soft additive textures, no glyphs
+  // (t878u, Dominic: 'a glowing blue halo around the vault door itself'; 'the hole ... glowing like we have in the Lumen Circle') then: 'Put the symbols back inside the blue halo.'
   function vaultHaloTex(col) { return cv(256, 256, (x, w, h) => { const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128), c = (a) => 'rgba(' + col + ',' + a + ')'; // transparent over the door (r < 0.55 of the plane = the door's edge), brightest just outside it, then a long soft falloff
-      gr.addColorStop(0, c(0)); gr.addColorStop(0.5, c(0)); gr.addColorStop(0.56, c(1)); gr.addColorStop(0.64, c(0.65)); gr.addColorStop(0.8, c(0.22)); gr.addColorStop(1, c(0)); x.fillStyle = gr; x.fillRect(0, 0, w, h); }); }
+      gr.addColorStop(0, c(0)); gr.addColorStop(0.5, c(0)); gr.addColorStop(0.56, c(1)); gr.addColorStop(0.67, c(0.72)); gr.addColorStop(0.80, c(0.22)); gr.addColorStop(1, c(0)); x.fillStyle = gr; x.fillRect(0, 0, w, h); }); }
   function vaultHole(par) { // the Lumen Circle's glow recipe (LUMEN_CIRCLE_CFG.SIGIL: additive teal radial sprites, colour 0x9ff7ea, pulsing about 0.65 +- 0.2) on and around the hole; a normal-blended teal tint under it keeps the glow teal (not white) over the pale door plate
     const sp = (rad, c0, c1, z, op, add) => { const m = part(par, new THREE.PlaneGeometry(rad * 2, rad * 2), new THREE.MeshBasicMaterial({ map: radial(c0, c1), transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide, fog: false }), [0, 0, z], null, null, { ink: false, shadow: false }); m.renderOrder = 6; m.raycast = () => {}; return m; };
     return { tint: sp(0.62, 'rgba(10,205,200,1)', 'rgba(20,165,205,.5)', 0.226, 0.8, false), bloom: sp(0.36, 'rgba(150,255,245,.9)', 'rgba(60,220,210,.22)', 0.23, 0.7, true), core: sp(0.17, 'rgba(235,255,250,1)', 'rgba(120,240,220,.55)', 0.235, 0.9, true) }; }
+  function vaultRuneTex(i) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.clearRect(0, 0, 128, 128);
+    x.strokeStyle = 'rgba(230,255,255,1)'; x.fillStyle = 'rgba(160,255,250,0.35)'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(80,240,255,1)'; x.shadowBlur = 10;
+    const k = i % 8, sc = 28, o = 64; x.beginPath();
+    switch (k) {
+      case 0: x.moveTo(o, o - sc); x.lineTo(o + sc * 0.85, o + sc * 0.5); x.lineTo(o - sc * 0.85, o + sc * 0.5); x.closePath(); break;
+      case 1: x.arc(o, o, sc * 0.8, 0, Math.PI * 2); x.moveTo(o + sc * 0.28, o); x.arc(o, o, sc * 0.28, 0, Math.PI * 2); break;
+      case 2: x.moveTo(o, o - sc); x.lineTo(o + sc * 0.7, o); x.lineTo(o, o + sc); x.lineTo(o - sc * 0.7, o); x.closePath(); x.moveTo(o - sc * 0.7, o); x.lineTo(o + sc * 0.7, o); break;
+      case 3: x.moveTo(o - sc * 0.8, o - sc * 0.8); x.lineTo(o + sc * 0.8, o + sc * 0.8); x.moveTo(o + sc * 0.8, o - sc * 0.8); x.lineTo(o - sc * 0.8, o + sc * 0.8); x.moveTo(o, o - sc); x.lineTo(o, o + sc); break;
+      case 4: x.moveTo(o - sc, o); x.lineTo(o + sc, o); x.moveTo(o, o - sc); x.lineTo(o, o + sc); x.moveTo(o - sc * 0.55, o - sc * 0.55); x.lineTo(o + sc * 0.55, o + sc * 0.55); break;
+      case 5: x.moveTo(o, o - sc); x.lineTo(o, o + sc); x.moveTo(o - sc * 0.75, o - sc * 0.15); x.lineTo(o, o + sc * 0.45); x.lineTo(o + sc * 0.75, o - sc * 0.15); break;
+      case 6: x.arc(o, o, sc * 0.78, 0.35, Math.PI * 1.65); x.moveTo(o + sc * 0.25, o - sc * 0.55); x.lineTo(o, o - sc); x.lineTo(o - sc * 0.2, o - sc * 0.5); break;
+      default: x.moveTo(o - sc, o + sc * 0.65); x.lineTo(o, o - sc); x.lineTo(o + sc, o + sc * 0.65); x.moveTo(o - sc * 0.55, o + sc * 0.1); x.lineTo(o + sc * 0.55, o + sc * 0.1); break;
+    }
+    x.stroke(); const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex; }
+  // (Dominic, after t878u: 'Put the symbols back inside the blue halo.') 16 additive glyphs seated in the halo's bright band, just outside the iron frame, in front of the glow so they read clearly.
+  function vaultRuneRing(v, R, z, n, sz) { const g = new THREE.Group(); g.name = 'vaultRunes'; v.add(g);
+    const underM = () => new THREE.MeshBasicMaterial({ map: radial('rgba(6,18,48,0.95)', 'rgba(6,18,48,0)'), transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / n, p = [Math.cos(a) * R, Math.sin(a) * R, z], rot = [0, 0, a + Math.PI / 2];
+      const u = part(g, new THREE.PlaneGeometry(sz * 1.55, sz * 1.55), underM(), [p[0], p[1], z - 0.003], rot, null, { ink: false, shadow: false }); u.renderOrder = 6; u.raycast = () => {};
+      const mat = new THREE.MeshBasicMaterial({ map: vaultRuneTex(i), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 1, side: THREE.DoubleSide, fog: false });
+      const m = part(g, new THREE.PlaneGeometry(sz, sz), mat, p, rot, null, { ink: false, shadow: false }); m.userData.rune = i; m.renderOrder = 7; m.raycast = () => {}; }
+    return g; }
   function furnishRoom(g) { HM.obs = []; const W = HM.W, r = prng(64), wood = toon(0x6e4426), woodD = toon(0x4e301b), woodL = toon(0x8a5a32), iron = toon(0x45474b), ironD = toon(0x34363a), brass = toon(0xb8873a);
     // vault (2a / 2b / 3): a massive round iron door set in a stone-and-iron collar in the cliff rock. Stepped concentric faces (rim, riveted band,
     // inner plate, hub), a ring of big domed rivets, locking-bolt lugs round the rim, two heavy hinge blocks with pins on the left, a lever handle on
@@ -16453,7 +16475,8 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       const haloWash = hm(radial('rgba(40,110,255,.35)', 'rgba(30,90,255,.1)'), 2.0, -0.01, 0.8); haloWash.material.blending = THREE.NormalBlending;
       const haloLine = part(v, new THREE.TorusGeometry(0.865, 0.016, 8, 72), new THREE.MeshBasicMaterial(Object.assign({ color: 0x7cc4ff, opacity: 0.85 }, add)), [0, 0, 0.1], null, null, { ink: false, shadow: false }); haloLine.renderOrder = 5;
       const hole = vaultHole(v);
-      HM.vaultPort = { bore, rim, well, halo, rimGlow, haloRing, haloGlow, haloWash, haloLine, hole };
+      const runes = vaultRuneRing(v, 1.00, 0.15, 16, 0.145); // in the halo's bright band (plane r 1.5, peak ~0.56-0.67 of the plane = 0.84-1.00 m)
+      HM.vaultPort = { bore, rim, well, halo, rimGlow, haloRing, haloGlow, haloWash, haloLine, hole, runes };
       // light: a warm fill in front, a lantern on the far side to match the near one
       const vf = new THREE.PointLight(0xffc27a, 1.1, 3.6, 1.4); vf.position.set(0.3, 0.45, 1.4); v.add(vf); (HM.inLights = HM.inLights || []).push(vf); HM.vaultLight = vf; }
     wallLantern(g, V(-W / 2 + 0.32, 1.6, HMP.vault.z - 1.25), Math.PI / 2);
@@ -16985,7 +17008,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     if (HM.vaultPort) { const V = HM.vaultPort, t = HM.t || 0, pu = 0.5 + 0.5 * Math.sin(t * 0.55 * Math.PI * 2), sl = Math.sin(t * 1.7); // the hole breathes like the Lumen Circle's glow (0.65 +- 0.2); the halo breathes slower
       if (V.halo) V.halo.material.opacity = 0.6 + 0.25 * pu; if (V.rimGlow) V.rimGlow.material.opacity = 0.6 + 0.25 * pu; V.bore.material.opacity = 0.7 + 0.2 * pu;
       if (V.hole) { V.hole.core.material.opacity = 0.7 + 0.15 * sl; V.hole.bloom.material.opacity = 0.65 + 0.2 * sl; V.hole.tint.material.opacity = 0.7 + 0.15 * sl; }
-      if (V.haloRing) V.haloRing.material.opacity = 0.88 + 0.12 * Math.sin(t * 1.1); if (V.haloGlow) V.haloGlow.material.opacity = 0.5 + 0.15 * Math.sin(t * 1.1); if (V.haloWash) V.haloWash.material.opacity = 0.65 + 0.2 * Math.sin(t * 1.1); if (V.haloLine) V.haloLine.material.opacity = 0.7 + 0.2 * Math.sin(t * 1.1 + 0.6); }
+      if (V.haloRing) V.haloRing.material.opacity = 0.88 + 0.12 * Math.sin(t * 1.1); if (V.haloGlow) V.haloGlow.material.opacity = 0.5 + 0.15 * Math.sin(t * 1.1); if (V.runes) V.runes.children.forEach((m) => { if (m.userData && m.userData.rune != null) m.material.opacity = 0.9 + 0.1 * Math.sin(t * 1.1); }); if (V.haloWash) V.haloWash.material.opacity = 0.65 + 0.2 * Math.sin(t * 1.1); if (V.haloLine) V.haloLine.material.opacity = 0.7 + 0.2 * Math.sin(t * 1.1 + 0.6); }
     if (HM.ext.userData.lamp) HM.ext.userData.lamp.intensity = 0.85 + 0.08 * Math.sin(HM.t * 7) * Math.sin(HM.t * 3.1);
     if (HM.tickX) HM.tickX(dt); }
   function homeMark() { markBox(document.getElementById('homeCtl')); if (XD.box && XD.on) markBox(XD.box); }
