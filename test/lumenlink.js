@@ -14,11 +14,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const r = await p.evaluate(async () => { const o = {}, V = CharView, st = V.st, HM = V.HM, LC = LumenCircle, sim = (n) => V.sim(1 / 30, n), WS = Explore.WS;
     // a field drill on a Ledge Tether (as test/drillsplit.js sets one up)
     Skills.migrate(); S.skills.mining = Math.max(S.skills.mining || 0, Skills.xpToReach(10)); /* (a fresh save has no drill slot until Mining 5: give slots, as test/drillsplit.js does) */
-    Explore.build(); if (Craft.get('bag', 'stand:drill') < 2) Craft.add('bag', 'stand:drill', 2); if (Craft.get('bag', 'bit:bronze') < 4) Craft.add('bag', 'bit:bronze', 4);
+    Explore.build(); if (S.backpack) delete S.backpack['stand:drill']; if (Craft.get('bag', 'bit:bronze') < 4) Craft.add('bag', 'bit:bronze', 4);
     for (const id of Object.keys(Craft.ITEMS)) if (Craft.ITEMS[id].kind === 'teth') { const have = Craft.have(id); if (have < 8000) Craft.add('bag', id, 8000 - (Craft.get('bag', id) || 0)); }
     const door = Explore.doorSpots().find((q) => q.type === 'ledge'), N = Explore.ORE.nodes, near = N.filter((n) => !n.cliff && Explore.oreStand(n)).sort((a, c) => Math.hypot(a.x - door.x, a.y - door.y) - Math.hypot(c.x - door.x, c.y - door.y))[0], ni = N.indexOf(near);
-    const d = Explore.drillState().list.find((q) => !q.camp && q.node === ni) || Explore.drillDeploy(near, { bit: 'bronze', stand: 'stand:drill' }); if (!d) return { err: 'no drill (slots ' + Skills.slotsUnlocked() + ')' };
-    const sp = Explore.oreStand(near); Explore.enter(sp[0], sp[1]); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); if (!d.port) Explore.drillWire(d, true); o.drill = { id: d.id, port: d.port, linkable: LC.linkable().map((q) => q.id) };
+    const d = Explore.drillState().list.find((q) => !q.camp && q.node === ni) || Explore.drillDeploy(near, { bit: 'bronze' }); if (!d) return { err: 'no drill (slots ' + Skills.slotsUnlocked() + ')' };
+    const sp = Explore.oreStand(near); Explore.enter(sp[0], sp[1]); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); o.drill = { id: d.id, port: d.port || null, linkable: LC.linkable().map((q) => q.id) };
     // the room: tap the North slot -> she walks up, the picker opens with the drill; the capped slot refuses
     try { closeModalQuiet(); } catch (e) {} document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; sim(30); if (HM.mode !== 'in') V.setHomeMode('in'); sim(10);
     const L = HM.lr.L; st.gnd.x = L.cx; st.gnd.z = L.cz + 2.6; st.gnd.path = null; st.gnd.goal = null; sim(2);
@@ -31,13 +31,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // out in the world: the circle over the drill
     try { setTab('city'); } catch (e) {} Explore.enter(sp[0], sp[1]); for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
     { const sg = LC.sigils().map.n, m = Explore.DRILL.meshes.get(d.id), mp = m ? m.getWorldPosition(new THREE.Vector3()) : null, H = LC.hoverAnchors();
-      o.mapSigil = sg && mp && { vis: sg.visible, inScene: sg.inScene, dxz: +Math.hypot(sg.pos[0] - mp.x, sg.pos[2] - mp.z).toFixed(3), up: +((sg.pos[1] - mp.y) / WS).toFixed(3), wantUp: LUMEN_CIRCLE_CFG.SIGIL.mapY, bobM: LUMEN_CIRCLE_CFG.SIGIL.bob, task: sg.task };
+      const names = []; M3.scene.traverse((o) => { if (o.visible && o.name && /^lumenSigilMap:/.test(o.name)) names.push(o.name); });
+      const pr = Explore.DRILL.prompts && Explore.DRILL.prompts.get(d.id);
+      o.mapSigil = { vis: !!(sg && sg.visible), inScene: !!(sg && sg.inScene), names, lab: !!(pr && pr.lab && pr.lab.visible) };
       o.anchors = H.map((h) => ({ id: h.id, task: h.task, world: !!h.world, slot: !!h.slot })); }
     o.rate = { mul: LC.drillMul(d), cfg: LUMEN_CIRCLE_CFG.EFFECT.drillOreMul };
     if (typeof save === 'function') save(); o.saved = JSON.parse(JSON.stringify(S.lumenCircle)); return o; }).catch((e) => ({ err: e.message + ' ' + e.stack }));
   console.log(JSON.stringify(r).slice(0, 2500));
   // save + reload keeps the link
-  let r2 = null; if (!r.err) { await p.reload({ waitUntil: 'load' }); await boot();
+  let r2 = null; if (!r.err) { await p.reload({ waitUntil: 'load', timeout: 90000 }); await boot();
     r2 = await p.evaluate(async (did) => { const o = {}, LC = LumenCircle, V = CharView, st = V.st, HM = V.HM, sim = (n) => V.sim(1 / 30, n); LC.sync(true); const d = Explore.drillState().list.find((q) => q.id === did);
       o.kept = { linkOf: LC.linkOf('n'), active: LC.slot('n').active, port: d && d.port, world: !!(LC.hoverAnchors()[0] || {}).world };
       // Unlink through the picker clears both circles
@@ -45,25 +47,27 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       LC.openPicker('n'); const ub = document.querySelector('#modalBody [data-lc=unlink]'); if (ub) ub.click(); try { closeModalQuiet(); } catch (e) {} sim(3); LC.tickMap(1 / 30);
       o.unlink = { btn: !!ub, linkOf: LC.linkOf('n'), active: LC.slot('n').active, room: (LC.sigils().room.n || {}).visible, map: (LC.sigils().map.n || { visible: false }).visible, anchors: LC.hoverAnchors().length };
       // the tether unplugged -> the link clears; then the drill gone -> the link clears
-      LC.link('n', did); sim(3); LC.tickMap(1 / 30); const on1 = [(LC.sigils().room.n || {}).visible, (LC.sigils().map.n || {}).visible]; Explore.drillWire(d, false); LC.sync(true); sim(3); LC.tickMap(1 / 30);
-      o.unplug = { on1, linkOf: LC.linkOf('n'), room: LC.sigils().room.n.visible, map: (LC.sigils().map.n || { visible: false }).visible, relink: LC.link('n', did), picker: (() => { LC.openPicker('n'); const t = document.getElementById('modalBody').textContent; try { closeModalQuiet(); } catch (e) {} return /No drills out in the field/.test(t); })() };
-      Explore.drillWire(d, true); const l2 = LC.link('w', did); sim(3); const on2 = (LC.sigils().room.w || {}).visible; const D = Explore.drillState(); D.list.splice(D.list.indexOf(d), 1); LC.sync(true); sim(3); LC.tickMap(1 / 30);
-      o.gone = { l2, on2, linkOf: LC.linkOf('w'), room: LC.sigils().room.w.visible, map: (LC.sigils().map.w || { visible: false }).visible, task: S.lumenCircle.task.w || null }; return o; }, r.drill.id).catch((e) => ({ err: e.message + ' ' + e.stack }));
+      // (v7 / t860u) field tethers are gone, so unplugging is retired; picking the drill up still clears the link
+      LC.link('n', did); sim(3); LC.tickMap(1 / 30); const on1 = [(LC.sigils().room.n || {}).visible, !!(LC.sigils().map.n && LC.sigils().map.n.visible)];
+      const l2 = LC.link('w', did); sim(3); const on2 = (LC.sigils().room.w || {}).visible; const D = Explore.drillState();
+      const picked = Explore.drillPickUp(d) !== false; LC.sync(true); sim(3); LC.tickMap(1 / 30);
+      o.unplug = { on1, retired: true };
+      o.gone = { l2, on2, picked, linkOf: LC.linkOf('w'), room: !!(LC.sigils().room.w && LC.sigils().room.w.visible), map: !!(LC.sigils().map.w && LC.sigils().map.w.visible), task: S.lumenCircle.task.w || null }; return o; }, r.drill.id).catch((e) => ({ err: e.message + ' ' + e.stack }));
     console.log(JSON.stringify(r2).slice(0, 2000)); }
   ok(!r.err && r2 && !r2.err, 'ran ' + (r.err || (r2 && r2.err) || ''));
   if (!r.err && r2 && !r2.err) {
-    ok(!!r.drill.port && r.drill.linkable.includes(r.drill.id), `a field drill on a Ledge Tether (port ${r.drill.port}) is linkable ${JSON.stringify(r.drill)}`);
+    ok(r.drill.linkable.includes(r.drill.id), `a field drill is linkable without a tether (v7) ${JSON.stringify(r.drill)}`);
     ok(!r.locked.picker && !r.locked.link && r.locked.isLocked && !r.locked.modal, `the capped se slot refuses: no picker, no link ${JSON.stringify(r.locked)}`);
     ok(r.pick.opened === 'lc:n' && r.pick.shown && r.pick.btn, `tapping the North slot walks her up and opens the picker with that drill ${JSON.stringify(r.pick)}`);
     ok(r.link.linkOf === r.drill.id && r.link.slot.active && r.link.slot.task === 'drill:' + r.drill.id && r.link.unlinkBtn, `Link activates the slot and ties it to the drill ${JSON.stringify(r.link)}`);
     { const q = r.roomSigil; ok(q && q.vis && q.inScene && q.dx < 1e-3 && q.dz < 1e-3 && q.dy <= 0.051 && !q.others.length, `a symbol circle hovers over the slot at its anchor (bobbing), none over other slots ${JSON.stringify(q)}`); }
-    { const q = r.mapSigil; ok(q && q.vis && q.inScene && q.dxz < 0.01 && Math.abs(q.up - q.wantUp) <= q.bobM + 0.002 && q.task === 'drill:' + r.drill.id, `and one over the drill out in the world (${q && q.up} m up) ${JSON.stringify(q)}`); }
+    { const q = r.mapSigil; ok(q && !q.vis && !q.inScene && !q.names.length && !q.lab, `no symbol circle or Drill chip floats above the drill in the world ${JSON.stringify(q)}`); }
     ok(r.anchors.length === 1 && r.anchors[0].id === 'n' && r.anchors[0].world && r.anchors[0].slot, `hoverAnchors: the slot and the drill ${JSON.stringify(r.anchors)}`);
     ok(r.rate.cfg === 1 && r.rate.mul === 1, `no economy change: the link's ore/h multiplier placeholder is off (${r.rate.cfg})`);
-    ok(r2.kept.linkOf === r.drill.id && r2.kept.active && r2.kept.port && r2.kept.world && r2.roomOn, `save + reload keeps the link and its circle ${JSON.stringify([r2.kept, r2.roomOn])}`);
+    ok(r2.kept.linkOf === r.drill.id && r2.kept.active && r2.kept.world && r2.roomOn, `save + reload keeps the link and its room circle ${JSON.stringify([r2.kept, r2.roomOn])}`);
     { const q = r2.unlink; ok(q.btn && !q.linkOf && !q.active && !q.room && !q.map && !q.anchors, `Unlink clears it and hides both circles ${JSON.stringify(q)}`); }
-    { const q = r2.unplug; ok(q.on1.every(Boolean) && !q.linkOf && !q.room && !q.map && !q.relink && q.picker, `unplugging the drill's tether clears the link and hides both; it can't be linked again until re-strung ${JSON.stringify(q)}`); }
-    { const q = r2.gone; ok(q.l2 && q.on2 && !q.linkOf && !q.room && !q.map && !q.task, `the drill gone clears its link and hides both ${JSON.stringify(q)}`); }
+    ok(r2.unplug && r2.unplug.retired && r2.unplug.on1[0] && !r2.unplug.on1[1], `field tethers are retired: the room circle stays, none over the drill ${JSON.stringify(r2.unplug)}`);
+    { const q = r2.gone; ok(q.l2 && q.on2 && q.picked && !q.linkOf && !q.room && !q.map && !q.task, `the drill picked up clears its link and hides the room circle ${JSON.stringify(q)}`); }
   }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);

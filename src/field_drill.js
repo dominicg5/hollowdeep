@@ -10,6 +10,9 @@
 const DRILL_CFG = {
   FIELD_TETHERS: false, // (Dominic: remove all the tethers, keep the inventory tethers for now) no Ledge Tether ropes out in the field: no drill wiring, no drop tethers, no map cords
   MIGRATE: { STEP_MS: 300000 }, // the one-time pull of old field drills settles their offline time in 5 min steps first
+  // (t861u) while a drill is on, coal is drawn from the vault and ore teleports into the vault on this interval.
+  // BURN is coal per game hour by bit tier (the live fuel table; Explore.BITS[].burn stays in sync as a fallback).
+  FUEL: { XFER_MS: 1000, BURN: { bronze: 2, iron: 4, steel: 7, gold: 12, mithril: 20, rune: 32, lumen: 50, onyx: 80 } },
   LEN: 2.0,             // m, tip to the back of the cap (the lineup's stubby thick auger, a little over her height)
   R0: 0.35,             // m, body radius at the cap end (stubby: about 2.9 diameters long)
   TAPER: 0.6,           // body profile exponent from the tip shoulder to the cap (lower = fuller, more barrel-like)

@@ -3,8 +3,8 @@
    (house walkway -> past the tree -> this walkway: one straight path). Built in src/char3d.js (makeLumenRoom) from the numbers here.
    The floor circle: 1 centre slot + 8 outer slots (a compass: n = the far wall, s = the entry side, e = her right as she walks in).
    One outer slot, se (front right as she walks in), carries the locked brass cap.
-   NEXT FEATURE (not built yet, no visible effect here): an active slot will show a small glowing circle of symbols hovering above it, and also above
-   that slot's task out in the world (like the drill). The slot data and API below are the prep for it:
+   An active linked slot shows a small glowing circle of symbols hovering above it in the Lumen Circle room. There is no second circle out in the
+   world above the linked drill (t857u / t858u). The slot data and API below remain:
      LumenCircle.slots()            -> every slot { id, ring, angle, local, locked, active, task }
      LumenCircle.slot(id)           -> one slot (or null)
      LumenCircle.setActive(id, on)  -> false while locked; fires 'hd:lumencircle' on window
@@ -86,7 +86,7 @@ const LumenCircle = (() => {
     const root = document.getElementById('modalBody'); if (root) root.onclick = (e) => { const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); if (b.dataset.lc === 'link') link(id, b.dataset.id); else if (b.dataset.lc === 'unlink') unlink(id); openPicker(id); };
     PK.id = id; return true; }
   const PK = { id: null };
-  // ---- the levitating symbol circles: one over each active slot in the room, one over its linked drill out in the world ----
+  // ---- the levitating symbol circles: one over each active slot in the Lumen Circle room (none over the linked drill in the world, t857u/t858u) ----
   const SG = { room: {}, map: {}, roomPar: null, tex: null, glowTex: null, mapT: 0 };
   function sigilTex() { if (SG.tex) return SG.tex; const n = C.SIGIL.tex, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), h = n / 2, R = h * 0.96; x.translate(h, h); x.strokeStyle = '#ffffff'; x.fillStyle = '#ffffff'; x.lineCap = 'round';
     const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); }; ring(R, n * 0.018); ring(R * 0.8, n * 0.01); ring(R * 0.5, n * 0.012); ring(R * 0.18, n * 0.01);
@@ -106,12 +106,10 @@ const LumenCircle = (() => {
   // in the room (CharView's Ledge scene, called from its Skill Tree room tick while the Lumen room is shown)
   function tickRoom(t) { sync(); if (!SG.roomPar) return; const T = st(); C.SLOTS.forEach((s, i) => { const on = !!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id]); let g = SG.room[s.id];
     if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); }
-  // out in the world (the map scene, from Explore's tick): over each linked drill
-  function tickMap(dt) { sync(); if (typeof M3 === 'undefined' || !M3.scene) return; SG.mapT += dt || 0; const T = st(), WS = typeof Explore !== 'undefined' ? Explore.WS : 6.35, live = {};
-    C.SLOTS.forEach((s, i) => { const task = T.task[s.id]; if (!T.active[s.id] || locked(s.id) || !drillOf(task)) return; const p = taskAnchor(task); if (!p) return; live[s.id] = 1; let g = SG.map[s.id];
-      if (!g) { g = SG.map[s.id] = makeSigil(C.SIGIL.mapR * WS, WS, 'lumenSigilMap:' + s.id); M3.scene.add(g); } else if (g.parent !== M3.scene) M3.scene.add(g); place3(g, p, SG.mapT, i * 0.7); g.userData.task = task; });
-    for (const k in SG.map) if (!live[k]) SG.map[k].visible = false; }
-  window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; for (const k in SG.map) if (!T.active[k]) SG.map[k].visible = false; });
+  // links still sync while she is out on the map; no symbol circle is spawned over the drill (t857u / t858u)
+  function clearMapSigils() { for (const k in SG.map) { const g = SG.map[k]; g.visible = false; if (g.parent) g.parent.remove(g); } SG.map = {}; }
+  function tickMap(dt) { sync(); clearMapSigils(); }
+  window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; clearMapSigils(); });
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
   return { CFG: C, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
