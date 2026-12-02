@@ -276,6 +276,7 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
   await p.evaluate(() => { CharView.swEquip('R', 'steel', 10); CharView.swEquip('L', 'gold', 5); }); await p.waitForFunction(() => CharView.sw.w > 0.99, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
   await gr('sword', 'R', 'Idle'); await gr('sword', 'L', 'Idle');
   const HB = [await p.evaluate((s) => eval(s)('R'), hiltChk.toString()), await p.evaluate((s) => eval(s)('L'), hiltChk.toString())];
+  await p.waitForFunction(() => { const c = CharView.rig; return c && c._fgW && c._fgW.R > 0.97 && c._fgW.L > 0.97; }, null, { timeout: 60000 }).catch(() => {}); /* (the grip eases in per frame: wait for it, not a fixed 1.5 s - a slow frame left it at 0.86) */
   const CU = await p.evaluate((s) => eval(s)(), curlChk.toString());
   // (t790u, Dominic: never the T-pose) holding swords she stands in her own Idle (no fallback turns), hands down by her hips, each blade in her fist
   const SWI = await p.evaluate((src) => { const herPose = eval(src), c = CharView.rig, P = (n) => c.art.bones.find((b) => b.name === n).getWorldPosition(new THREE.Vector3()), k = c.root.getWorldScale(new THREE.Vector3()).x, hip = P('hips').y;
@@ -323,7 +324,7 @@ const IDS = ['stalk_lurker', 'mossmaw_toad', 'skytalon_hawk', 'glassback_dragonf
   const P = await p.evaluate((IDS) => { const g = CharView.pga; return { n: g.mobs.length, lazy: g.mobs.filter((m) => m.lazy).length, rows: IDS.map((id) => { const L = g.mobs.filter((m) => m.id === id), m = L[0]; if (!m || !m.ready) return [id, L.length, false]; const mats = []; m.root.traverse((o) => { if (o.isMesh && !o.userData.isInk) mats.push(o.material); });
       const r = Math.hypot(m.x, m.z), clips = ['Idle', 'Walk', 'Attack', 'Hit', 'Death'].filter((c) => m.clips.includes(c)).length; return [id, L.length, true, clips, +r.toFixed(2), +m.y.toFixed(3), m.root.parent === g.arena, mats.every((q) => q.map && q.map.encoding === THREE.sRGBEncoding && q.toneMapped === false && q.map.image && q.map.image.width > 0)]; }) }; }, IDS);
   for (const r of P.rows) ok(r[1] === 1 && r[2] && r[3] === 5 && r[4] < 7 && Math.abs(r[5]) < 0.01 && r[6] && r[7], `playground: ${r[0]} once, built in the arena with Idle / Walk / Attack / Hit / Death, sRGB WebP maps, no tone mapping ${JSON.stringify(r)}`);
-  ok(P.n - P.lazy === 12 && P.lazy === 28, 'playground has the mushroom + the Tin Golem + the 10 new monsters (plus the arena-28 batch, loaded by zone): ' + P.n + ' (' + P.lazy + ' lazy)');
+  ok(P.n - P.lazy === 12 && P.lazy === 27, 'playground has the mushroom + the Tin Golem + the 10 new monsters (plus the arena-28 batch, loaded by zone): ' + P.n + ' (' + P.lazy + ' lazy)');
   // (t779) Art's elbow hawk: landed (no fight), MobFx holds his wings + forewings on the Landed clip's pose; in a fight they ease back to the flight pose.
   // Its far stand-in (Landed pose) draws with the same Texture objects as the full hawk (Creatures' shared texture cache)
   const HK = await p.evaluate(async () => { await Creatures.load('skytalon_hawk'); const I = Creatures.make('skytalon_hawk', { screenEnc: true }), c = I.clips.Landed, B = {}; for (const b of I.bones) B[b.name] = b;

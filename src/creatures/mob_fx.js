@@ -10,6 +10,7 @@
 const MobFx = (() => {
   const T = () => (typeof MOB_FX !== 'undefined' ? MOB_FX : null), D2R = Math.PI / 180, TAU = Math.PI * 2;
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const _gq = [1, 0, 0, 0];
   let TX = null, CTX = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
   function tex() { if (TX) return TX; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); TX = new THREE.CanvasTexture(c); return TX; }
   function coinTex() { if (CTX) return CTX; const u = typeof COIN_DROPS !== 'undefined' && COIN_DROPS.ICON && COIN_DROPS.ICON.one; CTX = u ? new THREE.TextureLoader().load(u) : tex(); if (u) { if ('colorSpace' in CTX) CTX.colorSpace = THREE.SRGBColorSpace; else CTX.encoding = THREE.sRGBEncoding; } return CTX; }
@@ -17,6 +18,9 @@ const MobFx = (() => {
   // a bone's orientation in the model's frame (no scale), then a turn about a model-frame axis through the bone
   function mq(I, b, out) { out.identity(); for (let o = b; o && o !== I.model; o = o.parent) out.premultiply(o.quaternion); return out; }
   function turn(I, b, r, k) { if (!b || !k) return; mq(I, b, _q2).invert(); _a.set(r[0], r[1], r[2]).normalize().applyQuaternion(_q2); _q.setFromAxisAngle(_a, r[3] * k * D2R); b.quaternion.multiply(_q); }
+  // (arena28 t834u+) keyframes [t, a, b, c...] in seconds since the Attack started, eased (smoothstep) key to key; holds the first / last key outside them
+  function kf(K, t, out) { const n = K[0].length - 1; out.length = n; if (t <= K[0][0]) { for (let i = 0; i < n; i++) out[i] = K[0][i + 1]; return out; } for (let j = 1; j < K.length; j++) if (t <= K[j][0]) { const u = ss(K[j - 1][0], K[j][0], t); for (let i = 0; i < n; i++) out[i] = K[j - 1][i + 1] + (K[j][i + 1] - K[j - 1][i + 1]) * u; return out; } const L = K[K.length - 1]; for (let i = 0; i < n; i++) out[i] = L[i + 1]; return out; }
+  const _kv = [], AX = [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1]];
   function install(I) { const R = rowOf(I), S = I.fx = { R, t: 0, cur: null, curT: 0, combat: false, air: 0, walkW: 0, walkT: 0, fl: -1, dead: -1, p0: I.model.position.clone(), r0: I.model.rotation.x, s0: I.model.scale.clone(), parts: null, waveDone: true, emit: 0, gq: {} };
     const B = {}; for (const b of I.bones || []) B[b.name] = b; S.B = B; S.rest = I.rest || {};
     const p0 = I.play; I.play = (n, once) => { S.cur = n; S.curT = 0; S.waveDone = false; return p0(n, once); };
@@ -25,7 +29,12 @@ const MobFx = (() => {
     if (R.wingK) { const re = new RegExp(R.wingRe || '^wing'), idle = I.clips[C.idle]; for (const k in I.clips) { const c = I.clips[k]; if (!c._fxW) { c._fxW = c.tracks.filter((t) => re.test(t.name.split('.')[0])); c.tracks = c.tracks.filter((t) => !re.test(t.name.split('.')[0])); } }
       if (idle && idle._fxW.length) { const wc = idle._fxWc || (idle._fxWc = new THREE.AnimationClip('fxWings', idle.duration, idle._fxW)), a = I.mixer.clipAction(wc); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = R.wingK; a.play(); S.wingA = a; } }
     if (R.land) { const c = I.clips[R.land.clip]; S.land = {}; if (c) for (const n of R.land.bones) { const t = c.tracks.find((q) => q.name === n + '.quaternion'); if (t && B[n]) S.land[n] = new THREE.Quaternion().fromArray(t.values, 0); } } /* (t779) Art's Landed hold: its first key per wing bone */
-    if (R.gait) { const w = I.clips[C.walk]; if (w && !w._fxG) { const st = new Set(R.gait.strip); w._fxG = true; w.tracks = w.tracks.filter((t) => !st.has(t.name.split('.')[0])); } S.walkDur = w ? w.duration : 1; }
+    if (R.gait && R.gait.quad) { const Q = R.gait.quad, k = (I.def.size || 1), sc = I.model.scale.x; I.root.updateMatrixWorld(true); S.ik = {}; /* (arena28) the quad gait is two-bone IK in the model's side plane (y up, z forward): per leg the hip / knee / ankle at rest, in metres at size 1, and the rest angles of thigh and shin (psi = atan2(z, y)) */
+      const P = (b) => { const v = b.getWorldPosition(new THREE.Vector3()); I.model.worldToLocal(v); return [v.y * sc / k, v.z * sc / k]; };
+      for (const lg in Q.legs) { const b1 = B[lg + '.01'], b2 = B[lg + '.02'], b3 = B[lg + '.03']; if (!b1 || !b2 || !b3) continue; const h = P(b1), kn = P(b2), an = P(b3), l1 = Math.hypot(kn[0] - h[0], kn[1] - h[1]), l2 = Math.hypot(an[0] - kn[0], an[1] - kn[1]), p1 = Math.atan2(kn[1] - h[1], kn[0] - h[0]), p2 = Math.atan2(an[1] - kn[1], an[0] - kn[0]), pt = Math.atan2(an[1] - h[1], an[0] - h[0]);
+        let sg = Math.sin(p1 - pt) >= 0 ? 1 : -1; S.ik[lg] = { l1, l2, p1, p2, y: an[0] - h[0], z: an[1] - h[1], sg }; }
+      S.cycleM = 2 * Q.h / Q.duty; } /* one gait cycle = the ground the stance covers: a half-stroke h either side of the standing spot over duty of the cycle */
+    if (R.gait) { const w = I.clips[C.walk]; if (w && !w._fxG) { const st = new Set(R.gait.strip); w._fxG = true; w.tracks = w.tracks.filter((t) => !st.has('*') && !st.has(t.name.split('.')[0])); /* ('*': the whole Walk clip is replaced by the gait) */ } S.walkDur = w ? w.duration : 1; }
     if ((R.breath || R.wave) && typeof THREE !== 'undefined') { const g = new THREE.Group(); g.name = 'mobFx'; I.root.add(g); S.parts = []; S.fxG = g; const col = R.breath ? R.breath.color : R.wave.color;
       for (let i = 0; i < T().PARTS; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })); sp.visible = false; sp.raycast = () => {}; sp.renderOrder = 6; g.add(sp); S.parts.push({ sp, life: 0, max: 1, v: new THREE.Vector3(), s0: 0.1, s1: 0.3 }); } }
     if (R.aura) aura(I, R.aura);
@@ -37,17 +46,26 @@ const MobFx = (() => {
     I.fx.auraU = U; }
   function wrap(I) { const up = I.mixer.update.bind(I.mixer); I.mixer.update = (dt) => { const r = up(dt); try { post(I, dt); } catch (e) { if (!I.fx.err) { I.fx.err = String(e); console.warn('MobFx', e); } } return r; }; }
   function emit(I, S, P, at, dir, spd, spread, life, sz) { const q = S.parts.find((x) => x.life <= 0); if (!q) return; q.sp.position.copy(at); const a = (Math.random() - 0.5) * 2 * spread * D2R, b = (Math.random() - 0.5) * 2 * spread * D2R; q.v.copy(dir).applyAxisAngle(_a.set(0, 1, 0), a); q.v.y += Math.sin(b); q.v.normalize().multiplyScalar(spd * (0.8 + Math.random() * 0.4)); q.life = q.max = life; q.s0 = sz[0]; q.s1 = sz[1]; q.sp.visible = true; q.sp.material.color.setHex(Math.random() < 0.3 ? P.core : P.color); }
-  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, lean = 0, sq = 1;
+  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, pitch = 0, roll = 0, yaw = 0;
     const atk = S.cur === cl.attack && S.dead < 0, at = S.curT, hit = C.atkHitAt || 0.4;
     if (R) {
       // walk weight (eased) for the gait layer
       const walking = S.cur === cl.walk && S.dead < 0; S.walkW += ((walking ? 1 : 0) - S.walkW) * (1 - Math.exp(-dt * 10)); if (walking) S.walkT += dt;
-      if (R.gait && S.walkW > 0.01) { const ph = S.walkT / (S.walkDur || 1) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
-          /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, Math.sin(ph + g[4] * D2R) * S.walkW); L.copy(b.quaternion); } oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
+      if (R.walkLiftM) oy += R.walkLiftM * S.walkW; /* (arena28: some Walk poses dip a few cm under the floor - lifted by the measured dip while it walks) */
+      if (R.gait && (R.gait.strideM || R.gait.quad)) { const p = I.root.position, k = I.def.size || 1; if (!S.gp) S.gp = p.clone(); if (S.cur === cl.walk) S.gd = (S.gd || 0) + Math.hypot(p.x - S.gp.x, p.z - S.gp.z) / k; S.gp.copy(p); } /* (arena28 strideM: the gait phase follows the metres the root really travels - one cycle per strideM m of the model at size 1 - so the planted feet cannot slide, whatever the speed, size or push-back) */
+      if (R.gait && S.walkW > 0.01) { const ph = (R.gait.quad ? (S.gd || 0) / S.cycleM : R.gait.strideM ? (S.gd || 0) / R.gait.strideM : S.walkT / (S.walkDur || 1)) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
+          /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, (g[5] ? Math.max(0, Math.sin(ph + g[4] * D2R)) : Math.sin(ph + g[4] * D2R)) * S.walkW); L.copy(b.quaternion); }
+        if (R.gait.quad) { const Q = R.gait.quad, w = S.walkW, cyc = ph / TAU; for (const lg in Q.legs) { const K = S.ik[lg]; if (!K) continue; let u = (cyc + Q.legs[lg]) % 1; if (u < 0) u += 1; const fr = lg.indexOf('legF') === 0, sw = u >= Q.duty, v = sw ? (u - Q.duty) / (1 - Q.duty) : 0, e = v * v * (3 - 2 * v), s1 = sw ? -1 + 2 * e : 1 - 2 * u / Q.duty, lift = sw ? Math.sin(Math.PI * v) : 0;
+            /* (stance: the ankle stays at its standing height and slides back at the ground's speed; swing: eased forward, lifted liftM) */
+            let ty = K.y + (fr ? Q.liftF : Q.liftH) * lift, tz = K.z + Q.h * s1; const d0 = Math.hypot(ty, tz), dm = (K.l1 + K.l2) * 0.998, dn = Math.abs(K.l1 - K.l2) * 1.002 + 1e-4, d = Math.max(dn, Math.min(dm, d0)); if (d !== d0) { ty *= d / d0; tz *= d / d0; }
+            const pT = Math.atan2(tz, ty), al = Math.acos(Math.max(-1, Math.min(1, (K.l1 * K.l1 + d * d - K.l2 * K.l2) / (2 * K.l1 * d)))), p1 = pT + K.sg * al, ky = K.l1 * Math.cos(p1), kz = K.l1 * Math.sin(p1), p2 = Math.atan2(tz - kz, ty - ky), d1 = (p1 - K.p1) / D2R, d2 = (p2 - K.p2) / D2R;
+            const seg = [[lg + '.01', d1], [lg + '.02', d2 - d1], [lg + '.03', -d2 + (fr ? Q.pawF : Q.pawH) * lift]];
+            for (const [n, deg] of seg) { const b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const Lq = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0)); if (b.quaternion.equals(Lq)) b.quaternion.copy(r0); b.quaternion.slerp(r0, w); _gq[3] = deg; turn(I, b, _gq, w); Lq.copy(b.quaternion); } } }
+        oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
       // flight: lift off in a fight, land out of one; flap while up, wings folded down on the ground
       if (R.fly) { const F = R.fly, FM = F.flyWhenMoving; if (FM) { const p = I.root.position, k = I.root.scale.x || 1; if (!S.lp) S.lp = p.clone(); const dm = Math.hypot(p.x - S.lp.x, p.z - S.lp.z) / k; /* (t781u) moving = flying */
           if (dm < FM.jumpM && dt > 0 && dm / dt > FM.minV) S.mvT = FM.holdS; S.lp.copy(p); S.mvT = Math.max(0, (S.mvT || 0) - dt); }
-        S.air += (((S.combat || S.mvT > 0) && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
+        S.air += (((S.combat || S.mvT > 0 || F.always) && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
         for (const n in R.wings) { const b = B[n], W = R.wings[n]; if (!b || !S.rest[n]) continue; b.quaternion.copy(S.rest[n]); const flap = Math.sin(S.t * F.flapHz * TAU) * S.air; turn(I, b, W.flap, flap); for (const f of W.fold || []) turn(I, b, f, 1 - S.air); }
         /* (t779) landed = Art's Landed pose on the wings and forewings, slerped to the flight pose (rest + flap) by S.air; written after the mixer, so it holds */
         if (S.land) for (const n in S.land) { const b = B[n]; if (!b) continue; _q3.copy(R.wings[n] ? b.quaternion : S.rest[n]); b.quaternion.copy(S.land[n]).slerp(_q3, S.air); } }
@@ -55,7 +73,11 @@ const MobFx = (() => {
       if (atk) { const k = ss(hit * 0.25, hit, at) * (1 - ss(hit + 0.08, hit + ((R.lunge || R.jump || R.swing || {}).outS || 0.4), at));
         if (R.lunge) { oz += R.lunge.fwdM * k; oy += R.lunge.dyM * k; }
         if (R.jump) { const J = R.jump, u = (at - (hit - J.upS)) / J.upS; if (u > 0 && u < 1) oy += J.h * 4 * u * (1 - u); oz += J.fwdM * k; }
-        if (R.swing) for (const r of R.swing.rot) turn(I, B[R.swing.bone], r, k); }
+        if (R.swing) for (const r of R.swing.rot) turn(I, B[R.swing.bone], r, k);
+        /* (arena28) R.atk: bone turns (degrees about the model's x / y / z, parent bones first) and a root move [dz m, dy m, pitch deg, pivot z m] keyed in time to the hit, over whatever the clip does */
+        if (R.atk) { const A = R.atk; for (const n in A.bones) { const b = B[n]; if (!b) continue; kf(A.bones[n], at, _kv); for (let i = 0; i < 3; i++) if (_kv[i]) turn(I, b, AX[i], _kv[i]); }
+          if (A.sq) { kf(A.sq, at, _kv); sq *= _kv[0]; sxz = 1 + (1 - _kv[0]) * (A.sqBulge != null ? A.sqBulge : 0.6); } /* (clench: [t, y scale], the width swelling as it squashes) */
+          if (A.root) { kf(A.root, at, _kv); oz += _kv[0]; oy += _kv[1]; const pr = (_kv[2] || 0) * D2R, pz = _kv[3] || 0; pitch += pr; oy += Math.sin(pr) * pz; oz += pz * (1 - Math.cos(pr)); ox += _kv[4] || 0; roll += (_kv[5] || 0) * D2R; yaw += (_kv[6] || 0) * D2R; } } }
       // breath: a stream of flame from the mouth around the hit
       if (S.parts) { const P = R.breath; if (P && atk && at > hit + P.fromS && at < hit + P.toS) { const hb = B[P.bone]; if (hb) { S.emit += P.rate * dt; I.root.updateMatrixWorld(true); const mo = _v.fromArray(P.mouth); mq(I, hb, _q); const at3 = hb.localToWorld(new THREE.Vector3()); I.root.worldToLocal(at3); const sc = I.model.scale.x; at3.add(mo.multiplyScalar(sc));
             while (S.emit >= 1) { S.emit--; emit(I, S, P, at3, new THREE.Vector3(0, -0.12, 1), P.speed, P.spreadDeg, P.lifeS, P.sizeM); } } }
@@ -64,10 +86,13 @@ const MobFx = (() => {
         for (const q of S.parts) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; q.sp.material.opacity = 0; continue; } const u = 1 - q.life / q.max; q.sp.position.addScaledVector(q.v, dt); q.v.y += 0.4 * dt; const s = q.s0 + (q.s1 - q.s0) * u; q.sp.scale.set(s, s, 1); q.sp.material.opacity = Math.min(1, 4 * (1 - u)) * 0.9; } }
       if (S.auraU) S.auraU.uT.value = S.t; }
     // flinch (instead of the Hit clip)
-    if (S.fl >= 0) { const Fl = t0.FLINCH; S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= Fl.backM * k; lean -= Fl.leanDeg * D2R * k; sq = 1 - (1 - Fl.squash) * k; if (S.fl > Fl.inS + Fl.outS) S.fl = -1; }
+    if (S.fl >= 0) { const Fl = t0.FLINCH; S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= (Fl.backM || 0) * k; lean -= (Fl.leanDeg || 0) * D2R * k; sq = 1 - (1 - (Fl.squash || 1)) * k; if (Fl.shakeDeg) yaw += Fl.shakeDeg * D2R * k * Math.sin(S.fl * Fl.shakeHz * TAU);
+      /* (arena28, 'wince, no bob back') the hit lands on the head and neck: the head throws back and shudders (bone turns, after the clip's pose), the body does not move */
+      if (!S.hb) S.hb = (I.bones || []).filter((b) => /^(head|neck)(\.|$)/.test(b.name)).map((b) => ({ b, h: /^head/.test(b.name) })); for (const o of S.hb) { turn(I, o.b, AX[0], -(o.h ? Fl.headDeg : Fl.neckDeg) * k); turn(I, o.b, AX[1], (o.h ? 1 : 0.5) * Fl.headShakeDeg * k * Math.sin(S.fl * Fl.shakeHz * TAU)); }
+      if (S.fl > Fl.inS + Fl.outS) S.fl = -1; }
     // the coin-burst death: a swell, then gone
     let ds = 1; if (S.dead >= 0) { const Dd = t0.DEATH; S.dead += dt; const u = S.dead / Dd.popS; ds = u < 0.5 ? 1 + (Dd.swell - 1) * ss(0, 0.5, u) : Dd.swell * (1 - ss(0.5, 1, u)); }
-    m.position.set(S.p0.x, S.p0.y + oy, S.p0.z + oz); m.rotation.x = S.r0 + lean; m.scale.set(S.s0.x * ds, S.s0.y * ds * sq, S.s0.z * ds); }
+    m.position.set(S.p0.x + ox, S.p0.y + oy, S.p0.z + oz); m.rotation.set(S.r0 + lean + pitch, yaw, roll); m.scale.set(S.s0.x * ds * sxz, S.s0.y * ds * sq, S.s0.z * ds * sxz); }
   function combat(I, on) { if (I && I.fx) I.fx.combat = !!on; }
   function hit(I) { const S = I && I.fx; if (!S || !S.R || !S.R.flinch) return false; S.fl = 0; return true; }
   function popS() { const t = T(); return t ? t.DEATH.popS : 0; }
@@ -80,5 +105,39 @@ const MobFx = (() => {
       const a = Math.random() * TAU, ov = (Dd.outV[0] + Math.random() * (Dd.outV[1] - Dd.outV[0])) * k; RAIN.push({ sp, P, v: new THREE.Vector3(Math.cos(a) * ov, (Dd.upV[0] + Math.random() * (Dd.upV[1] - Dd.upV[0])) * k, Math.sin(a) * ov), y0: o.y, t: 0, life: Dd.lifeS * (0.8 + Math.random() * 0.4), g: Dd.g * k, fade: Dd.fadeS, spin: (Math.random() - 0.5) * 12 }); }
     if (!raf) { let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (let i = RAIN.length - 1; i >= 0; i--) { const c = RAIN[i]; c.t += dt; c.v.y -= c.g * dt; c.sp.position.addScaledVector(c.v, dt); if (c.sp.position.y < c.y0) { c.sp.position.y = c.y0; c.v.set(0, 0, 0); } c.sp.material.rotation += c.spin * dt; c.sp.material.opacity = 1 - ss(c.life - c.fade, c.life, c.t);
           if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); RAIN.splice(i, 1); } } raf = RAIN.length ? requestAnimationFrame(step) : 0; }; raf = requestAnimationFrame(step); } }
-  return { install, combat, hit, death, reset, popS, get rain() { return RAIN.length; } };
+  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors)
+  const BL = []; let blRaf = 0;
+  const bTex = () => tex();
+  function flashBurst(P, o, F) { const add = (sp) => { sp.raycast = () => {}; sp.renderOrder = 9; P.add(sp); return sp; }, mk = (col) => new THREE.SpriteMaterial({ map: bTex(), color: col, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, opacity: 1 });
+    const fc = F.flashColor, fl = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1], fc[2])))), co = add(new THREE.Sprite(mk(new THREE.Color(1, 0.95, 0.8)))); fl.position.copy(o); co.position.copy(o);
+    BL.push({ sp: fl, t: 0, life: F.flashS, s0: 0.3, s1: F.blastR * 2.8 }, { sp: co, t: 0, life: F.flashS * 0.6, s0: 0.2, s1: F.blastR * 1.1 });
+    for (let i = 0; i < F.embers; i++) { const e = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1] * 0.6, fc[2])))), a = Math.random() * TAU, v = F.emberSpeed * (0.5 + Math.random() * 0.8); e.position.copy(o); BL.push({ sp: e, t: 0, life: F.emberS * (0.7 + Math.random() * 0.6), s0: F.emberM, s1: F.emberM * 0.3, v: new THREE.Vector3(Math.cos(a) * v, 1 + Math.random() * 2.2, Math.sin(a) * v) }); }
+    kick(); }
+  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors)
+  function blast(I, F) { const P = I.root.parent; if (!P) return; const o = I.root.position; flashBurst(P, new THREE.Vector3(o.x, o.y + (I.def.height || 0.6) * 0.5, o.z), F); }
+  // (arena28, t843u) projectiles - the snail's fireball. One shot flies from a launch point (model frame) to her over a fixed time (distance / speed) on an arc, homing a little on where she is
+  // moving; a glowing sphere (never lit) with a halo and a short additive trail, pooled. Its colour is sampled from the creature's own texture's lava texels (lavaColor). At the end onHit(dist to her)
+  // is called and a flash with embers marks the impact. The row's proj table holds every number (speed, size, launch, arc, trail, flash, embers).
+  const PJ = { free: [], live: [] }, LV = {};
+  function lavaColor(I, P) { const id = I.def.id; if (LV[id]) return LV[id]; let col = new THREE.Color(P.color[0], P.color[1], P.color[2]), src = 'fallback'; try { let img = null; I.model.traverse((o) => { if (!img && o.isMesh && o.material && o.material.map && o.material.map.image) img = o.material.map.image; }); if (img) { const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, W, H).data, Q = P.lava; let n = 0, r = 0, g = 0, b = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > Q.minR && d[i] > d[i + 1] * Q.rg && d[i + 1] > d[i + 2] * Q.gb && d[i] - d[i + 2] > Q.rb) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } if (n > 20) { col = new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace); src = 'texture(' + n + 'px)'; } } } catch (e) { /* tainted / missing image: the row's fallback colour */ } col.src = src; return (LV[id] = col); }
+  function shotMk() { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })), tr = [];
+    core.raycast = () => {}; halo.raycast = () => {}; halo.renderOrder = 9; g.add(core); g.add(halo); const o = { g, core, halo, tr, hist: [] }; return o; }
+  function shoot(I, P, aim, onHit) { const par = I.root.parent; if (!par) return null; if (PJ.live.length >= P.max) return null; const o = PJ.free.pop() || shotMk(), col = lavaColor(I, P);
+    I.root.updateMatrixWorld(true); const a = I.model.localToWorld(_v.fromArray(P.launch).clone()); par.worldToLocal(a); const t0 = aim(new THREE.Vector3()); const L = Math.hypot(t0.x - a.x, t0.z - a.z);
+    o.from = a; o.aim0 = t0.clone(); o.T = Math.max(P.minS || 0.3, Math.hypot(L, t0.y - a.y) / P.speed); o.t = 0; o.P = P; o.aim = aim; o.onHit = onHit; o.par = par; o.col = col; o.hist.length = 0; o.acc = 0;
+    o.core.scale.setScalar(P.size); o.core.material.color.copy(col).multiplyScalar(P.glow); o.halo.material.color.copy(col); o.halo.material.opacity = P.haloA; o.halo.scale.setScalar(P.size * P.haloK); o.g.position.copy(a); par.add(o.g); o.g.visible = true;
+    while (o.tr.length < P.trail) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.raycast = () => {}; sp.renderOrder = 8; o.tr.push(sp); }
+    for (const sp of o.tr) { sp.material.color.copy(col); sp.visible = false; par.add(sp); }
+    PJ.live.push(o); kick(); return o; }
+  function pjStep(dt) { const aim = new THREE.Vector3(); for (let i = PJ.live.length - 1; i >= 0; i--) { const o = PJ.live[i], P = o.P; o.t += dt; const u = Math.min(1, o.t / o.T); o.aim(aim); const hx = o.aim0.x + (aim.x - o.aim0.x) * P.homing * u, hy = o.aim0.y + (aim.y - o.aim0.y) * P.homing * u, hz = o.aim0.z + (aim.z - o.aim0.z) * P.homing * u;
+      o.g.position.set(o.from.x + (hx - o.from.x) * u, o.from.y + (hy - o.from.y) * u + P.arcM * 4 * u * (1 - u), o.from.z + (hz - o.from.z) * u); const pulse = 1 + 0.12 * Math.sin(o.t * 40); o.core.scale.setScalar(P.size * pulse);
+      o.acc += dt; if (o.acc >= P.trailS / P.trail) { o.acc = 0; o.hist.unshift(o.g.position.clone()); if (o.hist.length > P.trail) o.hist.pop(); }
+      for (let k = 0; k < o.tr.length; k++) { const sp = o.tr[k], h = o.hist[k]; if (!h) { sp.visible = false; continue; } sp.visible = true; sp.position.copy(h); const f = 1 - (k + 1) / (o.tr.length + 1); sp.scale.setScalar(P.size * P.haloK * 0.9 * f); sp.material.opacity = P.haloA * f; }
+      if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7 };
+        flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } } } }
+  function kick() { if (blRaf) return; let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pjStep(dt);
+      for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= 6 * dt; c.sp.position.addScaledVector(c.v, dt); if (c.sp.position.y < 0.02) c.sp.position.y = 0.02; }
+        if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); BL.splice(i, 1); } } blRaf = (BL.length || PJ.live.length) ? requestAnimationFrame(step) : 0; }; blRaf = requestAnimationFrame(step); }
+  return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
 })();

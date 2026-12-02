@@ -296,7 +296,108 @@ const EMBER_BULETTE = Object.assign({}, SOP28_BASE, { id: 'ember_bulette', name:
 const CALDERA_SNAIL = Object.assign({}, SOP28_BASE, { id: 'caldera_snail', name: 'Caldera Snail', icon: '🐌', model: 'assets/models/creatures/caldera_snail_sop.glb', // 8998 tris, 0.45 MB; 1.26 m tall, 1.01 x 1.5 m (Fal x1.531); crawl wave, no feet
   level: 20, hp: 50, str: 4, def: 15, acc: 55, xp: 200, respawnS: RESPAWN_S.caldera_snail, height: 1.26, bodyR: 0.45, atkReach: 0.8, walkSpd: 0.15, clips: SOP28_MOVE, // Art's roster Lv 130
 });
-const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail']; // (arena28) by Art's roster level
+// (Dominic t835u: "the snake needs to be much smaller and honestly we should probably just delete it") ids listed here are off the arena roster: not in
+// SOP28_IDS / CREATURE_DATA, no spawn row, never fetched. Their row const and GLB stay in the repo - take the id out of this list to bring one back.
+const SOP28_OFF = ['saptide_serpent'];
+// (arena28, Dominic t834u-t850u) per-creature attack moves layered over Art's Attack clip by MobFx (src/creatures/mob_fx.js): atk.bones = bone turns in degrees about the
+// model's x (pitch: negative = a hanging limb swings forward / up, a nose goes up), y (yaw), z (roll), keys [t s since the attack began, x, y, z] eased key to key (parent bones
+// first); atk.root = the model's move [t, forward m, up m, pitch deg, pitch pivot z m]. The strike lands at t = 0.6 (the row's atkHitAt) and everything is back at 0 by ~1.1 s.
+// the ray's loop (arena28 t844u): a circle of radius R m through the spot in front of her (reach m ahead, at her head) - it flies out, round and dives through at hitAt,
+// banked into the turn, nose down into the dive and up out of it, climbing climbM on the way round; keys every step s as [t, fwd, up, pitch, pivot, side, roll, yaw]
+const swoopKeys = (P) => { const K = [], T = P.durS, w = (t) => { const u = (x) => Math.max(0, Math.min(1, x)), e = (x) => x * x * (3 - 2 * x); return e(u(t / P.inS)) * (1 - e(u((t - (T - P.outS)) / P.outS))); };
+  for (let t = 0; t <= T + 1e-9; t += P.stepS) { const f = 2 * Math.PI * (t - P.hitAt) / T, ww = w(t), cx = P.R - P.R * Math.cos(f), cz = P.reachM + P.R * Math.sin(f);
+    K.push([+t.toFixed(3), +(cz * ww).toFixed(3), +(P.climbM * Math.abs(Math.sin(f)) * ww).toFixed(3), +(-P.diveDeg * Math.sin(f) * ww).toFixed(1), 0, +(cx * ww).toFixed(3), +(-P.bankDeg * ww).toFixed(1), +(f * 180 / Math.PI * ww).toFixed(1)]); } return K; };
+const SOP28_FX = {
+  sunarm_gibbon: { atk: { bones: {
+    chest: [[0, 0, 0, 0], [0.3, -8, 0, 0], [0.5, -14, 0, 0], [0.6, 22, 0, 0], [0.8, 12, 0, 0], [1.1, 0, 0, 0]],
+    'arm.R.01': [[0, 0, 0, 0], [0.3, -150, 0, -15], [0.5, -172, 0, -20], [0.6, -50, 0, 0], [0.8, -38, 0, 0], [1.1, 0, 0, 0]],
+    'arm.R.02': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.5, -45, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'arm.L.01': [[0, 0, 0, 0], [0.32, -140, 0, 15], [0.52, -165, 0, 20], [0.6, -55, 0, 0], [0.8, -40, 0, 0], [1.1, 0, 0, 0]],
+    'arm.L.02': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.5, -45, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 14, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.06, 0.03], [0.6, 0.16, -0.03], [0.8, 0.08, 0], [1.1, 0, 0]] } },
+
+  goldgrain_griffin: { atk: { bones: { // (t834u) the left front talon rises high, then rakes down at the hit
+    chest: [[0, 0, 0, 0], [0.4, -14, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.01': [[0, 0, 0, 0], [0.3, -105, 0, 0], [0.5, -135, 0, 0], [0.6, -35, 0, 0], [0.8, -22, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.02': [[0, 0, 0, 0], [0.3, 30, 0, 0], [0.5, 45, 0, 0], [0.6, -10, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 18, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.05, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  kelpie_yearling: { atk: { bones: { // (t836u) rears up, the front legs kick, then it drops with one head striking at the hit and the second a beat later
+    'legF.L.01': [[0, 0, 0, 0], [0.12, -50, 0, 0], [0.32, -95, 0, 0], [0.45, -75, 0, 0], [0.6, -25, 0, 0], [1.1, 0, 0, 0]],
+    'legF.R.01': [[0, 0, 0, 0], [0.18, -55, 0, 0], [0.38, -100, 0, 0], [0.5, -70, 0, 0], [0.62, -25, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.02': [[0, 0, 0, 0], [0.2, 60, 0, 0], [0.45, 30, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'legF.R.02': [[0, 0, 0, 0], [0.2, 60, 0, 0], [0.45, 30, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'neck.L': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.45, -35, 0, 0], [0.6, 60, 0, 0], [0.85, 20, 0, 0], [1.2, 0, 0, 0]],
+    'head.L': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 25, 0, 0], [1.2, 0, 0, 0]],
+    'neck.R': [[0, 0, 0, 0], [0.4, -25, 0, 0], [0.55, -35, 0, 0], [0.76, 62, 0, 0], [1.0, 20, 0, 0], [1.25, 0, 0, 0]],
+    'head.R': [[0, 0, 0, 0], [0.55, -10, 0, 0], [0.76, 25, 0, 0], [1.25, 0, 0, 0]] },
+    root: [[0, 0, 0, 0, -0.41], [0.25, 0, 0, -32, -0.41], [0.45, 0, 0, -38, -0.41], [0.6, 0.18, 0, 6, -0.41], [0.78, 0.1, 0, 4, -0.41], [1.1, 0, 0, 0, -0.41]] } },
+  mooring_leech: { atk: { bones: { // (t837u) rears its front end back, then lunges at her, mouth first, and pulls back to its spot
+    'spine.f01': [[0, 0, 0, 0], [0.35, -18, 0, 0], [0.5, -22, 0, 0], [0.6, 14, 0, 0], [0.85, 4, 0, 0], [1.1, 0, 0, 0]],
+    'spine.f02': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    'spine.f03': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -15, 0, 0], [0.6, 22, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.18, 0.03], [0.6, 0.62, 0], [0.75, 0.3, 0], [1.1, 0, 0]] } },
+  ledge_lynx: { atk: { bones: { // (t839u) rises on its haunches, raises the right paw and swipes it across at the hit
+    chest: [[0, 0, 0, 0], [0.35, -12, 0, 8], [0.6, 6, 0, -6], [1.1, 0, 0, 0]],
+    'legF.R.01': [[0, 0, 0, 0], [0.3, -100, -25, 0], [0.5, -122, -40, 0], [0.6, -62, 45, 0], [0.8, -36, 22, 0], [1.1, 0, 0, 0]],
+    'legF.R.02': [[0, 0, 0, 0], [0.3, 45, 0, 0], [0.5, 62, 0, 0], [0.6, -5, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -8, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.1, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  gleamhorn_unicorn: { atk: { bones: { // (t841u) head and neck go down, horn pointing at her, and it lunges horn first at the hit
+    chest: [[0, 0, 0, 0], [0.4, -6, 0, 0], [0.6, 10, 0, 0], [1.1, 0, 0, 0]],
+    'neck.01': [[0, 0, 0, 0], [0.35, 28, 0, 0], [0.55, 40, 0, 0], [0.6, 36, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
+    'neck.02': [[0, 0, 0, 0], [0.35, 24, 0, 0], [0.55, 34, 0, 0], [0.6, 30, 0, 0], [0.85, 10, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.35, 18, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.01': [[0, 0, 0, 0], [0.35, -30, 0, 0], [0.5, -10, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.45, -0.12, 0], [0.6, 0.42, -0.03], [0.85, 0.15, 0], [1.1, 0, 0]] } },
+  glass_scorpion: { atk: { bones: { // (t847u) the tail arches back over the body, then the stinger stabs forward / down at the hit and recoils
+    'tail.01': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -30, 0, 0], [0.6, 38, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
+    'tail.02': [[0, 0, 0, 0], [0.35, -18, 0, 0], [0.5, -26, 0, 0], [0.6, 36, 0, 0], [0.85, 10, 0, 0], [1.1, 0, 0, 0]],
+    'tail.03': [[0, 0, 0, 0], [0.35, -14, 0, 0], [0.5, -22, 0, 0], [0.6, 34, 0, 0], [0.85, 8, 0, 0], [1.1, 0, 0, 0]],
+    'tail.04': [[0, 0, 0, 0], [0.35, -10, 0, 0], [0.5, -18, 0, 0], [0.6, 32, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    'tail.05': [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 24, 0, 0], [1.1, 0, 0, 0]],
+    chest: [[0, 0, 0, 0], [0.5, -4, 0, 0], [0.6, 6, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.04, 0], [0.6, 0.1, 0], [1.1, 0, 0]] } },
+  galehare: { atk: { bones: { // (t850u) crouches, springs at her and kicks both hind legs out at the top of the leap (the hit), then lands back at its spot
+    chest: [[0, 0, 0, 0], [0.15, 10, 0, 0], [0.6, -12, 0, 0], [1.0, 4, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.02': [[0, 0, 0, 0], [0.15, 40, 0, 0], [0.4, 70, 0, 0], [0.6, -50, 0, 0], [0.75, -20, 0, 0], [0.9, 40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.03': [[0, 0, 0, 0], [0.4, 30, 0, 0], [0.6, -40, 0, 0], [0.9, 10, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.02': [[0, 0, 0, 0], [0.15, 40, 0, 0], [0.4, 70, 0, 0], [0.6, -50, 0, 0], [0.75, -20, 0, 0], [0.9, 40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.03': [[0, 0, 0, 0], [0.4, 30, 0, 0], [0.6, -40, 0, 0], [0.9, 10, 0, 0], [1.2, 0, 0, 0]],
+    'arm.L.01': [[0, 0, 0, 0], [0.4, -40, 0, 0], [0.6, -60, 0, 0], [1.2, 0, 0, 0]],
+    'arm.R.01': [[0, 0, 0, 0], [0.4, -40, 0, 0], [0.6, -60, 0, 0], [1.2, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.15, 0, -0.05], [0.35, 0.18, 0.4], [0.6, 0.42, 0.62, -14, 0], [0.85, 0.2, 0.28], [1.05, 0.04, 0], [1.2, 0, 0]] } },
+  mossglider_ray: { fly: { headY: 1.6, h: 1.6, bob: 0.06, flapHz: 0.9, easeS: 0.6, always: true }, // (t844u) flies at her head height, wings flapping, bobbing; its attack is a looping dive at her
+    wings: { 'wing.L.01': { flap: [0, 0, 1, 26] }, 'wing.R.01': { flap: [0, 0, -1, 26] }, 'wing.L.02': { flap: [0, 0, 1, 22] }, 'wing.R.02': { flap: [0, 0, -1, 22] }, 'wing.L.03': { flap: [0, 0, 1, 18] }, 'wing.R.03': { flap: [0, 0, -1, 18] } },
+    atk: { bones: {}, root: swoopKeys({ R: 0.85, reachM: 0.75, climbM: 0.55, diveDeg: 28, bankDeg: 24, durS: 1.2, hitAt: 0.6, inS: 0.3, outS: 0.3, stepS: 0.05 }) } },
+  lantern_angler: { fly: { headY: 1.55, h: 1.45, bob: 0.07, flapHz: 0.7, easeS: 0.6, always: true }, // (t846u) swims through the air at head height - the same flight path as the ray; its attack is a lunge and bite
+    wings: { 'fin.L.01': { flap: [0, 0, 1, 24] }, 'fin.R.01': { flap: [0, 0, -1, 24] }, 'fin.L.02': { flap: [0, 0, 1, 18] }, 'fin.R.02': { flap: [0, 0, -1, 18] }, 'spine.b01': { flap: [0, 1, 0, 8] }, 'spine.b02': { flap: [0, 1, 0, 14] } },
+    atk: { bones: { jaw: [[0, 0, 0, 0], [0.35, 30, 0, 0], [0.55, 40, 0, 0], [0.6, 0, 0, 0], [0.9, 10, 0, 0], [1.1, 0, 0, 0]],
+      'spine.f01': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
+      root: [[0, 0, 0], [0.45, -0.25, 0.08, -12, 0], [0.6, 0.75, -0.08, 14, 0], [0.85, 0.3, 0, 0, 0], [1.1, 0, 0]] } },
+  caldera_snail: { atk: { bones: { // (t843u) clenches - head and front end pull in, the whole body squashes down - then lets go at the hit, and the fireball leaves the cauldron
+      'spine.f01': [[0, 0, 0, 0], [0.3, 16, 0, 0], [0.55, 22, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
+      'spine.f02': [[0, 0, 0, 0], [0.3, 14, 0, 0], [0.55, 20, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
+      head: [[0, 0, 0, 0], [0.3, 22, 0, 0], [0.55, 30, 0, 0], [0.6, -14, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
+      'spine.b01': [[0, 0, 0, 0], [0.3, -10, 0, 0], [0.55, -14, 0, 0], [0.6, 6, 0, 0], [1.2, 0, 0, 0]] },
+      sq: [[0, 1], [0.3, 0.93], [0.55, 0.87], [0.6, 1.05], [0.8, 0.99], [1.2, 1]],
+      root: [[0, 0, 0], [0.55, -0.05, 0], [0.6, 0.06, 0.01], [1.2, 0, 0]] } },
+  sunspot_leopard: { gait: { strip: ['*'], bobM: 0.012, // (t845u, t848u) the walk rebuilt as a lateral-sequence big-cat walk, driven by the metres walked:
+      // quad: feet land BL, FL, BR, FR a quarter cycle apart; each hip sweeps A deg either side at one steady rate through the stance (duty of the cycle), so the planted paw moves with the ground,
+      // then swings forward eased, lifting liftF / liftH m (the paw folds pawF / pawH deg). Each leg is solved by two-bone IK in the side plane so the ankle holds its standing height and moves back at the ground's speed in the stance: a planted paw cannot slide. h = the half-stroke (m at size 1); one cycle = 2h / duty of ground.
+      quad: { legs: { 'legH.L': 0, 'legF.L': 0.75, 'legH.R': 0.5, 'legF.R': 0.25 }, h: 0.2, duty: 0.62, liftF: 0.1, liftH: 0.09, pawF: 28, pawH: 24 },
+      // the body over it (Art's whole Walk clip is replaced: strip '*'), sinusoids of the same cycle [axis x, y, z, degrees, phase deg]: a low shoulder roll (small - the front paws hang from the chest and must stay planted), the neck and head turning against it (the head stays steady), the tail swinging behind
+      bones: { chest: [0, 0.3, 1, 0.7, 90], 'neck.01': [0, 1, 0.4, -1.5, 90], 'neck.02': [0, 1, 0.3, -1.5, 90], head: [0, 1, 0.2, -1, 90],
+        'tail.01': [0, 1, 0, 8, 0], 'tail.02': [0, 1, 0, 11, -50], 'tail.03': [0, 1, 0, 13, -100], 'tail.04': [0, 1, 0, 15, -150] } } },
+  coaldigger_badger: { walkLiftM: 0.026 },
+  cinder_glyptodon: { walkLiftM: 0.029 },
+  lumenjaw_croc: { walkLiftM: 0.022 },
+};
+const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail'].filter((id) => !SOP28_OFF.includes(id)); // (arena28) by Art's roster level
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 // (Dominic, card t573s2565 via Art: 'Monster levels shouldn't exceed what we can kill at whatever level requires iron ore') the cap = the level that unlocks
@@ -310,6 +411,63 @@ const MONSTER_LEVELS = {
 };
 const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG,
   popbug: POPBUG, kelpie_yearling: KELPIE_YEARLING, mooring_leech: MOORING_LEECH, galehare: GALEHARE, coaldigger_badger: COALDIGGER_BADGER, lantern_angler: LANTERN_ANGLER, sunspot_leopard: SUNSPOT_LEOPARD, umbra_tarantula: UMBRA_TARANTULA, lodestone_horse: LODESTONE_HORSE, goldgrain_griffin: GOLDGRAIN_GRIFFIN, sunarm_gibbon: SUNARM_GIBBON, ringmaw_centipede: RINGMAW_CENTIPEDE, stonegaze_basilisk: STONEGAZE_BASILISK, firedamp_tick: FIREDAMP_TICK, slatescale_pangolin: SLATESCALE_PANGOLIN, saptide_serpent: SAPTIDE_SERPENT, ledge_lynx: LEDGE_LYNX, cinderslug: CINDERSLUG, heartwood_kirin: HEARTWOOD_KIRIN, glass_scorpion: GLASS_SCORPION, mossglider_ray: MOSSGLIDER_RAY, rustjaw_hyena: RUSTJAW_HYENA, lumenjaw_croc: LUMENJAW_CROC, gleamhorn_unicorn: GLEAMHORN_UNICORN, obsidian_jackal: OBSIDIAN_JACKAL, cinder_glyptodon: CINDER_GLYPTODON, ember_bulette: EMBER_BULETTE, caldera_snail: CALDERA_SNAIL };
+for (const id of SOP28_OFF) delete CREATURE_DATA[id]; // (t835u) retired rows are not creatures any more
+// (arena28, Dominic t834u-t854u) per-creature tweaks, as tables:
+//   SOP28_WALK_X: walk faster - the row's walkSpd and its Walk clip's timeScale (clipSpeed.walk) both x this, so the feet still plant (walkSync keeps them matched);
+//   SOP28_SIZE:   a bigger creature - x this on its height (the loader scales the whole model to it), body radius, attack reach and walk speed (its Walk clip stays the same
+//                 cycle rate: a giant's stride is longer, not quicker), and the metre values of its attack's root move; spawns and roam are set in PLAYGROUND_COMBAT.CREATURES.
+// the real footprint of each mesh at size 1, from its skinned vertices at the Idle pose (measured in the game, x 0.85 so tails / horns / wings / hair do not count whole):
+// [half length m, half width m, centre z m]. The fight measures her stand-off and every reach from this capsule (src/char3d.js pgaFD), not from the round bodyR, so she stops
+// just outside a long creature's body wherever she meets it (t842u: she stood inside the centipede).
+const SOP28_FOOT = {
+  popbug: [0.38, 0.29, 0.00],
+  kelpie_yearling: [0.66, 0.34, 0.00],
+  mooring_leech: [0.59, 0.13, 0.00],
+  galehare: [0.25, 0.14, 0.00],
+  coaldigger_badger: [0.47, 0.18, -0.00],
+  lantern_angler: [0.51, 0.42, 0.01],
+  sunspot_leopard: [0.71, 0.22, 0.01],
+  umbra_tarantula: [0.59, 0.65, 0.00],
+  lodestone_horse: [0.98, 0.34, 0.00],
+  goldgrain_griffin: [0.84, 0.89, 0.01],
+  sunarm_gibbon: [0.24, 0.46, 0.00],
+  ringmaw_centipede: [1.02, 0.45, 0.01],
+  stonegaze_basilisk: [0.76, 0.31, 0.00],
+  firedamp_tick: [0.42, 0.42, -0.00],
+  slatescale_pangolin: [0.55, 0.18, 0.01],
+  ledge_lynx: [0.60, 0.18, -0.00],
+  cinderslug: [0.67, 0.17, -0.00],
+  heartwood_kirin: [0.89, 0.28, 0.01],
+  glass_scorpion: [0.76, 0.54, 0.01],
+  mossglider_ray: [0.68, 0.65, -0.00],
+  rustjaw_hyena: [0.68, 0.21, 0.00],
+  lumenjaw_croc: [1.09, 0.37, 0.01],
+  gleamhorn_unicorn: [0.86, 0.30, -0.01],
+  obsidian_jackal: [0.59, 0.15, 0.00],
+  cinder_glyptodon: [0.93, 0.40, 0.00],
+  ember_bulette: [1.02, 0.49, 0.01],
+  caldera_snail: [0.64, 0.42, 0.01]
+};
+// (Dominic t834u) the popbug's fuse: below belowHp (and alive) it pulses red - the colour lerps toward color by tint, plus a glow - at pulseHz[0] rising to pulseHz[1] over fuseS s;
+// if it is not killed by then it blows: a flash of blastR m (flashColor, flashS, embers), the normal death (coins, XP), and blastDmg HP to her if she is within blastR m.
+const SOP28_FUSE = { popbug: { belowHp: 4, fuseS: 5, blastR: 2.5, blastDmg: 5, pulseHz: [1.5, 9], color: [1, 0.08, 0.04], tint: 0.65, glow: 0.9, flashColor: [1, 0.5, 0.12], flashS: 0.4, embers: 16, emberSpeed: 3.2, emberS: 0.7, emberM: 0.16 } };
+for (const id in SOP28_FUSE) if (CREATURE_DATA[id]) CREATURE_DATA[id].fuse = SOP28_FUSE[id];
+// (Dominic t843u) the snail's fireball: it leaves the cauldron opening (launch, model frame m) at the attack's hit time (0.6 s) and flies speed m/s on an arc arcM high to her chest (aimY), homing
+// on her by homing (0..1); the damage lands on IMPACT, and only if the ball ends within hitR m of her. Colour = the average of the lava texels of the snail's own texture (lava: the thresholds
+// that pick them), color is only the fallback; glow brightens the core, haloK sizes the halo, trail sprites over trailS s, flashM/flashS/embers the impact flash.
+const SOP28_PROJ = { caldera_snail: { atkReach: 4.5, proj: { speed: 6.5, size: 0.16, haloK: 3.2, haloA: 0.5, glow: 1.0, launch: [0, 1.12, -0.02], arcM: 0.55, aimY: 0.95, hitR: 0.9, homing: 0.7, minS: 0.35, max: 3, trail: 9, trailS: 0.3, flashM: 1.1, flashS: 0.3, embers: 8, emberSpeed: 2.4, color: [0.93, 0.4, 0.09], lava: { minR: 190, rg: 1.25, gb: 1.4, rb: 120 } } } };
+for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) Object.assign(CREATURE_DATA[id], SOP28_PROJ[id]);
+const SOP28_WALK_X = { sunarm_gibbon: 2.75, goldgrain_griffin: 2.4, gleamhorn_unicorn: 2, coaldigger_badger: 2 };
+// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
+// creature's height, body radius, footprint, reach, walk speed and the metre values of its attack move. Only the lynx (10), leopard (7) and pangolin (6) are exact asks.
+const SOP28_SIZE = { ledge_lynx: 10, sunspot_leopard: 7, slatescale_pangolin: 6,
+  lumenjaw_croc: 5, ember_bulette: 5, cinder_glyptodon: 5, stonegaze_basilisk: 4.5, ringmaw_centipede: 4, heartwood_kirin: 4, goldgrain_griffin: 4, kelpie_yearling: 4, gleamhorn_unicorn: 4, lodestone_horse: 3.5,
+  umbra_tarantula: 3.5, glass_scorpion: 3.5, cinderslug: 3.5, rustjaw_hyena: 3, coaldigger_badger: 3, sunarm_gibbon: 3, mooring_leech: 3, obsidian_jackal: 2.5, caldera_snail: 2.5, mossglider_ray: 2.5,
+  lantern_angler: 2.5, galehare: 2, firedamp_tick: 2, popbug: 2 };
+for (const id in SOP28_FOOT) { const C = CREATURE_DATA[id]; if (C) C.foot = SOP28_FOOT[id].slice(); }
+for (const id in SOP28_WALK_X) { const C = CREATURE_DATA[id]; if (!C) continue; C.walkSpd = +(C.walkSpd * SOP28_WALK_X[id]).toFixed(3); C.clipSpeed = Object.assign({}, C.clipSpeed, { walk: +(((C.clipSpeed && C.clipSpeed.walk) || 1) * SOP28_WALK_X[id]).toFixed(3) }); }
+for (const id in SOP28_SIZE) { const C = CREATURE_DATA[id], k = SOP28_SIZE[id]; if (!C) continue; C.size = k; for (const f of ['height', 'bodyR', 'atkReach', 'walkSpd']) C[f] = +(C[f] * k).toFixed(3); if (C.foot) C.foot = C.foot.map((v) => +(v * k).toFixed(3)); const fx = SOP28_FX[id]; if (fx && fx.atk && fx.atk.root) for (const key of fx.atk.root) { key[1] *= k; key[2] *= k; if (key[4] != null) key[4] *= k; if (key[5] != null && key[5] === +key[5]) key[5] *= k; } if (fx && fx.walkLiftM) fx.walkLiftM *= k; if (fx && fx.fly && fx.fly.headY) fx.fly.h = +(fx.fly.headY - C.height * 0.5).toFixed(3); /* (a flyer's body CENTRE is at her head height: the model's feet are headY - half its height up) */ if (C.proj) C.proj.size *= k; if (C.fuse) { /* (the popbug's blast is sized to her, not to it) */ } }
+for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) CREATURE_DATA[id].atkReach = SOP28_PROJ[id].atkReach; // (a ranged reach is metres to her, not body-sized)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // (Dominic t580u in Art's chat; t736u: "Mosby and Theus will be replaced by these completely and reinstalled with the same motions and noises as before. This
@@ -582,7 +740,7 @@ const MOB_FX = {
   // every death: no fall - a quick swell and pop, and a small rain of gold coins out of where it stood (the coins themselves still go by COIN_DROPS)
   DEATH: { popS: 0.35, swell: 1.15, coins: 14, upV: [1.8, 2.8], outV: [0.4, 1.2], g: 7.0, lifeS: 1.3, sizeM: 0.16, fadeS: 0.35 },
   // a flinch instead of the Hit clip: a jolt back and a lean away, squashed a little
-  FLINCH: { backM: 0.08, leanDeg: 10, squash: 0.94, inS: 0.06, outS: 0.3 },
+  FLINCH: { backM: 0, leanDeg: 0, squash: 0.98, inS: 0.05, outS: 0.28, shakeDeg: 1.2, shakeHz: 16, headDeg: 24, neckDeg: 12, headShakeDeg: 10 }, // (arena28) a wince, not a bob back: no body move at all - the head throws back (headDeg) and the neck follows (neckDeg), both shudder (headShakeDeg at shakeHz); the whole body only trembles shakeDeg
   BLOCK_S: 0.25,    // a creature whose step is held back (a wall, the arena edge, another creature, her) this long stops and plays Idle
   BLOCK_K: 0.3,     // ...held back = it moved less than this share of the step it tried
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
@@ -616,7 +774,7 @@ const MOB_FX = {
     },
     stalk_lurker: { flinch: true, gait: { strip: ['lf.L', 'lf.R', 'lb.L', 'lb.R', 'body', 'root'], bones: { 'lf.L': [1, 0, 0, 18, 0], 'lb.R': [1, 0, 0, 18, 0], 'lf.R': [1, 0, 0, 18, 180], 'lb.L': [1, 0, 0, 18, 180] }, bobM: 0.012 } },
     stonehide_hog: { flinch: true },
-    ...Object.fromEntries(SOP28_IDS.map((id) => [id, { flinch: true }])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
+    ...Object.fromEntries(SOP28_IDS.map((id) => [id, Object.assign({ flinch: true }, SOP28_FX[id])])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
   },
 };
 
@@ -664,7 +822,7 @@ const PLAYGROUND_COMBAT = {
   ATTACK_INTERVAL_S: 3,
   // (arena28, Dominic: 'expand the arena significantly to hold all of these') the arena's radius in metres (was 7): her walkable floor is ARENA_R - 0.3, wandering
   // stays inside ARENA_R - 1.2, the low ring wall stands at ARENA_R + 0.7. The flagstone courses and radial joints keep their spacing as it grows
-  ARENA_R: 18,
+  ARENA_R: 36, // (arena28 stage 2: 18 -> 36 m, so the x2-x10 creatures fit with their real footprints)
   // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
   // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
   LAZY: { LOAD_M: 13, FETCHES: 2 },
@@ -688,36 +846,37 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
-    // (arena28) Art's batch 28, one each: the 12 lowest levels on a ring 9.5 m out, the 16 higher ones on a ring 14.5 m out (lazy: loaded by zone, PLAYGROUND_COMBAT.LAZY)
-    { id: 'popbug', at: [2.46, 0, 9.18], roam: 1.6, lazy: true },
-    { id: 'kelpie_yearling', at: [6.72, 0, 6.72], roam: 1.6, lazy: true },
-    { id: 'mooring_leech', at: [9.18, 0, 2.46], roam: 1.6, lazy: true },
-    { id: 'galehare', at: [9.18, 0, -2.46], roam: 1.6, lazy: true },
-    { id: 'coaldigger_badger', at: [6.72, 0, -6.72], roam: 1.6, lazy: true },
-    { id: 'lantern_angler', at: [2.46, 0, -9.18], roam: 1.6, lazy: true },
-    { id: 'sunspot_leopard', at: [-2.46, 0, -9.18], roam: 1.6, lazy: true },
-    { id: 'umbra_tarantula', at: [-6.72, 0, -6.72], roam: 1.6, lazy: true },
-    { id: 'lodestone_horse', at: [-9.18, 0, -2.46], roam: 1.6, lazy: true },
-    { id: 'goldgrain_griffin', at: [-9.18, 0, 2.46], roam: 1.6, lazy: true },
-    { id: 'sunarm_gibbon', at: [-6.72, 0, 6.72], roam: 1.6, lazy: true },
-    { id: 'ringmaw_centipede', at: [-2.46, 0, 9.18], roam: 1.6, lazy: true },
-    { id: 'stonegaze_basilisk', at: [0.00, 0, 14.50], roam: 1.8, lazy: true },
-    { id: 'firedamp_tick', at: [5.55, 0, 13.40], roam: 1.8, lazy: true },
-    { id: 'slatescale_pangolin', at: [10.25, 0, 10.25], roam: 1.8, lazy: true },
+    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x10, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
+    // every other creature is the nearest free spot to its old ring position whose real footprint (SOP28_FOOT) and roam clear every other footprint (src arena28 layout)
+    { id: 'popbug', at: [8.62, 0, 22.44], roam: 1.2, lazy: true },
+    { id: 'kelpie_yearling', at: [24.96, 0, 6.69], roam: 1.6, lazy: true },
+    { id: 'mooring_leech', at: [11.52, 0, 17.75], roam: 1.6, lazy: true },
+    { id: 'galehare', at: [-3.77, 0, -8.48], roam: 1.2, lazy: true },
+    { id: 'coaldigger_badger', at: [11.52, 0, -17.75], roam: 1.6, lazy: true },
+    { id: 'lantern_angler', at: [-21.75, 0, -12.56], roam: 1.6, lazy: true },
+    { id: 'sunspot_leopard', at: [-11.50, 0, -19.92], roam: 0.5, lazy: true },
+    { id: 'umbra_tarantula', at: [-5.85, 0, 21.83], roam: 1.6, lazy: true },
+    { id: 'lodestone_horse', at: [-12.52, 0, -0.00], roam: 1.6, lazy: true },
+    { id: 'goldgrain_griffin', at: [8.38, 0, 9.30], roam: 1.6, lazy: true },
+    { id: 'sunarm_gibbon', at: [-2.25, 0, -21.40], roam: 0.8, lazy: true },
+    { id: 'ringmaw_centipede', at: [-0.69, 0, 13.22], roam: 1.6, lazy: true },
+    { id: 'stonegaze_basilisk', at: [18.64, 0, 10.76], roam: 1.6, lazy: true },
+    { id: 'firedamp_tick', at: [1.11, 0, 21.13], roam: 1.2, lazy: true },
+    { id: 'slatescale_pangolin', at: [-9.50, 0, 16.45], roam: 0.5, lazy: true },
     { id: 'saptide_serpent', at: [13.40, 0, 5.55], roam: 1.8, lazy: true },
-    { id: 'ledge_lynx', at: [14.50, 0, 0.00], roam: 1.8, lazy: true },
-    { id: 'cinderslug', at: [13.40, 0, -5.55], roam: 1.8, lazy: true },
-    { id: 'heartwood_kirin', at: [10.25, 0, -10.25], roam: 1.8, lazy: true },
-    { id: 'glass_scorpion', at: [5.55, 0, -13.40], roam: 1.8, lazy: true },
-    { id: 'mossglider_ray', at: [0.00, 0, -14.50], roam: 1.8, lazy: true },
-    { id: 'rustjaw_hyena', at: [-5.55, 0, -13.40], roam: 1.8, lazy: true },
-    { id: 'lumenjaw_croc', at: [-10.25, 0, -10.25], roam: 1.8, lazy: true },
-    { id: 'gleamhorn_unicorn', at: [-13.40, 0, -5.55], roam: 1.8, lazy: true },
-    { id: 'obsidian_jackal', at: [-14.50, 0, -0.00], roam: 1.8, lazy: true },
-    { id: 'cinder_glyptodon', at: [-13.40, 0, 5.55], roam: 1.8, lazy: true },
-    { id: 'ember_bulette', at: [-10.25, 0, 10.25], roam: 1.8, lazy: true },
-    { id: 'caldera_snail', at: [-5.55, 0, 13.40], roam: 1.8, lazy: true },
-  ],
+    { id: 'ledge_lynx', at: [21.00, 0, 0.00], roam: 0.5, lazy: true },
+    { id: 'cinderslug', at: [20.09, 0, -5.38], roam: 1.6, lazy: true },
+    { id: 'heartwood_kirin', at: [10.13, 0, -10.13], roam: 1.6, lazy: true },
+    { id: 'glass_scorpion', at: [4.76, 0, -14.65], roam: 1.6, lazy: true },
+    { id: 'mossglider_ray', at: [-2.47, 0, -15.57], roam: 1.6, lazy: true },
+    { id: 'rustjaw_hyena', at: [11.91, 0, -3.87], roam: 1.6, lazy: true },
+    { id: 'lumenjaw_croc', at: [-12.17, 0, -8.84], roam: 1.6, lazy: true },
+    { id: 'gleamhorn_unicorn', at: [-20.44, 0, -5.48], roam: 1.6, lazy: true },
+    { id: 'obsidian_jackal', at: [-6.65, 0, -20.47], roam: 1.2, lazy: true },
+    { id: 'cinder_glyptodon', at: [-21.83, 0, 5.85], roam: 1.6, lazy: true },
+    { id: 'ember_bulette', at: [-11.41, 0, 9.24], roam: 1.6, lazy: true },
+    { id: 'caldera_snail', at: [5.76, 0, 17.73], roam: 1.6, lazy: true },
+  ].filter((r) => !SOP28_OFF.includes(r.id)), // (t835u) the retired snake has no spawn
   // (Dominic t698u) chasing a creature that walks away: once she is back in reach she starts AND finishes a whole attack sequence.
   // COMMIT_SWING: a started swing is never dropped to re-chase (she stays, keeps facing it); KEEP_REACH_M: hysteresis - a committed swing still lands at its
   // strike point up to REACH + this (she starts at STAND + 0.3, the plain reach is 1.7 m); SLOW_TARGET: the creature's walk speed while her swing is on it

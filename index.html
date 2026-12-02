@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='30687db9';
+<script>window.HD_BUILD='6e505e99';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 30687db9</div>
-<script src="assets/vendor/three.min.js?v=30687db9"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 6e505e99</div>
+<script src="assets/vendor/three.min.js?v=6e505e99"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10609,7 +10609,108 @@ const EMBER_BULETTE = Object.assign({}, SOP28_BASE, { id: 'ember_bulette', name:
 const CALDERA_SNAIL = Object.assign({}, SOP28_BASE, { id: 'caldera_snail', name: 'Caldera Snail', icon: '🐌', model: 'assets/models/creatures/caldera_snail_sop.glb', // 8998 tris, 0.45 MB; 1.26 m tall, 1.01 x 1.5 m (Fal x1.531); crawl wave, no feet
   level: 20, hp: 50, str: 4, def: 15, acc: 55, xp: 200, respawnS: RESPAWN_S.caldera_snail, height: 1.26, bodyR: 0.45, atkReach: 0.8, walkSpd: 0.15, clips: SOP28_MOVE, // Art's roster Lv 130
 });
-const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail']; // (arena28) by Art's roster level
+// (Dominic t835u: "the snake needs to be much smaller and honestly we should probably just delete it") ids listed here are off the arena roster: not in
+// SOP28_IDS / CREATURE_DATA, no spawn row, never fetched. Their row const and GLB stay in the repo - take the id out of this list to bring one back.
+const SOP28_OFF = ['saptide_serpent'];
+// (arena28, Dominic t834u-t850u) per-creature attack moves layered over Art's Attack clip by MobFx (src/creatures/mob_fx.js): atk.bones = bone turns in degrees about the
+// model's x (pitch: negative = a hanging limb swings forward / up, a nose goes up), y (yaw), z (roll), keys [t s since the attack began, x, y, z] eased key to key (parent bones
+// first); atk.root = the model's move [t, forward m, up m, pitch deg, pitch pivot z m]. The strike lands at t = 0.6 (the row's atkHitAt) and everything is back at 0 by ~1.1 s.
+// the ray's loop (arena28 t844u): a circle of radius R m through the spot in front of her (reach m ahead, at her head) - it flies out, round and dives through at hitAt,
+// banked into the turn, nose down into the dive and up out of it, climbing climbM on the way round; keys every step s as [t, fwd, up, pitch, pivot, side, roll, yaw]
+const swoopKeys = (P) => { const K = [], T = P.durS, w = (t) => { const u = (x) => Math.max(0, Math.min(1, x)), e = (x) => x * x * (3 - 2 * x); return e(u(t / P.inS)) * (1 - e(u((t - (T - P.outS)) / P.outS))); };
+  for (let t = 0; t <= T + 1e-9; t += P.stepS) { const f = 2 * Math.PI * (t - P.hitAt) / T, ww = w(t), cx = P.R - P.R * Math.cos(f), cz = P.reachM + P.R * Math.sin(f);
+    K.push([+t.toFixed(3), +(cz * ww).toFixed(3), +(P.climbM * Math.abs(Math.sin(f)) * ww).toFixed(3), +(-P.diveDeg * Math.sin(f) * ww).toFixed(1), 0, +(cx * ww).toFixed(3), +(-P.bankDeg * ww).toFixed(1), +(f * 180 / Math.PI * ww).toFixed(1)]); } return K; };
+const SOP28_FX = {
+  sunarm_gibbon: { atk: { bones: {
+    chest: [[0, 0, 0, 0], [0.3, -8, 0, 0], [0.5, -14, 0, 0], [0.6, 22, 0, 0], [0.8, 12, 0, 0], [1.1, 0, 0, 0]],
+    'arm.R.01': [[0, 0, 0, 0], [0.3, -150, 0, -15], [0.5, -172, 0, -20], [0.6, -50, 0, 0], [0.8, -38, 0, 0], [1.1, 0, 0, 0]],
+    'arm.R.02': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.5, -45, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'arm.L.01': [[0, 0, 0, 0], [0.32, -140, 0, 15], [0.52, -165, 0, 20], [0.6, -55, 0, 0], [0.8, -40, 0, 0], [1.1, 0, 0, 0]],
+    'arm.L.02': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.5, -45, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 14, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.06, 0.03], [0.6, 0.16, -0.03], [0.8, 0.08, 0], [1.1, 0, 0]] } },
+
+  goldgrain_griffin: { atk: { bones: { // (t834u) the left front talon rises high, then rakes down at the hit
+    chest: [[0, 0, 0, 0], [0.4, -14, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.01': [[0, 0, 0, 0], [0.3, -105, 0, 0], [0.5, -135, 0, 0], [0.6, -35, 0, 0], [0.8, -22, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.02': [[0, 0, 0, 0], [0.3, 30, 0, 0], [0.5, 45, 0, 0], [0.6, -10, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 18, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.05, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  kelpie_yearling: { atk: { bones: { // (t836u) rears up, the front legs kick, then it drops with one head striking at the hit and the second a beat later
+    'legF.L.01': [[0, 0, 0, 0], [0.12, -50, 0, 0], [0.32, -95, 0, 0], [0.45, -75, 0, 0], [0.6, -25, 0, 0], [1.1, 0, 0, 0]],
+    'legF.R.01': [[0, 0, 0, 0], [0.18, -55, 0, 0], [0.38, -100, 0, 0], [0.5, -70, 0, 0], [0.62, -25, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.02': [[0, 0, 0, 0], [0.2, 60, 0, 0], [0.45, 30, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'legF.R.02': [[0, 0, 0, 0], [0.2, 60, 0, 0], [0.45, 30, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]],
+    'neck.L': [[0, 0, 0, 0], [0.3, -25, 0, 0], [0.45, -35, 0, 0], [0.6, 60, 0, 0], [0.85, 20, 0, 0], [1.2, 0, 0, 0]],
+    'head.L': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 25, 0, 0], [1.2, 0, 0, 0]],
+    'neck.R': [[0, 0, 0, 0], [0.4, -25, 0, 0], [0.55, -35, 0, 0], [0.76, 62, 0, 0], [1.0, 20, 0, 0], [1.25, 0, 0, 0]],
+    'head.R': [[0, 0, 0, 0], [0.55, -10, 0, 0], [0.76, 25, 0, 0], [1.25, 0, 0, 0]] },
+    root: [[0, 0, 0, 0, -0.41], [0.25, 0, 0, -32, -0.41], [0.45, 0, 0, -38, -0.41], [0.6, 0.18, 0, 6, -0.41], [0.78, 0.1, 0, 4, -0.41], [1.1, 0, 0, 0, -0.41]] } },
+  mooring_leech: { atk: { bones: { // (t837u) rears its front end back, then lunges at her, mouth first, and pulls back to its spot
+    'spine.f01': [[0, 0, 0, 0], [0.35, -18, 0, 0], [0.5, -22, 0, 0], [0.6, 14, 0, 0], [0.85, 4, 0, 0], [1.1, 0, 0, 0]],
+    'spine.f02': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    'spine.f03': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -15, 0, 0], [0.6, 22, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.18, 0.03], [0.6, 0.62, 0], [0.75, 0.3, 0], [1.1, 0, 0]] } },
+  ledge_lynx: { atk: { bones: { // (t839u) rises on its haunches, raises the right paw and swipes it across at the hit
+    chest: [[0, 0, 0, 0], [0.35, -12, 0, 8], [0.6, 6, 0, -6], [1.1, 0, 0, 0]],
+    'legF.R.01': [[0, 0, 0, 0], [0.3, -100, -25, 0], [0.5, -122, -40, 0], [0.6, -62, 45, 0], [0.8, -36, 22, 0], [1.1, 0, 0, 0]],
+    'legF.R.02': [[0, 0, 0, 0], [0.3, 45, 0, 0], [0.5, 62, 0, 0], [0.6, -5, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.5, -8, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.1, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  gleamhorn_unicorn: { atk: { bones: { // (t841u) head and neck go down, horn pointing at her, and it lunges horn first at the hit
+    chest: [[0, 0, 0, 0], [0.4, -6, 0, 0], [0.6, 10, 0, 0], [1.1, 0, 0, 0]],
+    'neck.01': [[0, 0, 0, 0], [0.35, 28, 0, 0], [0.55, 40, 0, 0], [0.6, 36, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
+    'neck.02': [[0, 0, 0, 0], [0.35, 24, 0, 0], [0.55, 34, 0, 0], [0.6, 30, 0, 0], [0.85, 10, 0, 0], [1.1, 0, 0, 0]],
+    head: [[0, 0, 0, 0], [0.35, 18, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]],
+    'legF.L.01': [[0, 0, 0, 0], [0.35, -30, 0, 0], [0.5, -10, 0, 0], [0.6, 0, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.45, -0.12, 0], [0.6, 0.42, -0.03], [0.85, 0.15, 0], [1.1, 0, 0]] } },
+  glass_scorpion: { atk: { bones: { // (t847u) the tail arches back over the body, then the stinger stabs forward / down at the hit and recoils
+    'tail.01': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -30, 0, 0], [0.6, 38, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
+    'tail.02': [[0, 0, 0, 0], [0.35, -18, 0, 0], [0.5, -26, 0, 0], [0.6, 36, 0, 0], [0.85, 10, 0, 0], [1.1, 0, 0, 0]],
+    'tail.03': [[0, 0, 0, 0], [0.35, -14, 0, 0], [0.5, -22, 0, 0], [0.6, 34, 0, 0], [0.85, 8, 0, 0], [1.1, 0, 0, 0]],
+    'tail.04': [[0, 0, 0, 0], [0.35, -10, 0, 0], [0.5, -18, 0, 0], [0.6, 32, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
+    'tail.05': [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 24, 0, 0], [1.1, 0, 0, 0]],
+    chest: [[0, 0, 0, 0], [0.5, -4, 0, 0], [0.6, 6, 0, 0], [1.1, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.5, -0.04, 0], [0.6, 0.1, 0], [1.1, 0, 0]] } },
+  galehare: { atk: { bones: { // (t850u) crouches, springs at her and kicks both hind legs out at the top of the leap (the hit), then lands back at its spot
+    chest: [[0, 0, 0, 0], [0.15, 10, 0, 0], [0.6, -12, 0, 0], [1.0, 4, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.02': [[0, 0, 0, 0], [0.15, 40, 0, 0], [0.4, 70, 0, 0], [0.6, -50, 0, 0], [0.75, -20, 0, 0], [0.9, 40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.L.03': [[0, 0, 0, 0], [0.4, 30, 0, 0], [0.6, -40, 0, 0], [0.9, 10, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.02': [[0, 0, 0, 0], [0.15, 40, 0, 0], [0.4, 70, 0, 0], [0.6, -50, 0, 0], [0.75, -20, 0, 0], [0.9, 40, 0, 0], [1.2, 0, 0, 0]],
+    'leg.R.03': [[0, 0, 0, 0], [0.4, 30, 0, 0], [0.6, -40, 0, 0], [0.9, 10, 0, 0], [1.2, 0, 0, 0]],
+    'arm.L.01': [[0, 0, 0, 0], [0.4, -40, 0, 0], [0.6, -60, 0, 0], [1.2, 0, 0, 0]],
+    'arm.R.01': [[0, 0, 0, 0], [0.4, -40, 0, 0], [0.6, -60, 0, 0], [1.2, 0, 0, 0]] },
+    root: [[0, 0, 0], [0.15, 0, -0.05], [0.35, 0.18, 0.4], [0.6, 0.42, 0.62, -14, 0], [0.85, 0.2, 0.28], [1.05, 0.04, 0], [1.2, 0, 0]] } },
+  mossglider_ray: { fly: { headY: 1.6, h: 1.6, bob: 0.06, flapHz: 0.9, easeS: 0.6, always: true }, // (t844u) flies at her head height, wings flapping, bobbing; its attack is a looping dive at her
+    wings: { 'wing.L.01': { flap: [0, 0, 1, 26] }, 'wing.R.01': { flap: [0, 0, -1, 26] }, 'wing.L.02': { flap: [0, 0, 1, 22] }, 'wing.R.02': { flap: [0, 0, -1, 22] }, 'wing.L.03': { flap: [0, 0, 1, 18] }, 'wing.R.03': { flap: [0, 0, -1, 18] } },
+    atk: { bones: {}, root: swoopKeys({ R: 0.85, reachM: 0.75, climbM: 0.55, diveDeg: 28, bankDeg: 24, durS: 1.2, hitAt: 0.6, inS: 0.3, outS: 0.3, stepS: 0.05 }) } },
+  lantern_angler: { fly: { headY: 1.55, h: 1.45, bob: 0.07, flapHz: 0.7, easeS: 0.6, always: true }, // (t846u) swims through the air at head height - the same flight path as the ray; its attack is a lunge and bite
+    wings: { 'fin.L.01': { flap: [0, 0, 1, 24] }, 'fin.R.01': { flap: [0, 0, -1, 24] }, 'fin.L.02': { flap: [0, 0, 1, 18] }, 'fin.R.02': { flap: [0, 0, -1, 18] }, 'spine.b01': { flap: [0, 1, 0, 8] }, 'spine.b02': { flap: [0, 1, 0, 14] } },
+    atk: { bones: { jaw: [[0, 0, 0, 0], [0.35, 30, 0, 0], [0.55, 40, 0, 0], [0.6, 0, 0, 0], [0.9, 10, 0, 0], [1.1, 0, 0, 0]],
+      'spine.f01': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
+      root: [[0, 0, 0], [0.45, -0.25, 0.08, -12, 0], [0.6, 0.75, -0.08, 14, 0], [0.85, 0.3, 0, 0, 0], [1.1, 0, 0]] } },
+  caldera_snail: { atk: { bones: { // (t843u) clenches - head and front end pull in, the whole body squashes down - then lets go at the hit, and the fireball leaves the cauldron
+      'spine.f01': [[0, 0, 0, 0], [0.3, 16, 0, 0], [0.55, 22, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
+      'spine.f02': [[0, 0, 0, 0], [0.3, 14, 0, 0], [0.55, 20, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
+      head: [[0, 0, 0, 0], [0.3, 22, 0, 0], [0.55, 30, 0, 0], [0.6, -14, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
+      'spine.b01': [[0, 0, 0, 0], [0.3, -10, 0, 0], [0.55, -14, 0, 0], [0.6, 6, 0, 0], [1.2, 0, 0, 0]] },
+      sq: [[0, 1], [0.3, 0.93], [0.55, 0.87], [0.6, 1.05], [0.8, 0.99], [1.2, 1]],
+      root: [[0, 0, 0], [0.55, -0.05, 0], [0.6, 0.06, 0.01], [1.2, 0, 0]] } },
+  sunspot_leopard: { gait: { strip: ['*'], bobM: 0.012, // (t845u, t848u) the walk rebuilt as a lateral-sequence big-cat walk, driven by the metres walked:
+      // quad: feet land BL, FL, BR, FR a quarter cycle apart; each hip sweeps A deg either side at one steady rate through the stance (duty of the cycle), so the planted paw moves with the ground,
+      // then swings forward eased, lifting liftF / liftH m (the paw folds pawF / pawH deg). Each leg is solved by two-bone IK in the side plane so the ankle holds its standing height and moves back at the ground's speed in the stance: a planted paw cannot slide. h = the half-stroke (m at size 1); one cycle = 2h / duty of ground.
+      quad: { legs: { 'legH.L': 0, 'legF.L': 0.75, 'legH.R': 0.5, 'legF.R': 0.25 }, h: 0.2, duty: 0.62, liftF: 0.1, liftH: 0.09, pawF: 28, pawH: 24 },
+      // the body over it (Art's whole Walk clip is replaced: strip '*'), sinusoids of the same cycle [axis x, y, z, degrees, phase deg]: a low shoulder roll (small - the front paws hang from the chest and must stay planted), the neck and head turning against it (the head stays steady), the tail swinging behind
+      bones: { chest: [0, 0.3, 1, 0.7, 90], 'neck.01': [0, 1, 0.4, -1.5, 90], 'neck.02': [0, 1, 0.3, -1.5, 90], head: [0, 1, 0.2, -1, 90],
+        'tail.01': [0, 1, 0, 8, 0], 'tail.02': [0, 1, 0, 11, -50], 'tail.03': [0, 1, 0, 13, -100], 'tail.04': [0, 1, 0, 15, -150] } } },
+  coaldigger_badger: { walkLiftM: 0.026 },
+  cinder_glyptodon: { walkLiftM: 0.029 },
+  lumenjaw_croc: { walkLiftM: 0.022 },
+};
+const SOP28_IDS = ['popbug', 'kelpie_yearling', 'mooring_leech', 'galehare', 'coaldigger_badger', 'lantern_angler', 'sunspot_leopard', 'umbra_tarantula', 'lodestone_horse', 'goldgrain_griffin', 'sunarm_gibbon', 'ringmaw_centipede', 'stonegaze_basilisk', 'firedamp_tick', 'slatescale_pangolin', 'saptide_serpent', 'ledge_lynx', 'cinderslug', 'heartwood_kirin', 'glass_scorpion', 'mossglider_ray', 'rustjaw_hyena', 'lumenjaw_croc', 'gleamhorn_unicorn', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail'].filter((id) => !SOP28_OFF.includes(id)); // (arena28) by Art's roster level
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 // (Dominic, card t573s2565 via Art: 'Monster levels shouldn't exceed what we can kill at whatever level requires iron ore') the cap = the level that unlocks
@@ -10623,6 +10724,63 @@ const MONSTER_LEVELS = {
 };
 const CREATURE_DATA = { lumen_mushroom: LUMEN_MUSHROOM, tin_golem: TIN_GOLEM, copper_golem: COPPER_GOLEM, coal_golem: COAL_GOLEM, stalk_lurker: STALK_LURKER, mossmaw_toad: MOSSMAW_TOAD, skytalon_hawk: SKYTALON_HAWK, glassback_dragonfly: GLASSBACK_DRAGONFLY, pebblepuff: PEBBLEPUFF, skyfin: SKYFIN, reed_crab: REED_CRAB, cinder_wisp: CINDER_WISP, stubwing_drake: STUBWING_DRAKE, stonehide_hog: STONEHIDE_HOG,
   popbug: POPBUG, kelpie_yearling: KELPIE_YEARLING, mooring_leech: MOORING_LEECH, galehare: GALEHARE, coaldigger_badger: COALDIGGER_BADGER, lantern_angler: LANTERN_ANGLER, sunspot_leopard: SUNSPOT_LEOPARD, umbra_tarantula: UMBRA_TARANTULA, lodestone_horse: LODESTONE_HORSE, goldgrain_griffin: GOLDGRAIN_GRIFFIN, sunarm_gibbon: SUNARM_GIBBON, ringmaw_centipede: RINGMAW_CENTIPEDE, stonegaze_basilisk: STONEGAZE_BASILISK, firedamp_tick: FIREDAMP_TICK, slatescale_pangolin: SLATESCALE_PANGOLIN, saptide_serpent: SAPTIDE_SERPENT, ledge_lynx: LEDGE_LYNX, cinderslug: CINDERSLUG, heartwood_kirin: HEARTWOOD_KIRIN, glass_scorpion: GLASS_SCORPION, mossglider_ray: MOSSGLIDER_RAY, rustjaw_hyena: RUSTJAW_HYENA, lumenjaw_croc: LUMENJAW_CROC, gleamhorn_unicorn: GLEAMHORN_UNICORN, obsidian_jackal: OBSIDIAN_JACKAL, cinder_glyptodon: CINDER_GLYPTODON, ember_bulette: EMBER_BULETTE, caldera_snail: CALDERA_SNAIL };
+for (const id of SOP28_OFF) delete CREATURE_DATA[id]; // (t835u) retired rows are not creatures any more
+// (arena28, Dominic t834u-t854u) per-creature tweaks, as tables:
+//   SOP28_WALK_X: walk faster - the row's walkSpd and its Walk clip's timeScale (clipSpeed.walk) both x this, so the feet still plant (walkSync keeps them matched);
+//   SOP28_SIZE:   a bigger creature - x this on its height (the loader scales the whole model to it), body radius, attack reach and walk speed (its Walk clip stays the same
+//                 cycle rate: a giant's stride is longer, not quicker), and the metre values of its attack's root move; spawns and roam are set in PLAYGROUND_COMBAT.CREATURES.
+// the real footprint of each mesh at size 1, from its skinned vertices at the Idle pose (measured in the game, x 0.85 so tails / horns / wings / hair do not count whole):
+// [half length m, half width m, centre z m]. The fight measures her stand-off and every reach from this capsule (src/char3d.js pgaFD), not from the round bodyR, so she stops
+// just outside a long creature's body wherever she meets it (t842u: she stood inside the centipede).
+const SOP28_FOOT = {
+  popbug: [0.38, 0.29, 0.00],
+  kelpie_yearling: [0.66, 0.34, 0.00],
+  mooring_leech: [0.59, 0.13, 0.00],
+  galehare: [0.25, 0.14, 0.00],
+  coaldigger_badger: [0.47, 0.18, -0.00],
+  lantern_angler: [0.51, 0.42, 0.01],
+  sunspot_leopard: [0.71, 0.22, 0.01],
+  umbra_tarantula: [0.59, 0.65, 0.00],
+  lodestone_horse: [0.98, 0.34, 0.00],
+  goldgrain_griffin: [0.84, 0.89, 0.01],
+  sunarm_gibbon: [0.24, 0.46, 0.00],
+  ringmaw_centipede: [1.02, 0.45, 0.01],
+  stonegaze_basilisk: [0.76, 0.31, 0.00],
+  firedamp_tick: [0.42, 0.42, -0.00],
+  slatescale_pangolin: [0.55, 0.18, 0.01],
+  ledge_lynx: [0.60, 0.18, -0.00],
+  cinderslug: [0.67, 0.17, -0.00],
+  heartwood_kirin: [0.89, 0.28, 0.01],
+  glass_scorpion: [0.76, 0.54, 0.01],
+  mossglider_ray: [0.68, 0.65, -0.00],
+  rustjaw_hyena: [0.68, 0.21, 0.00],
+  lumenjaw_croc: [1.09, 0.37, 0.01],
+  gleamhorn_unicorn: [0.86, 0.30, -0.01],
+  obsidian_jackal: [0.59, 0.15, 0.00],
+  cinder_glyptodon: [0.93, 0.40, 0.00],
+  ember_bulette: [1.02, 0.49, 0.01],
+  caldera_snail: [0.64, 0.42, 0.01]
+};
+// (Dominic t834u) the popbug's fuse: below belowHp (and alive) it pulses red - the colour lerps toward color by tint, plus a glow - at pulseHz[0] rising to pulseHz[1] over fuseS s;
+// if it is not killed by then it blows: a flash of blastR m (flashColor, flashS, embers), the normal death (coins, XP), and blastDmg HP to her if she is within blastR m.
+const SOP28_FUSE = { popbug: { belowHp: 4, fuseS: 5, blastR: 2.5, blastDmg: 5, pulseHz: [1.5, 9], color: [1, 0.08, 0.04], tint: 0.65, glow: 0.9, flashColor: [1, 0.5, 0.12], flashS: 0.4, embers: 16, emberSpeed: 3.2, emberS: 0.7, emberM: 0.16 } };
+for (const id in SOP28_FUSE) if (CREATURE_DATA[id]) CREATURE_DATA[id].fuse = SOP28_FUSE[id];
+// (Dominic t843u) the snail's fireball: it leaves the cauldron opening (launch, model frame m) at the attack's hit time (0.6 s) and flies speed m/s on an arc arcM high to her chest (aimY), homing
+// on her by homing (0..1); the damage lands on IMPACT, and only if the ball ends within hitR m of her. Colour = the average of the lava texels of the snail's own texture (lava: the thresholds
+// that pick them), color is only the fallback; glow brightens the core, haloK sizes the halo, trail sprites over trailS s, flashM/flashS/embers the impact flash.
+const SOP28_PROJ = { caldera_snail: { atkReach: 4.5, proj: { speed: 6.5, size: 0.16, haloK: 3.2, haloA: 0.5, glow: 1.0, launch: [0, 1.12, -0.02], arcM: 0.55, aimY: 0.95, hitR: 0.9, homing: 0.7, minS: 0.35, max: 3, trail: 9, trailS: 0.3, flashM: 1.1, flashS: 0.3, embers: 8, emberSpeed: 2.4, color: [0.93, 0.4, 0.09], lava: { minR: 190, rg: 1.25, gb: 1.4, rb: 120 } } } };
+for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) Object.assign(CREATURE_DATA[id], SOP28_PROJ[id]);
+const SOP28_WALK_X = { sunarm_gibbon: 2.75, goldgrain_griffin: 2.4, gleamhorn_unicorn: 2, coaldigger_badger: 2 };
+// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
+// creature's height, body radius, footprint, reach, walk speed and the metre values of its attack move. Only the lynx (10), leopard (7) and pangolin (6) are exact asks.
+const SOP28_SIZE = { ledge_lynx: 10, sunspot_leopard: 7, slatescale_pangolin: 6,
+  lumenjaw_croc: 5, ember_bulette: 5, cinder_glyptodon: 5, stonegaze_basilisk: 4.5, ringmaw_centipede: 4, heartwood_kirin: 4, goldgrain_griffin: 4, kelpie_yearling: 4, gleamhorn_unicorn: 4, lodestone_horse: 3.5,
+  umbra_tarantula: 3.5, glass_scorpion: 3.5, cinderslug: 3.5, rustjaw_hyena: 3, coaldigger_badger: 3, sunarm_gibbon: 3, mooring_leech: 3, obsidian_jackal: 2.5, caldera_snail: 2.5, mossglider_ray: 2.5,
+  lantern_angler: 2.5, galehare: 2, firedamp_tick: 2, popbug: 2 };
+for (const id in SOP28_FOOT) { const C = CREATURE_DATA[id]; if (C) C.foot = SOP28_FOOT[id].slice(); }
+for (const id in SOP28_WALK_X) { const C = CREATURE_DATA[id]; if (!C) continue; C.walkSpd = +(C.walkSpd * SOP28_WALK_X[id]).toFixed(3); C.clipSpeed = Object.assign({}, C.clipSpeed, { walk: +(((C.clipSpeed && C.clipSpeed.walk) || 1) * SOP28_WALK_X[id]).toFixed(3) }); }
+for (const id in SOP28_SIZE) { const C = CREATURE_DATA[id], k = SOP28_SIZE[id]; if (!C) continue; C.size = k; for (const f of ['height', 'bodyR', 'atkReach', 'walkSpd']) C[f] = +(C[f] * k).toFixed(3); if (C.foot) C.foot = C.foot.map((v) => +(v * k).toFixed(3)); const fx = SOP28_FX[id]; if (fx && fx.atk && fx.atk.root) for (const key of fx.atk.root) { key[1] *= k; key[2] *= k; if (key[4] != null) key[4] *= k; if (key[5] != null && key[5] === +key[5]) key[5] *= k; } if (fx && fx.walkLiftM) fx.walkLiftM *= k; if (fx && fx.fly && fx.fly.headY) fx.fly.h = +(fx.fly.headY - C.height * 0.5).toFixed(3); /* (a flyer's body CENTRE is at her head height: the model's feet are headY - half its height up) */ if (C.proj) C.proj.size *= k; if (C.fuse) { /* (the popbug's blast is sized to her, not to it) */ } }
+for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) CREATURE_DATA[id].atkReach = SOP28_PROJ[id].atkReach; // (a ranged reach is metres to her, not body-sized)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // (Dominic t580u in Art's chat; t736u: "Mosby and Theus will be replaced by these completely and reinstalled with the same motions and noises as before. This
@@ -10895,7 +11053,7 @@ const MOB_FX = {
   // every death: no fall - a quick swell and pop, and a small rain of gold coins out of where it stood (the coins themselves still go by COIN_DROPS)
   DEATH: { popS: 0.35, swell: 1.15, coins: 14, upV: [1.8, 2.8], outV: [0.4, 1.2], g: 7.0, lifeS: 1.3, sizeM: 0.16, fadeS: 0.35 },
   // a flinch instead of the Hit clip: a jolt back and a lean away, squashed a little
-  FLINCH: { backM: 0.08, leanDeg: 10, squash: 0.94, inS: 0.06, outS: 0.3 },
+  FLINCH: { backM: 0, leanDeg: 0, squash: 0.98, inS: 0.05, outS: 0.28, shakeDeg: 1.2, shakeHz: 16, headDeg: 24, neckDeg: 12, headShakeDeg: 10 }, // (arena28) a wince, not a bob back: no body move at all - the head throws back (headDeg) and the neck follows (neckDeg), both shudder (headShakeDeg at shakeHz); the whole body only trembles shakeDeg
   BLOCK_S: 0.25,    // a creature whose step is held back (a wall, the arena edge, another creature, her) this long stops and plays Idle
   BLOCK_K: 0.3,     // ...held back = it moved less than this share of the step it tried
   PARTS: 48,        // flame sprites per creature with a breath / wave attack
@@ -10929,7 +11087,7 @@ const MOB_FX = {
     },
     stalk_lurker: { flinch: true, gait: { strip: ['lf.L', 'lf.R', 'lb.L', 'lb.R', 'body', 'root'], bones: { 'lf.L': [1, 0, 0, 18, 0], 'lb.R': [1, 0, 0, 18, 0], 'lf.R': [1, 0, 0, 18, 180], 'lb.L': [1, 0, 0, 18, 180] }, bobM: 0.012 } },
     stonehide_hog: { flinch: true },
-    ...Object.fromEntries(SOP28_IDS.map((id) => [id, { flinch: true }])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
+    ...Object.fromEntries(SOP28_IDS.map((id) => [id, Object.assign({ flinch: true }, SOP28_FX[id])])), // (arena28) Art's batch 28: a flinch for a hit (they have no Hit clip); the coin-burst death is for everyone
   },
 };
 
@@ -10977,7 +11135,7 @@ const PLAYGROUND_COMBAT = {
   ATTACK_INTERVAL_S: 3,
   // (arena28, Dominic: 'expand the arena significantly to hold all of these') the arena's radius in metres (was 7): her walkable floor is ARENA_R - 0.3, wandering
   // stays inside ARENA_R - 1.2, the low ring wall stands at ARENA_R + 0.7. The flagstone courses and radial joints keep their spacing as it grows
-  ARENA_R: 18,
+  ARENA_R: 36, // (arena28 stage 2: 18 -> 36 m, so the x2-x10 creatures fit with their real footprints)
   // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
   // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
   LAZY: { LOAD_M: 13, FETCHES: 2 },
@@ -11001,36 +11159,37 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
-    // (arena28) Art's batch 28, one each: the 12 lowest levels on a ring 9.5 m out, the 16 higher ones on a ring 14.5 m out (lazy: loaded by zone, PLAYGROUND_COMBAT.LAZY)
-    { id: 'popbug', at: [2.46, 0, 9.18], roam: 1.6, lazy: true },
-    { id: 'kelpie_yearling', at: [6.72, 0, 6.72], roam: 1.6, lazy: true },
-    { id: 'mooring_leech', at: [9.18, 0, 2.46], roam: 1.6, lazy: true },
-    { id: 'galehare', at: [9.18, 0, -2.46], roam: 1.6, lazy: true },
-    { id: 'coaldigger_badger', at: [6.72, 0, -6.72], roam: 1.6, lazy: true },
-    { id: 'lantern_angler', at: [2.46, 0, -9.18], roam: 1.6, lazy: true },
-    { id: 'sunspot_leopard', at: [-2.46, 0, -9.18], roam: 1.6, lazy: true },
-    { id: 'umbra_tarantula', at: [-6.72, 0, -6.72], roam: 1.6, lazy: true },
-    { id: 'lodestone_horse', at: [-9.18, 0, -2.46], roam: 1.6, lazy: true },
-    { id: 'goldgrain_griffin', at: [-9.18, 0, 2.46], roam: 1.6, lazy: true },
-    { id: 'sunarm_gibbon', at: [-6.72, 0, 6.72], roam: 1.6, lazy: true },
-    { id: 'ringmaw_centipede', at: [-2.46, 0, 9.18], roam: 1.6, lazy: true },
-    { id: 'stonegaze_basilisk', at: [0.00, 0, 14.50], roam: 1.8, lazy: true },
-    { id: 'firedamp_tick', at: [5.55, 0, 13.40], roam: 1.8, lazy: true },
-    { id: 'slatescale_pangolin', at: [10.25, 0, 10.25], roam: 1.8, lazy: true },
+    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x10, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
+    // every other creature is the nearest free spot to its old ring position whose real footprint (SOP28_FOOT) and roam clear every other footprint (src arena28 layout)
+    { id: 'popbug', at: [8.62, 0, 22.44], roam: 1.2, lazy: true },
+    { id: 'kelpie_yearling', at: [24.96, 0, 6.69], roam: 1.6, lazy: true },
+    { id: 'mooring_leech', at: [11.52, 0, 17.75], roam: 1.6, lazy: true },
+    { id: 'galehare', at: [-3.77, 0, -8.48], roam: 1.2, lazy: true },
+    { id: 'coaldigger_badger', at: [11.52, 0, -17.75], roam: 1.6, lazy: true },
+    { id: 'lantern_angler', at: [-21.75, 0, -12.56], roam: 1.6, lazy: true },
+    { id: 'sunspot_leopard', at: [-11.50, 0, -19.92], roam: 0.5, lazy: true },
+    { id: 'umbra_tarantula', at: [-5.85, 0, 21.83], roam: 1.6, lazy: true },
+    { id: 'lodestone_horse', at: [-12.52, 0, -0.00], roam: 1.6, lazy: true },
+    { id: 'goldgrain_griffin', at: [8.38, 0, 9.30], roam: 1.6, lazy: true },
+    { id: 'sunarm_gibbon', at: [-2.25, 0, -21.40], roam: 0.8, lazy: true },
+    { id: 'ringmaw_centipede', at: [-0.69, 0, 13.22], roam: 1.6, lazy: true },
+    { id: 'stonegaze_basilisk', at: [18.64, 0, 10.76], roam: 1.6, lazy: true },
+    { id: 'firedamp_tick', at: [1.11, 0, 21.13], roam: 1.2, lazy: true },
+    { id: 'slatescale_pangolin', at: [-9.50, 0, 16.45], roam: 0.5, lazy: true },
     { id: 'saptide_serpent', at: [13.40, 0, 5.55], roam: 1.8, lazy: true },
-    { id: 'ledge_lynx', at: [14.50, 0, 0.00], roam: 1.8, lazy: true },
-    { id: 'cinderslug', at: [13.40, 0, -5.55], roam: 1.8, lazy: true },
-    { id: 'heartwood_kirin', at: [10.25, 0, -10.25], roam: 1.8, lazy: true },
-    { id: 'glass_scorpion', at: [5.55, 0, -13.40], roam: 1.8, lazy: true },
-    { id: 'mossglider_ray', at: [0.00, 0, -14.50], roam: 1.8, lazy: true },
-    { id: 'rustjaw_hyena', at: [-5.55, 0, -13.40], roam: 1.8, lazy: true },
-    { id: 'lumenjaw_croc', at: [-10.25, 0, -10.25], roam: 1.8, lazy: true },
-    { id: 'gleamhorn_unicorn', at: [-13.40, 0, -5.55], roam: 1.8, lazy: true },
-    { id: 'obsidian_jackal', at: [-14.50, 0, -0.00], roam: 1.8, lazy: true },
-    { id: 'cinder_glyptodon', at: [-13.40, 0, 5.55], roam: 1.8, lazy: true },
-    { id: 'ember_bulette', at: [-10.25, 0, 10.25], roam: 1.8, lazy: true },
-    { id: 'caldera_snail', at: [-5.55, 0, 13.40], roam: 1.8, lazy: true },
-  ],
+    { id: 'ledge_lynx', at: [21.00, 0, 0.00], roam: 0.5, lazy: true },
+    { id: 'cinderslug', at: [20.09, 0, -5.38], roam: 1.6, lazy: true },
+    { id: 'heartwood_kirin', at: [10.13, 0, -10.13], roam: 1.6, lazy: true },
+    { id: 'glass_scorpion', at: [4.76, 0, -14.65], roam: 1.6, lazy: true },
+    { id: 'mossglider_ray', at: [-2.47, 0, -15.57], roam: 1.6, lazy: true },
+    { id: 'rustjaw_hyena', at: [11.91, 0, -3.87], roam: 1.6, lazy: true },
+    { id: 'lumenjaw_croc', at: [-12.17, 0, -8.84], roam: 1.6, lazy: true },
+    { id: 'gleamhorn_unicorn', at: [-20.44, 0, -5.48], roam: 1.6, lazy: true },
+    { id: 'obsidian_jackal', at: [-6.65, 0, -20.47], roam: 1.2, lazy: true },
+    { id: 'cinder_glyptodon', at: [-21.83, 0, 5.85], roam: 1.6, lazy: true },
+    { id: 'ember_bulette', at: [-11.41, 0, 9.24], roam: 1.6, lazy: true },
+    { id: 'caldera_snail', at: [5.76, 0, 17.73], roam: 1.6, lazy: true },
+  ].filter((r) => !SOP28_OFF.includes(r.id)), // (t835u) the retired snake has no spawn
   // (Dominic t698u) chasing a creature that walks away: once she is back in reach she starts AND finishes a whole attack sequence.
   // COMMIT_SWING: a started swing is never dropped to re-chase (she stays, keeps facing it); KEEP_REACH_M: hysteresis - a committed swing still lands at its
   // strike point up to REACH + this (she starts at STAND + 0.3, the plain reach is 1.7 m); SLOW_TARGET: the creature's walk speed while her swing is on it
@@ -12100,6 +12259,7 @@ const Creatures = (() => {
 const MobFx = (() => {
   const T = () => (typeof MOB_FX !== 'undefined' ? MOB_FX : null), D2R = Math.PI / 180, TAU = Math.PI * 2;
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const _gq = [1, 0, 0, 0];
   let TX = null, CTX = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
   function tex() { if (TX) return TX; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); TX = new THREE.CanvasTexture(c); return TX; }
   function coinTex() { if (CTX) return CTX; const u = typeof COIN_DROPS !== 'undefined' && COIN_DROPS.ICON && COIN_DROPS.ICON.one; CTX = u ? new THREE.TextureLoader().load(u) : tex(); if (u) { if ('colorSpace' in CTX) CTX.colorSpace = THREE.SRGBColorSpace; else CTX.encoding = THREE.sRGBEncoding; } return CTX; }
@@ -12107,6 +12267,9 @@ const MobFx = (() => {
   // a bone's orientation in the model's frame (no scale), then a turn about a model-frame axis through the bone
   function mq(I, b, out) { out.identity(); for (let o = b; o && o !== I.model; o = o.parent) out.premultiply(o.quaternion); return out; }
   function turn(I, b, r, k) { if (!b || !k) return; mq(I, b, _q2).invert(); _a.set(r[0], r[1], r[2]).normalize().applyQuaternion(_q2); _q.setFromAxisAngle(_a, r[3] * k * D2R); b.quaternion.multiply(_q); }
+  // (arena28 t834u+) keyframes [t, a, b, c...] in seconds since the Attack started, eased (smoothstep) key to key; holds the first / last key outside them
+  function kf(K, t, out) { const n = K[0].length - 1; out.length = n; if (t <= K[0][0]) { for (let i = 0; i < n; i++) out[i] = K[0][i + 1]; return out; } for (let j = 1; j < K.length; j++) if (t <= K[j][0]) { const u = ss(K[j - 1][0], K[j][0], t); for (let i = 0; i < n; i++) out[i] = K[j - 1][i + 1] + (K[j][i + 1] - K[j - 1][i + 1]) * u; return out; } const L = K[K.length - 1]; for (let i = 0; i < n; i++) out[i] = L[i + 1]; return out; }
+  const _kv = [], AX = [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1]];
   function install(I) { const R = rowOf(I), S = I.fx = { R, t: 0, cur: null, curT: 0, combat: false, air: 0, walkW: 0, walkT: 0, fl: -1, dead: -1, p0: I.model.position.clone(), r0: I.model.rotation.x, s0: I.model.scale.clone(), parts: null, waveDone: true, emit: 0, gq: {} };
     const B = {}; for (const b of I.bones || []) B[b.name] = b; S.B = B; S.rest = I.rest || {};
     const p0 = I.play; I.play = (n, once) => { S.cur = n; S.curT = 0; S.waveDone = false; return p0(n, once); };
@@ -12115,7 +12278,12 @@ const MobFx = (() => {
     if (R.wingK) { const re = new RegExp(R.wingRe || '^wing'), idle = I.clips[C.idle]; for (const k in I.clips) { const c = I.clips[k]; if (!c._fxW) { c._fxW = c.tracks.filter((t) => re.test(t.name.split('.')[0])); c.tracks = c.tracks.filter((t) => !re.test(t.name.split('.')[0])); } }
       if (idle && idle._fxW.length) { const wc = idle._fxWc || (idle._fxWc = new THREE.AnimationClip('fxWings', idle.duration, idle._fxW)), a = I.mixer.clipAction(wc); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = R.wingK; a.play(); S.wingA = a; } }
     if (R.land) { const c = I.clips[R.land.clip]; S.land = {}; if (c) for (const n of R.land.bones) { const t = c.tracks.find((q) => q.name === n + '.quaternion'); if (t && B[n]) S.land[n] = new THREE.Quaternion().fromArray(t.values, 0); } } /* (t779) Art's Landed hold: its first key per wing bone */
-    if (R.gait) { const w = I.clips[C.walk]; if (w && !w._fxG) { const st = new Set(R.gait.strip); w._fxG = true; w.tracks = w.tracks.filter((t) => !st.has(t.name.split('.')[0])); } S.walkDur = w ? w.duration : 1; }
+    if (R.gait && R.gait.quad) { const Q = R.gait.quad, k = (I.def.size || 1), sc = I.model.scale.x; I.root.updateMatrixWorld(true); S.ik = {}; /* (arena28) the quad gait is two-bone IK in the model's side plane (y up, z forward): per leg the hip / knee / ankle at rest, in metres at size 1, and the rest angles of thigh and shin (psi = atan2(z, y)) */
+      const P = (b) => { const v = b.getWorldPosition(new THREE.Vector3()); I.model.worldToLocal(v); return [v.y * sc / k, v.z * sc / k]; };
+      for (const lg in Q.legs) { const b1 = B[lg + '.01'], b2 = B[lg + '.02'], b3 = B[lg + '.03']; if (!b1 || !b2 || !b3) continue; const h = P(b1), kn = P(b2), an = P(b3), l1 = Math.hypot(kn[0] - h[0], kn[1] - h[1]), l2 = Math.hypot(an[0] - kn[0], an[1] - kn[1]), p1 = Math.atan2(kn[1] - h[1], kn[0] - h[0]), p2 = Math.atan2(an[1] - kn[1], an[0] - kn[0]), pt = Math.atan2(an[1] - h[1], an[0] - h[0]);
+        let sg = Math.sin(p1 - pt) >= 0 ? 1 : -1; S.ik[lg] = { l1, l2, p1, p2, y: an[0] - h[0], z: an[1] - h[1], sg }; }
+      S.cycleM = 2 * Q.h / Q.duty; } /* one gait cycle = the ground the stance covers: a half-stroke h either side of the standing spot over duty of the cycle */
+    if (R.gait) { const w = I.clips[C.walk]; if (w && !w._fxG) { const st = new Set(R.gait.strip); w._fxG = true; w.tracks = w.tracks.filter((t) => !st.has('*') && !st.has(t.name.split('.')[0])); /* ('*': the whole Walk clip is replaced by the gait) */ } S.walkDur = w ? w.duration : 1; }
     if ((R.breath || R.wave) && typeof THREE !== 'undefined') { const g = new THREE.Group(); g.name = 'mobFx'; I.root.add(g); S.parts = []; S.fxG = g; const col = R.breath ? R.breath.color : R.wave.color;
       for (let i = 0; i < T().PARTS; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })); sp.visible = false; sp.raycast = () => {}; sp.renderOrder = 6; g.add(sp); S.parts.push({ sp, life: 0, max: 1, v: new THREE.Vector3(), s0: 0.1, s1: 0.3 }); } }
     if (R.aura) aura(I, R.aura);
@@ -12127,17 +12295,26 @@ const MobFx = (() => {
     I.fx.auraU = U; }
   function wrap(I) { const up = I.mixer.update.bind(I.mixer); I.mixer.update = (dt) => { const r = up(dt); try { post(I, dt); } catch (e) { if (!I.fx.err) { I.fx.err = String(e); console.warn('MobFx', e); } } return r; }; }
   function emit(I, S, P, at, dir, spd, spread, life, sz) { const q = S.parts.find((x) => x.life <= 0); if (!q) return; q.sp.position.copy(at); const a = (Math.random() - 0.5) * 2 * spread * D2R, b = (Math.random() - 0.5) * 2 * spread * D2R; q.v.copy(dir).applyAxisAngle(_a.set(0, 1, 0), a); q.v.y += Math.sin(b); q.v.normalize().multiplyScalar(spd * (0.8 + Math.random() * 0.4)); q.life = q.max = life; q.s0 = sz[0]; q.s1 = sz[1]; q.sp.visible = true; q.sp.material.color.setHex(Math.random() < 0.3 ? P.core : P.color); }
-  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, lean = 0, sq = 1;
+  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, pitch = 0, roll = 0, yaw = 0;
     const atk = S.cur === cl.attack && S.dead < 0, at = S.curT, hit = C.atkHitAt || 0.4;
     if (R) {
       // walk weight (eased) for the gait layer
       const walking = S.cur === cl.walk && S.dead < 0; S.walkW += ((walking ? 1 : 0) - S.walkW) * (1 - Math.exp(-dt * 10)); if (walking) S.walkT += dt;
-      if (R.gait && S.walkW > 0.01) { const ph = S.walkT / (S.walkDur || 1) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
-          /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, Math.sin(ph + g[4] * D2R) * S.walkW); L.copy(b.quaternion); } oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
+      if (R.walkLiftM) oy += R.walkLiftM * S.walkW; /* (arena28: some Walk poses dip a few cm under the floor - lifted by the measured dip while it walks) */
+      if (R.gait && (R.gait.strideM || R.gait.quad)) { const p = I.root.position, k = I.def.size || 1; if (!S.gp) S.gp = p.clone(); if (S.cur === cl.walk) S.gd = (S.gd || 0) + Math.hypot(p.x - S.gp.x, p.z - S.gp.z) / k; S.gp.copy(p); } /* (arena28 strideM: the gait phase follows the metres the root really travels - one cycle per strideM m of the model at size 1 - so the planted feet cannot slide, whatever the speed, size or push-back) */
+      if (R.gait && S.walkW > 0.01) { const ph = (R.gait.quad ? (S.gd || 0) / S.cycleM : R.gait.strideM ? (S.gd || 0) / R.gait.strideM : S.walkT / (S.walkDur || 1)) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
+          /* (Walk's own tracks for these bones are gone, so when nothing else writes them they would keep last frame's pose: start from rest then) */ if (b.quaternion.equals(L)) b.quaternion.copy(r0); b.quaternion.slerp(r0, S.walkW); turn(I, b, g, (g[5] ? Math.max(0, Math.sin(ph + g[4] * D2R)) : Math.sin(ph + g[4] * D2R)) * S.walkW); L.copy(b.quaternion); }
+        if (R.gait.quad) { const Q = R.gait.quad, w = S.walkW, cyc = ph / TAU; for (const lg in Q.legs) { const K = S.ik[lg]; if (!K) continue; let u = (cyc + Q.legs[lg]) % 1; if (u < 0) u += 1; const fr = lg.indexOf('legF') === 0, sw = u >= Q.duty, v = sw ? (u - Q.duty) / (1 - Q.duty) : 0, e = v * v * (3 - 2 * v), s1 = sw ? -1 + 2 * e : 1 - 2 * u / Q.duty, lift = sw ? Math.sin(Math.PI * v) : 0;
+            /* (stance: the ankle stays at its standing height and slides back at the ground's speed; swing: eased forward, lifted liftM) */
+            let ty = K.y + (fr ? Q.liftF : Q.liftH) * lift, tz = K.z + Q.h * s1; const d0 = Math.hypot(ty, tz), dm = (K.l1 + K.l2) * 0.998, dn = Math.abs(K.l1 - K.l2) * 1.002 + 1e-4, d = Math.max(dn, Math.min(dm, d0)); if (d !== d0) { ty *= d / d0; tz *= d / d0; }
+            const pT = Math.atan2(tz, ty), al = Math.acos(Math.max(-1, Math.min(1, (K.l1 * K.l1 + d * d - K.l2 * K.l2) / (2 * K.l1 * d)))), p1 = pT + K.sg * al, ky = K.l1 * Math.cos(p1), kz = K.l1 * Math.sin(p1), p2 = Math.atan2(tz - kz, ty - ky), d1 = (p1 - K.p1) / D2R, d2 = (p2 - K.p2) / D2R;
+            const seg = [[lg + '.01', d1], [lg + '.02', d2 - d1], [lg + '.03', -d2 + (fr ? Q.pawF : Q.pawH) * lift]];
+            for (const [n, deg] of seg) { const b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const Lq = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0)); if (b.quaternion.equals(Lq)) b.quaternion.copy(r0); b.quaternion.slerp(r0, w); _gq[3] = deg; turn(I, b, _gq, w); Lq.copy(b.quaternion); } } }
+        oy += (R.gait.bobM || 0) * Math.abs(Math.sin(ph)) * S.walkW; }
       // flight: lift off in a fight, land out of one; flap while up, wings folded down on the ground
       if (R.fly) { const F = R.fly, FM = F.flyWhenMoving; if (FM) { const p = I.root.position, k = I.root.scale.x || 1; if (!S.lp) S.lp = p.clone(); const dm = Math.hypot(p.x - S.lp.x, p.z - S.lp.z) / k; /* (t781u) moving = flying */
           if (dm < FM.jumpM && dt > 0 && dm / dt > FM.minV) S.mvT = FM.holdS; S.lp.copy(p); S.mvT = Math.max(0, (S.mvT || 0) - dt); }
-        S.air += (((S.combat || S.mvT > 0) && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
+        S.air += (((S.combat || S.mvT > 0 || F.always) && S.dead < 0 ? 1 : 0) - S.air) * (1 - Math.exp(-dt * 3 / F.easeS)); oy += F.h * S.air + F.bob * Math.sin(S.t * F.flapHz * TAU) * S.air;
         for (const n in R.wings) { const b = B[n], W = R.wings[n]; if (!b || !S.rest[n]) continue; b.quaternion.copy(S.rest[n]); const flap = Math.sin(S.t * F.flapHz * TAU) * S.air; turn(I, b, W.flap, flap); for (const f of W.fold || []) turn(I, b, f, 1 - S.air); }
         /* (t779) landed = Art's Landed pose on the wings and forewings, slerped to the flight pose (rest + flap) by S.air; written after the mixer, so it holds */
         if (S.land) for (const n in S.land) { const b = B[n]; if (!b) continue; _q3.copy(R.wings[n] ? b.quaternion : S.rest[n]); b.quaternion.copy(S.land[n]).slerp(_q3, S.air); } }
@@ -12145,7 +12322,11 @@ const MobFx = (() => {
       if (atk) { const k = ss(hit * 0.25, hit, at) * (1 - ss(hit + 0.08, hit + ((R.lunge || R.jump || R.swing || {}).outS || 0.4), at));
         if (R.lunge) { oz += R.lunge.fwdM * k; oy += R.lunge.dyM * k; }
         if (R.jump) { const J = R.jump, u = (at - (hit - J.upS)) / J.upS; if (u > 0 && u < 1) oy += J.h * 4 * u * (1 - u); oz += J.fwdM * k; }
-        if (R.swing) for (const r of R.swing.rot) turn(I, B[R.swing.bone], r, k); }
+        if (R.swing) for (const r of R.swing.rot) turn(I, B[R.swing.bone], r, k);
+        /* (arena28) R.atk: bone turns (degrees about the model's x / y / z, parent bones first) and a root move [dz m, dy m, pitch deg, pivot z m] keyed in time to the hit, over whatever the clip does */
+        if (R.atk) { const A = R.atk; for (const n in A.bones) { const b = B[n]; if (!b) continue; kf(A.bones[n], at, _kv); for (let i = 0; i < 3; i++) if (_kv[i]) turn(I, b, AX[i], _kv[i]); }
+          if (A.sq) { kf(A.sq, at, _kv); sq *= _kv[0]; sxz = 1 + (1 - _kv[0]) * (A.sqBulge != null ? A.sqBulge : 0.6); } /* (clench: [t, y scale], the width swelling as it squashes) */
+          if (A.root) { kf(A.root, at, _kv); oz += _kv[0]; oy += _kv[1]; const pr = (_kv[2] || 0) * D2R, pz = _kv[3] || 0; pitch += pr; oy += Math.sin(pr) * pz; oz += pz * (1 - Math.cos(pr)); ox += _kv[4] || 0; roll += (_kv[5] || 0) * D2R; yaw += (_kv[6] || 0) * D2R; } } }
       // breath: a stream of flame from the mouth around the hit
       if (S.parts) { const P = R.breath; if (P && atk && at > hit + P.fromS && at < hit + P.toS) { const hb = B[P.bone]; if (hb) { S.emit += P.rate * dt; I.root.updateMatrixWorld(true); const mo = _v.fromArray(P.mouth); mq(I, hb, _q); const at3 = hb.localToWorld(new THREE.Vector3()); I.root.worldToLocal(at3); const sc = I.model.scale.x; at3.add(mo.multiplyScalar(sc));
             while (S.emit >= 1) { S.emit--; emit(I, S, P, at3, new THREE.Vector3(0, -0.12, 1), P.speed, P.spreadDeg, P.lifeS, P.sizeM); } } }
@@ -12154,10 +12335,13 @@ const MobFx = (() => {
         for (const q of S.parts) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; q.sp.material.opacity = 0; continue; } const u = 1 - q.life / q.max; q.sp.position.addScaledVector(q.v, dt); q.v.y += 0.4 * dt; const s = q.s0 + (q.s1 - q.s0) * u; q.sp.scale.set(s, s, 1); q.sp.material.opacity = Math.min(1, 4 * (1 - u)) * 0.9; } }
       if (S.auraU) S.auraU.uT.value = S.t; }
     // flinch (instead of the Hit clip)
-    if (S.fl >= 0) { const Fl = t0.FLINCH; S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= Fl.backM * k; lean -= Fl.leanDeg * D2R * k; sq = 1 - (1 - Fl.squash) * k; if (S.fl > Fl.inS + Fl.outS) S.fl = -1; }
+    if (S.fl >= 0) { const Fl = t0.FLINCH; S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= (Fl.backM || 0) * k; lean -= (Fl.leanDeg || 0) * D2R * k; sq = 1 - (1 - (Fl.squash || 1)) * k; if (Fl.shakeDeg) yaw += Fl.shakeDeg * D2R * k * Math.sin(S.fl * Fl.shakeHz * TAU);
+      /* (arena28, 'wince, no bob back') the hit lands on the head and neck: the head throws back and shudders (bone turns, after the clip's pose), the body does not move */
+      if (!S.hb) S.hb = (I.bones || []).filter((b) => /^(head|neck)(\.|$)/.test(b.name)).map((b) => ({ b, h: /^head/.test(b.name) })); for (const o of S.hb) { turn(I, o.b, AX[0], -(o.h ? Fl.headDeg : Fl.neckDeg) * k); turn(I, o.b, AX[1], (o.h ? 1 : 0.5) * Fl.headShakeDeg * k * Math.sin(S.fl * Fl.shakeHz * TAU)); }
+      if (S.fl > Fl.inS + Fl.outS) S.fl = -1; }
     // the coin-burst death: a swell, then gone
     let ds = 1; if (S.dead >= 0) { const Dd = t0.DEATH; S.dead += dt; const u = S.dead / Dd.popS; ds = u < 0.5 ? 1 + (Dd.swell - 1) * ss(0, 0.5, u) : Dd.swell * (1 - ss(0.5, 1, u)); }
-    m.position.set(S.p0.x, S.p0.y + oy, S.p0.z + oz); m.rotation.x = S.r0 + lean; m.scale.set(S.s0.x * ds, S.s0.y * ds * sq, S.s0.z * ds); }
+    m.position.set(S.p0.x + ox, S.p0.y + oy, S.p0.z + oz); m.rotation.set(S.r0 + lean + pitch, yaw, roll); m.scale.set(S.s0.x * ds * sxz, S.s0.y * ds * sq, S.s0.z * ds * sxz); }
   function combat(I, on) { if (I && I.fx) I.fx.combat = !!on; }
   function hit(I) { const S = I && I.fx; if (!S || !S.R || !S.R.flinch) return false; S.fl = 0; return true; }
   function popS() { const t = T(); return t ? t.DEATH.popS : 0; }
@@ -12170,7 +12354,41 @@ const MobFx = (() => {
       const a = Math.random() * TAU, ov = (Dd.outV[0] + Math.random() * (Dd.outV[1] - Dd.outV[0])) * k; RAIN.push({ sp, P, v: new THREE.Vector3(Math.cos(a) * ov, (Dd.upV[0] + Math.random() * (Dd.upV[1] - Dd.upV[0])) * k, Math.sin(a) * ov), y0: o.y, t: 0, life: Dd.lifeS * (0.8 + Math.random() * 0.4), g: Dd.g * k, fade: Dd.fadeS, spin: (Math.random() - 0.5) * 12 }); }
     if (!raf) { let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (let i = RAIN.length - 1; i >= 0; i--) { const c = RAIN[i]; c.t += dt; c.v.y -= c.g * dt; c.sp.position.addScaledVector(c.v, dt); if (c.sp.position.y < c.y0) { c.sp.position.y = c.y0; c.v.set(0, 0, 0); } c.sp.material.rotation += c.spin * dt; c.sp.material.opacity = 1 - ss(c.life - c.fade, c.life, c.t);
           if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); RAIN.splice(i, 1); } } raf = RAIN.length ? requestAnimationFrame(step) : 0; }; raf = requestAnimationFrame(step); } }
-  return { install, combat, hit, death, reset, popS, get rain() { return RAIN.length; } };
+  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors)
+  const BL = []; let blRaf = 0;
+  const bTex = () => tex();
+  function flashBurst(P, o, F) { const add = (sp) => { sp.raycast = () => {}; sp.renderOrder = 9; P.add(sp); return sp; }, mk = (col) => new THREE.SpriteMaterial({ map: bTex(), color: col, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, opacity: 1 });
+    const fc = F.flashColor, fl = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1], fc[2])))), co = add(new THREE.Sprite(mk(new THREE.Color(1, 0.95, 0.8)))); fl.position.copy(o); co.position.copy(o);
+    BL.push({ sp: fl, t: 0, life: F.flashS, s0: 0.3, s1: F.blastR * 2.8 }, { sp: co, t: 0, life: F.flashS * 0.6, s0: 0.2, s1: F.blastR * 1.1 });
+    for (let i = 0; i < F.embers; i++) { const e = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1] * 0.6, fc[2])))), a = Math.random() * TAU, v = F.emberSpeed * (0.5 + Math.random() * 0.8); e.position.copy(o); BL.push({ sp: e, t: 0, life: F.emberS * (0.7 + Math.random() * 0.6), s0: F.emberM, s1: F.emberM * 0.3, v: new THREE.Vector3(Math.cos(a) * v, 1 + Math.random() * 2.2, Math.sin(a) * v) }); }
+    kick(); }
+  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors)
+  function blast(I, F) { const P = I.root.parent; if (!P) return; const o = I.root.position; flashBurst(P, new THREE.Vector3(o.x, o.y + (I.def.height || 0.6) * 0.5, o.z), F); }
+  // (arena28, t843u) projectiles - the snail's fireball. One shot flies from a launch point (model frame) to her over a fixed time (distance / speed) on an arc, homing a little on where she is
+  // moving; a glowing sphere (never lit) with a halo and a short additive trail, pooled. Its colour is sampled from the creature's own texture's lava texels (lavaColor). At the end onHit(dist to her)
+  // is called and a flash with embers marks the impact. The row's proj table holds every number (speed, size, launch, arc, trail, flash, embers).
+  const PJ = { free: [], live: [] }, LV = {};
+  function lavaColor(I, P) { const id = I.def.id; if (LV[id]) return LV[id]; let col = new THREE.Color(P.color[0], P.color[1], P.color[2]), src = 'fallback'; try { let img = null; I.model.traverse((o) => { if (!img && o.isMesh && o.material && o.material.map && o.material.map.image) img = o.material.map.image; }); if (img) { const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, W, H).data, Q = P.lava; let n = 0, r = 0, g = 0, b = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > Q.minR && d[i] > d[i + 1] * Q.rg && d[i + 1] > d[i + 2] * Q.gb && d[i] - d[i + 2] > Q.rb) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } if (n > 20) { col = new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace); src = 'texture(' + n + 'px)'; } } } catch (e) { /* tainted / missing image: the row's fallback colour */ } col.src = src; return (LV[id] = col); }
+  function shotMk() { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })), tr = [];
+    core.raycast = () => {}; halo.raycast = () => {}; halo.renderOrder = 9; g.add(core); g.add(halo); const o = { g, core, halo, tr, hist: [] }; return o; }
+  function shoot(I, P, aim, onHit) { const par = I.root.parent; if (!par) return null; if (PJ.live.length >= P.max) return null; const o = PJ.free.pop() || shotMk(), col = lavaColor(I, P);
+    I.root.updateMatrixWorld(true); const a = I.model.localToWorld(_v.fromArray(P.launch).clone()); par.worldToLocal(a); const t0 = aim(new THREE.Vector3()); const L = Math.hypot(t0.x - a.x, t0.z - a.z);
+    o.from = a; o.aim0 = t0.clone(); o.T = Math.max(P.minS || 0.3, Math.hypot(L, t0.y - a.y) / P.speed); o.t = 0; o.P = P; o.aim = aim; o.onHit = onHit; o.par = par; o.col = col; o.hist.length = 0; o.acc = 0;
+    o.core.scale.setScalar(P.size); o.core.material.color.copy(col).multiplyScalar(P.glow); o.halo.material.color.copy(col); o.halo.material.opacity = P.haloA; o.halo.scale.setScalar(P.size * P.haloK); o.g.position.copy(a); par.add(o.g); o.g.visible = true;
+    while (o.tr.length < P.trail) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.raycast = () => {}; sp.renderOrder = 8; o.tr.push(sp); }
+    for (const sp of o.tr) { sp.material.color.copy(col); sp.visible = false; par.add(sp); }
+    PJ.live.push(o); kick(); return o; }
+  function pjStep(dt) { const aim = new THREE.Vector3(); for (let i = PJ.live.length - 1; i >= 0; i--) { const o = PJ.live[i], P = o.P; o.t += dt; const u = Math.min(1, o.t / o.T); o.aim(aim); const hx = o.aim0.x + (aim.x - o.aim0.x) * P.homing * u, hy = o.aim0.y + (aim.y - o.aim0.y) * P.homing * u, hz = o.aim0.z + (aim.z - o.aim0.z) * P.homing * u;
+      o.g.position.set(o.from.x + (hx - o.from.x) * u, o.from.y + (hy - o.from.y) * u + P.arcM * 4 * u * (1 - u), o.from.z + (hz - o.from.z) * u); const pulse = 1 + 0.12 * Math.sin(o.t * 40); o.core.scale.setScalar(P.size * pulse);
+      o.acc += dt; if (o.acc >= P.trailS / P.trail) { o.acc = 0; o.hist.unshift(o.g.position.clone()); if (o.hist.length > P.trail) o.hist.pop(); }
+      for (let k = 0; k < o.tr.length; k++) { const sp = o.tr[k], h = o.hist[k]; if (!h) { sp.visible = false; continue; } sp.visible = true; sp.position.copy(h); const f = 1 - (k + 1) / (o.tr.length + 1); sp.scale.setScalar(P.size * P.haloK * 0.9 * f); sp.material.opacity = P.haloA * f; }
+      if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7 };
+        flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } } } }
+  function kick() { if (blRaf) return; let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pjStep(dt);
+      for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= 6 * dt; c.sp.position.addScaledVector(c.v, dt); if (c.sp.position.y < 0.02) c.sp.position.y = 0.02; }
+        if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); BL.splice(i, 1); } } blRaf = (BL.length || PJ.live.length) ? requestAnimationFrame(step) : 0; }; blRaf = requestAnimationFrame(step); }
+  return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
 })();
 /* ===== NpcModels: Art's i23d bodies for the big NPCs (NPC_MODELS in src/creatures/data.js: Mosby the giant, Theus) (Dominic t580u).
    Each row is registered with Creatures.def (not a combat creature) and built with Creatures.make like the overworld golems (chalk toon + ink, _HD_GLOW glow,
@@ -14773,11 +14991,16 @@ const CharView = (() => {
   const pgaInt = () => (typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.ATTACK_INTERVAL_S) || 3; // (GD-19) seconds between her locked-on attack sequences (src/creatures/data.js)
   // (GD-30) several creatures share the arena (PLAYGROUND_COMBAT.CREATURES: the mushroom + Art's Tin Golem). Each has its own slot; the per-creature code below
   // works on "the loaded one" (PGA.mob / hp / hunt ...), so pgaUse(i) swaps slot i's fields in. PGA.tgt = the one she is fighting (HUD, her swings, CharView.pga).
-  const PGA_MF = ['id', 'mob', 'hp', 'dead', 'hunt', 'bite', 'atkT', 'once', 'anim', 'wp', 'wt', 'leashD', 'aggro', 'blobMob', 'AT', 'home', 'roam', 'sink', 'blk', 'atkA'];
+  const PGA_MF = ['id', 'mob', 'hp', 'dead', 'hunt', 'bite', 'atkT', 'once', 'anim', 'wp', 'wt', 'leashD', 'aggro', 'blobMob', 'AT', 'home', 'roam', 'sink', 'blk', 'atkA', 'fuse', 'fuseT', 'fuseP', 'shots', 'proj', 'hits'];
   const pgaRows = () => ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.CREATURES) || [{ id: 'lumen_mushroom', at: [0.38, 0, 0.95] }]).filter((r) => Creatures.get(r.id));
   function pgaUse(i) { const L = PGA.mobs; if (!L || !L[i] || PGA.si === i) return; const o = L[PGA.si]; if (o) for (const k of PGA_MF) o[k] = PGA[k]; for (const k of PGA_MF) PGA[k] = L[i][k]; PGA.si = i; }
   function pgaSync() { const o = PGA.mobs && PGA.mobs[PGA.si]; if (o) for (const k of PGA_MF) o[k] = PGA[k]; return PGA.mobs || []; }
-  const pgaBR = () => pgaC().bodyR || 0; // (GD-30) centre to body surface: reaches are measured from its surface
+  const pgaBR = () => pgaC().bodyR || 0;
+  /* (arena28, t842u) distance from a point to a creature's body: its footprint is a capsule (C.foot = [half length, half width, centre z], along its facing), so she stops just
+     outside a long body wherever she meets it; a row with no foot is the old circle of bodyR. pgaStandD: how far from its centre, along a direction, that distance is gap. */
+  const pgaFD = (C, m, px, pz) => { const f = C.foot, o = m.root.position; if (!f) return Math.hypot(px - o.x, pz - o.z) - (C.bodyR || 0); const r = m.root.rotation.y, sn = Math.sin(r), cs = Math.cos(r), dx = px - o.x, dz = pz - o.z, lx = dx * cs - dz * sn, lz = dx * sn + dz * cs - f[2], a = Math.max(0, f[0] - f[1]), cz = Math.max(-a, Math.min(a, lz)); return Math.hypot(lx, lz - cz) - f[1]; };
+  const pgaStandD = (C, m, ux, uz, gap) => { if (!C.foot) return (C.bodyR || 0) + gap; const o = m.root.position; let lo = 0, hi = 1; while (pgaFD(C, m, o.x + ux * hi, o.z + uz * hi) < gap && hi < 60) { lo = hi; hi *= 2; } for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (pgaFD(C, m, o.x + ux * mid, o.z + uz * mid) < gap) lo = mid; else hi = mid; } return hi; };
+  const pgaFront = (C) => (C.foot ? C.foot[0] + Math.abs(C.foot[2]) : C.bodyR || 0); // (centre to the nose of a creature that faces her) // (GD-30) centre to body surface: reaches are measured from its surface
   const pgaC = () => Creatures.get(PGA.id); // (t661) the target's data row: src/creatures/data.js, built through the Creatures API (src/creatures/creatures.js)
   const pgaMe = () => PGA.F || (PGA.F = Combat.newFight(Combat.playerStats())); // her fight (ward shield, second wind, the 15% healing cap)
   // (t720u / t722u) the black info box over the playground is gone: the fight shows on overhead health bars (pgaBars, src/creatures/healthbars.js). This keeps the
@@ -14819,7 +15042,7 @@ const CharView = (() => {
   const _cF = new THREE.Frustum(), _cM = new THREE.Matrix4(), _cS = new THREE.Sphere(), _cV = new THREE.Vector3();
   function pgaCull(m, sl, C, dt) { const K = typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.CULL; if (!sl || !sl.lazy || !K || !cam) { if (sl && sl.lazy && m.model) m.model.visible = true; return dt; }
     if (PGA.cfK !== PGA.clk) { PGA.cfK = PGA.clk; cam.updateMatrixWorld(); _cM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _cF.setFromProjectionMatrix(_cM); }
-    m.root.getWorldPosition(_cV); const h = C.height || 1; _cV.y += h / 2; _cS.set(_cV, Math.max(h, (C.bodyR || 0.5) * 2.6) * 0.75 + (K.PAD_M || 0.4)); const vis = _cF.intersectsSphere(_cS); if (m.model) m.model.visible = vis;
+    m.root.getWorldPosition(_cV); const h = C.height || 1; _cV.y += h / 2; _cS.set(_cV, (C.foot ? Math.hypot(Math.max(C.foot[0], C.foot[1]) * 1.2, h / 2) : Math.max(h, (C.bodyR || 0.5) * 2.6) * 0.75) + (K.PAD_M || 0.4)); const vis = _cF.intersectsSphere(_cS); if (m.model) m.model.visible = vis;
     sl.cAcc = (sl.cAcc || 0) + dt; sl.cN = (sl.cN || 0) + 1; const every = (PGA.hunt || PGA.bite > 0 || PGA.si === PGA.tgt) ? 1 : !vis ? K.HIDDEN_EVERY || 4 : _cV.distanceTo(cam.position) > (K.FAR_M || 16) ? K.FAR_EVERY || 2 : 1; sl.cVis = vis;
     if (sl.cN % every) return 0; const d = sl.cAcc; sl.cAcc = 0; return d; }
   function pgaLazy() { const L = PGA.mobs, G = st.gnd; if (!L || !G || !G.arena) return; const Z = Object.assign({ LOAD_M: 13, FETCHES: 2 }, (typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.LAZY) || {}), R0 = Z.LOAD_M + Math.max(0, (st.dist || 7) - 7);
@@ -14832,18 +15055,37 @@ const CharView = (() => {
   function pgaNum(txt, cls, me) { const m = PGA.mob, w = wrap || document.getElementById('charWrap'); if (!w || !R || !cam || (!me && !m)) return; const p = (me ? (rig ? rig.root.getWorldPosition(V(0, 0, 0)).add(V(0, 1.9, 0)) : null) : m.root.getWorldPosition(V(0, 0, 0)).add(V(0, pgaC().height + 0.12, 0))); if (!p) return; p.project(cam); const cr = R.domElement.getBoundingClientRect(), wr = w.getBoundingClientRect();
     const e = document.createElement('div'); e.className = 'pgaNum ' + (cls || '') + (me ? ' me' : ''); e.textContent = txt; if (/\bdmg\b/.test(cls || '')) Combat.dmgStyle(e, /crit/.test(cls), /miss/.test(cls)); e.style.left = (cr.left - wr.left + (p.x + 1) / 2 * cr.width).toFixed(0) + 'px'; e.style.top = (cr.top - wr.top + (1 - p.y) / 2 * cr.height).toFixed(0) + 'px'; w.appendChild(e); setTimeout(() => e.remove(), 1000); }
   // her and the mushroom in the arena frame: distance, and how squarely she faces it (1 = dead ahead)
-  function pgaRel() { const m = PGA.mob, G = st.gnd; if (!m || !G || !G.arena) return null; const dx = m.root.position.x - G.x, dz = m.root.position.z - G.z, cd = Math.hypot(dx, dz); return { d: Math.max(0, cd - pgaBR()), cd, dot: cd > 1e-6 ? (Math.sin(G.face) * dx + Math.cos(G.face) * dz) / cd : 1, dx, dz }; } /* (d = to its body surface: GD-30) */
+  function pgaRel() { const m = PGA.mob, G = st.gnd; if (!m || !G || !G.arena) return null; const dx = m.root.position.x - G.x, dz = m.root.position.z - G.z, cd = Math.hypot(dx, dz); return { d: Math.max(0, pgaFD(pgaC(), m, G.x, G.z)), cd, dot: cd > 1e-6 ? (Math.sin(G.face) * dx + Math.cos(G.face) * dz) / cd : 1, dx, dz }; } /* (d = to its body surface: GD-30) */
+  /* (arena28) the kill: a hit that took its last HP, or a popbug's own blast (pgaBlast) - same death, coins and XP either way */
+  function pgaDie(m) { PGA.fuse = null; pgaFuseTint(m, 0); PGA.dead = pgaC().respawnS; PGA.sink = 0; PGA.kills++; PGA.eng = false; PGA.hunt = false; PGA.bite = 0; PGA.once = 0; PGA.anim = 'death'; if (!(typeof MobFx !== 'undefined' && MobFx.death(m))) m.play(pgaC().clips.death, true); /* (t772u: no fall - it bursts into a rain of gold coins) */ Combat.fightKill(pgaMe()); if (typeof CoinDrops !== 'undefined' && PGA.arena) { CoinDrops.host('pga', { parent: PGA.arena, m: 1, y: () => 0 }); const cd = CoinDrops.kill('pga', pgaC(), m.root.position.x, m.root.position.z); pgaNum(cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */ if (pgaC().xp > 0 && typeof Combat !== 'undefined' && Combat.addXp) { Combat.addXp(pgaC().xp); if (typeof save === 'function') save(); pgaNum('+' + pgaC().xp + ' XP', 'info'); } }
+  // (arena28, Dominic t834u) the popbug's fuse: below belowHp (and alive) it pulses red, faster and faster; fuseS later it blows - a flash and embers, the normal death (coins, XP), and blastDmg to her if she is within blastR m of it.
+  // Every number is C.fuse in src/creatures/data.js. A kill before the end is a plain kill: pgaDie clears the fuse.
+  function pgaFuseTint(m, k) { if (!m) return; if (!m.fuseM) m.fuseM = m.mats.filter((q) => q.emissive && q.type !== 'MeshBasicMaterial').map((q) => ({ q, c: q.color.clone(), e: q.emissive.clone() })); const F = (Creatures.get(m.id || (m.def && m.def.id)) || {}).fuse || { color: [1, 0.1, 0.05], tint: 0.6, glow: 1 };
+    for (const o of m.fuseM) { o.q.color.copy(o.c).lerp(_fcT.setRGB(F.color[0], F.color[1], F.color[2]), k * (F.tint != null ? F.tint : 0.6)); o.q.emissive.setRGB(F.color[0] * k * (F.glow != null ? F.glow : 1), F.color[1] * k * (F.glow != null ? F.glow : 1), F.color[2] * k * (F.glow != null ? F.glow : 1)); } }
+  const _fcT = new THREE.Color();
+  function pgaFuse(m, C, dt) { const F = C.fuse; if (!F) return; if (PGA.dead > 0) { PGA.fuse = null; return; }
+    if (PGA.fuse == null) { if (PGA.hp > 0 && PGA.hp < F.belowHp) { PGA.fuse = F.fuseS; PGA.fuseT = 0; PGA.fuseP = 0; PGA.hunt = true; pgaNum('Fuse lit', 'info', true); } else return; }
+    PGA.fuse -= dt; PGA.fuseT += dt; const u = Math.max(0, Math.min(1, PGA.fuseT / F.fuseS)), hz = F.pulseHz[0] + (F.pulseHz[1] - F.pulseHz[0]) * u * u; PGA.fuseP += hz * dt * Math.PI * 2; pgaFuseTint(m, 0.5 + 0.5 * Math.sin(PGA.fuseP - Math.PI / 2));
+    if (PGA.fuse <= 0) pgaBlast(m, C); }
+  function pgaBlast(m, C) { const F = C.fuse, G = st.gnd, p = m.root.position, d = G ? Math.hypot(G.x - p.x, G.z - p.z) : 1e9, inR = d <= F.blastR; PGA.blasts = (PGA.blasts || 0) + 1; PGA.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR ? F.blastDmg : 0, clk: PGA.clk };
+    if (typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(m, F);
+    pgaNum('Boom', 'ouch', true); PGA.hp = 0; pgaDie(m); if (inR && PGA.ko <= 0) pgaHurt(F.blastDmg); pgaHud(); }
   function pgaHit(keep) { const m = PGA.mob; if (!m || PGA.dead > 0 || !rig || PGA.ko > 0) return null; const q = pgaRel(); if (!q) return null;
     if (q.d > PGA.REACH + (keep || 0) || q.dot < 0.3) return null; /* (out of reach, or she has been turned away from it) */
     const r = Combat.rollDamage(Combat.playerStats(), { def: pgaC().def, swing: ++PGA.n }); PGA.hp = Math.max(0, PGA.hp - r.dmg); if ((r.hit || r.dmg > 0) && typeof Sfx !== 'undefined') Sfx.hit({ crit: !!r.heavy }); PGA.log.push({ hit: r.hit, dmg: r.dmg, chance: r.chance, hp: PGA.hp }); if (PGA.log.length > 50) PGA.log.shift(); if (r.dmg > 0) Combat.fightDealt(pgaMe(), r.dmg);
     pgaNum(String(r.dmg), 'dmg' + (r.heavy ? ' crit' : '') + (r.dmg > 0 ? '' : ' miss')); /* (t772u: no wording - the red number on its badge, COMBAT_UI) */ PGA.hunt = true; /* (GD-19: hit, it hunts her until she is past its leash) */
-    if (PGA.hp <= 0) { PGA.dead = pgaC().respawnS; PGA.sink = 0; PGA.kills++; PGA.eng = false; PGA.hunt = false; PGA.bite = 0; PGA.once = 0; PGA.anim = 'death'; if (!(typeof MobFx !== 'undefined' && MobFx.death(m))) m.play(pgaC().clips.death, true); /* (t772u: no fall - it bursts into a rain of gold coins) */ Combat.fightKill(pgaMe()); if (typeof CoinDrops !== 'undefined' && PGA.arena) { CoinDrops.host('pga', { parent: PGA.arena, m: 1, y: () => 0 }); const cd = CoinDrops.kill('pga', pgaC(), m.root.position.x, m.root.position.z); pgaNum(cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */ if (pgaC().xp > 0 && typeof Combat !== 'undefined' && Combat.addXp) { Combat.addXp(pgaC().xp); if (typeof save === 'function') save(); pgaNum('+' + pgaC().xp + ' XP', 'info'); } } /* (t772u: just the XP - 'Combat' is implied) */
+    if (PGA.hp <= 0) pgaDie(m); /* (t772u: just the XP - 'Combat' is implied) */
     else if (r.dmg > 0) { if (typeof MobFx !== 'undefined' && MobFx.hit(m)) { PGA.once = Math.max(PGA.once, MOB_FX.FLINCH.inS + MOB_FX.FLINCH.outS); PGA.anim = 'hit'; } else pgaOnce('hit'); } pgaHud(); return r; } /* (t772u: a flinch, not the Hit clip's tilt / wobble, for the MOB_FX flinch rows) */
   function pgaOnce(k) { const m = PGA.mob, C = pgaC(), a = m && m.play(C.clips[k], true); PGA.anim = k; PGA.atkA = k === 'attack' ? a : null; PGA.once = a ? a.getClip().duration : 0.6; }
   function pgaLoop(k) { const m = PGA.mob; if (!m || PGA.anim === k) return; m.play(pgaC().clips[k]); PGA.anim = k; }
   // its bite lands (or not): parry, then acc vs her Defense, otherwise 0..str (GD-15)
-  function pgaBite() { const q = pgaRel(), C = pgaC(); if (!q || PGA.ko > 0 || PGA.dead > 0 || q.d > C.atkReach + 0.35) return null; const r = Combat.creatureAttack(C, Combat.playerStats()); PGA.bites.push(r); if (PGA.bites.length > 50) PGA.bites.shift();
+  function pgaBite() { const q = pgaRel(), C = pgaC(); if (!q || PGA.ko > 0 || PGA.dead > 0 || q.d > C.atkReach + 0.35) return null; if (C.proj) return pgaFire(C); return pgaStrike(C); }
+  function pgaStrike(C) { const r = Combat.creatureAttack(C, Combat.playerStats()); PGA.bites.push(r); if (PGA.bites.length > 50) PGA.bites.shift();
     if (r.parried) pgaNum('Parry', 'info', true); else if (r.dmg > 0) pgaHurt(r.dmg); else pgaNum('Miss', 'miss', true); return r; }
+  // (arena28, t843u) a ranged attack (C.proj, src/creatures/data.js): at the hit time MobFx.shoot sends a fireball from the cauldron; the damage is rolled and applied when it lands (pgaStrike), only if the ball ends near her
+  function pgaFire(C) { const m = PGA.mob, G = st.gnd, slot = PGA.si, P = C.proj; if (!m || !G || typeof MobFx === 'undefined' || !MobFx.shoot) return pgaStrike(C); const aim = (v) => v.set(G.x, P.aimY, G.z);
+    const o = MobFx.shoot(m, P, aim, (d) => { if (!PGA.on) return; const keep = PGA.si; pgaUse(slot); try { PGA.proj = (PGA.proj || 0) + 1; PGA.hits = PGA.hits || 0; if (d <= P.hitR && PGA.ko <= 0) { PGA.hits++; pgaStrike(C); } else if (PGA.ko <= 0) pgaNum('Dodged', 'miss', true); } finally { pgaUse(keep); } });
+    PGA.shots = (PGA.shots || 0) + (o ? 1 : 0); return { shot: !!o }; }
   function pgaHurt(dmg) { if (!PGA.on || PGA.ko > 0) return null; const F = pgaMe(), o = Combat.fightHurt(F, dmg); PGA.calm = 0; pgaNum('-' + Math.round(dmg), 'ouch', true); if (o.dead) pgaKO(); pgaHud(); return o; }
   // (GD-22, Dominic t684u) at 0 HP she crumbles to ash: her colours go ash grey, a clipping plane sweeps head to feet (everything above it gone) while ash and
   // embers drift off the cut, then the respawn plays. iPhone-cheap: one plane on her own materials (put on when the arena opens, so dying never recompiles a
@@ -14880,7 +15122,7 @@ const CharView = (() => {
   // tap in the arena: the mushroom -> run up to it and fight; the floor -> run there
   function pgaTap(cx, cy) { if (!PGA.on || !PGA.arena || !st.gnd || !st.gnd.arena || PGA.ko > 0 || !cam) return null; const r = canvas.getBoundingClientRect(); _ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam); const ray = _ray.ray, m = PGA.mob;
     { const tapN = new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), pr = V(0, 0, 0); let bk = null; pgaSync().forEach((sl, i) => { if (!sl.mob || sl.dead > 0) return;
-        const C = Creatures.get(sl.id), c0 = sl.mob.root.getWorldPosition(V(0, 0, 0)), c1 = c0.clone(); c1.y += C.height; const d = Math.sqrt(ray.distanceSqToSegment(c0, c1, pr));
+        const C = Creatures.get(sl.id), c0 = sl.mob.root.getWorldPosition(V(0, 0, 0)); { const fx = sl.mob.fx; if (fx && fx.R && fx.R.fly) c0.y += Math.max(0, sl.mob.model.position.y - fx.p0.y); } /* (arena28: a flyer's body is up where it flies - the ray / angler at her head) */ const c1 = c0.clone(); c1.y += C.height; const d = Math.sqrt(ray.distanceSqToSegment(c0, c1, pr));
         const tol = Math.max(0.45, (C.bodyR || 0) * 1.2, Math.min(C.height * 0.7, 0.6)), core = Math.max(0.3, (C.bodyR || 0) * 0.75); if (d > tol) return;
         const cc = c0.clone(); cc.y += C.height * 0.5; cc.project(cam); const k = { i, hit: d <= core, t: pr.distanceTo(ray.origin), px: Math.hypot((cc.x - tapN.x) * r.width, (cc.y - tapN.y) * r.height) / 2 };
         if (!bk || (k.hit !== bk.hit ? k.hit : (k.hit && Math.abs(k.t - bk.t) > 0.3 ? k.t < bk.t : k.px < bk.px))) bk = k; });
@@ -14894,7 +15136,7 @@ const CharView = (() => {
   function pgaChase(dt) { const G = st.gnd, q = pgaRel(); if (PGA.swT > 0) PGA.swT -= dt; if (!PGA.eng || !q || PGA.dead > 0 || PGA.ko > 0) { if (PGA.dead > 0 || PGA.ko > 0) PGA.eng = false; PGA.cur = null; PGA.inR = false; return; } const mp = PGA.mob.root.position, CH = pgaCh();
     if (PGA.cur && SWG.at !== PGA.cur.sw) { const e = PGA.cur.e; if (!e.roll && CH.RETRY_UNLANDED) PGA.swT = 0; PGA.cur = null; } /* (t698u: a sequence that never rolled - cancelled - is retried as soon as she is in reach) */
     const commit = !!(SWG.at && SWG.at.lock && CH.COMMIT_SWING); /* (t698u: committed - finish it here, facing it; no re-chase mid-wind-up) */
-    if (!commit && q.d > (SWG.at || (PGA.inR && CH.HOLD_IN_REACH) ? PGA.REACH : PGA.STAND + 0.3)) { PGA.chased = true; PGA.inR = false; const so = PGA.STAND + pgaBR(), tx = mp.x - q.dx / q.cd * so, tz = mp.z - q.dz / q.cd * so; PGA.rpT = (PGA.rpT || 0) - dt; if (!G.goal || (Math.hypot(G.goal.x - tx, G.goal.z - tz) > CH.REPATH_M && PGA.rpT <= 0)) { navTo(G, tx, tz, null); PGA.rpT = CH.REPATH_S; } return; } /* (t719u: re-aimed only once its spot has moved REPATH_M, at most every REPATH_S) */ /* (mid-swing it may shuffle a little: she stays put while it is still in reach) */
+    if (!commit && q.d > (SWG.at || (PGA.inR && CH.HOLD_IN_REACH) ? PGA.REACH : PGA.STAND + 0.3)) { PGA.chased = true; PGA.inR = false; const so = pgaStandD(pgaC(), PGA.mob, -q.dx / q.cd, -q.dz / q.cd, PGA.STAND), tx = mp.x - q.dx / q.cd * so, tz = mp.z - q.dz / q.cd * so; PGA.rpT = (PGA.rpT || 0) - dt; if (!G.goal || (Math.hypot(G.goal.x - tx, G.goal.z - tz) > CH.REPATH_M && PGA.rpT <= 0)) { navTo(G, tx, tz, null); PGA.rpT = CH.REPATH_S; } return; } /* (t719u: re-aimed only once its spot has moved REPATH_M, at most every REPATH_S) */ /* (mid-swing it may shuffle a little: she stays put while it is still in reach) */
     PGA.inR = true; /* (t698u hysteresis: caught up at STAND + 0.3, she holds and swings until it is past the full reach, instead of re-chasing every few cm while her run winds down) */
     if (G.goal) { G.goal = null; G.path = null; } const fa = Math.atan2(q.dx, q.dz), df = Math.atan2(Math.sin(fa - G.face), Math.cos(fa - G.face)); G.face += df * (1 - Math.exp(-dt * 10));
     if (PGA.swT <= 0 && Math.abs(df) < 0.45 && !SWG.at && !SWG.run && G.mv < 0.15 && (SWG.R || SWG.L) && swAttack()) { PGA.swT = pgaInt(); PGA.fought = true; /* (t722u: she has swung - the fight is on, the bars show) */ if (SWG.at) { const e = { t: +PGA.clk.toFixed(3), v: SWG.at.v, roll: 0, d0: +q.d.toFixed(2), chased: !!PGA.chased }; PGA.chased = false; SWG.at.lock = e; PGA.cur = { sw: SWG.at, e }; PGA.sl.push(e); if (PGA.sl.length > 60) PGA.sl.shift(); } } }
@@ -14902,7 +15144,7 @@ const CharView = (() => {
   function pgaMob(dt) { const m = PGA.mob, C = pgaC(), G = st.gnd; if (!m || PGA.dead > 0 || !G) return; const p = m.root.position; if (PGA.once > 0 && (PGA.once -= dt) <= 0) PGA.anim = null;
     const q = PGA.ko > 0 ? null : pgaRel(), d = q ? q.d : 1e9; if (q && !PGA.hunt && C.aggro !== 'provoked' && d < C.atkReach + 0.15) PGA.hunt = true; /* (she walked right up to it - only a creature that is not passive-until-provoked: GD-21) */ if (PGA.hunt && (!q || d > (C.leashR || 4))) { PGA.hunt = false; PGA.bite = 0; PGA.atkT = Math.max(PGA.atkT, 0.6); PGA.leashD = q ? +d.toFixed(2) : null; } /* (GD-21: back to passive - she must hit it again) */ /* (GD-19: past the leash it gives up) */ PGA.aggro = PGA.hunt ? 1 : 0; const angry = !!q && PGA.hunt; if (typeof MobFx !== 'undefined') MobFx.combat(m, angry || (PGA.eng && PGA.si === PGA.tgt)); if (angry && SWG.sh) swDrawFight(); /* (t686u: it fights her - out come the swords) */
     let gx = null, gz = null;
-    if (angry) { PGA.wp = null; if (d > C.atkReach + (PGA.anim === 'walk' ? 0 : ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.MOB_START_SLACK_M) || 0))) { /* (t706u: once it has stopped beside her it only sets off again when she is a step past its reach - no walk / idle flicker) */ const so = C.atkReach * 0.9 + pgaBR(); gx = G.x + q.dx / q.cd * so; gz = G.z + q.dz / q.cd * so; } else if ((PGA.atkT -= dt) <= 0 && PGA.once <= 0) { PGA.atkT = C.atkS; pgaOnce('attack'); PGA.bite = C.atkHitAt; } }
+    if (angry) { PGA.wp = null; if (d > C.atkReach + (PGA.anim === 'walk' ? 0 : ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.MOB_START_SLACK_M) || 0))) { /* (t706u: once it has stopped beside her it only sets off again when she is a step past its reach - no walk / idle flicker) */ const so = C.atkReach * 0.9 + pgaFront(C); gx = G.x + q.dx / q.cd * so; gz = G.z + q.dz / q.cd * so; } else if ((PGA.atkT -= dt) <= 0 && PGA.once <= 0) { PGA.atkT = C.atkS; pgaOnce('attack'); PGA.bite = C.atkHitAt; } }
     else if (q && PGA.eng && PGA.si === PGA.tgt && pgaCh().HOLD_TARGET) { PGA.wp = null; PGA.atkT = Math.max(PGA.atkT, 0.6); } /* (t719u) her target, not yet hunting her: it stops wandering and turns to face her (below) */
     else { PGA.atkT = Math.max(PGA.atkT, 0.6); if (!PGA.wp && (PGA.wt -= dt) <= 0) { for (let i = 0; i < 8; i++) { const a = Math.random() * Math.PI * 2, rr = PGA.roam || PGA.R - 1.2, hx = PGA.roam ? PGA.home[0] : 0, hz = PGA.roam ? PGA.home[1] : 0, r = Math.sqrt(Math.random()) * rr, x = hx + Math.sin(a) * r, z = hz + Math.cos(a) * r; if (Math.hypot(x, z) > PGA.R - 1.2) continue; /* (GD-30: roam = round its own spot) */ if (Math.hypot(x - p.x, z - p.z) > 1 && Math.hypot(x - G.x, z - G.z) > 1.2) { PGA.wp = { x, z }; break; } } PGA.wt = 2 + Math.random() * 3; }
       if (PGA.wp) { gx = PGA.wp.x; gz = PGA.wp.z; if (Math.hypot(gx - p.x, gz - p.z) < 0.08) { PGA.wp = null; gx = null; } } }
@@ -14924,7 +15166,7 @@ const CharView = (() => {
     { const M = PGA.mark; if (M && M.visible) { M.userData.t += dt; M.material.opacity = 0.9 * Math.max(0, 1 - M.userData.t / 0.9); if (M.userData.t > 0.9) M.visible = false; } }
     { const A = SWG.at; if (PGA.mob && A && !A.pga && A.t >= Math.min(A.T, (SWINGS[A.v] ? SWINGS[A.v].T : A.T)) * 0.42) { A.pga = true; const r = pgaHit(A.lock && pgaCh().COMMIT_SWING ? pgaCh().KEEP_REACH_M : 0); if (A.lock) { A.lock.str = true; if (r) A.lock.roll++; } } } /* (one strike point per swing animation = one damage roll, on her target) */
     pgaLazy(); const n = (PGA.mobs || []).length; for (let i = 0; i < n; i++) { pgaUse(i); pgaMobTick(dt); } pgaUse(PGA.tgt); pgaBars(dt); if (typeof CoinDrops !== 'undefined' && G && G.arena) { const got = CoinDrops.tick('pga', dt, G.x, G.z); if (got) pgaNum('+' + got + ' gold', 'info', true); } } /* (GD-30: every creature in the arena lives; then back to her target) */
-  function pgaMobTick(dt) { const m = PGA.mob, C = pgaC(); if (!m) return; { const md = pgaCull(m, PGA.mobs && PGA.mobs[PGA.si], C, dt); if (md > 0) m.mixer.update(md); } if (PGA.blobMob) { PGA.blobMob.position.x = m.root.position.x; PGA.blobMob.position.z = m.root.position.z; PGA.blobMob.visible = PGA.dead <= 0; }
+  function pgaMobTick(dt) { const m = PGA.mob, C = pgaC(); if (!m) return; { const md = pgaCull(m, PGA.mobs && PGA.mobs[PGA.si], C, dt); if (md > 0) m.mixer.update(md); } if (C.fuse) pgaFuse(m, C, dt); if (PGA.blobMob) { PGA.blobMob.position.x = m.root.position.x; PGA.blobMob.position.z = m.root.position.z; PGA.blobMob.visible = PGA.dead <= 0; }
     if (PGA.dead > 0) { PGA.dead -= dt; PGA.sink += dt; if (m.fx && m.fx.dead >= 0) { m.root.visible = PGA.sink < MobFx.popS(); } /* (t772u: the coin burst - gone once it pops) */ else if (C.deathHitAt != null) { const u = PGA.sink - C.deathHitAt - 0.8; m.root.position.y = (u > 0 ? -Math.min(1, u / 1.2) * C.height * 0.6 : 0) + (C.deathRestY || 0) * ss(...(C.deathRestS || [C.deathHitAt, C.deathHitAt + 0.15]), PGA.sink); m.root.visible = !(u >= 1.2); } /* (26 Nov: deathRestY puts the held Death pose on the floor) */ /* (t575s2576: the longer hidden wait - once sunk it is gone until the respawn, not a stump on the floor) */ /* (GD-30: it lands at deathHitAt, holds, then sinks into the floor) */
       if (PGA.dead <= 0) { PGA.dead = 0; PGA.sink = 0; m.root.position.y = 0; m.root.visible = true; if (typeof MobFx !== 'undefined') MobFx.reset(m); PGA.blk = 0; PGA.hp = C.hp; PGA.anim = null; PGA.aggro = 0; PGA.atkT = 1; m.play(C.clips.idle); PGA.anim = 'idle'; m.root.scale.setScalar(0.01); pgaNum('Respawned', 'info'); pgaHud(); } } /* (t575s2576: no countdown, so nothing to refresh each second while it waits) */
     else { if (m.root.scale.x < 1) m.root.scale.setScalar(Math.min(1, m.root.scale.x + dt * 4)); pgaMob(dt); } }
@@ -14949,7 +15191,7 @@ const CharView = (() => {
         L: [k(0, I.L), k(0.172, I.L), k(0.345, sL), k(0.906, sL), k(0.99, I.L), k(1, I.L)] },
       rising: { R: [k(0, I.R), k(0.3, I.R), k(0.4, [-0.125, 0.13, 5]), k(0.44, [-0.125, 0.13, 5]), k(0.5, [-0.125, 0.23, 5]), k(0.58, [-0.125, 0.23, 5]), k(0.7, I.R), k(1, I.R)],
         L: [k(0, I.L), k(0.19, I.L), k(0.31, sL), k(0.46, sL), k(0.52, pv(sL, 25), 1), k(0.6, pv(sL, 25), 1), k(0.66, sL), k(0.72, sL), k(0.84, I.L), k(1, I.L)] },
-      lunge: { R: [k(0, I.R), k(0.042, I.R), k(0.167, sR), k(0.314, sR), k(0.46, [-0.125, 0.33, 3]), k(0.628, [-0.125, 0.33, 3]), k(0.754, I.R), k(1, I.R)],
+      lunge: { R: [k(0, I.R), k(0.042, I.R), k(0.167, sR), k(0.314, sR), k(0.46, [-0.125, 0.17, 3]), k(0.628, [-0.125, 0.17, 3]), k(0.754, I.R), k(1, I.R)],
         L: [k(0, I.L), k(0.126, I.L), k(0.251, sL), k(0.46, sL), k(0.523, sL, 0.5), k(0.649, sL, 0.5), k(0.733, sL), k(0.775, sL), k(0.9, I.L), k(1, I.L)] } }; })();
   /* (t817u) her legs solved onto the SW_FEET ankle targets (two-bone on her own thigh / shin, knee over the toes, foot turned to the table's toe-out and heel
      lift), blended over her own pre-swing legs (pre): the motion rig's legs are not her length, so its feet landed 5-20 cm off the targets on her (a 0.3 m lift,
@@ -14979,12 +15221,41 @@ const CharView = (() => {
     const lf = Qt.clone().multiply(sn.quaternion).invert().multiply(qe), sg = lf.w < 0 ? -1 : 1, ftw = 2 * Math.atan2(lf.y * sg, lf.w * sg);
     /* (t851u/t817u) the foot keeps the table's world turn qe (toe-out / heel lift). A planted foot does not spin with a hip cut: any turn about the shin is the ankle holding that stance, not a wring to clamp off — clamping it (was SWF_ANK 20) left the rising cut's toes pigeon-toed / at +-100 deg.) */
     ft.quaternion.copy(lf); ft.updateMatrixWorld(true); return { tw: tw / D2R, kn: an / D2R, ftw: ftw / D2R }; }
-  function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095;
+  /* (legs2, t870u: 'in her attacks her legs are sinking and she's going too low to attack') two causes, both in how the footwork met the ground:
+     (1) the ankle target was a fixed 8.95 cm over the ground for every foot turn, but the foot's sole is not at a fixed height under the ankle once the foot is pitched
+     (toe-down on the ball, heel-first steps) or the heel is lifted: the toe / heel sank up to 2.7 cm into the floor. The ankle now stands where THIS foot's own lowest sole
+     point (taken from her skinned boot at its bind pose) touches the ground at the turn qe, plus the step's lift (soleOff).
+     (2) the swing clips' hip squat (a mocap lunge, hips down 30-40 %) played in full under feet keyed for a modest stance: her pelvis fell to 60-70 % of her standing height
+     and her knees folded. The squat is now SWF_DROP of the clip's (swordBody), and any more crouch than that is only what her planted feet need to reach their keyed
+     stance (hipFit - never more than SWF_FLOOR of her height, her feet pulled in past that), so the knees bend modestly and the soles stay planted. */
+  const SWF_DROP = 0.3, SWF_FLOOR = 0.9, SWF_SHIFT = 0.12;
+  function soleOf(c, k) { c._sole = c._sole || {}; if (c._sole[k]) return c._sole[k]; const bone = c.artB['ft' + k], pts = [], v = new THREE.Vector3();
+    c.art.root.traverse((sk) => { if (!sk.isSkinnedMesh || sk.userData.isInk || !sk.skeleton) return; const ix = sk.skeleton.bones.indexOf(bone); if (ix < 0) return; const g = sk.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, M = sk.skeleton.boneInverses[ix].clone().multiply(sk.bindMatrix);
+      for (let j = 0; j < P.count; j++) { let wt = 0; for (let q = 0; q < 4; q++) if ([SI.getX(j), SI.getY(j), SI.getZ(j), SI.getW(j)][q] === ix) wt += [SW.getX(j), SW.getY(j), SW.getZ(j), SW.getW(j)][q]; if (wt < 0.5) continue; v.fromBufferAttribute(P, j).applyMatrix4(M); pts.push(v.x, v.y, v.z); } });
+    const n = pts.length / 3; if (!n) return (c._sole[k] = new Float32Array(0)); let lo = 9, hi = -9; for (let i = 0; i < n; i++) { lo = Math.min(lo, pts[i * 3 + 1]); hi = Math.max(hi, pts[i * 3 + 1]); }
+    const keep = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 1] < lo + (hi - lo) * 0.4) keep.push(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]); return (c._sole[k] = new Float32Array(keep)); }
+  const _so = new THREE.Matrix4();
+  function soleOff(c, k, qe, rootS) { const S = soleOf(c, k), e = _so.makeRotationFromQuaternion(qe).elements, ws = c.artB['ft' + k].getWorldScale(_v3).y; let m = 9; for (let i = 0; i < S.length; i += 3) { const y = e[1] * S[i] + e[5] * S[i + 1] + e[9] * S[i + 2]; if (y < m) m = y; } return m > 8 ? 0.0895 : -m * ws / rootS; } // (ankle height over the ground, root units, that puts the sole's lowest point on it)
+  function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095, rS = root.getWorldScale(_v3).y || 1;
     const bodyQ = {}; for (const n of ['spine', 'chest', 'neck', 'head']) if (A[n]) bodyQ[n] = A[n].quaternion.clone(); /* (t825u) reach/plant may only turn the legs: keep her spine/chest/neck/head as they were so t794u AM.body stays on the motion rig */
-    for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], o = k === 'R' ? 0 : 3, q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
+    const GL = {}; for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], o = k === 'R' ? 0 : 3, hipW = th.getWorldPosition(V(0, 0, 0));
       const planted = (Sf.a.y + oy) < 0.12; /* (t825u: freeze xz before the test's y < 0.1 planted band, so a late landing frame cannot still be travelling) */ c._ftLock = c._ftLock || { R: null, L: null }; if (planted) { if (!c._ftLock[k]) c._ftLock[k] = { x: Sf.a.x, z: Sf.a.z }; else { Sf.a.x = c._ftLock[k].x; Sf.a.z = c._ftLock[k].z; } } else c._ftLock[k] = null;
-      const Tr = Sf.a.clone().add(V(0, oy, 0)), hipW = th.getWorldPosition(V(0, 0, 0)), maxD = (sn.position.length() + ft.position.length()) * 0.998, MW = root.matrixWorld, invM = MW.clone().invert(), toW = p => p.clone().applyMatrix4(MW);
+      const qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ'))), Tr = Sf.a.clone().add(V(0, oy, 0)); if (Sf.lift != null) Tr.y = Sf.lift + soleOff(c, k, qe, rS) + 0.002;
+      GL[k] = { Sf, th, sn: A['sn' + k], ft: A['ft' + k], o, planted, qe, Tr }; }
+    if (!c._hipStand && A.hips && c.artRest) c._hipStand = A.hips.parent.localToWorld(c.artRest.hips.clone()).y;
+    /* (hipFit) her pelvis only goes as low as her planted feet need: lower it until every foot target is within ~99.5 % of her leg's reach from its hip joint (never below SWF_FLOOR of standing) */
+    { const hp = A.hips, k0 = Object.keys(GL); if (hp && k0.length && c._hipStand) { let dn = 0; const MW = root.matrixWorld;
+        for (const k of k0) { const g = GL[k], J = g.th.getWorldPosition(V(0, 0, 0)), reach = (J.distanceTo(g.sn.getWorldPosition(_v3)) + _v3.distanceTo(g.ft.getWorldPosition(V(0, 0, 0)))) * 0.995, T = g.Tr.clone().applyMatrix4(MW), hx = Math.hypot(J.x - T.x, J.z - T.z), need = Math.sqrt(Math.max(0, reach * reach - hx * hx)); dn = Math.max(dn, (J.y - T.y) - need); }
+        const room = hp.getWorldPosition(V(0, 0, 0)).y - SWF_FLOOR * c._hipStand; dn = Math.min(dn, room); /* (room < 0: the clip's own squat is already below the floor, so the pelvis comes back up to it) */ c._hipDn = dn;
+        let sx = 0, sz = 0; /* (and her pelvis moves over her feet: a foot still out of reach from its hip joint (her hips turn with the cut, so one hip joint ends behind the lead foot) draws the pelvis toward it, at most SWF_SHIFT) */
+        for (let it = 0; it < 2; it++) { let ax = 0, az = 0; for (const k of k0) { const g = GL[k], reach = (g.th.getWorldPosition(V(0, 0, 0)).distanceTo(g.sn.getWorldPosition(_v3)) + _v3.distanceTo(g.ft.getWorldPosition(V(0, 0, 0)))) * 0.995, J = g.th.getWorldPosition(V(0, 0, 0)), T = g.Tr.clone().applyMatrix4(MW), vy = (J.y - dn) - T.y, hm = Math.sqrt(Math.max(0, reach * reach - vy * vy)), dx = T.x - (J.x + sx), dz = T.z - (J.z + sz), hd = Math.hypot(dx, dz);
+            if (hd > hm) { ax += dx / hd * (hd - hm); az += dz / hd * (hd - hm); } }
+          const m = Math.hypot(ax, az); if (m < 1e-5) break; const kk = Math.min(1, SWF_SHIFT / Math.max(1e-6, Math.hypot(sx + ax, sz + az))); sx = (sx + ax) * kk; sz = (sz + az) * kk; }
+        if (dn !== 0 || sx || sz) { const pw = hp.getWorldPosition(V(0, 0, 0)); pw.y -= dn; pw.x += sx; pw.z += sz; hp.position.copy(hp.parent.worldToLocal(pw)); root.updateMatrixWorld(true); } } }
+    for (const k in GL) { const { Sf, th, sn, ft, o, planted, qe, Tr } = GL[k], q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
+      const hipW = th.getWorldPosition(V(0, 0, 0)), maxD = (sn.position.length() + ft.position.length()) * 0.998, MW = root.matrixWorld, invM = MW.clone().invert(), toW = p => p.clone().applyMatrix4(MW);
       /* (t825u) a wide plant can sit out of reach until the swing's hip drop finishes: the foot then eases the last 5-6 mm after bone y is already < 0.1. Raise / pull the target into reach so that approach stays unplanted, and the first planted frame is already at the lock. Vector math only on the foot target; her spine / chest / neck / head are restored below. */
+      (c._reachMiss = c._reachMiss || {})[k] = Math.max(0, hipW.distanceTo(toW(Tr)) - maxD); /* (diagnostic: how far the keyed foot was out of reach before it was pulled in) */
       if (hipW.distanceTo(toW(Tr)) > maxD) {
         if (Tr.y < 0.11) Tr.y = 0.11;
         if (hipW.distanceTo(toW(Tr)) > maxD) {
@@ -14997,7 +15268,7 @@ const CharView = (() => {
           Tr.x = hipR.x + vx * lo; Tr.z = hipR.z + vz * lo;
         }
       }
-      const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
+      const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ));
       c._legHinge = c._legHinge || {}; c._legHinge[k] = legHinge(th, sn, ft, T, P, qe, SWF_TW * D2R); /* (t851u) a true knee hinge: see legHinge */
       th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); }
     for (const n in bodyQ) A[n].quaternion.copy(bodyQ[n]); }
@@ -15007,7 +15278,7 @@ const CharView = (() => {
     if (mv && (0.08 + lift + 0.035 * h + 0.0095) < 0.12) tMove = t < 0.5 ? 0 : 1; /* (t825u: if the ankle is already on the ground - the test's y < 0.1 band - do not keep travelling xz; rising could still slide 5-6 mm on the last plant frame depending on the 60 Hz phase) */
     const L = (j) => lerp(a[j], b[j], tMove), sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
     const p = mv ? 0.25 * Math.sin(Math.PI * t) * (t < 0.5 ? -1 : 1) : 0.42 * h; /* (stepping: heel-first lift / toe-off; on the ball: toes down, heel up) */
-    return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
+    return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), lift, kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
   function swordBody(c, f) { const sw = c.built && c.built.swords; c._swH = null; if (!sw || (!sw.R && !sw.L) || c !== rig || swEff()) return; const dt = Math.min(f.dt || 0, 0.1);
     { const A = SWG.at; if (A) { A.t += dt; if (A.t >= A.T) { if (A.lock) A.lock.done = true; SWG.at = null; if (SWG.q) { SWG.q = 0; SWG.at = swStart(); } } } }
     const A = SWG.at, w = ss(0, 1, SWG.w); if (!A || w <= 0) return; const mir = A.lead === 'L', F = swFrame(A.v, A.t, mir), e1 = swEnv(A.v, A.t) * w; const B = c.B, root = c.root;
@@ -15016,7 +15287,7 @@ const CharView = (() => {
     const qp = I.clone().slerp(yc(new THREE.Quaternion(F[3], F[4], F[5], F[6]).normalize()), e1), qs = I.clone().slerp(yc(new THREE.Quaternion(F[7], F[8], F[9], F[10]).normalize()), e1), toW = (q) => RW.clone().multiply(q).multiply(RWi);
     const legS = (c.HY - 0.115) / SW_ANIM.leg, Hq = wq(B.hips), Sq = wq(B.spine), Cq = wq(B.chest), Dq = wq(B.head);
     const setW = (o, q) => { o.parent.updateMatrixWorld(true); o.quaternion.copy(wq(o.parent).invert().multiply(q)); o.updateMatrixWorld(true); };
-    B.hips.position.add(V(F[0], F[1], F[2]).multiplyScalar(legS * e1)); setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
+    B.hips.position.add(V(F[0], F[1] * SWF_DROP, F[2]).multiplyScalar(legS * e1)); /* (legs2: the clip's squat is SWF_DROP of itself; see hipFit) */ setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
     const ft = (o) => ({ a: V(F[o] * legS, 0.08 + (F[o + 1] - SW_ANIM.foot0) * legS, F[o + 2] * legS), kp: V(F[o + 3], F[o + 4], F[o + 5]), y: F[o + 6], p: F[o + 7] });
     f.swF = { w: e1, L: ft(11), R: ft(19) }; { const FK = SW_FEET[SW_ANIM.clips[A.v].name]; if (FK) { const CT = SW_ANIM.clips[A.v].T; f.swF.wF = w; for (const k of ['R', 'L']) f.swF[k] = swFoot(FK, clamp(A.t / CT, 0, 1), k, mir); } } /* (t817u) her footwork from the SW_FEET table, on the lead clip's own time (A.T runs on past it with two swords; the table steps her back to her idle feet by the clip's end, one foot at a time, and holds them there), at full weight for the whole swing (the envelope fading there snapped her feet 8-10 cm in a frame; easing positions to idle instead slid planted feet 1.2 cm a frame) */
     const hd = (G, o, e) => ({ g: V(G[o], G[o + 1], G[o + 2]), d: V(G[o + 3], G[o + 4], G[o + 5]).normalize(), el: V(G[o + 6], G[o + 7], G[o + 8]).normalize(), e }), H = { q: qs, R: null, L: null };
@@ -17016,7 +17287,7 @@ function trProfile(y) { const R = TR.R, b = R * (1 + 0.06 * Math.sin(Math.PI * M
   function treeScreen(p) { return homeScreen(p); }
   function treeGo(x, z) { const G = st.gnd; if (!G || !G.tree) return null; navTo(G, x, z, () => { st.pg = null; }); st.pg = { home: true, tree: true }; return G.goal; }
   return { FURN_MOUTH, ANVIL_HIT, get work() { const J = wkJob(); return { on: !!J, kind: J ? J.kind : null, clip: J ? (J.kind === 'anvil' ? 'hammer' : 'reach') : null, u: J ? wkPhase(J) : 0, item: J ? J.done : WK.item, w: WK.w, n: WK.n, hip: WK.hip, imp: WK.imp, hammer: WK.ham ? { inHand: WK.ham.parent === (rig && rig.B.hdR), head: WK.ham.localToWorld(WK.ham.userData.head.clone()).toArray() } : null, pickInHand: !!(rig && rig.built.pick && rig.built.pick.parent === rig.B.hdR), tool: st.tool }; }, wkFrame, CLIMB_LOCK, climbFacFor, climbSpeeds, ONYX_TIER_HEX, LUMEN_TIER_HEX, get renderer() { return R; }, get solo() { return SOLO.on; }, get worldGnd() { return SOLO.on && SOLO.w ? SOLO.w.st.gnd : st.gnd; }, get worldRig() { return SOLO.on && SOLO.w ? SOLO.w.rig : rig; }, neuPass, mapNeutral, get neutral() { return NEU.on.value; }, pvSet, pvBack, swEquip, swAttack, meMode, gearRefresh, get carry() { const c = rig; return c ? +(c._carry || 0) : 0; }, PICK_CARRY, makeSword, SWINGS, swSheathe, pgaTab: () => { /* (t800u) the Attack Playground tab: the dev Character view with the arena open (her gear as it is; Try gear for swords) */ if (!SOLO.on || !rig || !scene) return false; pgaOpen(); if (PGA.on && !(SWG.R || SWG.L) && typeof toast === 'function') toast('⚔️ Pick a sword in Try gear to attack'); return !!PGA.on; }, pgaEnd: () => pgaClose(), pgaRespawnSoon: (t) => { if (PGA.dead > t) PGA.dead = t; return PGA.dead; } /* (tests: skip the hidden respawn wait) */, get pga() { const F = PGA.on ? pgaMe() : null, q = pgaRel(); return { on: PGA.on, status: PGA.status ? Object.assign({}, PGA.status) : null, fought: !!PGA.fought, ready: !!PGA.mob, hp: PGA.hp, max: pgaC().hp, def: pgaC().def, dead: PGA.dead, kills: PGA.kills, log: PGA.log.slice(), n: PGA.n, clips: PGA.mob ? PGA.mob.names : [], mob: PGA.mob ? PGA.mob.root : null,
-    arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, bite: sl.bite, lazy: !!sl.lazy, req: !!sl.req, cVis: sl.cVis, home: sl.home, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaPlace: (id, x, z, face, hold) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0) return false; const sl = L[i]; sl.home = [x, z]; sl.AT = [x, 0, z]; if (hold) sl.roam = 0.001; sl.wp = null; if (sl.mob) { sl.mob.root.position.set(x, 0, z); if (face != null) sl.mob.root.rotation.y = face; } if (PGA.si === i) for (const k of PGA_MF) PGA[k] = sl[k]; return true; } /* (arena28: tests / stills - move a creature's spawn; hold = it stays put) */, pgaProvoke: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; L[i].hunt = true; L[i].atkT = 0; if (PGA.si === i) { PGA.hunt = true; PGA.atkT = 0; } return true; } /* (arena28: tests - it turns on her as if she had hit it) */, pgaLoadAll: () => { (PGA.mobs || []).forEach((sl, i) => pgaLoadSlot(i)); return (PGA.mobs || []).length; } /* (arena28: tests / stills - every zone now) */, pgaTap, pgaWalk, pgaHurt, pgaBite,
+    arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, blast: PGA.blastLog || null, blasts: PGA.blasts || 0, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, bite: sl.bite, shots: sl.shots || 0, landed: sl.proj || 0, hits: sl.hits || 0, fuse: sl.fuse == null ? null : +sl.fuse.toFixed(2), fuseP: sl.fuseP == null ? null : +sl.fuseP.toFixed(2), lazy: !!sl.lazy, req: !!sl.req, cVis: sl.cVis, home: sl.home, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaPlace: (id, x, z, face, hold) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0) return false; const sl = L[i]; sl.home = [x, z]; sl.AT = [x, 0, z]; if (hold) sl.roam = 0.001; sl.wp = null; if (sl.mob) { sl.mob.root.position.set(x, 0, z); if (face != null) sl.mob.root.rotation.y = face; } if (PGA.si === i) for (const k of PGA_MF) PGA[k] = sl[k]; return true; } /* (arena28: tests / stills - move a creature's spawn; hold = it stays put) */, pgaEngage: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; if (i !== PGA.tgt) { PGA.cur = null; PGA.inR = false; PGA.fought = false; if (SWG.at) SWG.at.lock = null; } PGA.tgt = i; pgaUse(i); PGA.eng = true; swDrawFight(); pgaHud(); return true; } /* (arena28 tests: as a tap on it) */, pgaGap: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id), G = st.gnd; if (i < 0 || !L[i].mob || !G) return null; return +pgaFD(Creatures.get(id), L[i].mob, G.x, G.z).toFixed(3); } /* (arena28 tests: her distance to its body surface) */, pgaDamage: (id, n) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return null; pgaUse(i); const m = PGA.mob; PGA.hp = Math.max(0, PGA.hp - n); if (PGA.hp <= 0) pgaDie(m); else if (typeof MobFx !== 'undefined') MobFx.hit(m); pgaSync(); return PGA.hp; } /* (arena28: tests - n HP off a creature as a sword hit would, through the real death path) */, pgaProvoke: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; L[i].hunt = true; L[i].atkT = 0; if (PGA.si === i) { PGA.hunt = true; PGA.atkT = 0; } return true; } /* (arena28: tests - it turns on her as if she had hit it) */, pgaLoadAll: () => { (PGA.mobs || []).forEach((sl, i) => pgaLoadSlot(i)); return (PGA.mobs || []).length; } /* (arena28: tests / stills - every zone now) */, pgaTap, pgaWalk, pgaHurt, pgaBite,
     pgaScreen(x, z, y) { if (!cam || !canvas || !PGA.arena) return null; const p = V(x, y || 0, z).applyAxisAngle(V(0, 1, 0), st.yaw).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, get sw() { const gn = gearNow(); return { R: SWG.R, L: SWG.L, w: SWG.w, ip: SWG.ip, tw: gn.tw, want: gn.tool, toolAct: gn.toolAct, idle: gearNow().swIdle, pose: Object.assign({}, SW_POSE), n: SWG.n, sh: !!SWG.sh, run: !!SWG.run, act: !!SWG.act, eff: swEff(), held: an.eq ? an.eq.held : null, seq: an.eq ? an.eq.seq : null, at: SWG.at ? Object.assign({}, SWG.at) : null }; }, get pv() { return { g: PV.g, t: PV.t }; }, makePickaxe, onyxTint, flowLog, flowRate, EXK, CLIMB_EX, DOOR_LANE, makeLedgeDoor: () => makeDoor(), makeLedgeDoorSet: () => { const g = makeDoorSet(); XD.doors.push(g); syncDoorSet(g); return g; }, mapDoorPanel, syncDoors, mapDoorTick, setMapDoorSurf: (f) => { XD.surf = f; }, setMapDoorDest: (f) => { XD.dest = f; }, get mapDoorEnds() { const o = {}; for (const d of XD.doors) { const dr = d.userData.ports ? d : d.children.find((c) => c.userData && c.userData.ports); if (dr && dr.userData.ends) Object.assign(o, dr.userData.ends); } return o; }, get mapDoorOn() { return XD.on; }, get mapDoorBox() { return XD.box; }, IA, iaGo, orbPicker, tetherOrb, tetherOrbClose, tetherSwap, exploreOn, exploreOff, exploreStep, exploreCam, get rig() { return rig; }, get cam() { return cam; }, camPose, freeCam, CAM_FOLLOW,  trInside, trProfile, trWallR, get TR_DZ() { return TR_DZ; }, homeInside, LP, ledgeTap, ledgeScreen, lpF2W, lpW2F, lpMineSpot, orbStrands, orbRefresh, TR, trHeight, treeMode, treeTap, treeGo, treeScreen, globeWeave, globeRoute, openVault, homeVaultNear, vaultState, SMITH, HMP, mainLinePts, HM, homeMode, setHomeMode, openDoor, enterLedge, doorMenu, twinOf, setStrand, setLine, setHomeStrand, refreshPorts, goOutside, plugPort, unplugPort, unlockPort, homeTap, homeScreen, homeState, setGait, GAIT, navPlan, navTo, pathLen, segClear, wallBase, get FIELD_OBS() { return FIELD_OBS; }, get DMAX() { return DMAX; }, GW, pgGo, pgPick, pgScreen, get pgMarker() { return PGM; }, show, hide, st, LG, ORES, LGRADES, DTIERS, mapDrill, mapDrillTick, makeDrillStand, makeDrillBit, swapDrillBit, setDrillPose, setDrillAngle, drillSockLocal, drillPortWorld, drillPlugLeave, plugLoop, drillAim, drillTipOffset, drillPortUp, countTris, DRILL_ANG, BIT_SPARK, STAND_LOOK, CV_HOOK, PORTS, setOre, setDrillGrade, setLineGrade, setXfer, get ledge() { return LEDGE; }, CLIMB_T: 4 * CL.TS, get rig() { return rig; }, setPick, setTether, setAnim, setTool, setClimb, setClimbDir, tetherAct, CGRADES, makeClimbPick, TGRADES, makeTether, showcase, showcaseTether, showcaseClimb, GRADES, makePickaxe, setYaw: (y) => { st.yaw = y; st.yawV = 0; }, fidget: (k) => { an.fid = k; an.ft = 0; st.fidget = k; an.next = clk + 999; }, advance: (sec, n = 1) => { for (let i = 0; i < n; i++) renderAt(sec); }, sim: (sec, n = 1) => { st.noRender = true; try { for (let i = 0; i < n; i++) renderAt(sec); } finally { st.noRender = false; } } /* tests: step time without drawing (no GPU backlog) */, an };
 })();
 /* ---------- Field drill v7 (Dominic, 1 Dec 2026, Art's drill_tetherless_v7 sheet): no stand, no rear shaft, no tether port.
