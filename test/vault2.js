@@ -1,4 +1,4 @@
-// Item vault tetherglow v2 (Dominic via Art, 1 Dec 2026): no braided tethers in the Ledge or on the map door; the vault hatch is a lumen port with a strong teal glow in the hole (t878u), the original 16-glyph ring, and one drill-style halo under those symbols (t881u).
+// Item vault tetherglow v2 (Dominic via Art, 1 Dec 2026): no braided tethers in the Ledge or on the map door; the vault hatch is a lumen port with a strong teal glow in the hole (t878u), the original 16-glyph ring, and one drill-style halo under those symbols (t881u). t885u: no handles; the symbols and halo glow slightly.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://127.0.0.1:18620/index.html';
 let fails = 0;
@@ -30,8 +30,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
     C.refreshPorts();
     C.sim(1 / 30, 8);
     const vp = H.vaultPort || {};
-    let runeN = 0, runeR = 0, runeSz = 0, runeZ = 0, runeKids = vp.runes ? vp.runes.children.length : 0;
-    H.vault.traverse((o) => { if (o.isMesh && o.userData && o.userData.rune != null) { runeN++; runeR = Math.hypot(o.position.x, o.position.y); runeZ = o.position.z; if (o.geometry.parameters && o.geometry.parameters.width) runeSz = o.geometry.parameters.width; } });
+    let runeN = 0, runeR = 0, runeSz = 0, runeZ = 0, runeKids = vp.runes ? vp.runes.children.length : 0, handleN = 0, hingeN = 0, runeOp = 0;
+    H.vault.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.userData && o.userData.rune != null) { runeN++; runeR = Math.hypot(o.position.x, o.position.y); runeZ = o.position.z; runeOp = o.material.opacity; if (o.geometry.parameters && o.geometry.parameters.width) runeSz = o.geometry.parameters.width; }
+      const p = o.position; // the old lever, boss, bracket and pull-ring sat at x 0.6..0.7
+      if (p.x > 0.55 && p.x < 0.75 && Math.abs(p.y) < 0.35 && p.z > 0.15) handleN++;
+      if (p.x < -0.78 && Math.abs(Math.abs(p.y) - 0.36) < 0.02) hingeN++;
+    });
     const add = (m) => !!m && m.material.blending === THREE.AdditiveBlending;
     const rh = vp.runeHalo, rpg = rh && rh.geometry && rh.geometry.parameters, rhm = rh && rh.material;
     const runeHalo = { ok: !!rh, kind: rh && rh.geometry && rh.geometry.type, blend: rhm && rhm.blending, col: rhm && rhm.color && rhm.color.getHex(), inner: rpg ? rpg.innerRadius : 0, outer: rpg ? rpg.outerRadius : 0, z: rh ? rh.position.z : 0, name: rh && rh.name };
@@ -60,7 +66,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
       mainCord: !!H.mainCord, mainOut: !!H.mainOut, bigBraid: !!H.bigBraid,
       vault: !!H.vault, globe: !!H.globe, table: !!H.table,
       vaultPort: !!vp.bore && !!vp.rim,
-      runeN, runeR, runeSz, runeZ, runeKids, runeHalo, extras, halo, glowOpMin, glowPulses,
+      runeN, runeR, runeSz, runeZ, runeKids, runeOp, handleN, hingeN, runeHalo, extras, halo, glowOpMin, glowPulses,
       rackRope: !!H.rackRope,
       skillTubes, mapDoorCords, glowOn,
       cordsGroup: H.cords ? H.cords.children.length : -1
@@ -73,8 +79,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(!r.mainCord && !r.mainOut && !r.bigBraid && r.fibres === 0 && !r.weave, 'no door-to-orb, orb-to-vault, or globe-weave braids');
   ok(r.vault && r.globe && r.table, 'the vault hatch, globe and table are still in the room');
   ok(r.vaultPort && r.runeN === 16 && r.runeKids === 16, 'the original 16-glyph rune ring is on the door, no underlays (runes=' + r.runeN + ', children=' + r.runeKids + ')');
-  ok(Math.abs(r.runeR - 0.405) < 0.001 && Math.abs(r.runeSz - 0.09) < 0.001 && Math.abs(r.runeZ - 0.198) < 0.001, 'the symbols match live main: r=0.405, size 0.09, z=0.198 (r=' + r.runeR + ', sz=' + r.runeSz + ', z=' + r.runeZ + ')');
-  ok(r.runeHalo.ok && r.runeHalo.kind === 'RingGeometry' && r.runeHalo.blend === 1 && r.runeHalo.col === 0x3ff0e4, 'one drill-style halo (RingGeometry, normal blend, teal 0x3ff0e4) sits under the symbols (' + JSON.stringify(r.runeHalo) + ')');
+  ok(Math.abs(r.runeR - 0.405) < 0.001 && Math.abs(r.runeSz - 0.09) < 0.001 && Math.abs(r.runeZ - 0.198) < 0.001, 'the symbols keep the same glyphs, size and place: r=0.405, size 0.09, z=0.198 (r=' + r.runeR + ', sz=' + r.runeSz + ', z=' + r.runeZ + ')');
+  ok(r.runeOp >= 0.95, 'the symbols glow slightly (opacity ' + r.runeOp + ')');
+  ok(r.handleN === 0, 'the vault door has no latch / pull handles or brackets (handle parts=' + r.handleN + ')');
+  ok(r.hingeN >= 2, 'the hinges on the left are still there (hinge parts=' + r.hingeN + ')');
+  ok(r.runeHalo.ok && r.runeHalo.kind === 'RingGeometry' && r.runeHalo.blend === 1 && r.runeHalo.col === 0x5ff4ee, 'one drill-style halo (RingGeometry, normal blend, slightly brighter teal 0x5ff4ee) sits under the symbols (' + JSON.stringify(r.runeHalo) + ')');
   ok(r.runeHalo.inner < 0.405 && r.runeHalo.outer > 0.405 && r.runeHalo.z < r.runeZ, 'the halo band is under the symbol ring (inner=' + r.runeHalo.inner.toFixed(3) + ', outer=' + r.runeHalo.outer.toFixed(3) + ', z=' + r.runeHalo.z + ' < rune z ' + r.runeZ + ')');
   ok(!r.extras, 'no extra soft door halo, wall wash, or frame line');
   ok(r.halo.hole && r.halo.holeAdd && r.glowOpMin >= 0.4, 'the hole glows with the Lumen Circle recipe: teal tint + additive bloom + additive core (bloom min opacity ' + r.glowOpMin.toFixed(2) + ')');

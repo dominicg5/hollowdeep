@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='2bb1a47c';
+<script>window.HD_BUILD='49179423';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2bb1a47c</div>
-<script src="assets/vendor/three.min.js?v=2bb1a47c"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 49179423</div>
+<script src="assets/vendor/three.min.js?v=49179423"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -16409,7 +16409,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const sp = (rad, c0, c1, z, op, add) => { const m = part(par, new THREE.PlaneGeometry(rad * 2, rad * 2), new THREE.MeshBasicMaterial({ map: radial(c0, c1), transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide, fog: false }), [0, 0, z], null, null, { ink: false, shadow: false }); m.renderOrder = 6; m.raycast = () => {}; return m; };
     return { tint: sp(0.62, 'rgba(10,205,200,1)', 'rgba(20,165,205,.5)', 0.226, 0.8, false), bloom: sp(0.36, 'rgba(150,255,245,.9)', 'rgba(60,220,210,.22)', 0.23, 0.7, true), core: sp(0.17, 'rgba(235,255,250,1)', 'rgba(120,240,220,.55)', 0.235, 0.9, true) }; }
   function vaultRuneTex(i) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.clearRect(0, 0, 64, 64);
-    x.strokeStyle = 'rgba(70,255,245,1)'; x.fillStyle = 'rgba(40,220,215,0.18)'; x.lineWidth = 4.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(30,200,200,1)'; x.shadowBlur = 5;
+    x.strokeStyle = 'rgba(90,255,250,1)'; x.fillStyle = 'rgba(40,220,215,0.18)'; x.lineWidth = 4.4; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(40,240,235,1)'; x.shadowBlur = 9;
     const k = i % 8, s = 14, o = 32; x.beginPath();
     switch (k) {
       case 0: x.moveTo(o, o - s); x.lineTo(o + s * 0.85, o + s * 0.5); x.lineTo(o - s * 0.85, o + s * 0.5); x.closePath(); break;
@@ -16421,9 +16421,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       case 6: x.arc(o, o, s * 0.78, 0.35, Math.PI * 1.65); x.moveTo(o + s * 0.25, o - s * 0.55); x.lineTo(o, o - s); x.lineTo(o - s * 0.2, o - s * 0.5); break;
       default: x.moveTo(o - s, o + s * 0.65); x.lineTo(o, o - s); x.lineTo(o + s, o + s * 0.65); x.moveTo(o - s * 0.55, o + s * 0.1); x.lineTo(o + s * 0.55, o + s * 0.1); break;
     }
-    x.stroke(); const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex; }
+    x.stroke(); x.shadowBlur = 3; x.strokeStyle = 'rgba(200,255,255,1)'; x.stroke(); const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex; }
   function vaultRuneRing(v, R, z, n) { const g = new THREE.Group(); g.name = 'vaultRunes'; v.add(g);
-    for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / n, mat = new THREE.MeshBasicMaterial({ map: vaultRuneTex(i), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95, side: THREE.DoubleSide });
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / n, mat = new THREE.MeshBasicMaterial({ map: vaultRuneTex(i), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 1, side: THREE.DoubleSide });
       const m = part(g, new THREE.PlaneGeometry(0.09, 0.09), mat, [Math.cos(a) * R, Math.sin(a) * R, z], [0, 0, a + Math.PI / 2], null, { ink: false, shadow: false }); m.userData.rune = i; }
     return g; }
   // (t881u, Dominic): one glowing ring under the original 16 symbols, built the same way as FieldDrill's halo (haloMat in src/field_drill.js: teal 0x3ff0e4, normal blend, soft mist, bright inner/outer rims, sparkles, same pulse). Scaled so the band sits under the symbol ring at r=0.405. The drill texture's own 24 glyphs are left out so the door's original symbols stay clearly visible on top.
@@ -16434,13 +16434,13 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     let s = 7 >>> 0; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     x.translate(c, c);
     const band = (r0, r1, a) => { const g = x.createRadialGradient(0, 0, r0 * R, 0, 0, r1 * R); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r1 * R, 0, TAU); x.arc(0, 0, r0 * R, 0, TAU, true); x.fill(); };
-    band(ri - 0.14, 1.06, 0.5); band(ri - 0.02, ri + 0.16, 0.35); band(0.86, 1.0, 0.35);
+    band(ri - 0.14, 1.06, 0.62); band(ri - 0.02, ri + 0.16, 0.45); band(0.86, 1.0, 0.45);
     for (let i = 0; i < 70; i++) { const a = rnd() * TAU, r = (ri + (1 - ri) * rnd()) * R, sz = 6 + rnd() * 18, g = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, sz); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(Math.cos(a) * r - sz, Math.sin(a) * r - sz, sz * 2, sz * 2); }
-    x.strokeStyle = 'rgba(255,255,255,0.95)'; x.shadowColor = 'rgba(255,255,255,0.9)'; x.shadowBlur = 16; x.lineCap = 'round';
+    x.strokeStyle = 'rgba(255,255,255,0.95)'; x.shadowColor = 'rgba(255,255,255,0.9)'; x.shadowBlur = 20; x.lineCap = 'round';
     for (const [rr, lw] of [[ri + 0.035, 6.0], [0.955, 7.0], [ri + 0.13, 2.6], [0.87, 2.6]]) { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, rr * R, 0, TAU); x.stroke(); }
     for (let i = 0; i < 120; i++) { const a = rnd() * TAU, r = (ri - 0.04 + (1.06 - ri) * rnd()) * R; x.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.6) + ')'; x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rnd() * 1.6, 0, TAU); x.fill(); }
     const tex = new THREE.CanvasTexture(cnv); if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding; tex.generateMipmaps = true;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: H.col, transparent: true, opacity: H.opacity, blending: H.additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x5ff4ee, transparent: true, opacity: H.opacity, blending: H.additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }); // (t885u) modest brightness bump from drill 0x3ff0e4
     mat.userData.base = H.opacity; mat.userData.pulseHz = H.pulseHz; mat.userData.pulse = H.pulse; mat.userData.spin = H.spin;
     const m = part(v, new THREE.RingGeometry(rIn, rOut, 64, 1), mat, [0, 0, z], null, null, { ink: false, shadow: false }); m.name = 'vaultRuneHalo'; m.renderOrder = 4; m.raycast = () => {}; return m; }
 
@@ -16463,11 +16463,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; const s = part(v, rbox(0.15, 0.06, 0.03, 0.01), vD, [Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0.16], [0, 0, a]); s.userData.strap = 1; }
       // locking-bolt lugs round the rim, poking into the collar
       for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8; part(v, rbox(0.13, 0.07, 0.06, 0.015), vL, [Math.cos(a) * 0.83, Math.sin(a) * 0.83, 0.1], [0, 0, a]); }
-      // hinge blocks + pins (left), lever handle on a boss (right)
+      // hinge blocks + pins (left). (t885u, Dominic: 'Remove the handles on the vault') the lever, boss, bracket and pull-ring on the right are gone; the hinges stay.
       for (const y of [-0.36, 0.36]) { part(v, rbox(0.26, 0.2, 0.14, 0.03), vD, [-0.84, y, 0.11]); part(v, cyl(0.05, 0.05, 0.28, 14), vL, [-0.95, y, 0.14]); for (const s of [-1, 1]) part(v, new THREE.SphereGeometry(0.018, 8, 5), rv, [-0.8, y + s * 0.06, 0.185], null, null, { ink: false }); }
-      part(v, cyl(0.07, 0.07, 0.06, 18).rotateX(Math.PI / 2), vD, [0.6, 0, 0.2]); part(v, rbox(0.05, 0.3, 0.05, 0.02), vL, [0.6, -0.12, 0.25]); part(v, new THREE.SphereGeometry(0.04, 10, 8), vL, [0.6, -0.28, 0.25]);
-      part(v, rbox(0.08, 0.22, 0.05, 0.02), vD, [0.66, 0.24, 0.17]); part(v, new THREE.TorusGeometry(0.06, 0.015, 6, 18, Math.PI), vL, [0.7, 0.24, 0.2], [0, 0, -Math.PI / 2]);
-      // lumen port (Dominic via Art, item_vault_tetherglow_v2): recessed cyan well + glowing rim; the original 16-glyph ring on the mid face; (t878u) a strong Lumen-Circle glow in the hole; (t881u) one drill-style halo under those symbols. Iron door, handle and collar stay.
+      // lumen port (Dominic via Art, item_vault_tetherglow_v2): recessed cyan well + glowing rim; the original 16-glyph ring on the mid face; (t878u) a strong Lumen-Circle glow in the hole; (t881u) one drill-style halo under those symbols. Iron door, hinges and collar stay.
       part(v, cyl(0.22, 0.22, 0.06, 32).rotateX(Math.PI / 2), vD, [0, 0, 0.18]);
       const throatM = new THREE.MeshBasicMaterial({ color: 0x083038, side: THREE.DoubleSide }), darkM = new THREE.MeshBasicMaterial({ color: 0x02080d });
       part(v, new THREE.CylinderGeometry(0.125, 0.125, 0.26, 32, 1, true).rotateX(Math.PI / 2), throatM, [0, 0, 0.03], null, null, { ink: false, shadow: false });
