@@ -1334,9 +1334,9 @@ const CharView = (() => {
   // (t788u) an item in her fist (PLAYER_MODELS.f.handGrip, hand-bone frame): its +y along the fist's channel out of the thumb side, its +x along her fingers,
   // its grip point (items[kind].y on its own +y, times its scale) on the channel centre. Her bones are never touched; only the item's local transform in the hand
   function handGrip(c, k, kind, o) { const H = c.pm.handGrip, h = H && H[k], it = H && H.items && H.items[kind]; if (!h || !it) return null; c._hg = c._hg || {}; const hl = it.hilt, gr = hl && o && o.userData && o.userData.grade, key = k + kind + (gr ? ':' + gr : ''); if (c._hg[key]) return c._hg[key];
-    const y = V(...h.thumb).normalize(), x = V(...h.fingers); if (it.tilt && it.tilt[k]) { const tq = new THREE.Quaternion().setFromEuler(new THREE.Euler(it.tilt[k][0] * Math.PI / 180, 0, it.tilt[k][1] * Math.PI / 180, 'ZYX')); y.applyQuaternion(tq); x.applyQuaternion(tq); } /* (t817u) per item: the grip line turned in her fist (items.*.tilt) */ x.addScaledVector(y, -x.dot(y)).normalize(); const z = V(0, 0, 0).crossVectors(x, y);
+    const FT = hl && gr && hl.fit && hl.fit[gr] && hl.fit[gr][k], TL = FT ? FT.tilt : it.tilt && it.tilt[k]; /* (t852u) a grade's fitted grip (items.sword.hilt.fit): where its hilt runs through her fist and its line there */ const y = V(...h.thumb).normalize(), x = V(...h.fingers); if (TL) { const tq = new THREE.Quaternion().setFromEuler(new THREE.Euler(TL[0] * Math.PI / 180, 0, TL[1] * Math.PI / 180, 'ZYX')); y.applyQuaternion(tq); x.applyQuaternion(tq); } /* (t817u) per item: the grip line turned in her fist (items.*.tilt) */ x.addScaledVector(y, -x.dot(y)).normalize(); const z = V(0, 0, 0).crossVectors(x, y);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (it.roll || 0) * Math.PI / 180));
-    const at = V(...h.at); if (it.dAt && it.dAt[k]) at.add(V(...it.dAt[k])); /* (t817u) per item: where the grip runs through her fist */ if (gr && hl.r && hl.r[gr] != null && hl.push && hl.push[k]) at.addScaledVector(V(...hl.push[k]), (hl.r[gr] - hl.ref) * (hl.k || 1)); /* (t829u) a thicker grip slides out of her palm corner by its extra radius (items.sword.hilt) */ return (c._hg[key] = { at, q, y: V(0, 1, 0).applyQuaternion(q), gy: it.y || 0 }); }
+    const at = V(...h.at); if (FT) at.add(V(...FT.at)); else if (it.dAt && it.dAt[k]) at.add(V(...it.dAt[k])); /* (t817u) per item: where the grip runs through her fist */ if (!FT && gr && hl.r && hl.r[gr] != null && hl.push && hl.push[k]) at.addScaledVector(V(...hl.push[k]), (hl.r[gr] - hl.ref) * (hl.k || 1)); /* (t829u) a thicker grip slides out of her palm corner by its extra radius (items.sword.hilt) */ return (c._hg[key] = { at, q, y: V(0, 1, 0).applyQuaternion(q), gy: it.y || 0 }); }
   const _tm = new THREE.Matrix4(), _tm2 = new THREE.Matrix4(), _ts = V(0, 0, 0);
   // (t829u) Art's finger bones: a data-table curl (PLAYER_MODELS.f.fingerGrip) about each bone's local axes, on top of the file's rest turn. Only the
   // fingers move (rotations only); her mesh, weights and the original 26 bones are not edited here. A sword in that hand eases the pose on; an empty
@@ -1346,8 +1346,9 @@ const CharView = (() => {
   function fingerPose(c, dt) { const FG = c.pm && c.pm.fingerGrip, fing = c.artFing, rest = c.art && c.art.rest; if (!FG || !fing || !Object.keys(fing).length) return;
     const pose = FG.sword, tau = FG.fade || 0.16; c._fgW = c._fgW || { R: 0, L: 0 };
     for (const k of ['R', 'L']) { const want = swordHandW(c, k); let w = c._fgW[k]; if (dt >= 1e-3) w += (want - w) * (1 - Math.exp(-dt / tau)); else if (want > 0.99) w = 1; c._fgW[k] = w; w = ss(0, 1, w);
-      const P = pose && pose[k]; for (const f of FINGER_F) { const ang = P && P[f]; for (let j = 0; j < 3; j++) { const nm = f + FINGER_J[j] + k, b = fing[nm], r0 = rest && rest[nm]; if (!b) continue;
-        b.quaternion.copy(r0 || b.quaternion); if (w > 0.001 && ang && ang[j]) { const d = ang[j], D2 = Math.PI / 180; _fgE.set((d[0] || 0) * w * D2, (d[1] || 0) * w * D2, (d[2] || 0) * w * D2); b.quaternion.multiply(_fgQ.setFromEuler(_fgE)); } } } } }
+      const P = pose && pose[k], so = c.built && c.built.swords && c.built.swords[k], CL = pose && pose.close && so && so.userData && pose.close[so.userData.grade], cl = CL && CL[k]; /* (t852u) per grade: how far each finger closes (x the table) to wrap that grade's hilt without going into it */
+      for (const f of FINGER_F) { const ang = P && P[f], sF = cl ? cl[FINGER_F.indexOf(f)] : 1, sY = Math.min(1, sF); for (let j = 0; j < 3; j++) { const nm = f + FINGER_J[j] + k, b = fing[nm], r0 = rest && rest[nm]; if (!b) continue;
+        b.quaternion.copy(r0 || b.quaternion); if (w > 0.001 && ang && ang[j]) { const d = ang[j], D2 = Math.PI / 180; _fgE.set((d[0] || 0) * sF * w * D2, (d[1] || 0) * sY * w * D2, (d[2] || 0) * sY * w * D2); b.quaternion.multiply(_fgQ.setFromEuler(_fgE)); } } } } }
 
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
@@ -1901,6 +1902,7 @@ const CharView = (() => {
   const PICK_CARRY = { at: [0.04, -0.12, 0.21], dir: [0, 0.62, -0.78], w0: 0.6 };
   const SWG = { R: null, L: null, w: 0, at: null, q: 0, n: 0, ip: 0, tw: false }, SW_GUARD = { P: [0.11, -0.42, 0.1], D: [0.1, -0.32, 0.94], E: [0.25, -0.15, -1] }; // (t596u) the hold: arms relaxed at her sides, elbows a little bent, blades hanging low, tips down and forward
   SW_ANIM.clips[0].cap = Math.PI / 2; // (t596u) the slash turns her hips / chest at most ~90 deg, so it reads as a cut, not a spin
+  SW_ANIM.clips[2].cap = Math.PI / 2; // (t851u) rising: same — without this her hips spin ~175 deg with the feet planted, and the ankle clamp then turns the toes off the SW_FEET stance (t817u)
   const SWINGS = SW_ANIM.clips; // (names, lengths: one per Attack press, cycling)
   const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
   function swClip(i) { const C = SW_ANIM.clips[i]; if (!C.f) { const bs = atob(C.b64), u8 = new Uint8Array(bs.length); for (let k = 0; k < bs.length; k++) u8[k] = bs.charCodeAt(k); const q = new Int16Array(u8.buffer), f = new Float32Array(q.length); for (let k = 0; k < q.length; k++) f[k] = q[k] / SW_ANIM.K; C.f = f; } return C; }
@@ -2108,6 +2110,31 @@ const CharView = (() => {
   /* (t817u) her legs solved onto the SW_FEET ankle targets (two-bone on her own thigh / shin, knee over the toes, foot turned to the table's toe-out and heel
      lift), blended over her own pre-swing legs (pre): the motion rig's legs are not her length, so its feet landed 5-20 cm off the targets on her (a 0.3 m lift,
      feet 0.06 m apart where 0.27 was keyed), and the swing clips' own foot turns spin (+-150-180 deg) */
+  /* (t851u, Dominic: 'The characters legs still twist unnaturally while attacking ... you have not rigged something correctly') her file is fine: every leg bone has
+     an identity rest turn, left and right exact mirrors, the inverse binds match the rest pose, so her knee's hinge is the thigh's and shin's own local x and her kneecap
+     faces local +z. The sword footwork solved her legs with artIK, which aims the thigh and then the shin each by the shortest turn from wherever they pointed (the
+     motion rig's legs, whose thighs / shins carry 130-215 deg of twist): the shin kept up to 125 deg of turn about its own length against the thigh and bent up to
+     66 deg sideways at the knee - the knee bent as a ball joint, wringing the knee / boot-top skin (candy wrapper) and pointing the shin off the kneecap. Here the
+     leg is rebuilt as a real leg: the knee in the plane of hip, ankle and the knee pole (pole: a world point the knee faces), the thigh turned so its local x is
+     square to that plane (its kneecap toward the pole), turned at most lim (rad) about its own length against the hips (the pole swung back round the hip-ankle
+     line if more), the shin a pure local-x hinge bending backward only, the foot at the world turn qe. Rotations only; returns the knee numbers for the tests */
+  const _lh = { J: new THREE.Vector3(), M: new THREE.Vector3(), a: new THREE.Vector3(), f: new THREE.Vector3(), X: new THREE.Vector3(), q: new THREE.Quaternion(), hW: new THREE.Quaternion() };
+  function legHinge(th, sn, ft, T, pole, qe, lim) { const K = _lh, L1 = sn.position.length(), L2 = ft.position.length(), r1 = sn.position.clone().normalize(), r2 = ft.position.clone().normalize();
+    th.getWorldPosition(K.J); const D = T.clone().sub(K.J), dl = clamp(D.length(), Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.9995), a = D.normalize(); th.parent.getWorldQuaternion(K.hW);
+    const ca = clamp((L1 * L1 + dl * dl - L2 * L2) / (2 * L1 * dl), -1, 1), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    const f0 = pole.clone().sub(K.J); f0.addScaledVector(a, -f0.dot(a)); if (f0.lengthSq() < 1e-8) { f0.set(0, 0, 1).applyQuaternion(K.hW); f0.addScaledVector(a, -f0.dot(a)); } f0.normalize();
+    const dn = r1.clone().applyQuaternion(K.hW), hf = V(0, 0, 1).applyQuaternion(K.hW).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(dn, a)); hf.addScaledVector(a, -hf.dot(a)).normalize(); /* (the kneecap with no turn about the thigh against her hips: her hips' facing carried by the leg's swing from hanging) */
+    const Bl = new THREE.Matrix4().makeBasis(V(1, 0, 0), r1.clone().negate(), V(1, 0, 0).cross(r1.clone().negate())).invert(), hWi = K.hW.clone().invert();
+    const solve = (ang) => { const f = hf.clone().applyAxisAngle(a, ang), M = K.J.clone().addScaledVector(a, ca * L1).addScaledVector(f, sa * L1), td = M.sub(K.J).normalize(), X = V(0, 0, 0).crossVectors(f, a).normalize();
+      const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, td.clone().negate(), X.clone().cross(td.clone().negate())).multiply(Bl)), ql = hWi.clone().multiply(Q), sg = ql.w < 0 ? -1 : 1; return { Q, ql, tw: 2 * Math.atan2(ql.y * sg, ql.w * sg) }; };
+    let ang = Math.atan2(V(0, 0, 0).crossVectors(hf, f0).dot(a), hf.dot(f0)), S = solve(ang); /* (the pole's kneecap angle round the hip-ankle line; then the thigh's real turn about its own length against her hips, held to +-lim) */
+    for (let it = 0; it < 6 && Math.abs(S.tw) > lim + 0.003; it++) { const sl = (solve(ang + 0.01).tw - S.tw) / 0.01; if (Math.abs(sl) < 0.05) break; ang -= (S.tw - clamp(S.tw, -lim, lim)) / sl; S = solve(ang); } /* (Newton on the turn) */
+    const Qt = S.Q, tw = S.tw; th.quaternion.copy(S.ql);
+    th.updateMatrixWorld(true); const Tc = K.J.clone().addScaledVector(a, dl), Mw = sn.getWorldPosition(V(0, 0, 0)), sl = Tc.sub(Mw).normalize().applyQuaternion(Qt.clone().invert());
+    const an = Math.atan2(r2.y * sl.z - r2.z * sl.y, r2.y * sl.y + r2.z * sl.z); sn.quaternion.setFromAxisAngle(V(1, 0, 0), an); sn.updateMatrixWorld(true);
+    const lf = Qt.clone().multiply(sn.quaternion).invert().multiply(qe), sg = lf.w < 0 ? -1 : 1, ftw = 2 * Math.atan2(lf.y * sg, lf.w * sg);
+    /* (t851u/t817u) the foot keeps the table's world turn qe (toe-out / heel lift). A planted foot does not spin with a hip cut: any turn about the shin is the ankle holding that stance, not a wring to clamp off — clamping it (was SWF_ANK 20) left the rising cut's toes pigeon-toed / at +-100 deg.) */
+    ft.quaternion.copy(lf); ft.updateMatrixWorld(true); return { tw: tw / D2R, kn: an / D2R, ftw: ftw / D2R }; }
   function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095;
     const bodyQ = {}; for (const n of ['spine', 'chest', 'neck', 'head']) if (A[n]) bodyQ[n] = A[n].quaternion.clone(); /* (t825u) reach/plant may only turn the legs: keep her spine/chest/neck/head as they were so t794u AM.body stays on the motion rig */
     for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], o = k === 'R' ? 0 : 3, q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
@@ -2127,9 +2154,7 @@ const CharView = (() => {
         }
       }
       const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
-      artIK(th, sn, ft, T, P, qe);
-      for (let it = 0; it < 2; it++) { const q = th.quaternion, sg = q.w < 0 ? -1 : 1, tw = 2 * Math.atan2(q.y * sg, q.w * sg), lim = SWF_TW * D2R; if (Math.abs(tw) <= lim) break; /* (t817u) her thigh turns at most SWF_TW about its own length against her hips (a hip turn of 90-95 deg with the feet planted flipped it to 173 deg in the lunge): the excess turns the knee back toward her hips' facing and the leg is solved again through that knee, the foot as the table has it */
-        q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(tw - clamp(tw, -lim, lim)))); th.updateMatrixWorld(true); artIK(th, sn, ft, T, sn.getWorldPosition(V(0, 0, 0)), qe); }
+      c._legHinge = c._legHinge || {}; c._legHinge[k] = legHinge(th, sn, ft, T, P, qe, SWF_TW * D2R); /* (t851u) a true knee hinge: see legHinge */
       th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); }
     for (const n in bodyQ) A[n].quaternion.copy(bodyQ[n]); }
   function swFoot(FK, u, k, mir) { const src = mir ? (k === 'R' ? 'L' : 'R') : k, K = FK[src], sx = mir ? -1 : 1; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
