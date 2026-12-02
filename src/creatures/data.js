@@ -478,20 +478,12 @@ for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) CREATURE_DATA[id].atkReach =
 const NPC_MODELS = {
   mosby_giant: {
     id: 'mosby_giant', name: 'Mosby',
-    model: 'assets/models/creatures/mosby_i23d.glb', // Art's mosby_i23d_slim.glb (production/mosby_i23d, t577u pointed tail + silver tin; 15,999 tris, 8 bones incl. tail, 1 MB)
+    model: 'assets/models/creatures/mosby_i23d.glb', // Art's mosby_openeyes_noblink.glb (production/mosby_openeyes_v1/rig, md5 ef4506376119228a95ac19d340562436), slimmed the usual way (1024 JPEG albedo, unused attrs dropped, _HD_GLOW kept as a scalar); 58,130 tris, 24-bone full leg rig, Idle / Walk / Talk only (no Blink clip, no blink shape keys), ~2.5 MB
     nativeH: 6.486,   // metres tall in the GLB (its bounds: 7.63 wide, 11.04 long) -> 64.9 m tall, 76 m wide, 110 m long in game
     scaleM: 10,       // (Art's README: 1/10 scale) in-game metres per GLB metre. The small house-carrying tortoise is the same GLB at 1/10 of this (MOSBY_RIG.smallK)
-    shade: 'hdToon',  // Art's chalk toon + ink outline, look from the material extras (albedo + emissive maps, rim mask)
-    crackGlow: true, glowColor: [0.32, 0.86, 1.0], glowGain: 1.6, // _HD_GLOW (Lumen crown + glyphs, 98 verts) on the golems' glow path; the GLB's own hd_glow is black, so the Lumen teal is set here
-    clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk' }, // Idle 3.03 s, Walk 2.03 s, Talk 2.03 s (Art's hit_timing.json); Talk while his dialogue is open
-    // (t772u, Dominic: 'some of the leg isn't lifting like it isn't all rigged') the lower part of each leg column still rode the body: onto its own leg below
-    // y 1.25 (fully) / 1.45 (none), inside that leg's own column (the shell's rim stays on the body)
-    reweight: [
-      { to: 'lf.L', from: ['body'], box: [2.0, 0, 0.55, 3.45, 1.45, 2.55], axis: 1, ramp: [1.45, 1.25] },
-      { to: 'lf.R', from: ['body'], box: [-3.45, 0, 0.55, -2.0, 1.45, 2.55], axis: 1, ramp: [1.45, 1.25] },
-      { to: 'lb.L', from: ['body'], box: [2.0, 0, -3.75, 3.8, 1.45, -1.7], axis: 1, ramp: [1.45, 1.25] },
-      { to: 'lb.R', from: ['body'], box: [-3.8, 0, -3.75, -2.0, 1.45, -1.7], axis: 1, ramp: [1.45, 1.25] },
-    ],
+    shade: 'hdToon',  // Art's chalk toon + ink outline, look from the material extras (albedo map, rim mask; no emissive map)
+    crackGlow: true, glowColor: [0.32, 0.86, 1.0], glowGain: 1.6, // _HD_GLOW (Lumen crown, 111 verts) on the golems' glow path; the GLB's own hd_glow is black, so the Lumen teal is set here
+    clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk' }, // Idle 3.03 s, Walk 2.03 s, Talk 2.03 s; no Blink (Dominic: drop the blink hook; eyes stay open)
   },
   theus: {
     id: 'theus', name: 'Theus',
@@ -656,7 +648,7 @@ const PLAYER_MODELS = {
 // bodyM giant metres each (B.K 1.15 x GK 10), so the numbers below / 11.5 are body units.
 const MOSBY_RIG = {
   model: 'mosby_giant', bodyM: 11.5, smallK: 0.1,
-  bones: { shell: 'body', head: 'head', feet: ['lf.L', 'lf.R', 'lb.L', 'lb.R'] }, // GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'
+  bones: { shell: 'body', head: 'head', feet: ['lf.toes.L', 'lf.toes.R', 'lb.toes.L', 'lb.toes.R'] }, // GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'; soles sit on the toe bones of the 24-bone leg chains
   // B (body units) from the GLB bounds: shell half-width 38.1 m, shell length -52.8..31.4 m (centre -10.7 m), rim ~23 m up, belly 8.6 m up at his middle
   B: { rx: 3.32, rz: 3.66, ry: 3.64, by: 2.0, belly: 0.75 },
   // the walk top (MosbyRide's walkable region + heights): the top-most surface of the 'body' triangles rasterised in his shell frame (cellM grid), and a smoothed
@@ -677,15 +669,13 @@ const MOSBY_RIG = {
     { type: 'copper', x: -18.2, z: -31.2, r: 3.9 }, { type: 'copper', x: 19.0, z: -32.1, r: 4.6 }, { type: 'copper', x: 1.6, z: -39.7, r: 3.6 },
   ],
   lumen: { x: -0.3, y: 45.4, z: 41.6, r: 3.0 }, // the Lumen Crystal crown baked on top of his head (its glow is the _HD_GLOW teal): the crystal's mine spot, head frame
-  // feet: each leg bone's sole = its vertices within soleBandM of the leg's lowest point (centroid, bind pose); the foot collider sits on it, footR x the
-  // sole's measured radius (~10.5-11.7 m) ; the head collider is the 'head' bone's vertices' centre, headR m
-  soleBandM: 1.0, footRK: 0.85, headR: 12.0,
-  // (t738u) his walk is the original one (the old stepAnim, body units) on Art's bones: a lateral-sequence walk (BL, FL, BR, FR a quarter cycle apart: ph = the
-  // leg's offset, a larger one lifts earlier), on the ground duty of each cycle (Mosby.B.cyc s, stride B.stride); the swing lifts a front / back sole liftFront /
-  // liftBack; a leg telescopes along itself at most stretch so a planted sole stays on the ground; the body shifts sway[0] over the planted side and rolls sway[1],
-  // dips dip[0] / pitches dip[1] at each footfall, breathes breath; the head nods / looks / rolls (radians); a planted sole stays pinned to its spot at most lockM
-  // body units off its stride (t739u)
-  gait: { duty: 0.72, ph: { 'lb.L': 0, 'lf.L': 0.75, 'lb.R': 0.5, 'lf.R': 0.25 }, liftFront: 0.5, liftBack: 0.36, stretch: 0.2, lockM: 0.8, sway: [0.09, 0.03], dip: [0.06, 0.012], breath: 0.012,
+  // feet: each toe bone's sole = its vertices within soleBandM of that bone's lowest point (centroid, bind pose); the foot collider sits on it, footR x the
+  // sole's measured radius. 0.25 m is the ground contact patch (~10.5-11.3 m radius, in line with the old 8-bone soles) so his loop still clears ore fields
+  soleBandM: 0.25, footRK: 0.85, headR: 12.0,
+  // his body plays Art's Idle / Walk / Talk clips on the 24-bone rig (t738u's procedural stepAnim on the old 8-bone columns is gone). Dust / stomp plants still
+  // follow the original lateral-sequence cycle (BL, FL, BR, FR a quarter cycle apart: ph = the toe's offset) on Mosby.B.cyc / B.stride, so his pace, routing and
+  // trip clocks stay the same; Walk's time scale is fitted so one clip covers one cycle
+  gait: { duty: 0.72, ph: { 'lb.toes.L': 0, 'lf.toes.L': 0.75, 'lb.toes.R': 0.5, 'lf.toes.R': 0.25 }, liftFront: 0.5, liftBack: 0.36, stretch: 0.2, lockM: 0.8, sway: [0.09, 0.03], dip: [0.06, 0.012], breath: 0.012,
     head: { nod: 0.035, walkDown: 0.04, dipNod: 0.05, look: 0.1, roll: 0.035 },
     // (t739u) the giant's line round the loop (metres): sampled every stepM, eased over +-posM, heading = its direction over +-headM; on a bend his pace drops so his
     // farthest sole (reachM from his middle) swings round at most slipMax m/s, never below minPace of his walk, eased in / out over +-slowM
