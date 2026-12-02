@@ -1,4 +1,4 @@
-// Item vault tetherglow v2 (Dominic via Art, 1 Dec 2026): no braided tethers in the Ledge or on the map door; the vault hatch is a lumen port with a cyan rune ring.
+// Item vault tetherglow v2 (Dominic via Art, 1 Dec 2026): no braided tethers in the Ledge or on the map door; the vault hatch is a lumen port with a strong teal glow, and the door has a soft blue halo (t878u: no glyph ring).
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://127.0.0.1:18620/index.html';
 let fails = 0;
@@ -30,7 +30,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
     C.refreshPorts();
     C.sim(1 / 30, 8);
     const vp = H.vaultPort || {};
-    let runeN = 0; if (vp.runes) vp.runes.traverse((o) => { if (o.isMesh && o.userData && o.userData.rune != null) runeN++; });
+    let runeN = 0; H.vault.traverse((o) => { if (o.isMesh && o.userData && o.userData.rune != null) runeN++; });
+    const add = (m) => !!m && m.material.blending === THREE.AdditiveBlending, rad = (m) => m.geometry.parameters.width / 2;
+    const halo = { ring: !!vp.haloRing, glow: add(vp.haloGlow), line: add(vp.haloLine), r: vp.haloRing ? rad(vp.haloRing) : 0, hole: !!(vp.hole && vp.hole.core && vp.hole.bloom && vp.hole.tint), holeAdd: !!(vp.hole && add(vp.hole.core) && add(vp.hole.bloom)) };
+    const op0 = vp.hole ? vp.hole.bloom.material.opacity : 0; C.sim(1 / 30, 20); const op1 = vp.hole ? vp.hole.bloom.material.opacity : 0; C.sim(1 / 30, 25); const op2 = vp.hole ? vp.hole.bloom.material.opacity : 0;
+    const glowOpMin = vp.hole ? Math.min(op0, op1, op2) : 0, glowPulses = Math.max(op0, op1, op2) - Math.min(op0, op1, op2) > 0.01;
     const skillBraid = H.g && H.g.getObjectByName('skillBraid');
     let skillTubes = 0; if (skillBraid) skillBraid.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.type === 'TubeGeometry') skillTubes++; });
     const mapCords = (C.HM.door && 0) || 0;
@@ -51,8 +55,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
       weave: !!(H.weave && H.weave.children && H.weave.children.length),
       mainCord: !!H.mainCord, mainOut: !!H.mainOut, bigBraid: !!H.bigBraid,
       vault: !!H.vault, globe: !!H.globe, table: !!H.table,
-      vaultPort: !!vp.bore && !!vp.rim && !!vp.runes,
-      runeN,
+      vaultPort: !!vp.bore && !!vp.rim,
+      runeN, halo, glowOpMin, glowPulses,
       rackRope: !!H.rackRope,
       skillTubes, mapDoorCords, glowOn,
       cordsGroup: H.cords ? H.cords.children.length : -1
@@ -64,7 +68,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(r.cords === 0 && r.ext === 0 && r.inside === 0 && r.cordsGroup === 0, 'no interior or exterior braided cords are drawn (' + r.cords + ' in cordList)');
   ok(!r.mainCord && !r.mainOut && !r.bigBraid && r.fibres === 0 && !r.weave, 'no door-to-orb, orb-to-vault, or globe-weave braids');
   ok(r.vault && r.globe && r.table, 'the vault hatch, globe and table are still in the room');
-  ok(r.vaultPort && r.runeN === 16, 'the vault hatch has a lumen port and a 16-glyph cyan rune ring (runes=' + r.runeN + ')');
+  ok(r.vaultPort && r.runeN === 0, 'the vault door has no glyph / rune ring any more (runes=' + r.runeN + ')');
+  ok(r.halo.ring && r.halo.glow && r.halo.line && r.halo.r > 0.8, 'the vault door has a soft blue halo: a ring, an additive glow and a thin bright line round its edge (halo r=' + r.halo.r + ')');
+  ok(r.halo.hole && r.halo.holeAdd && r.glowOpMin >= 0.4, 'the hole glows with the Lumen Circle recipe: teal tint + additive bloom + additive core (bloom min opacity ' + r.glowOpMin.toFixed(2) + ')');
+  ok(r.glowPulses, 'the hole glow pulses like the Lumen Circle glow')
   ok(!r.rackRope, 'the smithing rack no longer hangs a coiled Ledge Tether');
   ok(r.skillTubes === 0, 'the Skill Tree-to-orb crystal braid is not drawn (tubes=' + r.skillTubes + ')');
   ok(r.mapDoorCords === 0, 'the map-door set draws no braided stubs (cords=' + r.mapDoorCords + ')');
