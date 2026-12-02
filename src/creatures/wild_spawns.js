@@ -18,6 +18,8 @@ const WILD_SPAWNS = {
   MAX_LIVE: 8,           // full (animated, tappable) wild creatures at once, the nearest - on top of WORLD_GOLEMS.MAX_LIVE golems; the 10 with Art's far LOD
                          // (WORLD_GOLEMS.LOD) are stand-ins past that like the golems, the others are drawn only as one of these
   FAR_M: 220,            // a wild creature's far stand-in is drawn within this (the golems' FAR_M is 300; past DESPAWN_M + 10 so no swap pop)
+  BAKE_FAR_M: 100,       // (t877u) a kind with no far model from Art yet gets one baked from its full model (~9,000 tris, not ~3,200, no shadow): drawn out to this (+ the 15 m
+                         // hysteresis; the densest wild ground: ~500k tris at 100 m, 1.3M at 220 m) - once Art's far GLB is in WORLD_GOLEMS.LOD it reaches FAR_M again
   // stats from the level: HP / Str / Def / Acc interpolated between the existing tiers (Mushroom L1, Tin L5, Copper L13, Coal L20; past 20 the Copper -> Coal step
   // carries on), XP = 4 x HP (Art's rule), as data.js's SOP28 rows were made. PLACEHOLDERS like theirs. Map only: the Attack Playground keeps its rows.
   TIERS: [[1, 8, 1, 0, 30], [5, 20, 2, 5, 35], [13, 35, 3, 10, 45], [20, 50, 4, 15, 55]], // [level, hp, str, def, acc]
