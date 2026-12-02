@@ -72,7 +72,7 @@ const Explore = (() => {
   // the mid stair off the hero bridge's door side: long enough to stay a gentle flight (~24 deg) down to the cobbled path
   function deckH(B, t) { const ar = B.arch != null ? B.arch : B.gen === 'stair' ? 0 : Math.min(14, Math.max(3, B.L * 0.06)); return B.ha + (B.hb - B.ha) * t + 1.6 + ar * Math.sin(Math.PI * clamp(t, 0, 1)); } // gently arched where the span allows
   function onBridge(x, y, pad) { for (const B0 of BRIDGES) { const B = brSpec(B0), px = x - B.a[0], py = y - B.a[1]; const bw = B.dw || DW; if (Math.abs(px) > B.L + bw || Math.abs(py) > B.L + bw) continue; const t = (px * B.ux + py * B.uy) / B.L, s = Math.abs(-px * B.uy + py * B.ux); if (t > 0 && t < 1 && s < bw / 2 - 2 + (pad || 0)) return [B, t]; } return null; }
-  function hAt(x, y) { const ob = onBridge(x, y, 0); if (ob) return deckH(ob[0], ob[1]); if (NV.root) { const [i, j] = cellOf(x, y), k = j * NV.nx + i; if (NV.root[k]) return rootH(x, y); } return mH(x, y); }
+  function hAt(x, y) { const ob = onBridge(x, y, 0); if (ob) return deckH(ob[0], ob[1]); if (NV.root) { const [i, j] = cellOf(x, y), k = j * NV.nx + i; if (NV.root[k]) return rootH(x, y); } return surfH(x, y); } /* (t855u / t856u, Dominic: 'The mole is sinking into the ground in some areas' / 'No in the map') the walkable / visible ground, not the bare terrain grid: in an ore field the dirt overlay (ore_ground) sits 0.9 map units plus the high side of the local slope (~0.14-0.3 m, up to ~1 m on a steep face) above meshH. The pet mole, the world golems, her Explore hy() and coin drops all stand on hAt; they were using meshH and sinking into that dirt. surfH is the same analytic surface as the overlay (no blanket lift). */
   function rootH(x, y) { const fx = clamp((x - REG.X0) / C, 0, NV.nx - 1.001), fy = clamp((y - REG.Y0) / C, 0, NV.ny - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = NV.h, n = NV.nx, k = j * n + i; return NV.h0 + NV.hs * ((H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + n] * (1 - u) + H[k + n + 1] * u) * v); } // on a root's back: the nav surface
   // ---- the nav grid: walk / climb / blocked cells from the terrain heightfield, bridge decks walkable
   // (t577u iOS memory) the A* visit stamps are Uint16 (4.25 MB each, not 8.5): when the stamp would pass 65535 both are cleared and it restarts at 1
@@ -673,11 +673,12 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   /* the visible ground at x, y: in an ore field the dirt overlay (ore_ground) floats up to ~0.3 m over the terrain, so the v7 drill's crater and
      entry sit on it, not under it */
   function surfH(x, y) { const h0 = mH(x, y); if (!ORE.spots) return h0; /* (analytic, same grid and lift as the ore_ground build below: its geometry is freed on mobile, so no raycast) */
-    for (const sp of ORE.spots) { if (sp.cliff) continue; const RM = sp.R * 1.34; if (Math.hypot(x - sp.x, y - sp.y) > RM) continue; if (oreDirt(x, y) * (1 - oreGrass(sp, x, y)) < 0.05) return h0;
+    let best = h0;
+    for (const sp of ORE.spots) { if (sp.cliff) continue; const RM = sp.R * 1.34; if (Math.hypot(x - sp.x, y - sp.y) > RM) continue; if (oreDirt(x, y) * (1 - oreGrass(sp, x, y)) < 0.05) continue; /* (t855u: a grassy first field used to return the bare terrain and skip an overlapping dirt field) */
       const NG = Math.ceil(RM * 2 / (WS * 2.2)), cs = RM * 2 / NG, fi = (x - sp.x + RM) / cs, fj = (y - sp.y + RM) / cs, i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
       const H = (a, b) => { const X = sp.x - RM + a * cs, Y = sp.y - RM + b * cs; return Math.max(mH(X, Y), mH(X + 5, Y), mH(X - 5, Y), mH(X, Y + 5), mH(X, Y - 5)) + 0.9; };
-      return Math.max(h0, (H(i, j) * (1 - u) + H(i + 1, j) * u) * (1 - v) + (H(i, j + 1) * (1 - u) + H(i + 1, j + 1) * u) * v); }
-    return h0; }
+      const h = (H(i, j) * (1 - u) + H(i + 1, j) * u) * (1 - v) + (H(i, j + 1) * (1 - u) + H(i + 1, j + 1) * u) * v; if (h > best) best = h; }
+    return best; }
   const isV7 = (d) => !!(d && !d.camp && d.v7 && typeof FieldDrill !== 'undefined');
   /* v7 (Dominic, 1 Dec 2026, Art's drill_tetherless_v7): a deployed drill is the bit alone, pitched DRILL_CFG.PITCH_DEG down with its tip buried where
      the old tip sat (the cluster's edge, drillPos), its back turned away from the ore. d.gx/gy = where the axis meets the ground (the mesh origin);
