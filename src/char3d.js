@@ -2105,7 +2105,7 @@ const CharView = (() => {
         L: [k(0, I.L), k(0.172, I.L), k(0.345, sL), k(0.906, sL), k(0.99, I.L), k(1, I.L)] },
       rising: { R: [k(0, I.R), k(0.3, I.R), k(0.4, [-0.125, 0.13, 5]), k(0.44, [-0.125, 0.13, 5]), k(0.5, [-0.125, 0.23, 5]), k(0.58, [-0.125, 0.23, 5]), k(0.7, I.R), k(1, I.R)],
         L: [k(0, I.L), k(0.19, I.L), k(0.31, sL), k(0.46, sL), k(0.52, pv(sL, 25), 1), k(0.6, pv(sL, 25), 1), k(0.66, sL), k(0.72, sL), k(0.84, I.L), k(1, I.L)] },
-      lunge: { R: [k(0, I.R), k(0.042, I.R), k(0.167, sR), k(0.314, sR), k(0.46, [-0.125, 0.33, 3]), k(0.628, [-0.125, 0.33, 3]), k(0.754, I.R), k(1, I.R)],
+      lunge: { R: [k(0, I.R), k(0.042, I.R), k(0.167, sR), k(0.314, sR), k(0.46, [-0.125, 0.17, 3]), k(0.628, [-0.125, 0.17, 3]), k(0.754, I.R), k(1, I.R)],
         L: [k(0, I.L), k(0.126, I.L), k(0.251, sL), k(0.46, sL), k(0.523, sL, 0.5), k(0.649, sL, 0.5), k(0.733, sL), k(0.775, sL), k(0.9, I.L), k(1, I.L)] } }; })();
   /* (t817u) her legs solved onto the SW_FEET ankle targets (two-bone on her own thigh / shin, knee over the toes, foot turned to the table's toe-out and heel
      lift), blended over her own pre-swing legs (pre): the motion rig's legs are not her length, so its feet landed 5-20 cm off the targets on her (a 0.3 m lift,
@@ -2135,12 +2135,41 @@ const CharView = (() => {
     const lf = Qt.clone().multiply(sn.quaternion).invert().multiply(qe), sg = lf.w < 0 ? -1 : 1, ftw = 2 * Math.atan2(lf.y * sg, lf.w * sg);
     /* (t851u/t817u) the foot keeps the table's world turn qe (toe-out / heel lift). A planted foot does not spin with a hip cut: any turn about the shin is the ankle holding that stance, not a wring to clamp off — clamping it (was SWF_ANK 20) left the rising cut's toes pigeon-toed / at +-100 deg.) */
     ft.quaternion.copy(lf); ft.updateMatrixWorld(true); return { tw: tw / D2R, kn: an / D2R, ftw: ftw / D2R }; }
-  function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095;
+  /* (legs2, t870u: 'in her attacks her legs are sinking and she's going too low to attack') two causes, both in how the footwork met the ground:
+     (1) the ankle target was a fixed 8.95 cm over the ground for every foot turn, but the foot's sole is not at a fixed height under the ankle once the foot is pitched
+     (toe-down on the ball, heel-first steps) or the heel is lifted: the toe / heel sank up to 2.7 cm into the floor. The ankle now stands where THIS foot's own lowest sole
+     point (taken from her skinned boot at its bind pose) touches the ground at the turn qe, plus the step's lift (soleOff).
+     (2) the swing clips' hip squat (a mocap lunge, hips down 30-40 %) played in full under feet keyed for a modest stance: her pelvis fell to 60-70 % of her standing height
+     and her knees folded. The squat is now SWF_DROP of the clip's (swordBody), and any more crouch than that is only what her planted feet need to reach their keyed
+     stance (hipFit - never more than SWF_FLOOR of her height, her feet pulled in past that), so the knees bend modestly and the soles stay planted. */
+  const SWF_DROP = 0.3, SWF_FLOOR = 0.9, SWF_SHIFT = 0.12;
+  function soleOf(c, k) { c._sole = c._sole || {}; if (c._sole[k]) return c._sole[k]; const bone = c.artB['ft' + k], pts = [], v = new THREE.Vector3();
+    c.art.root.traverse((sk) => { if (!sk.isSkinnedMesh || sk.userData.isInk || !sk.skeleton) return; const ix = sk.skeleton.bones.indexOf(bone); if (ix < 0) return; const g = sk.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, M = sk.skeleton.boneInverses[ix].clone().multiply(sk.bindMatrix);
+      for (let j = 0; j < P.count; j++) { let wt = 0; for (let q = 0; q < 4; q++) if ([SI.getX(j), SI.getY(j), SI.getZ(j), SI.getW(j)][q] === ix) wt += [SW.getX(j), SW.getY(j), SW.getZ(j), SW.getW(j)][q]; if (wt < 0.5) continue; v.fromBufferAttribute(P, j).applyMatrix4(M); pts.push(v.x, v.y, v.z); } });
+    const n = pts.length / 3; if (!n) return (c._sole[k] = new Float32Array(0)); let lo = 9, hi = -9; for (let i = 0; i < n; i++) { lo = Math.min(lo, pts[i * 3 + 1]); hi = Math.max(hi, pts[i * 3 + 1]); }
+    const keep = []; for (let i = 0; i < n; i++) if (pts[i * 3 + 1] < lo + (hi - lo) * 0.4) keep.push(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]); return (c._sole[k] = new Float32Array(keep)); }
+  const _so = new THREE.Matrix4();
+  function soleOff(c, k, qe, rootS) { const S = soleOf(c, k), e = _so.makeRotationFromQuaternion(qe).elements, ws = c.artB['ft' + k].getWorldScale(_v3).y; let m = 9; for (let i = 0; i < S.length; i += 3) { const y = e[1] * S[i] + e[5] * S[i + 1] + e[9] * S[i + 2]; if (y < m) m = y; } return m > 8 ? 0.0895 : -m * ws / rootS; } // (ankle height over the ground, root units, that puts the sole's lowest point on it)
+  function artFeet(c, f, w, pre) { const A = c.artB, root = c.root; if (!A || !A.thR) return; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), oy = 0.0095, rS = root.getWorldScale(_v3).y || 1;
     const bodyQ = {}; for (const n of ['spine', 'chest', 'neck', 'head']) if (A[n]) bodyQ[n] = A[n].quaternion.clone(); /* (t825u) reach/plant may only turn the legs: keep her spine/chest/neck/head as they were so t794u AM.body stays on the motion rig */
-    for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], sn = A['sn' + k], ft = A['ft' + k], o = k === 'R' ? 0 : 3, q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
+    const GL = {}; for (const k of ['R', 'L']) { const Sf = f.swF[k]; if (!Sf) continue; const th = A['th' + k], o = k === 'R' ? 0 : 3, hipW = th.getWorldPosition(V(0, 0, 0));
       const planted = (Sf.a.y + oy) < 0.12; /* (t825u: freeze xz before the test's y < 0.1 planted band, so a late landing frame cannot still be travelling) */ c._ftLock = c._ftLock || { R: null, L: null }; if (planted) { if (!c._ftLock[k]) c._ftLock[k] = { x: Sf.a.x, z: Sf.a.z }; else { Sf.a.x = c._ftLock[k].x; Sf.a.z = c._ftLock[k].z; } } else c._ftLock[k] = null;
-      const Tr = Sf.a.clone().add(V(0, oy, 0)), hipW = th.getWorldPosition(V(0, 0, 0)), maxD = (sn.position.length() + ft.position.length()) * 0.998, MW = root.matrixWorld, invM = MW.clone().invert(), toW = p => p.clone().applyMatrix4(MW);
+      const qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ'))), Tr = Sf.a.clone().add(V(0, oy, 0)); if (Sf.lift != null) Tr.y = Sf.lift + soleOff(c, k, qe, rS) + 0.002;
+      GL[k] = { Sf, th, sn: A['sn' + k], ft: A['ft' + k], o, planted, qe, Tr }; }
+    if (!c._hipStand && A.hips && c.artRest) c._hipStand = A.hips.parent.localToWorld(c.artRest.hips.clone()).y;
+    /* (hipFit) her pelvis only goes as low as her planted feet need: lower it until every foot target is within ~99.5 % of her leg's reach from its hip joint (never below SWF_FLOOR of standing) */
+    { const hp = A.hips, k0 = Object.keys(GL); if (hp && k0.length && c._hipStand) { let dn = 0; const MW = root.matrixWorld;
+        for (const k of k0) { const g = GL[k], J = g.th.getWorldPosition(V(0, 0, 0)), reach = (J.distanceTo(g.sn.getWorldPosition(_v3)) + _v3.distanceTo(g.ft.getWorldPosition(V(0, 0, 0)))) * 0.995, T = g.Tr.clone().applyMatrix4(MW), hx = Math.hypot(J.x - T.x, J.z - T.z), need = Math.sqrt(Math.max(0, reach * reach - hx * hx)); dn = Math.max(dn, (J.y - T.y) - need); }
+        const room = hp.getWorldPosition(V(0, 0, 0)).y - SWF_FLOOR * c._hipStand; dn = Math.min(dn, room); /* (room < 0: the clip's own squat is already below the floor, so the pelvis comes back up to it) */ c._hipDn = dn;
+        let sx = 0, sz = 0; /* (and her pelvis moves over her feet: a foot still out of reach from its hip joint (her hips turn with the cut, so one hip joint ends behind the lead foot) draws the pelvis toward it, at most SWF_SHIFT) */
+        for (let it = 0; it < 2; it++) { let ax = 0, az = 0; for (const k of k0) { const g = GL[k], reach = (g.th.getWorldPosition(V(0, 0, 0)).distanceTo(g.sn.getWorldPosition(_v3)) + _v3.distanceTo(g.ft.getWorldPosition(V(0, 0, 0)))) * 0.995, J = g.th.getWorldPosition(V(0, 0, 0)), T = g.Tr.clone().applyMatrix4(MW), vy = (J.y - dn) - T.y, hm = Math.sqrt(Math.max(0, reach * reach - vy * vy)), dx = T.x - (J.x + sx), dz = T.z - (J.z + sz), hd = Math.hypot(dx, dz);
+            if (hd > hm) { ax += dx / hd * (hd - hm); az += dz / hd * (hd - hm); } }
+          const m = Math.hypot(ax, az); if (m < 1e-5) break; const kk = Math.min(1, SWF_SHIFT / Math.max(1e-6, Math.hypot(sx + ax, sz + az))); sx = (sx + ax) * kk; sz = (sz + az) * kk; }
+        if (dn !== 0 || sx || sz) { const pw = hp.getWorldPosition(V(0, 0, 0)); pw.y -= dn; pw.x += sx; pw.z += sz; hp.position.copy(hp.parent.worldToLocal(pw)); root.updateMatrixWorld(true); } } }
+    for (const k in GL) { const { Sf, th, sn, ft, o, planted, qe, Tr } = GL[k], q0 = pre ? [pre[o].clone(), pre[o + 1].clone(), pre[o + 2].clone()] : [th.quaternion.clone(), sn.quaternion.clone(), ft.quaternion.clone()];
+      const hipW = th.getWorldPosition(V(0, 0, 0)), maxD = (sn.position.length() + ft.position.length()) * 0.998, MW = root.matrixWorld, invM = MW.clone().invert(), toW = p => p.clone().applyMatrix4(MW);
       /* (t825u) a wide plant can sit out of reach until the swing's hip drop finishes: the foot then eases the last 5-6 mm after bone y is already < 0.1. Raise / pull the target into reach so that approach stays unplanted, and the first planted frame is already at the lock. Vector math only on the foot target; her spine / chest / neck / head are restored below. */
+      (c._reachMiss = c._reachMiss || {})[k] = Math.max(0, hipW.distanceTo(toW(Tr)) - maxD); /* (diagnostic: how far the keyed foot was out of reach before it was pulled in) */
       if (hipW.distanceTo(toW(Tr)) > maxD) {
         if (Tr.y < 0.11) Tr.y = 0.11;
         if (hipW.distanceTo(toW(Tr)) > maxD) {
@@ -2153,7 +2182,7 @@ const CharView = (() => {
           Tr.x = hipR.x + vx * lo; Tr.z = hipR.z + vz * lo;
         }
       }
-      const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ)), qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ')));
+      const T = toW(Tr), P = hipW.clone().add(Sf.kp.clone().setY(0.15).normalize().applyQuaternion(RQ));
       c._legHinge = c._legHinge || {}; c._legHinge[k] = legHinge(th, sn, ft, T, P, qe, SWF_TW * D2R); /* (t851u) a true knee hinge: see legHinge */
       th.quaternion.copy(q0[0].slerp(th.quaternion, w)); sn.quaternion.copy(q0[1].slerp(sn.quaternion, w)); ft.quaternion.copy(q0[2].slerp(ft.quaternion, w)); root.updateMatrixWorld(true); }
     for (const n in bodyQ) A[n].quaternion.copy(bodyQ[n]); }
@@ -2163,7 +2192,7 @@ const CharView = (() => {
     if (mv && (0.08 + lift + 0.035 * h + 0.0095) < 0.12) tMove = t < 0.5 ? 0 : 1; /* (t825u: if the ankle is already on the ground - the test's y < 0.1 band - do not keep travelling xz; rising could still slide 5-6 mm on the last plant frame depending on the 60 Hz phase) */
     const L = (j) => lerp(a[j], b[j], tMove), sd = (src === 'R' ? -1 : 1) * sx, yaw = sd * L(3) * D2R, fwd = V(Math.sin(yaw), 0, Math.cos(yaw));
     const p = mv ? 0.25 * Math.sin(Math.PI * t) * (t < 0.5 ? -1 : 1) : 0.42 * h; /* (stepping: heel-first lift / toe-off; on the ball: toes down, heel up) */
-    return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
+    return { a: V(sx * L(1), 0.08 + lift + 0.035 * h, L(2) - 0.012 * h), lift, kp: fwd.clone().add(V(0, 0.2, 0)), y: yaw, p }; }
   function swordBody(c, f) { const sw = c.built && c.built.swords; c._swH = null; if (!sw || (!sw.R && !sw.L) || c !== rig || swEff()) return; const dt = Math.min(f.dt || 0, 0.1);
     { const A = SWG.at; if (A) { A.t += dt; if (A.t >= A.T) { if (A.lock) A.lock.done = true; SWG.at = null; if (SWG.q) { SWG.q = 0; SWG.at = swStart(); } } } }
     const A = SWG.at, w = ss(0, 1, SWG.w); if (!A || w <= 0) return; const mir = A.lead === 'L', F = swFrame(A.v, A.t, mir), e1 = swEnv(A.v, A.t) * w; const B = c.B, root = c.root;
@@ -2172,7 +2201,7 @@ const CharView = (() => {
     const qp = I.clone().slerp(yc(new THREE.Quaternion(F[3], F[4], F[5], F[6]).normalize()), e1), qs = I.clone().slerp(yc(new THREE.Quaternion(F[7], F[8], F[9], F[10]).normalize()), e1), toW = (q) => RW.clone().multiply(q).multiply(RWi);
     const legS = (c.HY - 0.115) / SW_ANIM.leg, Hq = wq(B.hips), Sq = wq(B.spine), Cq = wq(B.chest), Dq = wq(B.head);
     const setW = (o, q) => { o.parent.updateMatrixWorld(true); o.quaternion.copy(wq(o.parent).invert().multiply(q)); o.updateMatrixWorld(true); };
-    B.hips.position.add(V(F[0], F[1], F[2]).multiplyScalar(legS * e1)); setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
+    B.hips.position.add(V(F[0], F[1] * SWF_DROP, F[2]).multiplyScalar(legS * e1)); /* (legs2: the clip's squat is SWF_DROP of itself; see hipFit) */ setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
     const ft = (o) => ({ a: V(F[o] * legS, 0.08 + (F[o + 1] - SW_ANIM.foot0) * legS, F[o + 2] * legS), kp: V(F[o + 3], F[o + 4], F[o + 5]), y: F[o + 6], p: F[o + 7] });
     f.swF = { w: e1, L: ft(11), R: ft(19) }; { const FK = SW_FEET[SW_ANIM.clips[A.v].name]; if (FK) { const CT = SW_ANIM.clips[A.v].T; f.swF.wF = w; for (const k of ['R', 'L']) f.swF[k] = swFoot(FK, clamp(A.t / CT, 0, 1), k, mir); } } /* (t817u) her footwork from the SW_FEET table, on the lead clip's own time (A.T runs on past it with two swords; the table steps her back to her idle feet by the clip's end, one foot at a time, and holds them there), at full weight for the whole swing (the envelope fading there snapped her feet 8-10 cm in a frame; easing positions to idle instead slid planted feet 1.2 cm a frame) */
     const hd = (G, o, e) => ({ g: V(G[o], G[o + 1], G[o + 2]), d: V(G[o + 3], G[o + 4], G[o + 5]).normalize(), el: V(G[o + 6], G[o + 7], G[o + 8]).normalize(), e }), H = { q: qs, R: null, L: null };

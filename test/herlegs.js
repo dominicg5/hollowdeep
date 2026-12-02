@@ -31,6 +31,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   for (let s = 0; s < 4; s++) { const W = worst(); await p.evaluate(() => { CharView.st.paused = false; CharView.swAttack(); CharView.st.paused = true; });
     for (let i = 0; i < 110; i++) { acc(W, await p.evaluate(() => { CharView.sim(1 / 60, 1); return window.__leg(); })); } SW.push(r1(W)); await p.evaluate(() => CharView.sim(1 / 60, 60)); }
   ok(SW.every((W) => W.snTw < 2 && W.side < 2 && W.fwd < 0.12 && W.thTw < 42 && W.minOut > -3 && W.maxOut < 70), "t851u: in all 4 sword swings her knees are hinges (shin twist / side bend < 2 deg, never bending forward), thigh twist vs hips <= 42 deg, her feet hold the stance (no toe-in, toe-out < 70 deg; the foot keeps the keyed world turn, not a clamped ankle): " + JSON.stringify(SW));
+  // (t870u, Dominic: 'in her attacks her legs are sinking and she's going too low to attack') in every swing the lowest point of her skin (her boots' soles) stays on the ground
+  // (>= -1 cm) and her pelvis stays >= 88 % of its standing height; the table below is printed per swing.
+  await p.evaluate(() => { window.__gr = () => { const c = CharView.rig, V3 = new THREE.Vector3(); c.root.updateMatrixWorld(true); const inv = c.root.matrixWorld.clone().invert(); let mn = 9;
+    c.art.root.traverse((sk) => { if (!sk.isSkinnedMesh || sk.userData.isInk) return; sk.skeleton.update(); const P = sk.geometry.attributes.position; for (let j = 0; j < P.count; j++) { V3.fromBufferAttribute(P, j); sk.boneTransform(j, V3); V3.applyMatrix4(sk.matrixWorld).applyMatrix4(inv); if (V3.y < mn) mn = V3.y; } });
+    const h = c.art.bones.find((b) => b.name === 'hips'); return { sole: mn, hips: h.getWorldPosition(V3).applyMatrix4(inv).y }; }; });
+  await p.evaluate(() => { CharView.st.paused = false; CharView.setAnim('idle'); CharView.st.paused = true; CharView.sim(1 / 60, 60); });
+  const STAND = await p.evaluate(() => window.__gr()), GRD = [];
+  for (let s = 0; s < 4; s++) { await p.evaluate(() => { CharView.st.paused = false; CharView.swAttack(); CharView.st.paused = true; }); let lo = 9, hp = 9, name = null;
+    for (let i = 0; i < 110; i++) { const m = await p.evaluate(() => { CharView.sim(1 / 60, 1); const n = CharView.sw.at ? CharView.sw.at.name : null; return Object.assign(window.__gr(), { n }); }); if (m.n) name = m.n; { lo = Math.min(lo, m.sole); hp = Math.min(hp, m.hips); } }
+    GRD.push({ swing: name, soleMinCm: +(lo * 100).toFixed(2), pelvisPct: +(hp / STAND.hips * 100).toFixed(1) }); await p.evaluate(() => CharView.sim(1 / 60, 60)); }
+  console.log('t870u data table (standing pelvis ' + STAND.hips.toFixed(3) + ' m, standing sole ' + (STAND.sole * 100).toFixed(2) + ' cm):'); for (const r of GRD) console.log('  ' + r.swing.padEnd(9) + ' lowest sole ' + String(r.soleMinCm).padStart(6) + ' cm   pelvis min ' + r.pelvisPct + ' %');
+  ok(GRD.length === 4 && GRD.every((r) => r.soleMinCm >= -1 && r.pelvisPct >= 88), 't870u: in all 4 sword swings her lowest sole stays on the ground (>= -1 cm; was -2.7 cm) and her pelvis never drops below 88 % of standing (was 60-70 %): ' + JSON.stringify(GRD));
   // the run, armed and unarmed: one and a half cycles
   const RN = [];
   for (const armed of [false, true]) { await p.evaluate((armed) => { CharView.st.paused = false; Equip.unequipAll(); CharView.setTool('none'); CharView.setAnim('idle'); if (armed) { CharView.swEquip('R', 'steel', 10); CharView.swEquip('L', 'gold', 5); } }, armed);
