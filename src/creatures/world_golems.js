@@ -22,6 +22,7 @@ const WorldGolems = (() => {
       for (const f of T.FIELDS) { const fo = W.fields[f[0]], ks = []; for (let i = 0; i < E.GOLEMS; i++) ks.push(T.ORE_KIND[fo.ore]); const M = E.KINDS[fo.ore] || []; for (let i = 0; i < E.MONSTERS && M.length; i++) ks.push(M[i % M.length]);
         ks.forEach((kind, i) => { const C = Creatures.get(kind); if (!C) return; const a = r2() * 6.283, rr = Math.sqrt(r2()) * (fo.R + T.WANDER_M * WS()) * E.IN_K, x = fo.x + Math.cos(a) * rr, y = fo.y + Math.sin(a) * rr;
           W.list.push({ id: 'x_' + kind + '_f' + String(fo.id).padStart(2, '0') + '_' + String(i).padStart(2, '0'), fid: fo.id, kind, C, extra: true, ax: x, ay: y, sx: x, sy: y, x, y, face: r2() * 6.283, spawnSlope: null, wr: fo.R + T.WANDER_M * WS(), hp: C.hp, dead: 0, sink: 0, hunt: false, inst: null, anim: null, once: 0, atkT: 0, bite: 0, wp: null, pause: r2() * 3, d: 1e9 }); }); } } }
+    if (typeof WorldWild !== 'undefined') WorldWild.add(W); /* (1 Dec, Dominic via Art) the wild creatures: WILD_SPAWNS zones (src/creatures/world_wild.js) */
     for (const g of W.list) (W.byField[g.fid] || (W.byField[g.fid] = [])).push(g);
     liveR(); return W.list; }
   // (steering c) LIVE_R fields take the game's own runtime radius (re-read whenever Explore rebuilds its spots)
@@ -42,26 +43,28 @@ const WorldGolems = (() => {
   function nodeOn(x, y, r) { let on = false; nodesNear(x, y, (n) => { if (Math.hypot(n.x - x, n.y - y) < n.s * D().HUNT_NODE_K + r) on = true; }); return on; }
   // its own wander zone: the closest field whose edge + WANDER_M covers the point is its field (ownField), and the closest of that field's spawns - as placed on the live
   // map (fixSpawns) - is its own: the Voronoi cell of its spawn
-  function ownField(g, x, y) { let bf = null, bd = Infinity; for (const id in W.fields) { const f = W.fields[id], d = Math.hypot(x - f.x, y - f.y); if (d < bd && d <= f.R + D().WANDER_M * WS()) { bd = d; bf = f; } } return !!bf && bf.id === g.fid; }
+  function ownField(g, x, y) { if (g.wild) return WorldWild.own(W, g, x, y); let bf = null, bd = Infinity; for (const id in W.fields) { const f = W.fields[id]; if (f.wild) continue; const d = Math.hypot(x - f.x, y - f.y); if (d < bd && d <= f.R + D().WANDER_M * WS()) { bd = d; bf = f; } } return !!bf && bf.id === g.fid; }
   function inZone(g, x, y) { if (!ownField(g, x, y)) return false; let bg = null, bd = Infinity; for (const q of W.byField[g.fid]) { const d = Math.hypot(x - q.sx, y - q.sy); if (d < bd) { bd = d; bg = q; } } return bg === g; }
   // mode 0: a wander target (own zone, NODE_CLEAR_M from every rock); 1: a wander step (out of the zone is fine on the way back, and inside the clearance only if it does
   // not get closer to the rock: a golem left there by a hunt walks out); 2: hunting her (only off the rock itself)
   function canStand(g, x, y, mode) { const T = D(), f = W.fields[g.fid]; mode = mode || 0; if (Math.hypot(x - f.x, y - f.y) > g.wr) return false;
     if (mode === 2) { if (nodeOn(x, y, (g.C.bodyR || 0) * U())) return false; }
     else { const c = T.NODE_CLEAR_M * WS(), dn = nodeDist(x, y); if (dn < c && (mode === 0 || dn < nodeDist(g.x, g.y) - 1e-6)) return false; if (mode === 0 && !inZone(g, x, y)) return false; }
+    if (g.wild && !WorldWild.free(W, x, y)) return false;
     if (slopeDeg(x, y) > T.MAX_SLOPE_DEG) return false; const c = Explore.clsAt(x, y); return c === 1; }
   // Art's spawns re-checked on the live map (once per node set): NODE_CLEAR_M from every node, walkable, footprint <= SPAWN_SLOPE_DEG, inside its own field's area and
   // SPAWN_GAP_M from its field's golems already placed - else the nearest spot that is: 1 m rings (16 bearings) to NUDGE_MAX_M, then FAR_STEP_M rings (32 bearings) out
   // to its field's edge + WANDER_M. (run30: Art's offline heightmap is far flatter than the live ground in places - 126 needed a move, 68 had nothing within 40 m.)
   // The wander zones are then the Voronoi cells of these placed spawns. A golem standing at its old spawn moves with it
   function fixSpawns() { const I = nodeIdx(); if (!I || W.fixRef === I || !W.list) return; W.fixRef = I; const T = D(), st = W.stats, c = T.NODE_CLEAR_M * WS(), gap = T.SPAWN_GAP_M * WS(); st.nudged = 0; st.nudgeSlope = 0; st.nudgeMaxM = 0; st.unfixed = 0;
-    for (const fid in W.byField) { const done = [], f = W.fields[fid];
+    for (const fid in W.byField) { const done = [], f = W.fields[fid]; if (f.wild) continue;
       const okAt = (g, x, y) => { if (Math.hypot(x - f.x, y - f.y) > g.wr || nodeDist(x, y) < c || !ownField(g, x, y) || Explore.clsAt(x, y) !== 1) return false; for (const q of done) if (Math.hypot(x - q[0], y - q[1]) < gap) return false; return slopeDeg(x, y) <= T.SPAWN_SLOPE_DEG; };
       for (const g of W.byField[fid]) { const at = !g.inst && g.x === g.sx && g.y === g.sy; let p = [g.ax, g.ay];
         if (!okAt(g, g.ax, g.ay)) { const slope = nodeDist(g.ax, g.ay) >= c && Explore.clsAt(g.ax, g.ay) === 1; let got = null; const rMax = g.wr / WS() + Math.hypot(g.ax - f.x, g.ay - f.y) / WS();
           for (let r = 1; r <= rMax && !got; r += r < T.NUDGE_MAX_M ? 1 : T.FAR_STEP_M) { const nb = r < T.NUDGE_MAX_M ? 16 : 32; for (let k = 0; k < nb && !got; k++) { const a = k * 2 * Math.PI / nb, x = g.ax + Math.cos(a) * r * WS(), y = g.ay + Math.sin(a) * r * WS(); if (okAt(g, x, y)) got = [x, y, r]; } }
           if (got) { p = got; if (g.extra) { g.ax = got[0]; g.ay = got[1]; } /* (t772u: an extra's seeded pick is only a start - keep the good spot, no re-search on the next node rebuild) */ st.nudged++; if (slope) st.nudgeSlope++; st.nudgeMaxM = Math.max(st.nudgeMaxM, got[2]); g.nudged = got[2]; g.unfixed = false; } else { st.unfixed++; g.unfixed = true; } }
         done.push(p); g.sx = p[0]; g.sy = p[1]; if (at) { g.x = p[0]; g.y = p[1]; } } }
+    if (typeof WorldWild !== 'undefined') WorldWild.place(W, { nodeDist, slopeDeg });
     let mn = Infinity; for (const g of W.list) mn = Math.min(mn, nodeDist(g.sx, g.sy)); st.minNodeM = +(mn / WS()).toFixed(2); }
   function here() { return Explore.on ? Explore.here() : null; }
   // ---- templates (one per ore) and clones
@@ -98,7 +101,8 @@ const WorldGolems = (() => {
   const _m = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _w = _m && new THREE.Matrix4(), _q = _m && new THREE.Quaternion(), _v = _m && new THREE.Vector3(), _s = _m && new THREE.Vector3(), _up = _m && new THREE.Vector3(0, 1, 0);
   // every frame after build / release: each kind's stand-ins = its golems within FAR_M (FAR_OUT_M hysteresis if already drawn) that are not built and not dead; never a built one (dup = 0). The FAR_MAX cap is a hard ceiling, not a nearest-N trim on the current map (t820u)
   function farTick(L, dt) { const T = D(), st = W.stats, MF = typeof MOB_FX !== 'undefined' ? MOB_FX.rows : {}; for (const k in W.lod) W.lod[k].list.length = 0;
-    for (const g of L) { const was = g.far; g.far = false; g.farWas = was; if (g.inst || g.dead > 0 || g.d >= (was ? T.FAR_OUT_M || T.FAR_M : T.FAR_M)) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); } /* (t820u: hysteresis at the edge) */
+    const WF = typeof WILD_SPAWNS !== 'undefined' ? WILD_SPAWNS.FAR_M : T.FAR_M; /* (1 Dec) the wild creatures' stand-ins reach less far (the same 15 m hysteresis) */
+    for (const g of L) { const was = g.far; g.far = false; g.farWas = was; const fm = g.wild ? WF : T.FAR_M, fo = g.wild ? WF + ((T.FAR_OUT_M || T.FAR_M) - T.FAR_M) : (T.FAR_OUT_M || T.FAR_M); if (g.inst || g.dead > 0 || g.d >= (was ? fo : fm)) continue; const Lk = W.lod[g.kind]; if (Lk && Lk.st === 2) Lk.list.push(g); } /* (t820u: hysteresis at the edge) */
     let draws = 0, inst = 0, tris = 0, dup = 0, nt = 0;
     for (const k in W.lod) { const Lk = W.lod[k]; if (Lk.st !== 2) continue; const A = Lk.list; for (const P of Lk.ims) if (P.im.parent !== M3.scene) M3.scene.add(P.im); if (A.length > T.FAR_MAX) { const kb = T.FAR_KEEP_M || 0; A.sort((a, b) => (a.d - (a.farWas ? kb : 0)) - (b.d - (b.farWas ? kb : 0))); A.length = T.FAR_MAX; W.stats.farCut = (W.stats.farCut || 0) + 1; } /* (t820u: never hit on the map now) */
       for (let i = 0; i < A.length; i++) { const g = A[i]; if (g.fx !== g.x || g.fy !== g.y) { g.fx = g.x; g.fy = g.y; g.fh = Explore.hAt(g.x, g.y); }
@@ -168,7 +172,8 @@ const WorldGolems = (() => {
     fixSpawns(); for (const g of L) { g.d = Math.hypot(g.x - h[0], g.y - h[1]) / u; if (g.d < T.LOAD_M) tplFor(g.kind); if (g.d < T.LOD_LOAD_M) lodFor(g.kind); }
     // (t718s2692) the full ones: the MAX_LIVE nearest of (built and within DESPAWN_M) + (within SPAWN_M), a built one ranked KEEP_BIAS_M nearer (no swap churn between two
     // at the same distance); every other built one is released - at most MAX_LIVE ever (with 20 per field, the old 'release only past SPAWN_M' let 11 stay built)
-    const pin = (g) => g === W.tgt || g.hunt, near = L.filter((g) => g.d < (g.inst || pin(g) ? T.DESPAWN_M : T.SPAWN_M)).sort((a, b) => (pin(b) - pin(a)) || ((a.d - (a.inst ? T.KEEP_BIAS_M : 0)) - (b.d - (b.inst ? T.KEEP_BIAS_M : 0)))).slice(0, T.MAX_LIVE); /* (t772u: her target and the ones hunting her are always full - tappable, animated) */ let live = 0, animd = 0, aid = 0;
+    const pin = (g) => g === W.tgt || g.hunt, cand = L.filter((g) => g.d < (g.inst || pin(g) ? T.DESPAWN_M : T.SPAWN_M)).sort((a, b) => (pin(b) - pin(a)) || ((a.d - (a.inst ? T.KEEP_BIAS_M : 0)) - (b.d - (b.inst ? T.KEEP_BIAS_M : 0))));
+    const WM = typeof WILD_SPAWNS !== 'undefined' ? WILD_SPAWNS.MAX_LIVE : 0, near = cand.filter((g) => !g.wild).slice(0, T.MAX_LIVE).concat(cand.filter((g) => g.wild).slice(0, WM)); /* (1 Dec) the wild creatures: their own MAX_LIVE beside the golems' */ /* (t772u: her target and the ones hunting her are always full - tappable, animated) */ let live = 0, animd = 0, aid = 0;
     for (const g of L) if (g.inst && !near.includes(g)) release(g);
     for (const g of L) { if (!g.inst && near.includes(g)) build(g); if (!g.inst) continue; live++;
       if (g.d < T.ANIM_M) { g.settled = false; ai(g, dt); aid++; place(g); g.inst.mixer.update(dt); animd++; } else if (!g.settled && g.dead <= 0) settle(g, dt); }
