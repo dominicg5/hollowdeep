@@ -1,4 +1,4 @@
-// Drill stand + swappable bit: save migration, a stand is required to place, swapping returns the old bit,
+// Swappable drill bit, no Drill Stand (t860u): save migration drops stands, placing needs only a bit, swapping returns the old bit,
 // pitch snaps to Art's 15° notches (−60..+15, default −30), the Ledge Tether port stays vertical, and an out-of-range vein is rejected
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -10,9 +10,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
   await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 200000 }).catch(() => {});
   await p.waitForTimeout(500);
-  await p.evaluate(() => { Skills.migrate(); S.skills.mining = Math.max(S.skills.mining || 0, Skills.xpToReach(90)); }); // existing tests predate drill-slot unlocks; give all 9 slots so deploy checks stay about stands, bits and tethers
+  await p.evaluate(() => { Skills.migrate(); S.skills.mining = Math.max(S.skills.mining || 0, Skills.xpToReach(90)); }); // existing tests predate drill-slot unlocks; give all 9 slots so deploy checks stay about bits
 
-  // 1. save migration: an old Mithril Drill stack and a placed drill become a Drill Stand + Mithril bit (placed bit is kept)
+  // 1. save migration: an old Mithril Drill stack becomes Mithril bits, no stand (t860u); a placed drill keeps its bit
   const mig = await p.evaluate(() => {
     const bag0 = { 'drill:mithril': 4, 'ore:copper': 2 };
     const placed = { id: 'd99', node: 0, type: 'copper', tier: 'bronze', coal: 50, hop: 0, acc: 0, port: null, len: 0 };
@@ -25,9 +25,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   });
   console.log(JSON.stringify(mig));
   ok(mig.flag === 1 && mig.drillLeft === 0, 'migration flag is set and the legacy drill:mithril stack is gone');
-  ok(mig.stand === 4 && mig.bit === 4 && mig.copper === 2, `4 stands + 4 Mithril bits in the bag, other items kept (${mig.stand} / ${mig.bit} / ${mig.copper})`);
-  ok(mig.pStand === 'drill' && mig.pTier === 'bronze', 'the already-placed drill gets a Drill Stand and keeps its bronze bit');
-  ok(mig.order.includes('stand:drill') && mig.order.includes('bit:mithril') && !mig.order.includes('drill:mithril'), 'bag slot order replaces the old drill id');
+  ok(mig.stand === 0 && mig.bit === 4 && mig.copper === 2, `no stands + 4 Mithril bits in the bag, other items kept (${mig.stand} / ${mig.bit} / ${mig.copper})`);
+  ok(mig.pTier === 'bronze', 'the already-placed drill keeps its bronze bit');
+  ok(!mig.order.includes('stand:drill') && mig.order.includes('bit:mithril') && !mig.order.includes('drill:mithril'), 'bag slot order replaces the old drill id');
 
   const uni = await p.evaluate(() => {
     S.standUnify = 0; S.mdSeed = 1;
@@ -40,8 +40,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       vault: Craft.get('vault', 'stand:drill'), pStand: S.drills.list[0].stand, order: S.bagOrder.filter((x) => x), bits: Craft.get('bag', 'bit:mithril') };
   });
   console.log(JSON.stringify(uni));
-  ok(uni.flag === 1 && uni.bag === 6 && uni.old.every((n) => n === 0) && uni.bits === 1, `saved stands of every material fold into ${uni.bag} Drill Stands (bits kept)`);
-  ok(uni.vault === 4 && uni.pStand === 'drill' && uni.order.filter((x) => String(x).startsWith('stand:')).length === 1 && uni.order.includes('stand:drill'), 'vault stands and placed drills migrate too, one bag slot');
+  ok(uni.flag === 1 && uni.bag === 0 && uni.old.every((n) => n === 0) && uni.bits === 1, `saved stands of every material are dropped (${uni.bag} left; bits kept)`);
+  ok(uni.vault === 0 && !uni.order.some((x) => String(x).startsWith('stand:')), 'vault stands are dropped too, no stand bag slot');
 
   // 2. angle math, snaps, port stays vertical, iron tip is a 4-sided pyramid, bit tris under 600
   const geo = await p.evaluate(() => {
@@ -95,13 +95,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const over = Object.entries(geo.tris).filter(([, n]) => n > 600);
   ok(!over.length, `every bit is under 600 tris (${JSON.stringify(geo.tris)})`);
 
-  // 3. gameplay: a stand is required; swap returns the old bit; out-of-range placement is invalid
+  // 3. gameplay: no stand needed (t860u); swap returns the old bit; out-of-range placement is invalid
   const play = await p.evaluate(() => {
     Explore.build();
     const D = Explore.drillState();
     // seed a known inventory
-    S.backpack = { 'stand:drill': 2, 'bit:mithril': 2, 'bit:bronze': 1 };
-    S.bagOrder = ['stand:drill', 'bit:mithril', 'bit:bronze'];
+    S.backpack = { 'bit:mithril': 2, 'bit:bronze': 1 };
+    S.bagOrder = ['bit:mithril', 'bit:bronze'];
     S.mdSeed = 1; S.drillSplit = 1; S.standUnify = 1;
     if (S.ledgeVault && S.ledgeVault.gear) { delete S.ledgeVault.gear.drill; for (const k of ['timber', 'iron', 'brass', 'lumenite']) delete S.ledgeVault.gear[k]; }
     D.list = D.list.filter((d) => d.camp); D.left = 2; D.bit = 'mithril';
@@ -114,13 +114,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const after = { stand: Craft.get('bag', 'stand:drill'), mith: Craft.get('bag', 'bit:mithril'), bronze: Craft.get('bag', 'bit:bronze'), ok: !!d, tier: d && d.tier, standK: d && d.stand, pitch: d && Math.round(d.pitch * 180 / Math.PI), inNotch: d && CharView.DRILL_ANG.pitches.some((p) => Math.abs(p - d.pitch) < 1e-6) };
     const sw = d && Explore.drillSwapBit(d, 'bronze');
     const swapped = { sw, tier: d && d.tier, mith: Craft.get('bag', 'bit:mithril'), bronze: Craft.get('bag', 'bit:bronze') };
-    // no stands left after using both? we used 1, try placing without stands
-    Craft.take('stand:drill', Craft.get('bag', 'stand:drill'));
-    const other = N.filter((n) => n !== tgt && !n.cliff && Explore.oreStand(n))[0];
-    const none = other ? Explore.drillDeploy(other) : 'skip';
-    const noStand = { none: none == null || none === 'skip', stands: Craft.get('bag', 'stand:drill') };
-    // restore a stand, aim math out of range
-    Craft.add('bag', 'stand:drill', 1);
+    const noStand = { added: Craft.add('bag', 'stand:drill', 1), stands: Craft.get('bag', 'stand:drill') }; // Craft.add refuses stand ids
+    // aim math out of range
     const aim = CharView.drillAim(0, 10, 1); // nearly straight up
     // pitch nudge stays in the 6 notches
     const p0 = d.pitch, p1 = Explore.drillPitch(d, 1), p2 = Explore.drillPitch(d, -1);
@@ -129,10 +124,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return { before, after, swapped, noStand, aimOut: !aim.inRange, nudged, min: Explore.ORE_MIN };
   });
   console.log(JSON.stringify(play));
-  ok(play.after.ok && play.after.stand === play.before.stand - 1 && play.after.mith === play.before.mith - 1, 'placing a drill consumes one stand and one bit');
-  ok(play.after.tier === 'mithril' && play.after.standK === 'drill' && play.after.inNotch, `placed with a mithril bit, a Drill Stand, pitch snapped (${play.after.pitch}°)`);
+  ok(play.after.ok && play.before.stand === 0 && play.after.stand === 0 && play.after.mith === play.before.mith - 1, 'placing a drill with no stand consumes one bit only');
+  ok(play.after.tier === 'mithril' && !play.after.standK && play.after.inNotch, `placed with a mithril bit, no stand, pitch snapped (${play.after.pitch}°)`);
   ok(play.swapped.sw && play.swapped.tier === 'bronze' && play.swapped.mith === play.before.mith && play.swapped.bronze === play.before.bronze - 1, 'swapping to bronze returns the mithril bit and consumes the bronze bit');
-  ok(play.noStand.none && play.noStand.stands === 0, 'placing with no stand left fails and consumes nothing further');
+  ok(!play.noStand.added && play.noStand.stands === 0, 'a Drill Stand can no longer be added to the backpack');
   ok(play.aimOut, 'an elevation above +15° is reported out of range');
   ok(play.nudged.ok, `pitch nudge stays on a 15° notch (${play.nudged.p0} → ${play.nudged.p1} → ${play.nudged.p2})`);
   ok(play.min.mithril === 3 && play.min.onyx === 6 && play.min.copper === 0, 'ore minimum bit tiers: copper any, mithril needs gold+, onyx needs lumen+');
@@ -141,7 +136,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const seat = await p.evaluate(() => {
     const WS = Explore.WS, A = CharView.DRILL_ANG, DEG = 180 / Math.PI, lim = WS * 0.02, seatY = A.portSeatY;
     Explore.build();
-    if (Craft.get('bag', 'stand:drill') < 2) Craft.add('bag', 'stand:drill', 2);
     if (Craft.get('bag', 'bit:bronze') < 4) Craft.add('bag', 'bit:bronze', 4);
     for (const id of Object.keys(Craft.ITEMS)) if (Craft.ITEMS[id].kind === 'teth') {
       const have = Craft.have(id); if (have < 8000) Craft.add('bag', id, 8000 - (Craft.get('bag', id) || 0));
@@ -150,7 +144,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const near = N.filter((n) => !n.cliff && Explore.oreStand(n))
       .sort((a, b) => Math.hypot(a.x - door.x, a.y - door.y) - Math.hypot(b.x - door.x, b.y - door.y))[0];
     const ni = N.indexOf(near);
-    let d = Explore.drillState().list.find((q) => !q.camp && q.node === ni) || Explore.drillDeploy(near, { bit: 'bronze', stand: 'stand:drill' });
+    let d = Explore.drillState().list.find((q) => !q.camp && q.node === ni) || Explore.drillDeploy(near, { bit: 'bronze' });
     if (!d) return { ok: false, err: 'no-near-deploy' };
     const st = Explore.oreStand(near);
     Explore.enter(st[0], st[1]);
@@ -202,7 +196,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       .sort((a, b) => a.d - b.d);
     let far = { ok: false };
     for (const c of farN) {
-      const fd = Explore.drillDeploy(c.n, { bit: 'bronze', stand: 'stand:drill' });
+      const fd = Explore.drillDeploy(c.n, { bit: 'bronze' });
       if (!fd) continue;
       for (let i = 0; i < 4; i++) Explore.tick(1 / 30);
       const fm = Explore.DRILL.meshes.get(fd.id);

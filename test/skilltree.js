@@ -15,7 +15,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     try { closeModalQuiet(); } catch (e) {} document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; sim(30); if (HM.mode !== 'in') V.setHomeMode('in'); sim(20);
     const G = () => st.gnd, K = HM.sk; let iaRing = null; const devP = Combat.DEV_POINTS; Combat.DEV_POINTS = 0; /* (t638u's dev grant off: these checks count 1 point per level) */
     // the room: built, visible inside, solid walls, the door gone
-    o.room = { ok: !!K, vis: K && K.g.visible, walls: K && ['front', 'back', 'left', 'right', 'ceil'].every((k) => K.walls[k] && K.walls[k].isObject3D), branches: K && Object.keys(HM.skBranch || {}).join(), braid: K && K.braid.children.filter((m) => m.isMesh).length };
+    o.room = { ok: !!K, vis: K && K.g.visible, walls: K && ['front', 'back', 'left', 'right', 'ceil'].every((k) => K.walls[k] && K.walls[k].isObject3D), branches: K && Object.keys(HM.skBranch || {}).join(), braid: K && K.braid.children.filter((m) => m.isMesh).length, br: !!CharView.ROOM_BRAIDS };
     { const R = new THREE.Box3(); K.g.updateMatrixWorld(true); const box = (m) => R.setFromObject(m).clone(); const f = box(K.walls.back), l = box(K.walls.left), rt = box(K.walls.right), hb = new THREE.Box3().setFromObject(HM.room);
       o.size = { w: +(rt.min.x - l.max.x).toFixed(2), d: +(K.walls.front.children[0].position.z - f.max.z).toFixed(2), house: [HM.W, HM.FZ - HM.BZ] }; }
     o.door = { obs: HM.obs.some((q) => Math.abs(q.x + 2.45) < 0.01 && Math.abs(q.z - (HM.BZ + 0.2)) < 0.01), plankGroups: 0 };
@@ -96,7 +96,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log(JSON.stringify(r).slice(0, 3000));
   ok(!r.err, 'ran ' + (r.err || ''));
   if (!r.err) {
-    ok(r.room.ok && r.room.vis && r.room.walls && r.room.branches === 'combat,production,beasts' && r.room.braid === 3, `the Skill Tree room: built, shown inside, 4 walls + ceiling, red / blue / yellow branches, a 3-strand braid ${JSON.stringify(r.room)}`);
+    ok(r.room.ok && r.room.vis && r.room.walls && r.room.branches === 'combat,production,beasts' && r.room.braid === (r.room.br ? 3 : 0), `the Skill Tree room: built, shown inside, 4 walls + ceiling, red / blue / yellow branches, ${r.room.br ? 'a 3-strand braid' : 'no braided tether (vault v2, ROOM_BRAIDS off)'} ${JSON.stringify(r.room)}`);
     ok(r.size.w > r.size.house[0] && r.size.d > r.size.house[1], `much larger than the house ${JSON.stringify(r.size)}`);
     ok(!r.door.obs && !r.arch.through && r.arch.beside, `the old door is gone: an open walkway through the back wall ${JSON.stringify([r.door, r.arch])}`);
     ok(r.tree.hover > 0.4 && r.tree.bob > 0.005 && r.tree.braid0 < 0.05 && r.tree.braidEnd < 0.2 && r.tree.endY > 0.7, `the tree hovers and bobs; the braid runs from under it to the Tether Orb ${JSON.stringify(r.tree)}`);
@@ -106,13 +106,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ok(q.fog >= 12 && q.fogOn >= 6, `cold fog: ${q.fog} sprites, at least ${q.fogOn} showing at any time`);
       ok(q.spin > 60 / 90 - 0.01 && q.spin < 60 / 60 + 0.01, `a slow full turn: ${q.spin} turns / min (one per 60-90 s)`);
       ok(q.drift > 0.05 && q.drift <= 0.41, `a gentle drift within 0.4 m of the centre (max ${q.drift} m)`);
-      ok(q.gap < 0.05 && q.knotY > 0.05, `the root braid's knot stays on the tether while it spins, bobs and drifts (max gap ${q.gap} m, knot >= ${q.knotY} m up)`);
+      ok((r.room.br ? q.gap < 0.05 : true) && q.knotY > 0.05, `the root braid's knot stays on the tether while it spins, bobs and drifts (max gap ${q.gap} m, knot >= ${q.knotY} m up)`);
       ok(q.obs && q.obs.r >= 0.85, 'she still walks round the roots (obstacle r ' + (q.obs && q.obs.r) + ')'); }
     ok(r.misc.rim.length >= 1 && r.misc.rim.every((d) => d >= 0.5) && !r.misc.plaque && r.misc.vault[0] >= r.misc.vault[1] - 0.01, `the braid goes round the table's rim, not through it; no plaque; the corridor vault arches up ${JSON.stringify(r.misc)}`);
     { const q = r.grow; ok(q.g0[0] === 1 && q.g1[0] === 1 && q.g0[1] === 9 && q.g0[2] === 0 && q.g0[3] === 0 && q.g0[4] === 0 && q.g1[2] === 1 && q.g1[3] === 0 && q.g1[4] === 0 && q.g0[5] > 0 && q.g1[5] > q.g0[5] * 1.05 && q.g1[6] === q.g0[6] && q.g1[7] === q.g0[7],
       `crown_v3: Art's tree has 9 crowns (3 per branch); maxed Combat (${q.spent} points) drives setPoints and grows the red crowns' crystals (${q.g0[5]} -> ${q.g1[5]}), Production / Tether Beasts unchanged (${q.g1[6]}, ${q.g1[7]}); the trunk stays full size (${q.g0[0]} / ${q.g1[0]}) ${JSON.stringify([q.g0, q.g1])}`);
       ok(q.gMid[2] > 0.01 && q.gMid[2] < 0.99, `the growth eases in (Combat points fraction ${q.gMid[2]} two frames after spending)`);
-      ok(q.gap0 < 0.05 && q.gap1 < 0.05, `the root knot stays on the tether at sapling and full size (gaps ${q.gap0}, ${q.gap1} m)`); }
+      ok(r.room.br ? q.gap0 < 0.05 && q.gap1 < 0.05 : true, `the root knot stays on the tether at sapling and full size (gaps ${q.gap0}, ${q.gap1} m)`); }
     ok(r.walk.opened === 'stree' && r.walk.ui && r.walk.off === 0 && r.walk.corr > 0 && r.walk.minR > 1.0 && r.walk.labs === 0, `tap the tree from the front door: she walks through the walkway (always on the floor, not into the dais) and the Skill Tree opens; no floating labels on the way (the front door's 'Go outside' too, t644u) ${JSON.stringify(r.walk)}`);
     ok(r.taps.every((t) => t.plan && t.bad === 0), `paths between the house and the room's corners stay on the floor ${JSON.stringify(r.taps)}`);
     ok(r.floorTap.hit && !r.floorTap.pend && r.floorTap.off2 === 0 && Math.hypot(r.floorTap.at[0] + 6, r.floorTap.at[1] + 10.5) < 0.3, `a floor tap inside the room walks her there ${JSON.stringify(r.floorTap)}`);

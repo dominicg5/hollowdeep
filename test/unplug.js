@@ -28,7 +28,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const plugged = await p.evaluate(() => { const okk = CharView.plugPort('c', 'mithril', 'to'); CharView.refreshPorts(); return { okk, len: Explore.tetherLen('c') }; });
   const a1 = await snap();
   console.log('plugged', JSON.stringify({ plugged, a1 }));
-  ok(plugged.okk && a1.ports.includes('c') && a1.door && a1.main && a1.cords.includes('c'), `plugging the main port lays the house-to-Hanging-Camp line (${plugged.len} m)`);
+  ok(plugged.okk && a1.ports.includes('c') && a1.door && a1.main && a1.cords.length === 0, `plugging the main port lays the house-to-Hanging-Camp line (${plugged.len} m); no braided cord hangs off the map door (ROOM_BRAIDS off)`);
 
   const ui = await p.evaluate(async () => { CharView.tetherOrb('set'); const el = document.getElementById('tetherOrb');
     const btn = el.querySelector('[data-to=unplug][data-v=c]'); if (btn) btn.click(); await new Promise((r) => setTimeout(r, 200));
