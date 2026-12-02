@@ -21,6 +21,7 @@ const WORLD_GOLEMS = {
   MAX_LIVE: 12,          // at most this many built at once (the nearest; t772u: 6 -> 12 with twice the golems - the 7th nearest was an untappable stand-in beside her)
   KEEP_BIAS_M: 5,        // (t718s2692) a built golem counts this much nearer when picking the MAX_LIVE (no build / release churn between two at the same distance)
   CLOSE_M: 30,           // (t877u) every golem within this of her ranks first for the MAX_LIVE: full, animated, its name plate on (HEALTH_BARS.NAME_R_M), never swapped there
+  LEAVE_MAX: 3,          // (t877u) at most this many cut ones easing into Idle before their swap at once (more - she is moving fast: the rest swap at once, as before)
   // (Dominic t718s2692 / Dominic t564u 'not to spawn them on literal mineable rocks') ore-node clearance, checked against the live game's Explore.ORE.nodes (Art's plan was
   // made offline: 2 of his 600 sit at 7.55 / 7.57 m) - a spawn closer than this is moved to the nearest clear, walkable, <= SPAWN_SLOPE_DEG spot in its own zone
   NODE_CLEAR_M: 8,       // metres from any ore node centre: spawns, and every wander step (a golem never wanders onto a rock)
