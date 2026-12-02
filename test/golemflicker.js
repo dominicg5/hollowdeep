@@ -54,6 +54,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(R.done && R.popsIn === 0, `t820u: no golem inside the draw range blinks out / in from one frame to the next (${R.popsIn} flips, ${R.popsView} on screen) ` + JSON.stringify(R.ex));
   ok(R.done && R.chatter === 0, `t820u: at the draw-range edge a golem goes out (or in) once, no back-and-forth within 20 frames (${R.chatter})`);
   ok(R.done && R.dup === 0, `t820u: never drawn full and far in the same frame (dup ${R.dup}; ${R.swaps} clean full <-> far swaps)`);
+  // (t877u) what the renderer does to the stand-ins: the 3D map's per-instance culler (map3d icuScan / icuCull) must never take them for a static prop set - it
+  // wrote a stale copy of their instances back (fewer, old spots, none) on the frame it drew whenever the camera moved to a new cell: the walk above reads the
+  // state before any render, so it never saw that. Here: the culler's scan runs, then the camera steps across cells and turns; after each render every
+  // stand-in mesh still has the count and instance matrices farTick gave it
+  const RC = await p.evaluate(() => { const W = WorldGolems.W, ims = []; for (const k in W.lod) if (W.lod[k].st === 2) for (const P of W.lod[k].ims) ims.push([k, P.im]);
+    const snap = () => ims.map(([k, im]) => k + ':' + im.count + ':' + (im.visible ? 1 : 0) + ':' + Array.from(im.instanceMatrix.array.subarray(0, Math.max(1, im.count) * 16)).reduce((a, v) => a + v, 0).toFixed(1));
+    const cam = () => (typeof CityMap !== 'undefined' && CityMap.cam) || {}; Explore.tick(1 / 30); const OV0 = M3.st.camOv; let bad = 0, renders = 0; const ex = [];
+    for (let i = 0; i < 100; i++) { WorldGolems.tick(0); const s0 = snap(); if (OV0) M3.st.camOv = Object.assign({}, OV0, { P: OV0.P.clone().add(new THREE.Vector3((i % 10) * 45, 0, Math.floor(i / 10) * 45)) }); M3.render(i / 30, cam()); renders++; const s1 = snap(); if (s0.join() !== s1.join()) { bad++; if (ex.length < 3) ex.push({ i, s0: s0.slice(0, 3), s1: s1.slice(0, 3) }); } }
+    M3.st.camOv = OV0; return { meshes: ims.length, noCull: ims.every(([, im]) => im.userData.noCull === true), renders, bad, ex }; });
+  ok(RC.meshes > 0 && RC.noCull && RC.bad === 0, 't877u: rendering never rewrites a stand-in (the map\'s instance culler leaves them alone: ' + RC.bad + ' of ' + RC.renders + ' renders across camera cells changed one) ' + JSON.stringify(RC));
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs.slice(0, 4)));
   await b.close(); console.log(fails ? `\n${fails} FAILED` : '\nALL PASS'); process.exit(fails ? 1 : 0);
 })();
