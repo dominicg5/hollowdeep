@@ -75,7 +75,8 @@ const WORLD_GOLEMS = {
   // (t772u, Dominic: 'double the quantity of golems and have more enemies to attack within their region') on top of Art's 600: per field GOLEMS more of its ore's golem
   // and MONSTERS of the new creatures (all on Tin stats) that suit that ground, seeded, then put on good ground by the same spawn check as his (fixSpawns: walkable,
   // <= SPAWN_SLOPE_DEG, NODE_CLEAR_M off the rocks, SPAWN_GAP_M apart, inside its field's zone). (t776) the new creatures' far stand-ins: LOD below
-  EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 6, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
+  // (t869u, Dominic: 'Remove the extra creatures until I say so') MONSTERS is 0 until he says otherwise; KINDS stays so flipping MONSTERS back on restores them.
+  EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 0, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
     KINDS: { tin: ['stalk_lurker', 'stonehide_hog', 'pebblepuff', 'skytalon_hawk'], copper: ['mossmaw_toad', 'glassback_dragonfly', 'pebblepuff', 'stonehide_hog'], coal: ['cinder_wisp', 'stubwing_drake', 'pebblepuff', 'stonehide_hog'] } },
   // [field id, ore, centre x, centre y, radius] - Art's field table (the game's Explore.oreSpots(), the same seed)
   FIELDS: [

@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='adb8c7e4';
+<script>window.HD_BUILD='4649c408';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build adb8c7e4</div>
-<script src="assets/vendor/three.min.js?v=adb8c7e4"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4649c408</div>
+<script src="assets/vendor/three.min.js?v=4649c408"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -11126,7 +11126,8 @@ const WORLD_GOLEMS = {
   // (t772u, Dominic: 'double the quantity of golems and have more enemies to attack within their region') on top of Art's 600: per field GOLEMS more of its ore's golem
   // and MONSTERS of the new creatures (all on Tin stats) that suit that ground, seeded, then put on good ground by the same spawn check as his (fixSpawns: walkable,
   // <= SPAWN_SLOPE_DEG, NODE_CLEAR_M off the rocks, SPAWN_GAP_M apart, inside its field's zone). (t776) the new creatures' far stand-ins: LOD below
-  EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 6, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
+  // (t869u, Dominic: 'Remove the extra creatures until I say so') MONSTERS is 0 until he says otherwise; KINDS stays so flipping MONSTERS back on restores them.
+  EXTRA: { SEED: 77211, GOLEMS: 20, MONSTERS: 0, IN_K: 0.85, // IN_K: share of the field + WANDER_M radius a first pick lands in
     KINDS: { tin: ['stalk_lurker', 'stonehide_hog', 'pebblepuff', 'skytalon_hawk'], copper: ['mossmaw_toad', 'glassback_dragonfly', 'pebblepuff', 'stonehide_hog'], coal: ['cinder_wisp', 'stubwing_drake', 'pebblepuff', 'stonehide_hog'] } },
   // [field id, ore, centre x, centre y, radius] - Art's field table (the game's Explore.oreSpots(), the same seed)
   FIELDS: [
