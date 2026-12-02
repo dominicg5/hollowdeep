@@ -11,6 +11,6 @@ const { chromium } = require('playwright-core');
     for (let a = 0; a < ext.length; a++) for (let q = a + 1; q < ext.length; q++) { let m = 9; for (const u of pts[a]) for (const w of pts[q]) m = Math.min(m, u.distanceTo(w)); const mg = m - 0.9 * (girth(ext[a]) + girth(ext[q])); if (mg < out.margin) { out.margin = +mg.toFixed(3); out.worst = ext[a].userData.port + '/' + ext[q].userData.port; } }
     return out; });
   const g = Object.values(r.girth), main = r.girth.c; console.log(JSON.stringify(r));
-  ok(r.n === 9 && g.every((v) => Math.abs(v - main) < 1e-4), 'all 9 Ledge Tethers at the door have the main line girth ' + main);
-  ok(r.margin > 0, 'with all 9 ports plugged no two Ledge Tethers touch (margin ' + r.margin + ' at ' + r.worst + ')');
+  // (Dominic, 1 Dec 2026 via Art): braided tethers are no longer drawn at the door; plug state remains.
+  ok(r.n === 0, 'no braided Ledge Tethers are drawn at the door, even with all 9 ports plugged (n=' + r.n + ')');
   await b.close(); process.exit(fails ? 1 : 0); })();
