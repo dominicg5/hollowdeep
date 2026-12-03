@@ -3083,9 +3083,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   // frame: door in the front wall plane z = HM.FZ, interior x in [-HM.W/2, HM.W/2], z in [HM.BZ, HM.FZ]; exterior ledge shelf in front (z > HM.FZ)
   /* t626u (Dominic): the Skill Tree room behind the Ledge house - the old unopened back door is gone; an open arched walkway (AX centre, AW wide, AH high)
      runs through the back wall and a short corridor into a much larger room (X0..X1, Z0..Z1, RH high) where the lumenite Skill Tree hovers on its dais (tx, tz) */
-  const SK_TREE = { url: 'assets/models/talent_tree_v10.glb', height: 4.0, ymin: -0.48916804790496826, ymax: 0.4895388185977936, xzR: 0.4697098433971405 }; /* (tree-v10) Fal's talent_tree_v10 raw GLB: Y-up, front = +Z, 59,350 tris, 2048 JPEG albedo, no PBR; height 4.0 m matches the old code tree / v4 */
+  const SK_TREE = { url: 'assets/models/talent_tree_v10.glb', decalUrl: 'assets/models/talent_tree_v10_ring_decal.png', height: 4.0, ymin: -0.48916804790496826, ymax: 0.4895388185977936, xzR: 0.4697098433971405, discTop: -0.48072, decalQuad: 0.96, ringHideR: 0.374, ringHideY: -0.474 }; /* (tree-v10) Fal's talent_tree_v10 raw GLB: Y-up, front = +Z, 59,350 tris, 2048 JPEG albedo, no PBR; height 4.0 m is the whole bbox (floor included). Art's rune ring decal (2048, from the 4096 PNG) sits on a 0.96-model-unit quad at disc top; the baked ring is hidden in the shader, texture unchanged. */
   SK_TREE.scale = SK_TREE.height / (SK_TREE.ymax - SK_TREE.ymin);
-  const SKR = { AX: -2.72, AW: 1.0, AH: 2.05, CZ0: -2.94, CZ1: -3.9, X0: -8.0, X1: 3.2, Z0: -12.9, Z1: -4.04, RH: 5.0, tx: -2.5, tz: -8.7, obsR: +(SK_TREE.xzR * SK_TREE.scale + 0.12).toFixed(2), drift: 0.4, yK: -0.45 }; /* (t636u: no dais; tree-v10 is planted on the flagstones - drift / yK unused; obsR covers the model's rune ring) */
+  const SKR = { AX: -2.72, AW: 1.0, AH: 2.05, CZ0: -2.94, CZ1: -3.9, X0: -8.0, X1: 3.2, Z0: -12.9, Z1: -4.04, RH: 5.0, tx: -2.5, tz: -8.7, obsR: +(SK_TREE.xzR * SK_TREE.scale + 0.12).toFixed(2), drift: 0.4, yK: -0.45 }; /* (t636u: no dais; tree-v10 is planted on the flagstones - drift / yK unused; obsR covers the rune ring, baked or decal) */
   /* (30 Nov 2026, Dominic via Art) the Lumen Circle room behind the Skill Tree room: the same arch + walkway on the same centre line (SKR.AX), numbers in LUMEN_CIRCLE_CFG (src/lumen_circle.js) */
   function lumenLayout() { const C = LUMEN_CIRCLE_CFG, R = C.ROOM, AX = SKR.AX, CZ0 = SKR.Z0 - R.WALL, CZ1 = CZ0 - R.CL, Z1 = CZ1 - R.WALL, Z0 = Z1 - R.D; return { AX, AW: SKR.AW, AH: SKR.AH, CZ0, CZ1, Z1, Z0, X0: AX - R.W / 2, X1: AX + R.W / 2, RH: R.RH, cx: AX, cz: Z1 - C.CIRCLE.CZ }; }
   const LR = lumenLayout();
@@ -3575,20 +3575,32 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const im = (gl.images || [])[0], bv = im && gl.bufferViews[im.bufferView], bytes = bv ? new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength) : null;
     return { geo, mime: (im && im.mimeType) || 'image/jpeg', bytes, tris: (prim.indices != null ? gl.accessors[prim.indices].count : geo.attributes.position.count) / 3 }; }
-  function skTreeFetch() { if (SK_TREE_LOAD.p) return SK_TREE_LOAD.p;
-    SK_TREE_LOAD.p = fetch(SK_TREE.url).then((r) => { if (!r.ok) throw new Error('skill tree ' + r.status); return r.arrayBuffer(); }).then((ab) => new Promise((resolve, reject) => {
+  function skTreeGlb() { return fetch(SK_TREE.url).then((r) => { if (!r.ok) throw new Error('skill tree ' + r.status); return r.arrayBuffer(); }).then((ab) => new Promise((resolve, reject) => {
       const q = skTreeParse(ab); SK_TREE_LOAD.geo = q.geo; SK_TREE_LOAD.tris = q.tris;
       if (!q.bytes) { SK_TREE_LOAD.tex = null; resolve(q); return; }
       const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding; T.generateMipmaps = true; T.minFilter = THREE.LinearMipmapLinearFilter; T.magFilter = THREE.LinearFilter; T.anisotropy = 4;
       const url = URL.createObjectURL(new Blob([q.bytes], { type: q.mime })), I = new Image();
       I.onerror = () => { URL.revokeObjectURL(url); reject(new Error('skill tree texture')); };
       I.onload = () => { T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); SK_TREE_LOAD.tex = T; resolve(q); };
-      I.src = url; })).catch((e) => { SK_TREE_LOAD.err = String(e); SK_TREE_LOAD.p = null; throw e; });
+      I.src = url; })); }
+  function skTreeDecalLoad() { if (SK_TREE_LOAD.decalP) return SK_TREE_LOAD.decalP;
+    SK_TREE_LOAD.decalP = new Promise((resolve, reject) => { const L = new THREE.TextureLoader();
+      L.load(SK_TREE.decalUrl, (t) => { t.encoding = THREE.sRGBEncoding; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; SK_TREE_LOAD.decal = t; resolve(t); }, undefined, () => reject(new Error('skill tree ring decal'))); });
+    return SK_TREE_LOAD.decalP; }
+  function skTreeFetch() { if (SK_TREE_LOAD.p) return SK_TREE_LOAD.p;
+    SK_TREE_LOAD.p = Promise.all([skTreeGlb(), skTreeDecalLoad()]).then((r) => r[0]).catch((e) => { SK_TREE_LOAD.err = String(e); SK_TREE_LOAD.p = null; throw e; });
     return SK_TREE_LOAD.p; }
   function skTreeMesh() { const geo = SK_TREE_LOAD.geo, tex = SK_TREE_LOAD.tex, mat = new THREE.MeshBasicMaterial({ map: tex || null, color: 0xffffff }); mat.name = 'talentTreeV10';
+    /* hide the baked rune ring in the shader (Art's preview hideMat): texture bytes stay as Fal made them. Thresholds are in model units, same as the unscaled preview. */
+    mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vTreeP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTreeP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vTreeP;').replace('#include <map_fragment>', '#include <map_fragment>\n        if (vTreeP.y < ' + SK_TREE.ringHideY + ' && length(vTreeP.xz) > ' + SK_TREE.ringHideR + ') diffuseColor.rgb = vec3(0.0018, 0.0130, 0.0070);'); };
+    mat.customProgramCacheKey = () => 'talentTreeV10HideRing';
     const m = new THREE.Mesh(geo, mat); m.name = 'talentTreeV10'; m.castShadow = true; m.receiveShadow = false; m.frustumCulled = true; return m; }
+  function skTreeDecal() { const mat = new THREE.MeshBasicMaterial({ map: SK_TREE_LOAD.decal, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); mat.name = 'talentTreeRingDecal';
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(SK_TREE.decalQuad, SK_TREE.decalQuad), mat); d.name = 'talentTreeRingDecal'; d.rotation.x = -Math.PI / 2; d.position.y = SK_TREE.discTop + 0.0005; d.renderOrder = 2; d.castShadow = false; d.receiveShadow = false; return d; }
   function skTreePlant(art) { const S = SK_TREE.scale, m = skTreeMesh(); m.scale.setScalar(S); m.position.y = -SK_TREE.ymin * S + 0.002; /* 2 mm off the flagstones so the ring disc doesn't z-fight */ art.add(m);
-    art.userData.mesh = m; art.userData.ready = true; art.userData.nTris = SK_TREE_LOAD.tris; art.updateMatrixWorld(true); }
+    const decal = skTreeDecal(); m.add(decal); /* child of the scaled mesh: 0.96 model units = 3.924 m, disc top + 0.5 mm, PNG right = +X, PNG up = -Z */
+    art.userData.mesh = m; art.userData.decal = decal; art.userData.ready = true; art.userData.nTris = SK_TREE_LOAD.tris; art.updateMatrixWorld(true); }
   function skTreeLoad(art) { skTreeFetch().then(() => { if (art.userData.ready) return; skTreePlant(art); }).catch((e) => { art.userData.err = String(e); }); }
   if (typeof fetch !== 'undefined') skTreeFetch().catch(() => {});
 
@@ -3621,8 +3633,8 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       add('back', part(g, rbox(W, 0.2, 0.2, 0.03), beamD, [xc, H - 0.1, R.Z0 + 0.1])); add('left', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X0 + 0.1, H - 0.1, zc])); add('right', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X1 - 0.1, H - 0.1, zc])); }
     // (t635u / t636u: no stone dais and no game-drawn glow ring; tree-v10 stands on the room's flagstones in a pool of cold fog)
     const T = new THREE.Group(); T.position.set(R.tx, 0, R.tz); g.add(T);
-    // Fal's talent_tree_v10 GLB (SK_TREE): planted, front (+Z) facing the walkway / camera. The model already includes its rune ring base, so the game draws no second ring.
-    // Texture and colours are used as Fal made them (MeshBasic, sRGB albedo). Our fog, room and (off) braid path stay; hover / drift / spin and the procedural crystalCrown tree are gone.
+    // Fal's talent_tree_v10 GLB (SK_TREE): planted, front (+Z) facing the walkway / camera. The baked rune ring is hidden in the shader (texture unchanged); Art's rune-ring decal sits in its place.
+    // Texture and colours of the tree stay as Fal made them (MeshBasic, sRGB albedo). Our fog, room and (off) braid path stay; hover / drift / spin and the procedural crystalCrown tree are gone.
     const F = new THREE.Group(); T.add(F); /* planted - F stays as the tree's still frame */
     const GR = F; /* skillGrowTick still mentions GR; the trunk is always full size and the new mesh has no per-branch growth */
     const glow = (par, p, col, sz) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(col, col.replace(/[\d.]+\)$/, '0)')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.position.copy(p); sp.scale.setScalar(sz); sp.renderOrder = 4; par.add(sp); return sp; };
@@ -4008,7 +4020,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     // t626u: the Skill Tree - tap the tree (or its label) to walk up to it and open the Skill Tree screen
     // (Dominic, 30 Nov 2026) the Lumen Circle's slots: tap one to walk up to it and pick a tethered field drill to link (activate) it to; the capped slot just says it's locked
     if (HM.lr) { const L = HM.lr.L; for (const s of LumenCircle.slots()) { const x = L.cx + s.local.x, z = L.cz + s.local.z, sz = z + s.r + 0.42; iaAdd(HM.lr.g, 'lc:' + s.id, sm({ text: LUMEN_CIRCLE_CFG.NAMES[s.id] || s.id, obj: HM.lr.slots[s.id].g, at: V(x, 1.6, z), near: 0.9, spot: { x, z: sz }, face: Math.PI, ring: { x, y: 0.05, z, r: s.r + 0.08 }, open: () => LumenCircle.openPicker(s.id) })); } }
-    if (HM.sk) iaAdd(HM.sk.g, 'stree', sm({ text: 'Skill Tree', obj: HM.sk.T, at: V(SKR.tx, 4.1, SKR.tz), sc: 1.3, near: SKR.obsR + 1.4, spot: { x: SKR.tx, z: SKR.tz + SKR.obsR + 0.65 }, face: Math.PI, noRing: true, ring: { x: SKR.tx, y: 0.02, z: SKR.tz, r: 0.5 }, open: () => (typeof SkillTree !== 'undefined' ? SkillTree.open() : null) })); /* (tree-v10: noRing stays - the model's own rune ring is the ring; near grows with obsR so the prompt still shows when she arrives outside the ring) */
+    if (HM.sk) iaAdd(HM.sk.g, 'stree', sm({ text: 'Skill Tree', obj: HM.sk.T, at: V(SKR.tx, 4.1, SKR.tz), sc: 1.3, near: SKR.obsR + 1.4, spot: { x: SKR.tx, z: SKR.tz + SKR.obsR + 0.65 }, face: Math.PI, noRing: true, ring: { x: SKR.tx, y: 0.02, z: SKR.tz, r: 0.5 }, open: () => (typeof SkillTree !== 'undefined' ? SkillTree.open() : null) })); /* (tree-v10: noRing stays - Art's decal is the ring, not the tap halo; near grows with obsR so the prompt still shows when she arrives outside the ring) */
     const dh = new THREE.Mesh(new THREE.BoxGeometry(HM.dw, HM.dh, 0.12), new THREE.MeshBasicMaterial({ visible: false })); dh.position.set(HM.dx, HM.dh / 2, HM.FZ - 0.08); R.add(dh); HM.doorHit = dh;
     iaAdd(R, 'door', sm({ text: 'Go outside', /* (t644u: no pop-up label - tap the door) */ obj: dh, at: V(HM.dx, HM.dh + 0.35, HM.FZ - 0.15), spot: { x: HM.dx, z: HM.FZ - 0.75 }, face: 0, ring: { x: HM.dx, z: HM.FZ - 0.3, r: 0.45 }, open: () => goOutside() })); }
   function iaTree() { if (IA.tree) return; IA.tree = true; const g = TR.g, sc = 2.6, tr = (o) => Object.assign(o, { scene: 'tree', near: 5.5, sc: 2.8 });

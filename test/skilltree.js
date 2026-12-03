@@ -32,14 +32,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       let maxD = 0; const fogOp = []; for (let i = 0; i < 40; i++) { sim(15); maxD = Math.max(maxD, Math.hypot(F.position.x, F.position.z)); fogOp.push(K.fog.filter((f) => f.sp.material.opacity > 0.05).length); }
       const dt = Math.max(1e-6, HM.t - t0); let da = F.rotation.y - a0; while (da < 0) da += Math.PI * 2;
       const big = []; T.traverse((m) => { if (m.isMesh && /Cylinder|Torus/.test(m.geometry.type) && m.geometry.parameters && ((m.geometry.parameters.radiusTop || 0) > 0.9 || (m.geometry.parameters.radius || 0) > 0.9)) big.push(m.geometry.type); });
-      const mesh = K.art && K.art.userData.mesh, bb = new THREE.Box3(); K.art.updateMatrixWorld(true); bb.setFromObject(K.art);
+      const mesh = K.art && K.art.userData.mesh, decal = K.art && K.art.userData.decal, bb = new THREE.Box3(); K.art.updateMatrixWorld(true); bb.setFromObject(K.art);
       const front = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()));
       const I2 = V.IA.list.find((x) => x.key === 'stree'); iaRing = I2 && I2.ringM && I2.ringM.visible;
+      let decalW = 0, decalY = 0; if (decal) { const db = new THREE.Box3().setFromObject(decal); decalW = +(db.max.x - db.min.x).toFixed(3); decalY = +db.min.y.toFixed(3); }
       o.tree2 = { name: K.art && K.art.name, mesh: !!mesh, tris: K.art && K.art.userData.nTris, mat: mesh && mesh.material && mesh.material.type, map: !!(mesh && mesh.material && mesh.material.map),
         ymin: +bb.min.y.toFixed(3), ymax: +bb.max.y.toFixed(3),
         xzR: +Math.max(Math.abs(bb.min.x - T.position.x), Math.abs(bb.max.x - T.position.x), Math.abs(bb.min.z - T.position.z), Math.abs(bb.max.z - T.position.z)).toFixed(3),
         frontZ: +front.z.toFixed(3), big, ring: iaRing, fog: K.fog.length, fogOn: Math.min(...fogOp),
         spin: +(da / dt * 60 / (Math.PI * 2)).toFixed(3), drift: +maxD.toFixed(3),
+        decal: !!(decal && decal.material && decal.material.type === 'MeshBasicMaterial' && decal.material.map && decal.material.transparent && !decal.material.depthWrite),
+        hide: !!(mesh && mesh.material && mesh.material.customProgramCacheKey && mesh.material.customProgramCacheKey() === 'talentTreeV10HideRing'),
+        decalW, decalY,
         obs: HM.obs.find((q) => Math.abs(q.x - T.position.x) < 1e-6 && Math.abs(q.z - T.position.z) < 1e-6) }; }
     // setPoints still records branch fractions for the hook, but the static mesh does not change size
     { const sk0 = JSON.parse(JSON.stringify(S.skill || {})), box = () => { const b = new THREE.Box3(); K.art.updateMatrixWorld(true); b.setFromObject(K.art); return [+b.min.y.toFixed(3), +b.max.y.toFixed(3), +(b.max.x - b.min.x).toFixed(3)]; };
@@ -106,7 +110,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r.tree.hover === 0 && r.tree.bob === 0 && r.tree.braid0 < 0.25 && r.tree.braidEnd < 0.2 && r.tree.endY > 0.7, `the tree is planted (no hover or bob); the braid path still runs from under it to the Tether Orb ${JSON.stringify(r.tree)}`);
     { const q = r.tree2; ok(q.name === 'talentTreeV10' && q.mesh && q.tris === 59350 && q.mat === 'MeshBasicMaterial' && q.map, `tree-v10: Fal's 59,350-tri mesh, MeshBasic (albedo as made), ${JSON.stringify([q.name, q.mesh, q.tris, q.mat, q.map])}`);
       ok(q.ymin >= 0 && q.ymin <= 0.02 && q.ymax >= 3.95 && q.ymax <= 4.05 && q.xzR >= 1.8 && q.xzR <= 2.05 && q.frontZ > 0.98, `planted 4 m tall, rune ring on the floor, front facing the walkway (+Z) ${JSON.stringify([q.ymin, q.ymax, q.xzR, q.frontZ])}`);
-      ok(!q.big.length && !q.ring, `no game-drawn dais or halo ring (the rune ring is on the model); the Skill Tree tap ring stays hidden ${JSON.stringify([q.big, q.ring])}`);
+      ok(q.decal && q.hide && q.decalW >= 3.90 && q.decalW <= 3.95 && q.decalY >= 0.03 && q.decalY <= 0.05, `Art's rune-ring decal (3.924 m quad, MeshBasic, unlit) sits just above the disc; the baked ring is hidden in the shader ${JSON.stringify([q.decal, q.hide, q.decalW, q.decalY])}`);
+      ok(!q.big.length && !q.ring, `no game-drawn dais or tap halo (the decal is the ring) ${JSON.stringify([q.big, q.ring])}`);
       ok(q.fog >= 12 && q.fogOn >= 6, `cold fog: ${q.fog} sprites, at least ${q.fogOn} showing at any time`);
       ok(q.spin === 0 && q.drift === 0, `no spin or drift (front stays facing the walkway) ${JSON.stringify([q.spin, q.drift])}`);
       ok(q.obs && q.obs.r >= 2.0, 'she walks around the rune ring (obstacle r ' + (q.obs && q.obs.r) + ')'); }
