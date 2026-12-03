@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='41d71bd4';
+<script>window.HD_BUILD='4f1a8bd4';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 41d71bd4</div>
-<script src="assets/vendor/three.min.js?v=41d71bd4"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4f1a8bd4</div>
+<script src="assets/vendor/three.min.js?v=4f1a8bd4"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -21417,14 +21417,14 @@ const THREADS_CFG = {
   // sockets per Lumen Circle slot: every unlocked ring slot has 1; the centre (main tether) has up to 3, each opening at a Combat level
   CENTRE_SOCKETS: [0, 50, 100],   // Combat level that opens the 1st / 2nd / 3rd centre socket
   RING_SOCKETS: 1,
-  // categories: Art's v3 hexes (item art, colour dots, the strand CORE = this exact hex); 'glow' = the lighter same-hue glow round a strand (Art's tether_strands_v1; lifted for umber and moss so they read on the dark scene)
+  // categories: Art's v3 hexes (item art, colour dots); 'strand' = the 3D / menu strand colour (lifted where the official hex is too dark to read on the dark compass)
   CATS: {
-    combat: { name: 'Combat', chip: 'Combat', col: '#B4442A', glow: '#F07848', icon: 't_combat' },
-    hunting: { name: 'Hunting', chip: 'Hunt', col: '#4F6B3C', glow: '#8CB458', icon: 't_hunting' },
-    hand: { name: 'Hand mining', chip: 'Mine', col: '#C4A056', glow: '#F3D578', icon: 't_hand' },
-    drills: { name: 'Drills', chip: 'Drills', col: '#6A4A32', glow: '#A87242', icon: 't_drills' },
-    idle: { name: 'Idle', chip: 'Idle', col: '#2A9A8C', glow: '#5EE8D6', icon: 't_idle' },
-    beast: { name: 'Beast', chip: 'Beast', col: '#7B4EA3', glow: '#C890F0', icon: 't_beast' },
+    combat: { name: 'Combat', chip: 'Combat', col: '#B4442A', strand: 0xd8401f, icon: 't_combat' },
+    hunting: { name: 'Hunting', chip: 'Hunt', col: '#4F6B3C', strand: 0x5fae38, icon: 't_hunting' },
+    hand: { name: 'Hand mining', chip: 'Mine', col: '#C4A056', strand: 0xf0b832, icon: 't_hand' },
+    drills: { name: 'Drills', chip: 'Drills', col: '#6A4A32', strand: 0xb8703a, icon: 't_drills' },
+    idle: { name: 'Idle', chip: 'Idle', col: '#2A9A8C', strand: 0x18d0bc, icon: 't_idle' },
+    beast: { name: 'Beast', chip: 'Beast', col: '#7B4EA3', strand: 0x9a52e0, icon: 't_beast' },
   },
   CHIPS: ['all', 'combat', 'hunting', 'hand', 'drills', 'idle', 'beast'],
   // Threads: [id, category, name (short for "Thread of ..."), one-line effect]
@@ -21447,26 +21447,23 @@ const THREADS_CFG = {
     ['lifebloom', 'Lifebloom Braid', ['recovery', 'leeching', 'mending'], 'b_plait'], ['deepdriller', "Deep Driller's Braid", ['torque', 'kindling', 'foreman'], 'b_3drill'],
     ['prospector', "Prospector's Braid", ['pick', 'vein', 'study'], 'b_2strand'], ['beastcaller', "Beastcaller's Braid", ['call', 'persistence', 'kinship'], 'b_plait'],
   ],
-  // the strands (Art's tether_strands_v1, Dominic: "looser, thicker, a slow breeze not a flutter"): a loose, slack strand from the slot's glowing port up to its levitating rune
-  // circle (room), and into the lock-in halo above her (world). Core = the exact category hex, a wider same-hue additive glow round it. A Braid = 3 strands loosely twisted.
+  // the strands: a light thread drifting from the slot's glowing port up to its levitating rune circle (room), and into the lock-in halo above her (world)
   STRAND: {
-    SEG: 32,              // segments per strand
-    W: 0.03,              // core half-width at the middle (m); the ends taper to END_W of that
-    END_W: 0.55,
-    GLOW_K: 3.4, GLOW_A: 0.85, // glow ribbon half-width as a multiple of the core's, and its strength (additive, glow hex)
-    BRAID_W: 0.72,        // a Braid's strands are this much thinner
-    // the sway: two slow bowing modes, each drifting round in a circle (a breeze, never a flutter); amplitudes are fractions of the strand's length
-    PERIOD_S: 14,         // one full drift cycle (s); Art's GIF loops in ~4 s, this is that motion at about a quarter of the speed
-    AMP1: 0.1, AMP2: 0.085, MODE2_RATE: 0.73,
-    BEAD: 0.18, BEAD_SPEED: 0.05, BEAD_W: 0.12, // a faint slow brightening that drifts up the glow
-    FADE_S: 0.6,          // fade in / out (s)
-    TWIST: 0.04, TWIST_TURNS: 1.25, TWIST_SPIN: 0.12, TWIST_BREATH: 0.35, // a Braid: strand spacing (m), turns along its length, drift (rad/s), how much the spacing opens and closes
-    SPREAD: 0.07,         // several Threads in one slot: how far apart they stand round the port / circle centre (m)
-    MAX: 12,              // pooled strand groups in the room (8 ring + 3 centre + 1 spare); a Braid's three strands count once
+    SEG: 28,              // segments per strand
+    W: 0.026,             // half-width at the middle (m); the ends taper
+    SWAY: 0.055,          // sideways drift (m) at the middle of the strand
+    WAVES: 1.15,          // wave crests along the strand
+    SPEED: 0.32,          // crests travel up (strand-lengths per second)
+    PULSE_N: 2, PULSE_W: 0.1, PULSE_SPEED: 0.38, PULSE: 0.35, BEAD_WHITE: 0.3, // beads of light riding up the strand (opacity boost, lift toward white)
+    BASE: 0.8,            // strand opacity between beads
+    SHEEN: 0.24,          // the additive glow pass on top (0 = none)
+    FADE_S: 0.5,          // fade in / out (s)
+    TWIST: 0.045, TWIST_TURNS: 1.0, TWIST_SPIN: 0.6, // (several strands in one slot, or a Braid's three) how far apart they twine (m), turns along the strand, twine drift (rad/s)
+    MAX: 12,              // pooled strands in the room (8 ring + 3 centre + 1 spare)
     TOP_GAP: 0.03,        // stop this far under the circle
   },
   HALO: {                 // strands into the lock-in halo above her head (in the halo's own unit space: ring radius ~0.69, scaled with the halo)
-    MAX: 11, R_IN: 0.7, OUT: 0.5, DROP: 0.95, W: 0.03, LEN_FADE: 0.4, SPREAD: 0.05,
+    MAX: 11, R_IN: 0.7, OUT: 0.62, DROP: 0.95, SWAY: 0.06, W: 0.016, LEN_FADE: 0.45,
   },
   TEXT: { thread: 'Thread', empty: 'Empty', equip: 'Equip', swap: 'Swap', remove: 'Remove', back: 'Back', none: 'No Threads yet', all: 'All', socket: 'Socket {n}', locked: 'Combat Lv {n}', of: 'Thread of {name}' },
 };
@@ -21482,9 +21479,9 @@ const THREADS_CFG = {
    Fires 'hd:threads' on window ({ detail: { slot, i, item } }). State: S.threadKit = { v, inv: { id: n }, eq: { slotId: [id|null, ...] } }.
    PLACEHOLDER: nothing drops Threads yet and no effect is applied; dev.grant() fills the bag for tests / screenshots. ---------- */
 const ThreadKit = (() => {
-  const C = THREADS_CFG, hexN = (h) => parseInt(String(h).slice(1), 16), has = () => typeof S !== 'undefined' && !!S, ITEMS = {}, ORDER = [];
-  for (const [id, cat, name, eff] of C.THREADS) { const K = C.CATS[cat]; ITEMS[id] = { id, kind: 'thread', cat, cats: [cat], short: name, name: C.TEXT.of.replace('{name}', name), effect: eff, icon: C.ICON.replace('{id}', K.icon), col: K.col, strands: [hexN(K.col)], glows: [hexN(K.glow)] }; ORDER.push(id); }
-  for (const [id, name, parts, icon] of C.BRAIDS) { const cats = parts.map((p) => ITEMS[p].cat); ITEMS[id] = { id, kind: 'braid', cat: cats[0], cats, parts, short: name, name, effect: parts.map((p) => ITEMS[p].short.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), icon: C.ICON.replace('{id}', icon), col: C.CATS[cats[0]].col, strands: cats.map((c) => hexN(C.CATS[c].col)), glows: cats.map((c) => hexN(C.CATS[c].glow)) }; ORDER.push(id); }
+  const C = THREADS_CFG, has = () => typeof S !== 'undefined' && !!S, ITEMS = {}, ORDER = [];
+  for (const [id, cat, name, eff] of C.THREADS) { const K = C.CATS[cat]; ITEMS[id] = { id, kind: 'thread', cat, cats: [cat], short: name, name: C.TEXT.of.replace('{name}', name), effect: eff, icon: C.ICON.replace('{id}', K.icon), col: K.col, strands: [K.strand] }; ORDER.push(id); }
+  for (const [id, name, parts, icon] of C.BRAIDS) { const cats = parts.map((p) => ITEMS[p].cat); ITEMS[id] = { id, kind: 'braid', cat: cats[0], cats, parts, short: name, name, effect: parts.map((p) => ITEMS[p].short.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), icon: C.ICON.replace('{id}', icon), col: C.CATS[cats[0]].col, strands: cats.map((c) => C.CATS[c].strand) }; ORDER.push(id); }
   function st() { const d = { v: C.V, inv: {}, eq: {} }; if (!has()) return d; const o = S.threadKit; if (!o || typeof o !== 'object') return (S.threadKit = d); if (!o.inv || typeof o.inv !== 'object') o.inv = {}; if (!o.eq || typeof o.eq !== 'object') o.eq = {}; return o; }
   const save_ = () => { if (typeof save === 'function') save(); };
   const fire = (detail) => { try { window.dispatchEvent(new CustomEvent('hd:threads', { detail })); } catch (e) {} };
@@ -21509,78 +21506,79 @@ const ThreadKit = (() => {
   return { CFG: C, item, items, cats: () => C.CATS, owned, add, inv, sockets, equip, unequip, equipped, filled, slotOpen, text, dev };
 })();
 /* ---------- THREAD STRANDS (Dominic, verbatim: "I also want the threads and braids to be lightly flowing from the glowing slot to the levitating rune halo at the
-   ledge so their is a literal physical look to it. Same could then apply to the hovering halo above the character"; restyled to Art's tether_strands_v1: loose, thick,
-   a slow breeze).
-   Each equipped Thread is one slack strand: a solid core in its exact category hex with a wider same-hue additive glow (the lighter glow hex) round it. A Braid is its
-   three Threads' strands loosely twisted together. In the Lumen Circle room a strand runs from the slot's port up to the slot's levitating rune circle; out in the world it
-   rises into the lock-in halo over her head (src/lockin_halo.js), its lower end fading into the air. The sway is two slow bowing modes that each drift round in a circle
-   (THREADS_CFG.STRAND.PERIOD_S), ends pinned. One pooled pair of meshes (glow + core, two crossed ribbons per strand) per place; per frame only numbers are written.
+   ledge so their is a literal physical look to it. Same could then apply to the hovering halo above the character").
+   Each equipped Thread is one light strand in its category colour (a Braid is three strands plaited together, one per attribute colour). In the Lumen Circle
+   room it runs from the slot's port up to the slot's levitating rune circle; out in the world it rises into the lock-in halo over her head (src/lockin_halo.js),
+   its lower end fading into the air. A strand is a pinned thread with a slow travelling wave (it drifts, never whips) and a couple of bright beads riding up it.
+   One pooled mesh per place (two crossed ribbons per strand, so it reads from any side); per frame only numbers are written, no allocation.
    Numbers: THREADS_CFG.STRAND / .HALO. Public API (window.ThreadStrands): tickRoom(parent, t, ends) tickHalo(group, alpha, dt, linear) room() halo() ---------- */
 const ThreadStrands = (() => {
   const C = THREADS_CFG, SC = C.STRAND, TAU = Math.PI * 2;
   let TEX = null;
-  function tex() { if (TEX) return TEX; const mk = (f) => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); f(g); x.fillStyle = g; x.fillRect(0, 0, 4, 64); const t = new THREE.CanvasTexture(c); return t; };
-    // core: a solid body with a soft rounded edge; glow: a smooth bell across the wider ribbon
-    const core = mk((g) => { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.1, 'rgba(255,255,255,0.7)'); g.addColorStop(0.22, 'rgba(255,255,255,1)'); g.addColorStop(0.78, 'rgba(255,255,255,1)'); g.addColorStop(0.9, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); });
-    const glow = mk((g) => { for (let i = 0; i <= 8; i++) { const u = i / 8, a = Math.exp(-Math.pow((u - 0.5) / 0.2, 2)) * (1 - Math.pow(Math.abs(u - 0.5) * 2, 6)); g.addColorStop(u, `rgba(255,255,255,${a.toFixed(3)})`); } });
-    return (TEX = { core, glow }); }
+  function tex() { if (TEX) return TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 32; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 32);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.3, 'rgba(255,255,255,0.28)'); g.addColorStop(0.46, 'rgba(255,255,255,0.95)'); g.addColorStop(0.54, 'rgba(255,255,255,0.95)'); g.addColorStop(0.7, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 4, 32); TEX = new THREE.CanvasTexture(c); return TEX; }
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const dec = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); // sRGB -> linear
-  // ---- a pool of strands: two meshes (glow under, core over) ----
-  function layer(max, map, additive, name, ro) { const seg = SC.SEG, vps = (seg + 1) * 4, N = max * vps, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), uv = new Float32Array(N * 2), idx = [];
-    for (let s = 0; s < max; s++) for (let r = 0; r < 2; r++) for (let j = 0; j < seg; j++) { const b = s * vps + r * 2 + j * 4; idx.push(b, b + 4, b + 1, b + 1, b + 4, b + 5); }
+  const enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  // ---- a pool of strands in one mesh ----
+  function makePool(max, name, ro) { const seg = SC.SEG, vps = (seg + 1) * 4, N = max * vps, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), uv = new Float32Array(N * 2), idx = [];
+    for (let s = 0; s < max; s++) for (let r = 0; r < 2; r++) for (let j = 0; j < seg; j++) { const b = s * vps + r * 2 + j * 4, a0 = b, a1 = b + 1, b0 = b + 4, b1 = b + 5; idx.push(a0, b0, a1, a1, b0, b1); }
     for (let v = 0; v < N; v++) { uv[v * 2] = 0.5; uv[v * 2 + 1] = v % 2; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.setDrawRange(0, 0);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
-    m.name = name; m.frustumCulled = false; m.renderOrder = ro; m.raycast = () => {}; m.userData.noTone = true; m.visible = false; return { mesh: m, pos, col }; }
-  function makePool(max, name, ro) { const T = tex(), seg = SC.SEG, vps = (seg + 1) * 4, G = layer(max, T.glow, true, name + ':glow', ro), K = layer(max, T.core, false, name, ro + 1);
-    const root = new THREE.Group(); root.name = name + 'Group'; root.add(G.mesh); root.add(K.mesh); root.userData.noTone = true; root.raycast = () => {};
-    return { root, glow: G, core: K, mesh: K.mesh, max, seg, vps, n: 0, peak: 0 }; }
-  // write strand #P.n from a to b ({x,y,z}); o: { t, ph, lv, core: [r,g,b], glow: [r,g,b], k, nk (twist index / count), r (twist radius), fade0, w, bw }
+    // the thread itself: its true category colour (normal blend, RGBA per vertex), plus a faint additive sheen on the same geometry so it glows without washing to white
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    m.name = name; m.frustumCulled = false; m.renderOrder = ro; m.raycast = () => {}; m.userData.noTone = true; m.visible = false;
+    const gl = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(), vertexColors: true, transparent: true, opacity: SC.SHEEN, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    gl.name = name + ':sheen'; gl.frustumCulled = false; gl.renderOrder = ro + 1; gl.raycast = () => {}; gl.userData.noTone = true; m.add(gl);
+    return { mesh: m, max, seg, vps, pos, col, n: 0, peak: 0 }; }
+  const V = { a: [0, 0, 0], d: [0, 0, 0], s1: [0, 0, 0], s2: [0, 0, 0] };
+  // write strand #P.n from a to b ({x,y,z}); o: { t, ph, lv, rgb: [r,g,b], k, nk (twine index / count), r (twine radius), fade0 (fade-in length at the bottom), w, sway }
   function strand(P, a, b, o) { if (P.n >= P.max) return; const seg = P.seg, base = P.n * P.vps; let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+    // side vectors: s1 = d x up (or x if vertical), s2 = d x s1
     let s1x = dz, s1y = 0, s1z = -dx; let l1 = Math.hypot(s1x, s1z); if (l1 < 0.2) { s1x = 1; s1y = 0; s1z = 0; l1 = 1; } s1x /= l1; s1z /= l1;
     const s2x = dy * s1z - dz * s1y, s2y = dz * s1x - dx * s1z, s2z = dx * s1y - dy * s1x;
-    const t = o.t, ph = o.ph || 0, W = (o.w || SC.W) * (o.nk > 1 ? SC.BRAID_W : 1), f0 = o.fade0 || 0.05, w0 = TAU * t / SC.PERIOD_S, th1 = w0 + ph, th2 = w0 * SC.MODE2_RATE + ph * 1.7 + 1.3;
-    const c1 = Math.cos(th1), n1 = Math.sin(th1) * 0.6, c2 = Math.cos(th2), n2 = Math.sin(th2) * 0.6, cr = o.core, gr = o.glow; let peak = 0;
-    for (let j = 0; j <= seg; j++) { const u = j / seg, env = Math.sin(Math.PI * u), e2 = Math.sin(TAU * u), A1 = SC.AMP1 * L * env, A2 = SC.AMP2 * L * e2 * Math.pow(env, 0.5);
-      // mode 1 bows the whole strand sideways, mode 2 makes the slack S; each drifts round in its own slow circle
-      let ox = A1 * (s1x * c1 + s2x * n1) + A2 * (s2x * c2 + s1x * n2), oy = A1 * (s1y * c1 + s2y * n1) + A2 * (s2y * c2 + s1y * n2), oz = A1 * (s1z * c1 + s2z * n1) + A2 * (s2z * c2 + s1z * n2);
-      if (o.nk > 1) { const th = TAU * (o.k / o.nk) + TAU * SC.TWIST_TURNS * u + t * SC.TWIST_SPIN + ph * 0.3, br = 1 - SC.TWIST_BREATH * (0.5 - 0.5 * Math.sin(w0 * 1.3 + ph)), r = (o.r || SC.TWIST) * br * Math.pow(env, 0.6), c = Math.cos(th) * r, s = Math.sin(th) * r; ox += s1x * c + s2x * s; oy += s1y * c + s2y * s; oz += s1z * c + s2z * s; }
+    const t = o.t, ph = o.ph || 0, W = o.w || SC.W, SW = o.sway == null ? SC.SWAY : o.sway, rgb = o.rgb, f0 = o.fade0 || 0;
+    let peak = 0;
+    for (let j = 0; j <= seg; j++) { const u = j / seg, env = Math.sin(Math.PI * u), e2 = Math.pow(env, 0.7);
+      const w1 = Math.sin(TAU * (SC.WAVES * u - SC.SPEED * t) + ph), w2 = Math.sin(TAU * (0.63 * SC.WAVES * u - 0.71 * SC.SPEED * t) + ph * 1.7 + 1.1);
+      let ox = env * SW * (s1x * w1 + s2x * 0.75 * w2), oy = env * SW * (s1y * w1 + s2y * 0.75 * w2), oz = env * SW * (s1z * w1 + s2z * 0.75 * w2);
+      if (o.nk > 1) { const th = TAU * (o.k / o.nk) + TAU * SC.TWIST_TURNS * u - t * SC.TWIST_SPIN + ph * 0.2, r = (o.r || SC.TWIST) * e2, c = Math.cos(th) * r, s = Math.sin(th) * r; ox += s1x * c + s2x * s; oy += s1y * c + s2y * s; oz += s1z * c + s2z * s; }
       const px = a.x + dx * L * u + ox, py = a.y + dy * L * u + oy, pz = a.z + dz * L * u + oz;
-      const lv = o.lv == null ? 1 : o.lv, ends = ss(0, f0, u) * (1 - ss(0.95, 1, u)), bead = SC.BEAD * Math.exp(-Math.pow((u - (((t * SC.BEAD_SPEED + ph * 0.159) % 1) + 1) % 1) / SC.BEAD_W, 2));
-      const ac = lv * ends, ag = Math.min(1, lv * ends * (SC.GLOW_A + bead)), hw = W * (SC.END_W + (1 - SC.END_W) * env), hg = hw * SC.GLOW_K; if (ac > peak) peak = ac;
-      const v = base + j * 4;
-      const put = (Ly, vi, x, y, z, k) => { const q = vi * 3, q4 = vi * 4; Ly.pos[q] = x; Ly.pos[q + 1] = y; Ly.pos[q + 2] = z; Ly.col[q4] = k[0]; Ly.col[q4 + 1] = k[1]; Ly.col[q4 + 2] = k[2]; Ly.col[q4 + 3] = k === cr ? ac : ag; };
-      for (const [Ly, h, k] of [[P.core, hw, cr], [P.glow, hg, gr]]) { put(Ly, v, px - s1x * h, py - s1y * h, pz - s1z * h, k); put(Ly, v + 1, px + s1x * h, py + s1y * h, pz + s1z * h, k); put(Ly, v + 2, px - s2x * h, py - s2y * h, pz - s2z * h, k); put(Ly, v + 3, px + s2x * h, py + s2y * h, pz + s2z * h, k); } }
+      let bd = 0; for (let q = 0; q < SC.PULSE_N; q++) { let du = u - (((t * SC.PULSE_SPEED + q / SC.PULSE_N + ph * 0.159) % 1) + 1) % 1; bd += Math.exp(-(du * du) / (SC.PULSE_W * SC.PULSE_W)); } bd = Math.min(1, bd);
+      const br = SC.BASE + SC.PULSE * bd, al = Math.min(1, (o.lv == null ? 1 : o.lv) * br * ss(0, f0 || 0.05, u) * (1 - ss(0.94, 1, u))), hw = W * (0.45 + 0.55 * env) * (1 + 0.35 * bd), wh = SC.BEAD_WHITE * bd;
+      if (al > peak) peak = al;
+      const v = base + j * 4; // ribbon 1 (s1), ribbon 2 (s2)
+      const cr = rgb[0] + (1 - rgb[0]) * wh, cg = rgb[1] + (1 - rgb[1]) * wh, cb = rgb[2] + (1 - rgb[2]) * wh; // (a bead lifts toward white)
+      const put = (vi, x, y, z) => { const k = vi * 3, k4 = vi * 4; P.pos[k] = x; P.pos[k + 1] = y; P.pos[k + 2] = z; P.col[k4] = cr; P.col[k4 + 1] = cg; P.col[k4 + 2] = cb; P.col[k4 + 3] = al; };
+      put(v, px - s1x * hw, py - s1y * hw, pz - s1z * hw); put(v + 1, px + s1x * hw, py + s1y * hw, pz + s1z * hw); put(v + 2, px - s2x * hw, py - s2y * hw, pz - s2z * hw); put(v + 3, px + s2x * hw, py + s2y * hw, pz + s2z * hw); }
     P.n++; if (peak > P.peak) P.peak = peak; }
-  function flush(P) { const n = P.n * 2 * P.seg * 6; for (const Ly of [P.glow, P.core]) { const g = Ly.mesh.geometry; g.setDrawRange(0, n); g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; Ly.mesh.visible = P.n > 0 && P.peak > 0.002; } }
-  // the colour a hex must be handed to the shader as so the SCREEN shows exactly that hex: the Ledge renders through an sRGB output (the shader encodes, so give it linear); the map's overlay pass (where she is drawn, `linear`) writes its values as they are
-  const rgbOf = (hex, linear) => { const o = [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255]; return linear ? o : o.map(dec); };
-  // ---- what is equipped -> cords: one group per equipped item (a Thread = 1 strand, a Braid = its 3), grouped by slot ----
-  function cords() { const by = {}; if (typeof ThreadKit === 'undefined') return by; for (const f of ThreadKit.filled()) (by[f.slot] = by[f.slot] || []).push({ key: f.slot + ':' + f.i, strands: f.item.strands.map((h, j) => ({ core: h, glow: f.item.glows[j] })) }); return by; }
+  // the ribbons above interleave per point: [r1a r1b r2a r2b] - so quads of ribbon r join point j (base + r*2 + j*4) to point j+1 (+4): see makePool's index
+  function flush(P) { const g = P.mesh.geometry; g.setDrawRange(0, P.n * 2 * P.seg * 6); g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; P.mesh.visible = P.n > 0 && P.peak > 0.002; }
+  const rgbOf = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+  // ---- what is equipped -> per-slot cords (one per Thread, three per Braid), each with its own fade level ----
+  function cords() { const by = {}; if (typeof ThreadKit === 'undefined') return by; for (const f of ThreadKit.filled()) { const L = by[f.slot] = by[f.slot] || []; f.item.strands.forEach((hex, j) => L.push({ key: f.slot + ':' + f.i + ':' + j, hex })); } return by; }
   // ---- the room: port -> levitating rune circle ----
   const RM = { P: null, par: null, fade: {}, lastT: null };
-  function tickRoom(par, t, ends) { if (!par) return; if (!RM.P || RM.par !== par) { if (RM.P && RM.P.root.parent) RM.P.root.parent.remove(RM.P.root); RM.P = makePool(SC.MAX * 3, 'threadStrands', 7); RM.par = par; par.add(RM.P.root); RM.fade = {}; }
+  function tickRoom(par, t, ends) { if (!par) return; if (!RM.P || RM.par !== par) { if (RM.P && RM.P.mesh.parent) RM.P.mesh.parent.remove(RM.P.mesh); RM.P = makePool(SC.MAX * 3, 'threadStrands', 7); RM.par = par; par.add(RM.P.mesh); RM.fade = {}; }
     const gap = RM.lastT == null || t - RM.lastT > 0.5 || t < RM.lastT, dt = gap ? 0 : t - RM.lastT; RM.lastT = t; const step = SC.FADE_S > 0 ? dt / SC.FADE_S : 1;
-    const by = cords(), seen = {}; for (const slot in by) for (const c of by[slot]) { seen[c.key] = 1; const F = RM.fade[c.key] = RM.fade[c.key] || { lv: gap ? 1 : 0, slot, c }; F.c = c; F.want = 1; }
+    const by = cords(), seen = {}; for (const slot in by) for (const c of by[slot]) { seen[c.key] = 1; const F = RM.fade[c.key] = RM.fade[c.key] || { lv: gap ? 1 : 0, hex: c.hex, slot }; F.hex = c.hex; F.want = 1; }
     for (const k in RM.fade) if (!seen[k]) RM.fade[k].want = 0;
     const P = RM.P; P.n = 0; P.peak = 0; const perSlot = {};
     for (const k in RM.fade) { const F = RM.fade[k]; F.lv = gap ? F.want : F.lv + Math.max(-step, Math.min(step, F.want - F.lv)); if (F.lv <= 0.001 && !F.want) { delete RM.fade[k]; continue; } (perSlot[F.slot] = perSlot[F.slot] || []).push(F); }
-    let si = 0; for (const slot in perSlot) { const E = ends(slot); si++; if (!E) continue; const L = perSlot[slot].sort((p, q) => (p.c.key < q.c.key ? -1 : 1)), ng = L.length;
-      L.forEach((F, gi) => { const lv = F.lv * F.lv * (3 - 2 * F.lv), ang = TAU * gi / Math.max(1, ng) + si, sp = ng > 1 ? SC.SPREAD : 0, ox = Math.cos(ang) * sp, oz = Math.sin(ang) * sp, ph = si * 1.37 + gi * 2.1, S = F.c.strands, nk = S.length;
-        const a = { x: E.a.x + ox, y: E.a.y, z: E.a.z + oz }, b = { x: E.b.x + ox, y: E.b.y, z: E.b.z + oz };
-        S.forEach((q, k) => strand(P, a, b, { t, ph, lv, core: rgbOf(q.core), glow: rgbOf(q.glow), k, nk, r: SC.TWIST })); }); }
+    let si = 0; for (const slot in perSlot) { const E = ends(slot); si++; if (!E) continue; const L = perSlot[slot]; L.forEach((F, k) => { const lv = F.lv * F.lv * (3 - 2 * F.lv); strand(P, E.a, E.b, { t, ph: si * 1.37 + k * 2.1, lv, rgb: rgbOf(F.hex), k, nk: L.length, r: SC.TWIST * (L.length > 3 ? 1.25 : 1) }); }); }
     flush(P); }
   // ---- the lock-in halo over her head: strands rise into the ring from the air below and outside it ----
   const HL = { P: null, g: null, t: 0 };
-  function tickHalo(g, alpha, dt, linear) { if (!g) return; if (!HL.P || HL.g !== g) { HL.P = makePool(C.HALO.MAX * 3, 'haloStrands', 8); HL.g = g; g.add(HL.P.root); }
+  function tickHalo(g, alpha, dt, linear) { if (!g) return; if (!HL.P || HL.g !== g) { HL.P = makePool(C.HALO.MAX * 3, 'haloStrands', 8); HL.g = g; g.add(HL.P.mesh); }
     HL.t += dt || 0; const H = C.HALO, P = HL.P, t = HL.t; P.n = 0; P.peak = 0; if (!(alpha > 0.002)) return flush(P);
-    const groups = []; const by = cords(); for (const slot in by) for (const c of by[slot]) groups.push(c); const ng = groups.length, rot = t * 0.02;
-    groups.forEach((G, gi) => { const phi = TAU * gi / Math.max(1, ng) + rot + 0.4, cx = Math.cos(phi), cz = Math.sin(phi), S = G.strands, nk = S.length;
+    const list = []; const by = cords(); for (const slot in by) for (const c of by[slot]) list.push(c); const n = list.length; const per = {};
+    // a Braid's three strands share one attach point (they plait), a Thread has its own
+    const groups = []; for (const c of list) { const gk = c.key.replace(/:\d+$/, ''); if (!per[gk]) { per[gk] = []; groups.push(per[gk]); } per[gk].push(c); }
+    const ng = groups.length, rot = t * 0.05; groups.forEach((G, gi) => { const phi = TAU * gi / Math.max(1, ng) + rot + 0.4, cx = Math.cos(phi), cz = Math.sin(phi);
       const b = { x: cx * H.R_IN, y: 0, z: cz * H.R_IN }, a = { x: cx * (H.R_IN + H.OUT), y: -H.DROP, z: cz * (H.R_IN + H.OUT) };
-      S.forEach((q, k) => strand(P, a, b, { t, ph: gi * 1.9, lv: alpha, core: rgbOf(q.core, linear), glow: rgbOf(q.glow, linear), k, nk, r: SC.TWIST * 0.9, fade0: H.LEN_FADE, w: H.W })); });
+      G.forEach((c, k) => { let rgb = rgbOf(c.hex); if (linear) rgb = rgb.map(enc); /* (the map's overlay pass writes linear: pre-encode, as the halo itself does) */ strand(P, a, b, { t, ph: gi * 1.9 + k * 2.3, lv: alpha, rgb, k, nk: G.length, r: SC.TWIST * 0.7, fade0: H.LEN_FADE, w: H.W, sway: H.SWAY }); }); });
     flush(P); }
-  function info(P) { return P ? { n: P.n, visible: P.mesh.visible, inScene: !!P.root.parent, peak: +P.peak.toFixed(3) } : { n: 0, visible: false, inScene: false, peak: 0 }; }
+  function info(P) { return P ? { n: P.n, visible: P.mesh.visible, inScene: !!P.mesh.parent, peak: +P.peak.toFixed(3) } : { n: 0, visible: false, inScene: false, peak: 0 }; }
   return { tickRoom, tickHalo, room: () => Object.assign(info(RM.P), { fades: Object.fromEntries(Object.entries(RM.fade).map(([k, F]) => [k, +F.lv.toFixed(3)])) }), halo: () => info(HL.P), strand, makePool };
 })();
 /* ---------- THREADS in the Idle Menu v2 (Art's thread_equip_v1, approved by Dominic 3 Dec 2026): the HTML / CSS pieces src/idle_menu.js stitches in.
@@ -21631,13 +21629,13 @@ const ThreadUI = (() => {
         if (!q.open) { over += `<i class="imTh l" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${lockImg}</i>`; return; }
         if (!q.item) { over += `<i class="imTh e" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></i>`; return; }
         const it = q.item, col = hex(it.strands[0]);
-        over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${hex(it.glows[0])}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
+        over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${col}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
         if (s.id === 'c') return; // the centre's own: a halo, below
         // the strand: ring -> centre star, a slight bow; a Braid is three thin strands side by side
         const dx = c - x, dy = c - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
-          under += `<path class="gl" d="${d}" stroke="${hex(gh)}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
-      if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.glows[0])}"></i>`; } }
+        it.strands.forEach((h, j) => { const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
+          under += `<path class="gl" d="${d}" stroke="${cl}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
+      if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.strands[0])}"></i>`; } }
     return { under: haloH + (under ? `<svg class="imStr" data-thread-strands width="${c * 2}" height="${c * 2}" viewBox="0 0 ${c * 2} ${c * 2}">${under}</svg>` : ''), over }; }
   // the panel rows for a slot (o.compact: the centre while idle combat runs)
   function rows(id, o) { const T = K(); if (!T || !T.slotOpen(id)) return ''; const so = T.sockets(id), x = X(), multi = so.length > 1;

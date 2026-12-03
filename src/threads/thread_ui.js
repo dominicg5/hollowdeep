@@ -46,13 +46,13 @@ const ThreadUI = (() => {
         if (!q.open) { over += `<i class="imTh l" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${lockImg}</i>`; return; }
         if (!q.item) { over += `<i class="imTh e" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></i>`; return; }
         const it = q.item, col = hex(it.strands[0]);
-        over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${hex(it.glows[0])}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
+        over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${col}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
         if (s.id === 'c') return; // the centre's own: a halo, below
         // the strand: ring -> centre star, a slight bow; a Braid is three thin strands side by side
         const dx = c - x, dy = c - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
-          under += `<path class="gl" d="${d}" stroke="${hex(gh)}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
-      if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.glows[0])}"></i>`; } }
+        it.strands.forEach((h, j) => { const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
+          under += `<path class="gl" d="${d}" stroke="${cl}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
+      if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.strands[0])}"></i>`; } }
     return { under: haloH + (under ? `<svg class="imStr" data-thread-strands width="${c * 2}" height="${c * 2}" viewBox="0 0 ${c * 2} ${c * 2}">${under}</svg>` : ''), over }; }
   // the panel rows for a slot (o.compact: the centre while idle combat runs)
   function rows(id, o) { const T = K(); if (!T || !T.slotOpen(id)) return ''; const so = T.sockets(id), x = X(), multi = so.length > 1;
