@@ -448,8 +448,8 @@ const SOP28_FOOT = {
   ember_bulette: [1.02, 0.49, 0.01],
   caldera_snail: [0.64, 0.42, 0.01]
 };
-// (Dominic t834u) the popbug's fuse: below belowHp (and alive) it pulses red - the colour lerps toward color by tint, plus a glow - at pulseHz[0] rising to pulseHz[1] over fuseS s;
-// if it is not killed by then it blows: a flash of blastR m (flashColor, flashS, embers), the normal death (coins, XP), and blastDmg HP to her if she is within blastR m.
+// (Dominic t834u / t886u) the popbug's fuse: a hit that would leave it at or below belowHp (including a killing blow) lights the fuse and keeps it alive; it pulses red - the colour lerps toward color by tint, plus a glow - at pulseHz[0] rising to pulseHz[1] over fuseS s;
+// once lit, later hits cannot cancel it; it blows: a flash of blastR m (flashColor, flashS, embers), the normal death (coins, XP), and blastDmg HP to her if she is within blastR m. Arena and map share this (MobFx.fuseHit / fuseTick).
 const SOP28_FUSE = { popbug: { belowHp: 4, fuseS: 5, blastR: 2.5, blastDmg: 5, pulseHz: [1.5, 9], color: [1, 0.08, 0.04], tint: 0.65, glow: 0.9, flashColor: [1, 0.5, 0.12], flashS: 0.4, embers: 16, emberSpeed: 3.2, emberS: 0.7, emberM: 0.16 } };
 for (const id in SOP28_FUSE) if (CREATURE_DATA[id]) CREATURE_DATA[id].fuse = SOP28_FUSE[id];
 // (Dominic t843u) the snail's fireball: it leaves the cauldron opening (launch, model frame m) at the attack's hit time (0.6 s) and flies speed m/s on an arc arcM high to her chest (aimY), homing

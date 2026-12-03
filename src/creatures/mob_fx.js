@@ -109,12 +109,13 @@ const MobFx = (() => {
   const BL = []; let blRaf = 0;
   const bTex = () => tex();
   function flashBurst(P, o, F) { const add = (sp) => { sp.raycast = () => {}; sp.renderOrder = 9; P.add(sp); return sp; }, mk = (col) => new THREE.SpriteMaterial({ map: bTex(), color: col, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, opacity: 1 });
-    const fc = F.flashColor, fl = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1], fc[2])))), co = add(new THREE.Sprite(mk(new THREE.Color(1, 0.95, 0.8)))); fl.position.copy(o); co.position.copy(o);
-    BL.push({ sp: fl, t: 0, life: F.flashS, s0: 0.3, s1: F.blastR * 2.8 }, { sp: co, t: 0, life: F.flashS * 0.6, s0: 0.2, s1: F.blastR * 1.1 });
-    for (let i = 0; i < F.embers; i++) { const e = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1] * 0.6, fc[2])))), a = Math.random() * TAU, v = F.emberSpeed * (0.5 + Math.random() * 0.8); e.position.copy(o); BL.push({ sp: e, t: 0, life: F.emberS * (0.7 + Math.random() * 0.6), s0: F.emberM, s1: F.emberM * 0.3, v: new THREE.Vector3(Math.cos(a) * v, 1 + Math.random() * 2.2, Math.sin(a) * v) }); }
+    const fc = F.flashColor, fl = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1], fc[2])))), co = add(new THREE.Sprite(mk(new THREE.Color(1, 0.95, 0.8)))), y0 = o.y, grav = 6 * (F.gravK || 1); fl.position.copy(o); co.position.copy(o);
+    BL.push({ sp: fl, t: 0, life: F.flashS, s0: 0.3, s1: F.blastR * 2.8, y0, grav }, { sp: co, t: 0, life: F.flashS * 0.6, s0: 0.2, s1: F.blastR * 1.1, y0, grav });
+    for (let i = 0; i < F.embers; i++) { const e = add(new THREE.Sprite(mk(new THREE.Color(fc[0], fc[1] * 0.6, fc[2])))), a = Math.random() * TAU, v = F.emberSpeed * (0.5 + Math.random() * 0.8); e.position.copy(o); BL.push({ sp: e, t: 0, life: F.emberS * (0.7 + Math.random() * 0.6), s0: F.emberM, s1: F.emberM * 0.3, v: new THREE.Vector3(Math.cos(a) * v, (1 + Math.random() * 2.2) * (F.gravK || 1), Math.sin(a) * v), y0, grav }); }
     kick(); }
-  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors)
-  function blast(I, F) { const P = I.root.parent; if (!P) return; const o = I.root.position; flashBurst(P, new THREE.Vector3(o.x, o.y + (I.def.height || 0.6) * 0.5, o.z), F); }
+  // (arena28, t834u) the popbug's blast: an additive flash that swells to the blast radius and fades, a hot core, and a spray of embers; spec = the row's fuse table (blastR m, flashS, embers, colors). scale (map: Explore.WS) is the parent-frame metres-to-units, so the flash matches blastR m on the map too
+  function blast(I, F, scale) { const P = I && I.root && I.root.parent; if (!P) return; const k = scale > 0 ? scale : 1, o = I.root.position, Fs = k === 1 ? F : Object.assign({}, F, { blastR: F.blastR * k, emberSpeed: (F.emberSpeed || 3) * k, emberM: (F.emberM || 0.16) * k, gravK: k });
+    flashBurst(P, new THREE.Vector3(o.x, o.y + (I.def.height || 0.6) * 0.5 * k, o.z), Fs); }
   // (arena28, t843u) projectiles - the snail's fireball. One shot flies from a launch point (model frame) to her over a fixed time (distance / speed) on an arc, homing a little on where she is
   // moving; a glowing sphere (never lit) with a halo and a short additive trail, pooled. Its colour is sampled from the creature's own texture's lava texels (lavaColor). At the end onHit(dist to her)
   // is called and a flash with embers marks the impact. The row's proj table holds every number (speed, size, launch, arc, trail, flash, embers).
@@ -137,7 +138,22 @@ const MobFx = (() => {
       if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7 };
         flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } } } }
   function kick() { if (blRaf) return; let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pjStep(dt);
-      for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= 6 * dt; c.sp.position.addScaledVector(c.v, dt); if (c.sp.position.y < 0.02) c.sp.position.y = 0.02; }
+      for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= (c.grav || 6) * dt; c.sp.position.addScaledVector(c.v, dt); const fl = c.y0 != null ? c.y0 : 0.02; if (c.sp.position.y < fl) c.sp.position.y = fl; }
         if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); BL.splice(i, 1); } } blRaf = (BL.length || PJ.live.length) ? requestAnimationFrame(step) : 0; }; blRaf = requestAnimationFrame(step); }
-  return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
+  // (t886u) the popbug's fuse, shared by the arena (char3d pgaHit) and the map (WorldGolems.strike). A hit that would leave it at or below belowHp - including a killing blow - lights the fuse and keeps it at at least 1 HP. Once lit, later hits cannot kill it: the blast is its death (it still pays coins and XP, and blastDmg if she is inside blastR). Materials are cloned per instance so a lit one does not tint every other popbug (Creatures.clone shares mats).
+  const _fuseC = new THREE.Color();
+  function fuseOf(C) { return C && C.fuse; }
+  function fuseOwnMats(I) { if (!I || I.fuseOwn) return I; I.fuseOwn = true; const map = new Map(), cp = (m) => { if (!m) return m; if (map.has(m)) return map.get(m); const c = m.clone(); map.set(m, c); return c; };
+    I.root.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(cp) : cp(o.material); }); if (I.mats) I.mats = I.mats.map(cp); return I; }
+  function fuseTint(I, k, F) { if (!I) return; F = F || (I.def && I.def.fuse) || { color: [1, 0.1, 0.05], tint: 0.6, glow: 1 }; fuseOwnMats(I); if (!I.fuseM) I.fuseM = (I.mats || []).filter((q) => q.emissive && q.type !== 'MeshBasicMaterial').map((q) => ({ q, c: q.color.clone(), e: q.emissive.clone() }));
+    const tint = F.tint != null ? F.tint : 0.6, glow = F.glow != null ? F.glow : 1; for (const o of I.fuseM) { o.q.color.copy(o.c).lerp(_fuseC.setRGB(F.color[0], F.color[1], F.color[2]), k * tint); o.q.emissive.setRGB(F.color[0] * k * glow, F.color[1] * k * glow, F.color[2] * k * glow); } }
+  function fuseHit(g, C, dmg) { const F = fuseOf(C), n = Math.max(0, +dmg || 0); if (!F) { g.hp = Math.max(0, (g.hp || 0) - n); return { died: g.hp <= 0, lit: false, started: false }; }
+    if (g.fuse != null) { g.hp = Math.max(1, g.hp - n); return { died: false, lit: true, started: false }; }
+    const next = Math.max(0, (g.hp || 0) - n); if (next <= F.belowHp) { g.hp = Math.max(1, next); g.fuse = F.fuseS; g.fuseT = 0; g.fuseP = 0; g.hunt = true; return { died: false, lit: true, started: true }; }
+    g.hp = next; return { died: false, lit: false, started: false }; }
+  function fuseTick(g, C, I, dt) { const F = fuseOf(C); if (!F) return false; if (g.dead > 0) { g.fuse = null; if (I) fuseTint(I, 0, F); return false; }
+    if (g.fuse == null) { if (g.hp > 0 && g.hp <= F.belowHp) { g.fuse = F.fuseS; g.fuseT = 0; g.fuseP = 0; g.hunt = true; } else return false; }
+    g.fuse -= dt; g.fuseT = (g.fuseT || 0) + dt; const u = Math.max(0, Math.min(1, g.fuseT / F.fuseS)), hz = F.pulseHz[0] + (F.pulseHz[1] - F.pulseHz[0]) * u * u; g.fuseP = (g.fuseP || 0) + hz * dt * Math.PI * 2;
+    if (I) fuseTint(I, 0.5 + 0.5 * Math.sin(g.fuseP - Math.PI / 2), F); return g.fuse <= 0; }
+  return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, fuseHit, fuseTick, fuseTint, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
 })();
