@@ -97,20 +97,20 @@ const BeastBook = (() => {
   function css() { if (typeof document === 'undefined' || document.getElementById('bkCss')) return; const s = document.createElement('style'); s.id = 'bkCss'; s.textContent = BEAST_BOOK_CSS; document.head.appendChild(s); }
   const info = (id) => B().info(id) || { name: id, role: '', boss: false };
   const chapterOf = (id) => Bk.CHAPTERS.find((c) => c.ids.includes(id)) || null;
-  // a chapter's progress: seen / killed count bosses, captured counts regulars only (Art's rule)
+  // a chapter's progress: seen / killed / captured all count every species in the chapter, bosses included (the cover's bosses mark stays a sub-count of 3)
   function prog(c) { const st = (id) => B().status(id), regs = c.ids.filter((id) => !info(id).boss);
-    const seen = c.ids.filter((id) => st(id) !== 'unseen').length, killed = c.ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap = regs.filter((id) => st(id) === 'captured').length;
-    return { seen, killed, cap, n: c.ids.length, regs: regs.length, stamp: seen === c.ids.length, knot: killed === c.ids.length, seal: cap === regs.length }; }
+    const seen = c.ids.filter((id) => st(id) !== 'unseen').length, killed = c.ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap = c.ids.filter((id) => st(id) === 'captured').length;
+    return { seen, killed, cap, n: c.ids.length, regs: regs.length, stamp: seen === c.ids.length, knot: killed === c.ids.length, seal: cap === c.ids.length }; }
   function totals() { const ids = B().ids, st = (id) => B().status(id), regs = ids.filter((id) => !info(id).boss), boss = ids.filter((id) => info(id).boss);
-    return { n: ids.length, seen: ids.filter((id) => st(id) !== 'unseen').length, killed: ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap: regs.filter((id) => st(id) === 'captured').length, regs: regs.length, bosses: boss.filter((id) => st(id) === 'captured').length, nb: boss.length }; }
+    return { n: ids.length, seen: ids.filter((id) => st(id) !== 'unseen').length, killed: ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap: ids.filter((id) => st(id) === 'captured').length, regs: regs.length, bosses: boss.filter((id) => st(id) === 'captured').length, nb: boss.length }; }
   const mark = (c, k, on) => im(art(on ? `mark_${c.n}_${k}` : `mark_${c.n}_off`), '');
   const best = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length ? L.reduce((a, q) => (B().level(q) > B().level(a) ? q : a), L[0]) : null; };
   // ---- pages ----
-  function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.regs], bosses: [t.bosses, t.nb] };
-    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.regs })}</span></div>`
+  function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.n], bosses: [t.bosses, t.nb] };
+    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span></div>`
       + `<div class="lab">${X.cover}</div><div class="cover">` + Bk.COVER.map((m) => { const [a, b] = of[m.of], on = a >= b && b > 0; return `<div data-cover="${m.k}">${im(art(`cover_${m.k}_${on ? 'on' : 'off'}`))}<b>${esc(m.name)}</b><i>${a}/${b}</i></div>`; }).join('') + `</div>`
       + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
-        return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.regs} captured</span></span>`
+        return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.n} captured</span></span>`
           + `<span class="mk">${mark(c, 'stamp', p.stamp)}${mark(c, 'knot', p.knot)}${mark(c, 'seal', p.seal)}</span><span class="ch">›</span></button>`; }).join('') + `</div></div>`; }
   function strip(sel) { const dots = (c) => { const p = prog(c); return `<span class="dots"><i class="${p.stamp ? 's' : ''}"></i><i class="${p.knot ? 'k' : ''}"></i><i class="${p.seal ? 'c' : ''}"></i></span>`; };
     return `<div class="strip">` + `<button class="bm cov${sel === 'cover' ? ' on' : ''}" data-bk="cover">${im(art('tab_book'))}${X.cover}</button>` + Bk.CHAPTERS.map((c) => `<button class="bm${sel === c.n ? ' on' : ''}" data-bk="ch" data-n="${c.n}" aria-label="${esc(c.name)}"><span class="emb">${c.motif}</span>${dots(c)}</button>`).join('') + `</div>`; }
@@ -120,7 +120,7 @@ const BeastBook = (() => {
     return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
   function chapterHTML(n) { const c = Bk.CHAPTERS[n - 1], p = prog(c);
     return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>${strip(n)}`
-      + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.regs} captured</span></div>`
+      + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.n} captured</span></div>`
       + `<div class="grid">${c.ids.map(cellHTML).join('')}</div>`
       + `<div class="rw well"><h3>${X.rewards} <small>· ${X.soon}</small></h3>` + [[X.seenAll, X.stamp, 'stamp', p.stamp], [X.killedAll, c.kb, 'knot', p.knot], [X.capAll, c.cb, 'seal', p.seal]].map(([a, b, k, on]) => `<div class="r${on ? ' on' : ''}">${mark(c, k, on)}<div><b>${a}</b><span>${esc(b)}</span></div></div>`).join('') + `</div></div>`; }
   function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = q ? B().stats(q, L) : B().stats(id, L), C = B().CFG, sp = B().spare(id);

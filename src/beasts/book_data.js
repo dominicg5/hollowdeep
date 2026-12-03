@@ -19,7 +19,7 @@ const BEAST_BOOK = {
     { n: 9, name: 'Glassdune and Shardglow', short: 'Glassdune', motif: '💎', ids: ['glass_scorpion', 'firedamp_tick', 'coal_golem', 'gleamhorn_unicorn'], kb: '+2% ore/h, coal drills', cb: '+4% ore/h, coal drills · Thread of Coal' },
     { n: 10, name: 'The Emberwound', short: 'Emberwound', motif: '🔥', ids: ['cinder_wisp', 'stubwing_drake', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail'], kb: '+1 Strength', cb: '+2 Strength · Thread of Torque' },
   ],
-  // the cover's four marks: what each counts (seen / killed of all 41, captured of the regulars, bosses captured of 3)
+  // the cover's four marks: what each counts (seen / killed / captured of all 41, bosses captured of 3 as a sub-count)
   COVER: [
     { k: 'rim', name: 'Rim Stamp', of: 'seen' }, { k: 'seal', name: 'Written Seal', of: 'killed' },
     { k: 'knot', name: "Beastcaller's Knot", of: 'captured' }, { k: 'crown', name: 'Three Crowns', of: 'bosses' },
