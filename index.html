@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='635d641e';
+<script>window.HD_BUILD='4f1a8bd4';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 635d641e</div>
-<script src="assets/vendor/three.min.js?v=635d641e"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4f1a8bd4</div>
+<script src="assets/vendor/three.min.js?v=4f1a8bd4"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -13356,8 +13356,8 @@ const LumenCircle = (() => {
   const PCOL = { r: 0, g: 0, b: 0 }; // (scratch, no per-frame allocation)
   function tickPorts(t, T) { if (!PT.pts) return; const gap = PT.lastT == null || t - PT.lastT > 0.5 || t < PT.lastT, dt = gap ? 0 : t - PT.lastT; PT.lastT = t; /* (after a gap - the room not shown - levels snap to their state) */ const P = C.PORT_GLOW, SM = C.STREAM, SN = SM.n, Sg = C.SIGIL, step = P.fadeS > 0 ? dt / P.fadeS : 1;
     const cr = ((SM.col >> 16) & 255) / 255, cg = ((SM.col >> 8) & 255) / 255, cb = (SM.col & 255) / 255; let any = false;
-    for (const q of PT.list) { const want = !!T.active[q.id] && !locked(q.id) && !!drillOf(T.task[q.id]) ? 1 : 0; q.lv = gap ? want : q.lv + Math.max(-step, Math.min(step, want - q.lv)); const lv = q.lv * q.lv * (3 - 2 * q.lv);
-      const pu = 0.5 + 0.5 * Math.sin(t * P.pulseHz * Math.PI * 2 + q.i * 0.9); q.bore.material.opacity = lv * (P.boreMin + (P.bore - P.boreMin) * pu); q.rim.material.opacity = lv * (P.rimMin + (P.rim - P.rimMin) * pu); q.bore.visible = q.rim.visible = lv > 0.001;
+    const TH = threaded(); for (const q of PT.list) { const want = !!T.active[q.id] && !locked(q.id) && !!drillOf(T.task[q.id]) ? 1 : 0, wantG = want || (TH[q.id] && !locked(q.id)) ? 1 : 0; q.lv = gap ? want : q.lv + Math.max(-step, Math.min(step, want - q.lv)); q.lg = gap || q.lg == null ? wantG : q.lg + Math.max(-step, Math.min(step, wantG - q.lg)); const lv = q.lv * q.lv * (3 - 2 * q.lv), lg = q.lg * q.lg * (3 - 2 * q.lg); /* (lg: the port glow - a drill link OR a Thread in the slot; lv: the drill's rising motes) */
+      const pu = 0.5 + 0.5 * Math.sin(t * P.pulseHz * Math.PI * 2 + q.i * 0.9); q.bore.material.opacity = lg * (P.boreMin + (P.bore - P.boreMin) * pu); q.rim.material.opacity = lg * (P.rimMin + (P.rim - P.rimMin) * pu); q.bore.visible = q.rim.visible = lg > 0.001;
       const a = slotAnchor(q.id), ph = q.i * 0.7, top = a ? a.y + Math.sin(t * Sg.bobHz * Math.PI * 2 + ph) * Sg.bob - SM.below : 1, y0 = (origin ? origin.y : 0) + SM.y0, H = Math.max(0.1, top - y0), H0 = Math.max(0.1, C.HOVER_Y - SM.below - SM.y0); /* (the phase runs on the rest height H0 so the bob never jolts the motes; their heights stretch to the bobbing circle) */
       for (let k = 0; k < SN; k++) { const j = (q.k0 + k) * 3, u = ((t * SM.speed / H0) + k / SN + q.i * 0.137) % 1, al = lv * ss01(0, SM.fadeIn, u) * (1 - ss01(1 - SM.fadeOut, 1, u)), ang = (u * SM.twist + k / SN) * Math.PI * 2 + q.i, rr = SM.sway * (0.6 + 0.4 * Math.sin(u * Math.PI));
         const x = a ? a.x + Math.cos(ang) * rr : 0, z = a ? a.z + Math.sin(ang) * rr : 0, y = y0 + u * H; PT.pos[j] = x; PT.pos[j + 1] = y; PT.pos[j + 2] = z; PT.col[j] = cr * al; PT.col[j + 1] = cg * al; PT.col[j + 2] = cb * al; q.y[k] = y; q.a[k] = al; if (al > 0.002) any = true; } }
@@ -13365,12 +13365,15 @@ const LumenCircle = (() => {
   // what the ports and streams are doing (tests / tuning): per slot its fade level, bore / rim opacity and each mote's height and brightness
   function ports() { const o = {}; for (const q of PT.list) o[q.id] = { lv: +q.lv.toFixed(3), bore: +q.bore.material.opacity.toFixed(3), rim: +q.rim.material.opacity.toFixed(3), lit: q.bore.visible, motes: Array.from(q.y).map((y, k) => ({ y: +y.toFixed(3), a: +q.a[k].toFixed(3) })) }; return { slots: o, pointsVisible: !!(PT.pts && PT.pts.visible), inScene: !!(PT.pts && PT.pts.parent) }; }
   // in the room (CharView's Ledge scene, called from its Skill Tree room tick while the Lumen room is shown)
-  function tickRoom(t) { sync(); if (!SG.roomPar) return; const T = st(); C.SLOTS.forEach((s, i) => { const on = !!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id]); let g = SG.room[s.id];
-    if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); tickPorts(t, T); }
+  // (thread_equip_v1, 3 Dec) a slot with a Thread / Braid in it also shows its levitating circle, and each Thread drifts up to it as a strand (src/threads/strands.js)
+  const threaded = () => { const o = {}; if (typeof ThreadKit !== 'undefined') for (const f of ThreadKit.filled()) o[f.slot] = true; return o; };
+  function strandEnds(id) { const g = SG.room[id], s = BY[id]; if (!g || !g.visible || !s || !origin) return null; const L = local(s); return { a: { x: origin.x + L.x, y: origin.y + C.STREAM.y0 - 0.02, z: origin.z + L.z }, b: { x: g.position.x, y: g.position.y - THREADS_CFG.STRAND.TOP_GAP, z: g.position.z } }; }
+  function tickRoom(t) { sync(); if (!SG.roomPar) return; const T = st(), TH = threaded(); C.SLOTS.forEach((s, i) => { const on = (!!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id])) || (!!TH[s.id] && !locked(s.id)); let g = SG.room[s.id];
+    if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); tickPorts(t, T); if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickRoom(SG.roomPar, t, strandEnds); }
   // links still sync while she is out on the map; no symbol circle is spawned over the drill (t857u / t858u)
   function clearMapSigils() { for (const k in SG.map) { const g = SG.map[k]; g.visible = false; if (g.parent) g.parent.remove(g); } SG.map = {}; }
   function tickMap(dt) { sync(); clearMapSigils(); }
-  window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; clearMapSigils(); });
+  window.addEventListener('hd:lumencircle', () => { const T = st(), TH = threaded(); for (const k in SG.room) if (!T.active[k] && !TH[k]) SG.room[k].visible = false; clearMapSigils(); });
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
   return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, ports, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
@@ -13431,7 +13434,8 @@ const LockInHalo = (() => {
     const e = u.a * u.a * (3 - 2 * u.a), pu = 1 - CFG.PULSE * 0.5 + CFG.PULSE * 0.5 * Math.sin(u.t * TAU * CFG.PULSE_HZ);
     u.spin += ((lock === 'fight' ? CFG.SPIN_FIGHT : CFG.SPIN) - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
     u.ring.material.opacity = CFG.OP * e * pu; u.mist.material.opacity = CFG.MIST_OP * e * (0.8 + 0.2 * Math.sin(u.t * TAU * CFG.PULSE_HZ * 0.7 + 1.3));
-    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e)); return g; }
+    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e));
+    if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
   function stats(rig) { const g = rig && rig.halo; if (!g) return { built: false }; let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); rig.root.updateMatrixWorld(true); const sy = rig.root.scale.y || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc; /* (head centre height in her root's own metres) */ return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: g.position.y }; }
   return { CFG, tick, stats, build };
 })();
@@ -21105,15 +21109,17 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
 `; })();
 const IdleMenu = (() => {
-  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '' };
+  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all' }; /* (tsock / tcat: the Thread picker's socket + category chip, view 'thr') */
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
   const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
-  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS; document.head.appendChild(s); }
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
+  const TUI = () => (typeof ThreadUI !== 'undefined' && typeof ThreadKit !== 'undefined' ? ThreadUI : null);
+  const thRows = (id, o) => (TUI() ? TUI().rows(id, o) : '');
   const GATE = () => (typeof IdleSlots !== 'undefined' ? IdleSlots : null);
   const drills = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
   const drillById = (id) => drills().find((d) => d.id === id) || null;
@@ -21159,7 +21165,8 @@ const IdleMenu = (() => {
       return { s, i, a: s.angle || 0, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
     const runes = parts.filter((q) => q.s.id !== 'c' && q.i.st === 'running').map((q) => `<i class="imRune" style="transform:rotate(${q.a}deg)"></i>`).join('');
     const glow = m && Q.STATE_ART[m.state] === 'running' ? img('centre_glow', 'imGlow') : '';
-    return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + `</div>`; }
+    const TH = TUI() ? TUI().circle({ c, slots: slots.map((s) => ({ id: s.id, angle: s.angle || 0, x: s.id === 'c' ? c : c + Math.sin((s.angle || 0) * Math.PI / 180) * C.R, y: s.id === 'c' ? c : c - Math.cos((s.angle || 0) * Math.PI / 180) * C.R })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
+    return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
@@ -21171,12 +21178,12 @@ const IdleMenu = (() => {
           + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
         : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
-      return `<div class="imT">${T.centre} · ${T.tether}</div>` + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
+      return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
         + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
     const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
-      + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
       + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -21187,21 +21194,27 @@ const IdleMenu = (() => {
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
     if (cur && M.view !== 'link') { const x = drillLine(cur);
-      return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div><div class="imTiles"><div class="tile">${esc(x.ore)}</div><div class="tile">${esc(x.bit)}</div><div class="tile">${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</div><div class="tile ${x.k}">${esc(x.st)}</div></div>`
+      return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div><div class="imTiles"><div class="tile">${esc(x.ore)}</div><div class="tile">${esc(x.bit)}</div><div class="tile">${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</div><div class="tile ${x.k}">${esc(x.st)}</div></div>` + thRows(id)
         + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`; }
     const head = `<div class="imTR"><div class="imT">${esc(name)} · ${cur ? T.changeDrill : T.empty}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
-    if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
-    return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
+    const th = cur ? '' : thRows(id);
+    if (!D.length) return head + th + `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
+    return head + th + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
-      + `<div class="imCard imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel)) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
       + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
     if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close(); if (a === 'drills') { close(); if (Explore.drillPanel) Explore.drillPanel(true); return; }
     if (a === 'list') return view('list'); if (a === 'back') return view('');
+    // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
+    if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; return view('thr'); } if (a === 'tback') return view('');
+    if (a === 'tchip') { M.tcat = b.dataset.cat || 'all'; M.sig = ''; return render(); }
+    if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
+    if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return render(); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
@@ -21214,6 +21227,7 @@ const IdleMenu = (() => {
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
+  window.addEventListener('hd:threads', () => { if (M.on) { M.sig = ''; render(); } });
   return { hud, open, close, select, view, render, get st() { return M; } };
 })();
 /* ---------- TETHER BEASTS, data (phases 1 + 2: Dominic's concept, relayed by Art, 3 Dec 2026). Every game number for beasts is here; no UI, no visuals yet.
@@ -21391,6 +21405,254 @@ const Beasts = (() => {
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, threads, addThreads, spendThreads, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+})();
+/* ---------- THREADS + BRAIDS (Dominic via Art, 3 Dec 2026: thread_equip_v1 approved; list from /workspace/mia/design/threads/thread_list_v3.md).
+   Data only. Threads are the drop items (one stat each), Braids the boss-only three-attribute items; a Braid takes one socket, same as a Thread.
+   PLACEHOLDER: Threads and Braids do not drop yet and their effects are NOT applied (no stat hooks). The names, categories and one-line effects are Art's v3
+   list; the icons are crops of Art's concept sheet (assets/ui/threads/, Art is redoing the colours, the knot frame and a Beastcaller's Braid icon).
+   (Dominic, verbatim) "I want the main tether slot to allow up to 3 equips which the 2nd unlocks at level 50 and the 3rd unlocks at 100" -> CENTRE_SOCKETS (Combat level). ---------- */
+const THREADS_CFG = {
+  V: 1,
+  ICON: 'assets/ui/threads/{id}.webp',
+  // sockets per Lumen Circle slot: every unlocked ring slot has 1; the centre (main tether) has up to 3, each opening at a Combat level
+  CENTRE_SOCKETS: [0, 50, 100],   // Combat level that opens the 1st / 2nd / 3rd centre socket
+  RING_SOCKETS: 1,
+  // categories: Art's v3 hexes (item art, colour dots); 'strand' = the 3D / menu strand colour (lifted where the official hex is too dark to read on the dark compass)
+  CATS: {
+    combat: { name: 'Combat', chip: 'Combat', col: '#B4442A', strand: 0xd8401f, icon: 't_combat' },
+    hunting: { name: 'Hunting', chip: 'Hunt', col: '#4F6B3C', strand: 0x5fae38, icon: 't_hunting' },
+    hand: { name: 'Hand mining', chip: 'Mine', col: '#C4A056', strand: 0xf0b832, icon: 't_hand' },
+    drills: { name: 'Drills', chip: 'Drills', col: '#6A4A32', strand: 0xb8703a, icon: 't_drills' },
+    idle: { name: 'Idle', chip: 'Idle', col: '#2A9A8C', strand: 0x18d0bc, icon: 't_idle' },
+    beast: { name: 'Beast', chip: 'Beast', col: '#7B4EA3', strand: 0x9a52e0, icon: 't_beast' },
+  },
+  CHIPS: ['all', 'combat', 'hunting', 'hand', 'drills', 'idle', 'beast'],
+  // Threads: [id, category, name (short for "Thread of ..."), one-line effect]
+  THREADS: [
+    ['strength', 'combat', 'Strength', '+Strength'], ['accuracy', 'combat', 'Accuracy', '+Accuracy'], ['vigor', 'combat', 'Vigor', '+Max HP'], ['warding', 'combat', 'Warding', '+Defense'],
+    ['recovery', 'combat', 'Recovery', 'Heal after each battle'], ['leeching', 'combat', 'Leeching', 'Heal from damage dealt'], ['mending', 'combat', 'Mending', 'Faster HP regen'],
+    ['parry', 'combat', 'Parry', 'Chance to block a hit'], ['bulwark', 'combat', 'Bulwark', 'Bigger starting shield'],
+    ['bounty', 'hunting', 'Bounty', '+Coins per kill'], ['insight', 'hunting', 'Insight', '+Combat XP per kill'], ['stride', 'hunting', 'Stride', 'Faster running'],
+    ['pick', 'hand', 'the Pick', 'Faster pickaxe swings'], ['vein', 'hand', 'the Vein', '+Ore per swing'], ['study', 'hand', 'Study', '+Mining XP'],
+    ['torque', 'drills', 'Torque', '+Ore/h, all drills'], ['kindling', 'drills', 'Kindling', '\u2212Coal use'], ['foreman', 'drills', 'the Foreman', '+Mining XP from drills'],
+    ['tempering', 'drills', 'Tempering', 'Bits count one tier harder'], ['tin', 'drills', 'Tin', '+Ore/h, tin drills'], ['copper', 'drills', 'Copper', '+Ore/h, copper drills'],
+    ['coal', 'drills', 'Coal', '+Ore/h, coal drills'], ['iron', 'drills', 'Iron', '+Ore/h, iron drills'], ['gold', 'drills', 'Gold', '+Ore/h, gold drills'],
+    ['endurance', 'idle', 'Endurance', '+Offline cap'],
+    ['call', 'beast', 'the Call', '+Capture chance (active)'], ['persistence', 'beast', 'Persistence', '+Pity progress'], ['surplus', 'beast', 'Surplus', '+Threads from releases'],
+    ['kinship', 'beast', 'Kinship', 'Share beast stats'], ['stirring', 'beast', 'Stirring', 'Beasts recover faster'],
+  ],
+  // Braids (boss drops): [id, name, [three Thread ids], icon (PLACEHOLDER crop)]
+  BRAIDS: [
+    ['warlord', "Warlord's Braid", ['strength', 'accuracy', 'bounty'], 'b_3hunt'], ['ironbark', 'Ironbark Braid', ['vigor', 'warding', 'parry'], 'b_plait'],
+    ['lifebloom', 'Lifebloom Braid', ['recovery', 'leeching', 'mending'], 'b_plait'], ['deepdriller', "Deep Driller's Braid", ['torque', 'kindling', 'foreman'], 'b_3drill'],
+    ['prospector', "Prospector's Braid", ['pick', 'vein', 'study'], 'b_2strand'], ['beastcaller', "Beastcaller's Braid", ['call', 'persistence', 'kinship'], 'b_plait'],
+  ],
+  // the strands: a light thread drifting from the slot's glowing port up to its levitating rune circle (room), and into the lock-in halo above her (world)
+  STRAND: {
+    SEG: 28,              // segments per strand
+    W: 0.026,             // half-width at the middle (m); the ends taper
+    SWAY: 0.055,          // sideways drift (m) at the middle of the strand
+    WAVES: 1.15,          // wave crests along the strand
+    SPEED: 0.32,          // crests travel up (strand-lengths per second)
+    PULSE_N: 2, PULSE_W: 0.1, PULSE_SPEED: 0.38, PULSE: 0.35, BEAD_WHITE: 0.3, // beads of light riding up the strand (opacity boost, lift toward white)
+    BASE: 0.8,            // strand opacity between beads
+    SHEEN: 0.24,          // the additive glow pass on top (0 = none)
+    FADE_S: 0.5,          // fade in / out (s)
+    TWIST: 0.045, TWIST_TURNS: 1.0, TWIST_SPIN: 0.6, // (several strands in one slot, or a Braid's three) how far apart they twine (m), turns along the strand, twine drift (rad/s)
+    MAX: 12,              // pooled strands in the room (8 ring + 3 centre + 1 spare)
+    TOP_GAP: 0.03,        // stop this far under the circle
+  },
+  HALO: {                 // strands into the lock-in halo above her head (in the halo's own unit space: ring radius ~0.69, scaled with the halo)
+    MAX: 11, R_IN: 0.7, OUT: 0.62, DROP: 0.95, SWAY: 0.06, W: 0.016, LEN_FADE: 0.45,
+  },
+  TEXT: { thread: 'Thread', empty: 'Empty', equip: 'Equip', swap: 'Swap', remove: 'Remove', back: 'Back', none: 'No Threads yet', all: 'All', socket: 'Socket {n}', locked: 'Combat Lv {n}', of: 'Thread of {name}' },
+};
+/* ---------- THREADS + BRAIDS: the owned items and what is equipped in each Lumen Circle tether slot (Dominic via Art, 3 Dec 2026, thread_equip_v1).
+   Numbers / names / colours: THREADS_CFG (src/threads/data.js). The 3D strands: ThreadStrands (src/threads/strands.js). The menu: src/idle_menu.js.
+   Public API (window.ThreadKit):
+     item(id) items(cat) cats()                        the item table (a Braid has kind 'braid' and three cats)
+     owned(id) add(id, n) inv()                        the bag (count NOT counting what is equipped)
+     sockets(slotId) -> [{ i, open, need, item }]      ring slots: 1 socket while the slot is open; centre: up to 3 (CENTRE_SOCKETS Combat levels)
+     equip(slotId, i, itemId) unequip(slotId, i)       equip takes one from the bag (a swap puts the old one back); false if the socket is shut / none owned
+     equipped(slotId) filled()                         filled() = [{ slot, i, item }] for every open, filled socket
+     text()                                            one-line summary (tests / debug)
+   Fires 'hd:threads' on window ({ detail: { slot, i, item } }). State: S.threadKit = { v, inv: { id: n }, eq: { slotId: [id|null, ...] } }.
+   PLACEHOLDER: nothing drops Threads yet and no effect is applied; dev.grant() fills the bag for tests / screenshots. ---------- */
+const ThreadKit = (() => {
+  const C = THREADS_CFG, has = () => typeof S !== 'undefined' && !!S, ITEMS = {}, ORDER = [];
+  for (const [id, cat, name, eff] of C.THREADS) { const K = C.CATS[cat]; ITEMS[id] = { id, kind: 'thread', cat, cats: [cat], short: name, name: C.TEXT.of.replace('{name}', name), effect: eff, icon: C.ICON.replace('{id}', K.icon), col: K.col, strands: [K.strand] }; ORDER.push(id); }
+  for (const [id, name, parts, icon] of C.BRAIDS) { const cats = parts.map((p) => ITEMS[p].cat); ITEMS[id] = { id, kind: 'braid', cat: cats[0], cats, parts, short: name, name, effect: parts.map((p) => ITEMS[p].short.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), icon: C.ICON.replace('{id}', icon), col: C.CATS[cats[0]].col, strands: cats.map((c) => C.CATS[c].strand) }; ORDER.push(id); }
+  function st() { const d = { v: C.V, inv: {}, eq: {} }; if (!has()) return d; const o = S.threadKit; if (!o || typeof o !== 'object') return (S.threadKit = d); if (!o.inv || typeof o.inv !== 'object') o.inv = {}; if (!o.eq || typeof o.eq !== 'object') o.eq = {}; return o; }
+  const save_ = () => { if (typeof save === 'function') save(); };
+  const fire = (detail) => { try { window.dispatchEvent(new CustomEvent('hd:threads', { detail })); } catch (e) {} };
+  const lvl = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
+  const item = (id) => ITEMS[id] || null;
+  const items = (cat) => ORDER.map((id) => ITEMS[id]).filter((q) => !cat || cat === 'all' || q.cats.indexOf(cat) >= 0);
+  const owned = (id) => Math.max(0, Math.floor(st().inv[id] || 0));
+  function add(id, n) { n = Math.floor(n == null ? 1 : +n || 0); if (!ITEMS[id] || !n || !has()) return 0; const I = st().inv; I[id] = Math.max(0, (I[id] || 0) + n); if (!I[id]) delete I[id]; save_(); fire({ bag: id, n }); return n; }
+  function inv() { const o = {}, I = st().inv; for (const k in I) if (ITEMS[k] && I[k] > 0) o[k] = I[k]; return o; }
+  // is the slot itself open? (the Lumen Circle cap + the Combat-level gate on ring slots, src/idle_combat.js IDLE_SLOTS)
+  function slotOpen(id) { if (id === 'c') return true; const L = typeof LumenCircle !== 'undefined' ? LumenCircle : null; if (L && (!L.slot(id) || L.isLocked(id))) return false; if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(id)) return false; return !!L; }
+  const count = (id) => (id === 'c' ? C.CENTRE_SOCKETS.length : C.RING_SOCKETS);
+  const need = (id, i) => (id === 'c' ? C.CENTRE_SOCKETS[i] : 0);
+  function sockets(id) { const n = count(id), E = st().eq[id] || [], so = slotOpen(id), L = lvl(), o = []; for (let i = 0; i < n; i++) { const nd = need(id, i), open = so && L >= nd; o.push({ i, open, need: nd, item: open && E[i] ? item(E[i]) : null, held: E[i] || null }); } return o; }
+  function equip(id, i, itemId) { const s = sockets(id)[i]; if (!s || !s.open || !ITEMS[itemId] || owned(itemId) < 1) return false; const T = st(), E = T.eq[id] = T.eq[id] || []; const old = E[i];
+    if (old === itemId) return true; T.inv[itemId] = owned(itemId) - 1; if (!T.inv[itemId]) delete T.inv[itemId]; if (old && ITEMS[old]) T.inv[old] = owned(old) + 1; E[i] = itemId; save_(); fire({ slot: id, i, item: itemId, old: old || null }); return true; }
+  function unequip(id, i) { const T = st(), E = T.eq[id]; if (!E || !E[i]) return false; const old = E[i]; E[i] = null; if (ITEMS[old]) T.inv[old] = owned(old) + 1; if (!E.some(Boolean)) delete T.eq[id]; save_(); fire({ slot: id, i, item: null, old }); return true; }
+  const equipped = (id) => sockets(id).map((s) => (s.item ? s.item.id : null));
+  function filled() { const o = [], E = st().eq; for (const id in E) sockets(id).forEach((s) => { if (s.item) o.push({ slot: id, i: s.i, item: s.item }); }); return o; }
+  function text() { const f = filled(); return `Threads: ${Object.keys(inv()).length} kinds in the bag, ${f.length} equipped` + (f.length ? ' (' + f.map((q) => q.slot + q.i + ':' + q.item.id).join(' ') + ')' : ''); }
+  const dev = { grant(n) { n = n || 3; for (const id of ORDER) add(id, ITEMS[id].kind === 'braid' ? 1 : n); return inv(); }, clear() { if (has()) S.threadKit = { v: C.V, inv: {}, eq: {} }; fire({}); } };
+  return { CFG: C, item, items, cats: () => C.CATS, owned, add, inv, sockets, equip, unequip, equipped, filled, slotOpen, text, dev };
+})();
+/* ---------- THREAD STRANDS (Dominic, verbatim: "I also want the threads and braids to be lightly flowing from the glowing slot to the levitating rune halo at the
+   ledge so their is a literal physical look to it. Same could then apply to the hovering halo above the character").
+   Each equipped Thread is one light strand in its category colour (a Braid is three strands plaited together, one per attribute colour). In the Lumen Circle
+   room it runs from the slot's port up to the slot's levitating rune circle; out in the world it rises into the lock-in halo over her head (src/lockin_halo.js),
+   its lower end fading into the air. A strand is a pinned thread with a slow travelling wave (it drifts, never whips) and a couple of bright beads riding up it.
+   One pooled mesh per place (two crossed ribbons per strand, so it reads from any side); per frame only numbers are written, no allocation.
+   Numbers: THREADS_CFG.STRAND / .HALO. Public API (window.ThreadStrands): tickRoom(parent, t, ends) tickHalo(group, alpha, dt, linear) room() halo() ---------- */
+const ThreadStrands = (() => {
+  const C = THREADS_CFG, SC = C.STRAND, TAU = Math.PI * 2;
+  let TEX = null;
+  function tex() { if (TEX) return TEX; const c = document.createElement('canvas'); c.width = 4; c.height = 32; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 32);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.3, 'rgba(255,255,255,0.28)'); g.addColorStop(0.46, 'rgba(255,255,255,0.95)'); g.addColorStop(0.54, 'rgba(255,255,255,0.95)'); g.addColorStop(0.7, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 4, 32); TEX = new THREE.CanvasTexture(c); return TEX; }
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  // ---- a pool of strands in one mesh ----
+  function makePool(max, name, ro) { const seg = SC.SEG, vps = (seg + 1) * 4, N = max * vps, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), uv = new Float32Array(N * 2), idx = [];
+    for (let s = 0; s < max; s++) for (let r = 0; r < 2; r++) for (let j = 0; j < seg; j++) { const b = s * vps + r * 2 + j * 4, a0 = b, a1 = b + 1, b0 = b + 4, b1 = b + 5; idx.push(a0, b0, a1, a1, b0, b1); }
+    for (let v = 0; v < N; v++) { uv[v * 2] = 0.5; uv[v * 2 + 1] = v % 2; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.setDrawRange(0, 0);
+    // the thread itself: its true category colour (normal blend, RGBA per vertex), plus a faint additive sheen on the same geometry so it glows without washing to white
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    m.name = name; m.frustumCulled = false; m.renderOrder = ro; m.raycast = () => {}; m.userData.noTone = true; m.visible = false;
+    const gl = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(), vertexColors: true, transparent: true, opacity: SC.SHEEN, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    gl.name = name + ':sheen'; gl.frustumCulled = false; gl.renderOrder = ro + 1; gl.raycast = () => {}; gl.userData.noTone = true; m.add(gl);
+    return { mesh: m, max, seg, vps, pos, col, n: 0, peak: 0 }; }
+  const V = { a: [0, 0, 0], d: [0, 0, 0], s1: [0, 0, 0], s2: [0, 0, 0] };
+  // write strand #P.n from a to b ({x,y,z}); o: { t, ph, lv, rgb: [r,g,b], k, nk (twine index / count), r (twine radius), fade0 (fade-in length at the bottom), w, sway }
+  function strand(P, a, b, o) { if (P.n >= P.max) return; const seg = P.seg, base = P.n * P.vps; let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+    // side vectors: s1 = d x up (or x if vertical), s2 = d x s1
+    let s1x = dz, s1y = 0, s1z = -dx; let l1 = Math.hypot(s1x, s1z); if (l1 < 0.2) { s1x = 1; s1y = 0; s1z = 0; l1 = 1; } s1x /= l1; s1z /= l1;
+    const s2x = dy * s1z - dz * s1y, s2y = dz * s1x - dx * s1z, s2z = dx * s1y - dy * s1x;
+    const t = o.t, ph = o.ph || 0, W = o.w || SC.W, SW = o.sway == null ? SC.SWAY : o.sway, rgb = o.rgb, f0 = o.fade0 || 0;
+    let peak = 0;
+    for (let j = 0; j <= seg; j++) { const u = j / seg, env = Math.sin(Math.PI * u), e2 = Math.pow(env, 0.7);
+      const w1 = Math.sin(TAU * (SC.WAVES * u - SC.SPEED * t) + ph), w2 = Math.sin(TAU * (0.63 * SC.WAVES * u - 0.71 * SC.SPEED * t) + ph * 1.7 + 1.1);
+      let ox = env * SW * (s1x * w1 + s2x * 0.75 * w2), oy = env * SW * (s1y * w1 + s2y * 0.75 * w2), oz = env * SW * (s1z * w1 + s2z * 0.75 * w2);
+      if (o.nk > 1) { const th = TAU * (o.k / o.nk) + TAU * SC.TWIST_TURNS * u - t * SC.TWIST_SPIN + ph * 0.2, r = (o.r || SC.TWIST) * e2, c = Math.cos(th) * r, s = Math.sin(th) * r; ox += s1x * c + s2x * s; oy += s1y * c + s2y * s; oz += s1z * c + s2z * s; }
+      const px = a.x + dx * L * u + ox, py = a.y + dy * L * u + oy, pz = a.z + dz * L * u + oz;
+      let bd = 0; for (let q = 0; q < SC.PULSE_N; q++) { let du = u - (((t * SC.PULSE_SPEED + q / SC.PULSE_N + ph * 0.159) % 1) + 1) % 1; bd += Math.exp(-(du * du) / (SC.PULSE_W * SC.PULSE_W)); } bd = Math.min(1, bd);
+      const br = SC.BASE + SC.PULSE * bd, al = Math.min(1, (o.lv == null ? 1 : o.lv) * br * ss(0, f0 || 0.05, u) * (1 - ss(0.94, 1, u))), hw = W * (0.45 + 0.55 * env) * (1 + 0.35 * bd), wh = SC.BEAD_WHITE * bd;
+      if (al > peak) peak = al;
+      const v = base + j * 4; // ribbon 1 (s1), ribbon 2 (s2)
+      const cr = rgb[0] + (1 - rgb[0]) * wh, cg = rgb[1] + (1 - rgb[1]) * wh, cb = rgb[2] + (1 - rgb[2]) * wh; // (a bead lifts toward white)
+      const put = (vi, x, y, z) => { const k = vi * 3, k4 = vi * 4; P.pos[k] = x; P.pos[k + 1] = y; P.pos[k + 2] = z; P.col[k4] = cr; P.col[k4 + 1] = cg; P.col[k4 + 2] = cb; P.col[k4 + 3] = al; };
+      put(v, px - s1x * hw, py - s1y * hw, pz - s1z * hw); put(v + 1, px + s1x * hw, py + s1y * hw, pz + s1z * hw); put(v + 2, px - s2x * hw, py - s2y * hw, pz - s2z * hw); put(v + 3, px + s2x * hw, py + s2y * hw, pz + s2z * hw); }
+    P.n++; if (peak > P.peak) P.peak = peak; }
+  // the ribbons above interleave per point: [r1a r1b r2a r2b] - so quads of ribbon r join point j (base + r*2 + j*4) to point j+1 (+4): see makePool's index
+  function flush(P) { const g = P.mesh.geometry; g.setDrawRange(0, P.n * 2 * P.seg * 6); g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; P.mesh.visible = P.n > 0 && P.peak > 0.002; }
+  const rgbOf = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+  // ---- what is equipped -> per-slot cords (one per Thread, three per Braid), each with its own fade level ----
+  function cords() { const by = {}; if (typeof ThreadKit === 'undefined') return by; for (const f of ThreadKit.filled()) { const L = by[f.slot] = by[f.slot] || []; f.item.strands.forEach((hex, j) => L.push({ key: f.slot + ':' + f.i + ':' + j, hex })); } return by; }
+  // ---- the room: port -> levitating rune circle ----
+  const RM = { P: null, par: null, fade: {}, lastT: null };
+  function tickRoom(par, t, ends) { if (!par) return; if (!RM.P || RM.par !== par) { if (RM.P && RM.P.mesh.parent) RM.P.mesh.parent.remove(RM.P.mesh); RM.P = makePool(SC.MAX * 3, 'threadStrands', 7); RM.par = par; par.add(RM.P.mesh); RM.fade = {}; }
+    const gap = RM.lastT == null || t - RM.lastT > 0.5 || t < RM.lastT, dt = gap ? 0 : t - RM.lastT; RM.lastT = t; const step = SC.FADE_S > 0 ? dt / SC.FADE_S : 1;
+    const by = cords(), seen = {}; for (const slot in by) for (const c of by[slot]) { seen[c.key] = 1; const F = RM.fade[c.key] = RM.fade[c.key] || { lv: gap ? 1 : 0, hex: c.hex, slot }; F.hex = c.hex; F.want = 1; }
+    for (const k in RM.fade) if (!seen[k]) RM.fade[k].want = 0;
+    const P = RM.P; P.n = 0; P.peak = 0; const perSlot = {};
+    for (const k in RM.fade) { const F = RM.fade[k]; F.lv = gap ? F.want : F.lv + Math.max(-step, Math.min(step, F.want - F.lv)); if (F.lv <= 0.001 && !F.want) { delete RM.fade[k]; continue; } (perSlot[F.slot] = perSlot[F.slot] || []).push(F); }
+    let si = 0; for (const slot in perSlot) { const E = ends(slot); si++; if (!E) continue; const L = perSlot[slot]; L.forEach((F, k) => { const lv = F.lv * F.lv * (3 - 2 * F.lv); strand(P, E.a, E.b, { t, ph: si * 1.37 + k * 2.1, lv, rgb: rgbOf(F.hex), k, nk: L.length, r: SC.TWIST * (L.length > 3 ? 1.25 : 1) }); }); }
+    flush(P); }
+  // ---- the lock-in halo over her head: strands rise into the ring from the air below and outside it ----
+  const HL = { P: null, g: null, t: 0 };
+  function tickHalo(g, alpha, dt, linear) { if (!g) return; if (!HL.P || HL.g !== g) { HL.P = makePool(C.HALO.MAX * 3, 'haloStrands', 8); HL.g = g; g.add(HL.P.mesh); }
+    HL.t += dt || 0; const H = C.HALO, P = HL.P, t = HL.t; P.n = 0; P.peak = 0; if (!(alpha > 0.002)) return flush(P);
+    const list = []; const by = cords(); for (const slot in by) for (const c of by[slot]) list.push(c); const n = list.length; const per = {};
+    // a Braid's three strands share one attach point (they plait), a Thread has its own
+    const groups = []; for (const c of list) { const gk = c.key.replace(/:\d+$/, ''); if (!per[gk]) { per[gk] = []; groups.push(per[gk]); } per[gk].push(c); }
+    const ng = groups.length, rot = t * 0.05; groups.forEach((G, gi) => { const phi = TAU * gi / Math.max(1, ng) + rot + 0.4, cx = Math.cos(phi), cz = Math.sin(phi);
+      const b = { x: cx * H.R_IN, y: 0, z: cz * H.R_IN }, a = { x: cx * (H.R_IN + H.OUT), y: -H.DROP, z: cz * (H.R_IN + H.OUT) };
+      G.forEach((c, k) => { let rgb = rgbOf(c.hex); if (linear) rgb = rgb.map(enc); /* (the map's overlay pass writes linear: pre-encode, as the halo itself does) */ strand(P, a, b, { t, ph: gi * 1.9 + k * 2.3, lv: alpha, rgb, k, nk: G.length, r: SC.TWIST * 0.7, fade0: H.LEN_FADE, w: H.W, sway: H.SWAY }); }); });
+    flush(P); }
+  function info(P) { return P ? { n: P.n, visible: P.mesh.visible, inScene: !!P.mesh.parent, peak: +P.peak.toFixed(3) } : { n: 0, visible: false, inScene: false, peak: 0 }; }
+  return { tickRoom, tickHalo, room: () => Object.assign(info(RM.P), { fades: Object.fromEntries(Object.entries(RM.fade).map(([k, F]) => [k, +F.lv.toFixed(3)])) }), halo: () => info(HL.P), strand, makePool };
+})();
+/* ---------- THREADS in the Idle Menu v2 (Art's thread_equip_v1, approved by Dominic 3 Dec 2026): the HTML / CSS pieces src/idle_menu.js stitches in.
+   One Thread or Braid ring on the rim of every unlocked socket (40 deg clockwise of pure outward; the centre's up to 3 sit over its top rim), a category-coloured
+   strand from each filled ring to the centre star, a halo round the centre when it holds one; in the bottom panel a compact Thread row per socket
+   (icon, name, one-line effect, Equip / Swap) and an in-panel picker (Back, category chips, a list of owned Threads and Braids). Locked slots get none.
+   Public API (window.ThreadUI): CSS, circle(geo) -> html (strands under the sockets) + rings (over them), rows(slotId, o), picker(slotId, sock, cat) ---------- */
+const THREAD_UI = {
+  RIM_DEG: 40,                  // ring offset clockwise of pure outward (Art: clears the East pause badge)
+  RIM_R: 31, CENTRE_RIM_R: 46,  // ring centre distance from a socket's centre (px, stage units): the outer bezel edge
+  CENTRE_DEG: [-38, 0, 38],     // the centre's three rings over its top rim (deg from 12 o'clock)
+  RING: 17, RING_FILLED: 24, RING_LOCK: 15,
+  STRAND_BOW: 9,                // the 2D strand's bow (px)
+};
+const ThreadUI = (() => {
+  const U = THREAD_UI, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif';
+  const CSS = `
+#idleMenu .imTh{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:4}
+#idleMenu .imTh.e{width:${U.RING}px;height:${U.RING}px;border:1.6px solid rgba(226,194,120,.9);background:rgba(8,26,26,.25);box-shadow:0 0 0 .8px rgba(43,26,16,.75)}
+#idleMenu .imTh.f{width:${U.RING_FILLED}px;height:${U.RING_FILLED}px;border:2px solid #d4ac58;background:#2a1c12;box-shadow:0 0 0 1px #2b1a10,0 0 7px 1px var(--c);overflow:hidden}
+#idleMenu .imTh.f img{position:absolute;left:50%;top:50%;width:${U.RING_FILLED + 6}px;height:${U.RING_FILLED + 6}px;transform:translate(-50%,-50%);border-radius:50%}
+#idleMenu .imTh.l{width:${U.RING_LOCK}px;height:${U.RING_LOCK}px;border:1.3px solid #8a6a3e;background:#3a2a1a;box-shadow:0 0 0 .8px #2b1a10}#idleMenu .imTh.l img{position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%);opacity:.85}
+#idleMenu .imStr{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#idleMenu .imStr .gl{fill:none;stroke-width:5;opacity:.32;stroke-linecap:round}#idleMenu .imStr .co{fill:none;stroke-width:1.5;opacity:.95;stroke-linecap:round}
+#idleMenu .imStr .fl{fill:none;stroke:#fff6dc;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:2.5 11;opacity:.85;animation:imThFlow 1.6s linear infinite}
+@keyframes imThFlow{to{stroke-dashoffset:-27}}
+#idleMenu .imCHalo{position:absolute;transform:translate(-50%,-50%);width:102px;height:102px;border-radius:50%;pointer-events:none;border:2px solid var(--c);box-shadow:0 0 12px 3px var(--c),inset 0 0 10px 1px var(--c);opacity:.8;animation:imThHalo 2.6s ease-in-out infinite}
+@keyframes imThHalo{50%{opacity:.5}}
+#idleMenu .imThs{flex:none}#idleMenu .imThs .imRow{min-height:44px;padding:3px 2px}#idleMenu .imThs.cmp .imRow{min-height:38px;padding:1px 2px}
+#idleMenu .imRow .med.th{border-radius:7px;border:2.5px solid #b98c3e;background:#3a281a;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10}#idleMenu .imRow .med.th img{width:38px;height:38px}
+#idleMenu .imThs.cmp .imRow .med{width:34px;height:34px}#idleMenu .imThs.cmp .imRow .med.th img{width:32px;height:32px}
+#idleMenu .imRow .med.hol{border:none;box-shadow:none;background:none}#idleMenu .imRow .med.hol i{width:24px;height:24px;border-radius:50%;border:1.8px solid #8a6a3e;background:rgba(255,248,234,.5)}
+#idleMenu .imRow .med.lk{border:none;box-shadow:none;background:none}#idleMenu .imRow .med.lk img{width:20px;height:20px;opacity:.6}
+#idleMenu .imRow.lkd .nm,#idleMenu .imRow.lkd .dl{color:#8a7a62}
+#idleMenu .imRow .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 5px 1px 1px;vertical-align:middle;box-shadow:0 0 0 .6px rgba(43,26,16,.6)}
+#idleMenu .imRow .ct{font:12px ${BODY};color:#5f4a33;margin-left:5px}
+#idleMenu .imTChips{display:flex;gap:4px;margin:6px 0 4px;flex-wrap:nowrap}
+#idleMenu .imTChips button{height:22px;padding:0 6px;border-radius:7px;border:1px solid #b9996a;background:#fff8ea;color:#2b1a10;font:700 11.5px ${BODY};cursor:pointer;white-space:nowrap}#idleMenu .imTChips button.on{background:#d4efe5;border-color:#3c8f81;color:#1e5a50}
+`;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const K = () => (typeof ThreadKit !== 'undefined' ? ThreadKit : null), X = () => THREADS_CFG.TEXT;
+  const lockImg = '<img src="assets/ui/idle/g_lock.webp" alt="" draggable="false">';
+  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  // geo: { c (circle centre px), slots: [{ id, x, y, angle }] } (the open ring slots + the centre)
+  function circle(geo) { const T = K(); if (!T) return { under: '', over: '' }; const c = geo.c; let under = '', over = '', haloH = '';
+    for (const s of geo.slots) { if (!T.slotOpen(s.id)) continue; const so = T.sockets(s.id);
+      so.forEach((q, i) => { const deg = s.id === 'c' ? U.CENTRE_DEG[i] : s.angle + U.RIM_DEG, r = s.id === 'c' ? U.CENTRE_RIM_R : U.RIM_R, a = deg * Math.PI / 180, x = s.x + Math.sin(a) * r, y = s.y - Math.cos(a) * r;
+        if (!q.open) { over += `<i class="imTh l" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${lockImg}</i>`; return; }
+        if (!q.item) { over += `<i class="imTh e" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></i>`; return; }
+        const it = q.item, col = hex(it.strands[0]);
+        over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${col}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
+        if (s.id === 'c') return; // the centre's own: a halo, below
+        // the strand: ring -> centre star, a slight bow; a Braid is three thin strands side by side
+        const dx = c - x, dy = c - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        it.strands.forEach((h, j) => { const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
+          under += `<path class="gl" d="${d}" stroke="${cl}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
+      if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.strands[0])}"></i>`; } }
+    return { under: haloH + (under ? `<svg class="imStr" data-thread-strands width="${c * 2}" height="${c * 2}" viewBox="0 0 ${c * 2} ${c * 2}">${under}</svg>` : ''), over }; }
+  // the panel rows for a slot (o.compact: the centre while idle combat runs)
+  function rows(id, o) { const T = K(); if (!T || !T.slotOpen(id)) return ''; const so = T.sockets(id), x = X(), multi = so.length > 1;
+    return `<div class="imThs${o && o.compact ? ' cmp' : ''}" data-threads="${id}">` + so.map((q) => { const it = q.item;
+      if (!q.open) return `<div class="imRow imThr lkd" data-thr="${q.i}"><span class="med lk">${lockImg}</span><div class="txt"><div class="nm">${esc(x.socket.replace('{n}', q.i + 1))}</div><div class="dl">${esc(x.locked.replace('{n}', q.need))}</div></div></div>`;
+      const btn = `<button class="imB row teal" data-act="tequip" data-i="${q.i}">${it ? x.swap : x.equip}</button>`;
+      if (!it) return `<div class="imRow imThr" data-thr="${q.i}"><span class="med hol"><i></i></span><div class="txt"><div class="nm">${esc(x.empty)}${multi ? `<span class="ct">${esc(x.socket.replace('{n}', q.i + 1))}</span>` : ''}</div></div>${btn}</div>`;
+      return `<div class="imRow imThr" data-thr="${q.i}" data-item="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}</div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div>${btn}</div>`; }).join('') + `</div>`; }
+  // the in-panel picker for one socket
+  function picker(id, i, cat, name) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
+    const head = `<div class="imTR"><div class="imT">${esc(name)}${id === 'c' ? ' ' + (i + 1) : ''} · ${esc(cur ? cur.short : x.empty)}</div><span style="display:flex;gap:6px">${cur ? `<button class="imB ghost sm" data-act="tremove">${x.remove}</button>` : ''}<button class="imB ghost sm" data-act="tback">${x.back}</button></span></div>`;
+    const chips = `<div class="imTChips">` + C.CHIPS.map((k) => `<button class="${k === cat0 ? 'on' : ''}" data-act="tchip" data-cat="${k}">${esc(k === 'all' ? x.all : C.CATS[k].chip)}</button>`).join('') + `</div>`;
+    const L = T.items(cat0).filter((it) => T.owned(it.id) > 0);
+    const list = L.length ? `<div class="imList" data-thread-list>` + L.map((it) => `<div class="imRow" data-pick="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
+      : `<div class="imEmpty"><span>${esc(x.none)}</span></div>`;
+    return head + chips + list; }
+  return { CSS, circle, rows, picker };
 })();
 </script>
 </body></html>

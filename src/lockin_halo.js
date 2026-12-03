@@ -54,7 +54,8 @@ const LockInHalo = (() => {
     const e = u.a * u.a * (3 - 2 * u.a), pu = 1 - CFG.PULSE * 0.5 + CFG.PULSE * 0.5 * Math.sin(u.t * TAU * CFG.PULSE_HZ);
     u.spin += ((lock === 'fight' ? CFG.SPIN_FIGHT : CFG.SPIN) - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
     u.ring.material.opacity = CFG.OP * e * pu; u.mist.material.opacity = CFG.MIST_OP * e * (0.8 + 0.2 * Math.sin(u.t * TAU * CFG.PULSE_HZ * 0.7 + 1.3));
-    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e)); return g; }
+    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e));
+    if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
   function stats(rig) { const g = rig && rig.halo; if (!g) return { built: false }; let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); rig.root.updateMatrixWorld(true); const sy = rig.root.scale.y || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc; /* (head centre height in her root's own metres) */ return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: g.position.y }; }
   return { CFG, tick, stats, build };
 })();
