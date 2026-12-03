@@ -78,8 +78,9 @@ const IdleCombat = (() => {
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
     const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR = Math.max(0, Dk - regen * tW) / regen, t = tF + tW + tR;
     let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
+    const pk = !opt.noPack && typeof BeastTree !== 'undefined' && typeof Beasts !== 'undefined' ? BeastTree.packHunt(!!opt.offline) : 0; K *= 1 + pk; // (Tether Beasts, Camp > Pack Hunt: +1% idle kills per hour per rank, +5% cap, while a beast is awake)
     const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
-    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
+    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
 
   // ---- the enemy list: kinds near her, nearest first ----
   function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
@@ -130,7 +131,7 @@ const IdleCombat = (() => {
 
   // ---- offline: settle real time away for the active idle combat ----
   function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const capH = (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || 72, ms = Math.min(realMs, capH * 3600e3), h = ms / 3600e3;
-    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
+    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF, offline: true }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
     for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
     let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
     let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0 }); } catch (e) { console.error(e); } // (Tether Beasts) beast XP + captures for the kills while away

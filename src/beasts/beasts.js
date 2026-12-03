@@ -37,6 +37,7 @@ const Beasts = (() => {
     b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
     for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
     b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
+    b.tree = typeof BeastTree !== 'undefined' ? BeastTree.clean(b.tree) : (b.tree && typeof b.tree === 'object' && !Array.isArray(b.tree) ? b.tree : {}); // (skill branch ranks: src/beasts/branch.js)
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
@@ -50,8 +51,11 @@ const Beasts = (() => {
   const info = (id) => T[id] || null, name = (id) => (T[id] ? T[id].name : String(id));
   const B = (x) => (typeof x === 'number' ? get(x) : x);
   // stat(L) = base + growth x (L - 1), rounded; atkS is the fixed 3 s swing
-  function stats(x, L) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
-    const f = (i) => Math.round(d.base[i] + d.growth[i] * (L - 1)); return { level: L, hp: f(0), str: f(1), def: f(2), acc: f(3), atkS: 3 }; }
+  // + the Fang nodes (BeastTree.statBonus: Hearty / Claws / Hide / Aim / Pack / Alpha, +40% cap per stat), applied once to the formula stat; { raw: true } = the formula alone.
+  // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
+  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
+    const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
+    const f = (i, k) => Math.round((d.base[i] + d.growth[i] * (L - 1)) * (1 + (bt ? bt.statBonus(k, ctx) : 0))); return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }
@@ -76,27 +80,32 @@ const Beasts = (() => {
 
   // ---- capture + pity ----
   const meter = (id) => (T[id] && !T[id].boss ? (st().meter[id] || 0) / TOTAL : 0); // 0..1 (bosses have none)
-  function chance(id, source, P) { const d = T[id]; if (!d) return 0; const base = C.CAPTURE[d.boss ? 'boss' : 'regular'][source === 'idle' ? 'idle' : 'active'], c = CB(); P = P || (c && c.playerStats ? c.playerStats() : null);
-    return Math.min(1, c ? (d.boss ? c.bossBeastChance(base, P) : c.beastChance(base, P)) : base); }
+  // the capture chance of one kill. Pool (spec v1.1): Beast / Boss lure (Combat) + the Hunt / Camp nodes (BeastTree) are ADDED, then capped (+50% regulars, +30% bosses), relative to the base.
+  // `run` = kills in a row on this species before this kill (Stakeout); default = the live streak
+  function chance(id, source, P, run) { const d = T[id]; if (!d) return 0; const base = C.CAPTURE[d.boss ? 'boss' : 'regular'][source === 'idle' ? 'idle' : 'active'], c = CB(); P = P || (c && c.playerStats ? c.playerStats() : null);
+    const lure = c ? (d.boss ? c.bossBeastChance(1, P) : c.beastChance(1, P)) - 1 : 0, node = typeof BeastTree !== 'undefined' ? BeastTree.captureBonus(id, source === 'idle' ? 'idle' : 'active', run == null ? runOf(id) : run) : 0;
+    return Math.min(1, base * (1 + Math.min(d.boss ? C.POOL_CAP.boss : C.POOL_CAP.regular, lure + node))); }
+  let streak = { id: null, n: 0 }; // kills in a row on one species (Stakeout); not saved: a reload starts a new run
+  const runOf = (id) => (streak.id === id ? streak.n : 0);
   // one kill's roll: the species' pity meter first (regular only), then the chance. { hit, pity }
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
   function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
-  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; tally(k.id, 1);
+  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; const p0 = T[k.id] ? chance(k.id, src) : 0; tally(k.id, 1); // (the chance is read before this kill joins the run)
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
-    let got = null; if (T[k.id]) { const r = roll(k.id, src, chance(k.id, src)); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
+    let got = null; if (T[k.id]) { const r = roll(k.id, src, p0); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
     return { source: src, xp: gave, captured: got }; }
   // n kills in bulk (offline): the same per-kill roll and meter. Returns the beasts caught.
-  function rollBulk(id, n, source) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const p = chance(id, source);
-    for (let i = 0; i < n; i++) { const r = roll(id, source, p); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
+  function rollBulk(id, n, source, run0) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const r0 = run0 == null ? runOf(id) : run0, P = CB() && CB().playerStats ? CB().playerStats() : null, pLo = chance(id, source, P, 0), pHi = chance(id, source, P, 1e9), cut = typeof BeastTree !== 'undefined' ? BeastTree.STAKEOUT_RUN : Infinity;
+    for (let i = 0; i < n; i++) { const r = roll(id, source, r0 + i >= cut ? pHi : pLo); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
   // IdleCombat.settle: kills x xp for each idle beast (awake: none is passed out while away), and the captures
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
     if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
-    tally(k.id, n);
-    const got = rollBulk(k.id, n, 'idle'); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
+    const run0 = runOf(k.id); tally(k.id, n);
+    const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
   // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
   const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
@@ -111,7 +120,7 @@ const Beasts = (() => {
 
   // ---- the Beast book: seen (first sighting: within the map's name-plate range, or a kill), kills (every real kill: map, idle, offline), captured ----
   function see(id) { if (!T[id] || !has()) return false; const b = st(); if (b.seen[id]) return false; b.seen[id] = Date.now(); fire('seen', { id, name: T[id].name }); return true; }
-  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); b.kills[id] = (b.kills[id] || 0) + n; see(id); }
+  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); if (streak.id !== id) streak = { id, n: 0 }; streak.n += n; b.kills[id] = (b.kills[id] || 0) + n; see(id); }
   const seenAt = (id) => st().seen[id] || 0, kills = (id) => st().kills[id] || 0, caught = (id) => st().caught[id] || 0;
   const status = (id) => (count(id) > 0 || caught(id) > 0 ? 'captured' : kills(id) > 0 ? 'killed' : seenAt(id) ? 'seen' : 'unseen');
   const seeR = () => C.SEEN_M || (typeof HEALTH_BARS !== 'undefined' && HEALTH_BARS.NAME_R_M) || 30;
@@ -122,5 +131,5 @@ const Beasts = (() => {
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
-    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+    mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();

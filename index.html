@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='e7cbcff6';
+<script>window.HD_BUILD='8dda3357';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e7cbcff6</div>
-<script src="assets/vendor/three.min.js?v=e7cbcff6"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8dda3357</div>
+<script src="assets/vendor/three.min.js?v=8dda3357"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3689,11 +3689,19 @@ const SkillTree = (() => {
   const GOLD = '#ffd25a', INK = '#2b1a10';
   // ---- the combat module (src/combat.js) owns the node table, the allocations (S.skill), the points (1 per Combat level), costs and prerequisites:
   // this screen only reads its state and asks it to add / remove one point at a time
-  const api = {
+  const CAPI = {
     nodes: () => Combat.NODES, node: (id) => Combat.NODE[id], st: (id) => Combat.nodeState(id),
     points: () => Combat.pointsLeft(), total: () => Combat.pointsTotal(), spent: () => Combat.pointsSpent(),
     spend: (id, k = 1) => { let n = 0; while (n < k && Combat.addPoint(id)) n++; return n; }, /* (each point checked by the module: max, prerequisite, points left) */
     refund: (id, k = 1) => { let n = 0; while (n < k && Combat.removePoint(id)) n++; return n; } };
+  // ... and the Tether Beasts branch (src/beasts/branch.js, global BeastTree) has the same shape, paid in Beast Knots (Beasts.knots), so one set of screens draws both
+  const BAPI = {
+    nodes: () => BeastTree.NODES, node: (id) => BeastTree.NODE[id], st: (id) => BeastTree.state(id),
+    points: () => BeastTree.left(), total: () => BeastTree.left() + BeastTree.spent(), spent: () => BeastTree.spent(),
+    spend: (id, k = 1) => { let n = 0; while (n < k && BeastTree.add(id)) n++; return n; },
+    refund: (id, k = 1) => { let n = 0; while (n < k && BeastTree.remove(id)) n++; return n; } };
+  const isB = () => U.view === 'beasts', cur = () => (isB() ? BAPI : CAPI);
+  const api = { nodes: () => cur().nodes(), node: (id) => cur().node(id), st: (id) => cur().st(id), points: () => cur().points(), total: () => cur().total(), spent: () => cur().spent(), spend: (id, k) => cur().spend(id, k), refund: (id, k) => cur().refund(id, k) };
   // ---- Art's stage and pictures (pt = CSS px; the stage is scaled down on smaller screens)
   const ST = { w: 390, h: 844, win: { x: 26, y: 232, w: 338, h: 512 }, tw: { x: 26, y: 146, w: 338, h: 506 }, tray: { x: 20, y: 496, w: 350, h: 248 }, pitch: 60 };
   const SUB = [['might', 'Might'], ['vitality', 'Vitality'], ['spoils', 'Spoils']];
@@ -3701,7 +3709,7 @@ const SkillTree = (() => {
   // where each bunch sits in the painting (864 x 1152): its label plate and its tap zone
   const IMG = { w: 864, h: 1152 };
   const BUNCH = { vitality: { plate: [430, 330], hit: [430, 170] }, might: { plate: [190, 372], hit: [190, 235] }, spoils: { plate: [665, 372], hit: [665, 235] }, production: { plate: [150, 640], hit: [150, 495] }, beasts: { plate: [715, 640], hit: [715, 500] } };
-  const SOON = { production: { n: 'Production', slots: false }, beasts: { n: 'Tether Beasts', slots: true } };
+  const SOON = { production: { n: 'Production', slots: false } }; // (Tether Beasts opened with the skill branch: view 'beasts')
   // short labels (Art's list, notes.md): the long NODES text is not shown
   const SHORT = { strength: '+1 Strength / pt', vigor: '+3 HP / pt', haste: '+1% attack speed / pt', heavy_blow: 'Every 5th hit \u00d71.5', boss_slayer: '+2% boss damage / pt', lifesteal: 'Heal 1% of damage / pt',
     quick_mend: 'Regen 2% \u2192 4% HP/s', second_wind: 'Heal 20% under 25% HP', victory_breath: 'Heal 5% on a kill', ward: 'Start fights with a 10% shield', guard: '+2 Defense / pt', parry: '+1% chance to block / pt',
@@ -3713,20 +3721,21 @@ const SkillTree = (() => {
   const slotsOpenN = () => SLOT_IDS.filter(slotOpen).length;
   const slotNext = () => IdleSlots.next();
 
-  const U = { view: 'tree', sub: 'might', sel: null, k: 1, reset: false, soon: null, scroll: 0 };
+  const U = { view: 'tree', sub: 'might', bsub: 'hunt', sel: null, k: 1, reset: false, soon: null, scroll: 0 };
   const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const node = (id) => api.node(id);
   const stateOf = (n) => { const q = api.st(n.id); return q.maxed ? 'maxed' : !q.reqMet ? 'locked' : q.ranks > 0 ? 'partial' : 'available'; };
-  const subName = (k) => (SUB.find((q) => q[0] === k) || [0, k])[1];
+  const subName = (k) => k === 'beasts' ? 'Tether Beasts' : (SUB.find((q) => q[0] === k) || (typeof BeastTree !== 'undefined' ? BeastTree.LIMBS.map((l) => [l.id, l.name]).find((q) => q[0] === k) : 0) || [0, k])[1];
   const subNodes = (k) => api.nodes().filter((n) => n.sub === k);
-  const subAvail = (k) => subNodes(k).some((n) => api.st(n.id).canAdd);
-  const ptsTxt = (n) => `${n} point${n === 1 ? '' : 's'}`;
+  const subAvail = (k) => k === 'beasts' ? BeastTree.NODES.some((n) => BeastTree.state(n.id).canAdd) : subNodes(k).some((n) => api.st(n.id).canAdd);
+  const ptsTxt = (n) => (isB() ? `${n} Knot${n === 1 ? '' : 's'}` : `${n} point${n === 1 ? '' : 's'}`);
   const line = (n) => SHORT[n.id] || n.text;
   // what a rank count gives, from the node's own per-point table (Combat.NODE[id].per) - display only, nothing recomputed
   const UNIT = { str: [1, ' Str'], hp: [1, ' HP'], atkSpeed: [100, '% speed'], bossDmg: [100, '% boss dmg'], lifesteal: [100, '% lifesteal'], coinMult: [100, '% coins'], beastMult: [100, '% beast'], bossBeastMult: [100, '% boss beast'], def: [1, ' Def'], parry: [100, '% parry'] };
-  const effect = (n, r) => { const k = n.per && Object.keys(n.per)[0]; if (k && UNIT[k]) return '+' + +(r * n.per[k] * UNIT[k][0]).toFixed(2) + UNIT[k][1]; return n.max === 1 ? (r ? 'On' : 'Off') : r + '/' + n.max; };
+  const effect = (n, r) => { if (isB()) return BeastTree.effectText(n, r); const k = n.per && Object.keys(n.per)[0]; if (k && UNIT[k]) return '+' + +(r * n.per[k] * UNIT[k][0]).toFixed(2) + UNIT[k][1]; return n.max === 1 ? (r ? 'On' : 'Off') : r + '/' + n.max; };
   // the open nodes first, then the gate band, then the gated ones (Art: positions())
-  function layout(sub) { const ids = subNodes(sub), open = ids.filter((n) => !n.req), gated = ids.filter((n) => n.req), rows = []; let y = 40; /* centre of the first row inside the window (mock y 272 - 232) */
+  function layout(sub) { if (isB()) { let y = 40; const rows = subNodes(sub).map((n) => { const r = [n, y]; y += ST.pitch; return r; }); return { rows, gate: null, need: 0, end: y }; } /* (the branch: table order, each row names its own unlock) */
+    const ids = subNodes(sub), open = ids.filter((n) => !n.req), gated = ids.filter((n) => n.req), rows = []; let y = 40; /* centre of the first row inside the window (mock y 272 - 232) */
     for (const n of open) { rows.push([n, y]); y += ST.pitch; } let gate = null, need = 0;
     if (gated.length) { gate = y - ST.pitch + 43; y += 26; need = Math.max(...gated.map((n) => Math.max(...Object.values(n.req)))); for (const n of gated) { rows.push([n, y]); y += ST.pitch; } }
     return { rows, gate, need, end: y }; }
@@ -3741,43 +3750,51 @@ const SkillTree = (() => {
   const pts = () => { const n = api.points(); return `<span class="stPts${n > 0 ? '' : ' z'}" data-st="pts" data-n="${n}">${star(8.2, n > 0 ? '#d8fff6' : '#cfc7b0')}<span>${ptsTxt(n)}</span></span>`; };
   const btn = (cls, st, label, x, y, w, h, extra = '') => `<button class="stB ${cls}" data-st="${st}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" ${extra}>${label}</button>`;
   function header(title, back, withPts) { return `<button class="stX0" data-st="close" aria-label="Close the Skill Tree"></button>${back ? '<button class="stBk" data-st="back" aria-label="Back"></button>' : `<span class="stSt">${star(10, '#f3d78f')}</span>`}<h2 class="stT${back ? ' bk' : ''}">${esc2(title)}</h2>${withPts ? pts() : ''}`; }
-  const footer = () => btn('ghost', 'reset', 'Reset', 22, 756, 112, 40, Combat.canReset() ? '' : 'disabled') + btn('brown', 'close', 'Close', 262, 756, 108, 40);
-  const medal = (n, s, px, cls = '') => `<img class="stMed${cls}" src="${M}node_${SHAPE[n.id] || 'shard'}_${s}.webp" alt="" draggable="false" width="${px}" height="${px}">`;
+  const footer = () => btn('ghost', 'reset', 'Reset', 22, 756, 112, 40, (isB() ? BeastTree.spent() > 0 : Combat.canReset()) ? '' : 'disabled') + btn('brown', 'close', 'Close', 262, 756, 108, 40);
+  const medal = (n, s, px, cls = '') => `<img class="stMed${cls}" src="${M}node_${SHAPE[n.id] || n.shape || 'shard'}_${s}.webp" alt="" draggable="false" width="${px}" height="${px}">`;
 
   // ---- main screen: the tree
   function strips() { const L = Combat.level(), f = xpFrac(), no = slotsOpenN(), nx = slotNext();
     const glyph = `<svg class="stGl" width="44" height="44" viewBox="-22 -22 44 44"><circle r="21.2" fill="#16403a" stroke="#c19443" stroke-width="1.6"/><circle r="17.4" fill="none" stroke="#2c6b60" stroke-width=".8"/>${SLOT_IDS.slice(1).map((id, j) => { const a = (-90 + j * 45) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 14.5).toFixed(2)}" cy="${(Math.sin(a) * 14.5).toFixed(2)}" r="3.3" fill="${slotOpen(id) ? '#8ff6ff' : '#7a5524'}" stroke="${INK}" stroke-width=".5"/>`; }).join('')}<circle r="4.4" fill="${slotOpen('c') ? '#8ff6ff' : '#7a5524'}" stroke="${INK}" stroke-width=".5"/></svg>`;
     return `<button class="stCard stLvl" data-st="levels" style="left:26px;top:98px" aria-label="Combat level ${L}, unlocks"><b>Combat</b><span class="lv">Lv ${L}</span><span class="bar"><i style="width:${Math.max(2, f * 100).toFixed(1)}%"></i></span><em>${Math.round(f * 100)}%</em></button>
       <button class="stCard stIdle" data-st="levels" style="left:26px;top:662px" aria-label="Idle slots, ${no} of 9 open">${glyph}<span class="tx"><b>Idle slots</b><small>${no} of 9 open</small></span>${nx ? `<span class="nx"><small>Next slot</small><span class="pill">${lock(13, '#d9b25a')}<b>Lv ${nx.lv}</b></span></span>` : '<span class="nx all">All open</span>'}</button>`; }
-  function plate(k) { const open = k === 'might' || k === 'vitality' || k === 'spoils', sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, nm = open ? subName(k) : SOON[k].n; let [ix, iy] = BUNCH[k].plate; let x = ox + ix * sc; const y = iy * sc;
-    if (!open) x = Math.min(Math.max(x, 58), ST.tw.w - 58);
-    const sub = open ? `${Combat.subSpent(k)} pts` : `${lock(11, '#b9ae94', '#b9ae94')}Soon`;
+  function plate(k) { const open = k === 'might' || k === 'vitality' || k === 'spoils' || k === 'beasts', sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, nm = open ? subName(k) : SOON[k].n; let [ix, iy] = BUNCH[k].plate; let x = ox + ix * sc; const y = iy * sc;
+    if (!open) x = Math.min(Math.max(x, 58), ST.tw.w - 58); else if (k === 'beasts') x = Math.min(x, ST.tw.w - 70); /* (the Tether Beasts plate is wider: keep it, and its + dot, on the board) */
+    const sub = open ? (k === 'beasts' ? `${Beasts.knots()} Knots` : `${Combat.subSpent(k)} pts`) : `${lock(11, '#b9ae94', '#b9ae94')}Soon`;
     return `<button class="stPl ${open ? 'lit' : 'soon'}" data-st="branch" data-b="${k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-label="${esc2(nm)}${open ? '' : ', Coming soon'}"><b>${esc2(nm)}</b><small>${sub}</small>${open && subAvail(k) ? dot() : ''}</button>`; }
   function hit(k) { const sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, [ix, iy] = BUNCH[k].hit; return `<button class="stHit" data-st="branch" data-b="${k}" tabindex="-1" aria-hidden="true" style="left:${(ox + ix * sc).toFixed(1)}px;top:${(iy * sc).toFixed(1)}px"></button>`; }
   function viewTree() { const sc = ST.tw.h / IMG.h, iw = IMG.w * sc, ks = ['vitality', 'might', 'spoils', 'production', 'beasts'];
-    return `${header('Skill Tree', false, true)}${strips()}<div class="stTw" style="left:${ST.tw.x}px;top:${ST.tw.y}px;width:${ST.tw.w}px;height:${ST.tw.h}px"><img src="${M}tree.webp" alt="" draggable="false" style="width:${iw.toFixed(1)}px;height:${ST.tw.h}px;left:${(-(iw - ST.tw.w) / 2).toFixed(1)}px"><div class="stTwA" role="img" aria-label="The v10 Lumenite tree: Might left, Vitality the crown, Spoils right; Production and Tether Beasts dimmed, coming soon"></div>${ks.map(hit).join('')}${ks.map(plate).join('')}</div>${footer()}`; }
+    return `${header('Skill Tree', false, true)}${strips()}<div class="stTw" style="left:${ST.tw.x}px;top:${ST.tw.y}px;width:${ST.tw.w}px;height:${ST.tw.h}px"><img src="${M}tree.webp" alt="" draggable="false" style="width:${iw.toFixed(1)}px;height:${ST.tw.h}px;left:${(-(iw - ST.tw.w) / 2).toFixed(1)}px"><div class="stTwA" role="img" aria-label="The v10 Lumenite tree: Might left, Vitality the crown, Spoils right; Production dimmed, coming soon; Tether Beasts lit"></div>${ks.map(hit).join('')}${ks.map(plate).join('')}</div>${footer()}`; }
 
   // ---- branch screen (Combat > Might / Vitality / Spoils)
   function tabs() { return SUB.map(([k, nm], i) => `<button class="stB tab ${k === U.sub ? 'teal' : 'ghost'}" data-st="tab" data-sub="${k}" style="left:${26 + i * 115}px;top:96px;width:108px;height:32px">${nm}${subAvail(k) ? dot() : ''}</button>`).join(''); }
   function subCard() { const k = U.sub, n = subNodes(k).length; return `<div class="stCard stSubC" style="left:26px;top:136px"><img src="${M}bunch_${k}.webp" alt="" draggable="false"><b>${subName(k)}</b><span class="chips"><span class="chip">${star(8.4, '#2f9c8c')}${Combat.subSpent(k)} pts</span><span class="chip">${n} nodes</span></span></div>`; }
   function row(n, cy) { const s = stateOf(n), q = api.st(n.id), r = q.ranks, lk = s === 'locked', sel = U.sel === n.id;
-    const need = lk ? Object.entries(n.req || {}).map(([k, v]) => `Needs ${v} ${subName(k)}`).join(' \u00b7 ') : '';
-    return `<button class="stRow ${s}${sel ? ' sel' : ''}" data-st="node" data-id="${n.id}" data-state="${s}" style="top:${cy - 27}px"><span class="md">${medal(n, s, 56)}</span><span class="cd"><b>${esc2(n.name)}${lk ? lock(15, '#b9ae94') : ''}</b><small${lk ? ' class="no"' : ''}>${esc2(lk ? need : line(n))}</small>${s === 'maxed' ? '<span class="mx">Max</span>' : `<em>${r}/${n.max}</em>`}${n.cost > 1 && s !== 'maxed' ? `<span class="cp">${n.cost} pts</span>` : ''}</span></button>`; }
+    const need = lk ? (isB() ? BeastTree.needText(n.id) : Object.entries(n.req || {}).map(([k, v]) => `Needs ${v} ${subName(k)}`).join(' \u00b7 ')) : '', na = isB() && n.live === 'none' ? '<span class="na">Not active yet</span>' : '';
+    return `<button class="stRow ${s}${sel ? ' sel' : ''}" data-st="node" data-id="${n.id}" data-state="${s}" style="top:${cy - 27}px"><span class="md">${medal(n, s, 56)}</span><span class="cd"><b>${esc2(n.name)}${lk ? lock(15, '#b9ae94') : ''}${na}</b><small${lk ? ' class="no"' : ''}>${esc2(lk ? need : line(n))}</small>${s === 'maxed' ? '<span class="mx">Max</span>' : `<em>${r}/${n.max}</em>`}${n.cost > 1 && s !== 'maxed' ? `<span class="cp">${n.cost} ${isB() ? 'Knots' : 'pts'}</span>` : ''}</span></button>`; }
   function viewCombat() { const L = layout(U.sub), W = ST.win, h = Math.max(W.h, L.end + (U.sel ? 360 : 0)), have = Combat.reqSpent(U.sub);
     const gate = L.gate == null ? '' : `<div class="stGate ${have >= L.need ? 'ok' : 'no'}" style="top:${L.gate - 12}px">${have >= L.need ? check('#eafff8') : lock(14, '#b9ae94')}<b>${subName(U.sub)} ${have} / ${L.need}</b></div>`;
     return `${header('Combat', true, true)}${tabs()}${subCard()}<div class="stWin${U.sel ? ' hasSel' : ''}" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><div class="stScr"${U.sel ? ' data-st="unsel"' : ''}><div class="stMap" style="height:${h}px"><div class="stLimb" style="height:${Math.max(0, L.end - 30 - 4)}px"></div>${gate}${L.rows.map(([n, cy]) => row(n, cy)).join('')}</div></div></div>${U.sel ? sheet(node(U.sel)) : ''}${footer()}`; }
+  // ---- Tether Beasts branch screen (limbs Hunt / Fang / Camp / Bond; Bond is dormant), the same rows, tray and cost stepper, paid in Beast Knots
+  function btabs() { return BeastTree.LIMBS.map((l, i) => `<button class="stB tab ${l.id === U.bsub ? 'teal' : 'ghost'}" data-st="tab" data-sub="${l.id}" style="left:${26 + i * 86}px;top:96px;width:80px;height:32px">${l.name}${l.id !== 'bond' && subAvail(l.id) ? dot() : ''}</button>`).join(''); }
+  function bcard() { const k = U.bsub, n = subNodes(k).length, soon = k === 'bond';
+    return `<div class="stCard stSubC" style="left:26px;top:136px"><img src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b>${subName(k)}</b><span class="chips"><span class="chip">${soon ? lock(10, '#b9ae94', '#b9ae94') + 'Soon' : BeastTree.spent(k) + ' Knots'}</span><span class="chip">${n} nodes</span></span></div>`; }
+  function kpill() { const n = BeastTree.left(); return `<span class="stPts${n > 0 ? '' : ' z'}" data-st="pts" data-n="${n}"><img class="stKn" src="assets/ui/beasts/knot.webp" alt="" width="20" height="20"><span>${n} Knot${n === 1 ? '' : 's'}</span></span>`; }
+  function viewBeasts() { const L = layout(U.bsub), W = ST.win, h = Math.max(W.h, L.end + (U.sel ? 360 : 0));
+    return `${header('Tether Beasts', true, false)}${kpill()}${btabs()}${bcard()}<div class="stWin${U.sel ? ' hasSel' : ''}" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><div class="stScr"${U.sel ? ' data-st="unsel"' : ''}><div class="stMap" style="height:${h}px"><div class="stLimb" style="height:${Math.max(0, L.end - 30 - 4)}px"></div>${L.rows.map(([n, cy]) => row(n, cy)).join('')}</div></div></div>${U.sel ? sheet(node(U.sel)) : ''}${footer()}`; }
   function sheet(n) { if (!n) return ''; const q = api.st(n.id), r = q.ranks, p = api.points(), s = stateOf(n), room = q.reqMet ? Math.max(0, Math.min(n.max - r, Math.floor(p / Math.max(1, n.cost)))) : 0, k = U.k = Math.max(1, Math.min(U.k, Math.max(1, room)));
     const can = q.canAdd && k <= room, canR = q.canRemove, sub = subName(n.sub), nx = Math.min(n.max, r + k), pc = n.cost * k, T = ST.tray;
     const tile = (lab, v, on) => `<span class="t${on ? ' on' : ''}"><small>${lab}</small><b data-st="${lab.toLowerCase()}">${esc2(v)}</b></span>`;
     let mid;
-    if (s === 'locked') { const [[sk, need]] = Object.entries(n.req), have = Combat.reqSpent(sk); mid = `<div class="stLn bad"><b>Needs ${need} in ${subName(sk)}</b><b>${have} / ${need}</b></div><div class="stBarT"><i style="width:${Math.min(100, have / need * 100).toFixed(1)}%"></i></div>`; }
+    if (s === 'locked' && isB()) { const u = q.reqs.find((x) => !x.ok) || { txt: 'Locked' }; mid = q.dormant ? `<div class="stLn bad"><b>${esc2(u.txt)}</b></div>` : `<div class="stLn bad"><b>Needs ${esc2(u.txt)}</b>${u.need > 1 ? `<b>${u.have} / ${u.need}</b>` : ''}</div>${u.need > 1 ? `<div class="stBarT"><i style="width:${Math.min(100, u.have / u.need * 100).toFixed(1)}%"></i></div>` : ''}`; }
+    else if (s === 'locked') { const [[sk, need]] = Object.entries(n.req), have = Combat.reqSpent(sk); mid = `<div class="stLn bad"><b>Needs ${need} in ${subName(sk)}</b><b>${have} / ${need}</b></div><div class="stBarT"><i style="width:${Math.min(100, have / need * 100).toFixed(1)}%"></i></div>`; }
     else if (s === 'maxed') mid = `<div class="stLn ok"><b>Maxed \u00b7 refund gives ${ptsTxt(n.cost)}</b><b>${p} left</b></div>`;
     else mid = `<div class="stLn"><b>Cost ${ptsTxt(pc)}</b><b class="ok">${p} left</b></div>`;
-    const why = q.why === 'max' ? 'Maxed' : q.why === 'req' ? 'Locked' : q.why === 'points' ? `Need ${ptsTxt(n.cost)}` : '';
-    const label = can ? `Confirm \u00b7 ${pc} pt${pc === 1 ? '' : 's'}` : why || 'Confirm';
+    const why = q.why === 'max' ? 'Maxed' : q.why === 'req' ? 'Locked' : q.why === 'points' || q.why === 'knots' ? `Need ${ptsTxt(n.cost)}` : q.why === 'dormant' ? 'Soon' : '';
+    const label = can ? (isB() ? `Confirm \u00b7 ${pc} Knots` : `Confirm \u00b7 ${pc} pt${pc === 1 ? '' : 's'}`) : why || 'Confirm';
     const stepOn = s !== 'locked' && s !== 'maxed';
     return `<div class="stTray stCard" data-st="sheet" data-id="${n.id}" data-state="${s}" style="left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px">
-      <span class="md">${medal(n, s, 52)}</span><b class="nm">${esc2(n.name)}</b><small class="sb">${esc2(sub)} \u00b7 ${esc2(line(n))}</small><b class="rk" data-st="rank">${r}/${n.max}</b><button class="stB ghost rf" data-st="refund" ${canR ? '' : 'disabled'} aria-label="Refund ${ptsTxt(n.cost)}">Refund</button><hr>
+      <span class="md">${medal(n, s, 52)}</span><b class="nm">${esc2(n.name)}${isB() && n.live === 'none' ? '<span class="na">Not active yet</span>' : ''}</b><small class="sb">${esc2(sub)} \u00b7 ${esc2(line(n))}</small><b class="rk" data-st="rank">${r}/${n.max}</b><button class="stB ghost rf" data-st="refund" ${canR ? '' : 'disabled'} aria-label="Refund ${ptsTxt(n.cost)}">Refund</button><hr>
       <div class="tiles">${tile('Now', effect(n, r), false)}${tile('Next', effect(n, s === 'maxed' ? r : nx), s !== 'maxed')}${tile('Max', effect(n, n.max), s === 'maxed')}</div>${mid}
       <div class="stQ${s === 'locked' ? ' lo' : ''}"><button class="stPM m" type="button" data-st="minus" aria-label="One less" ${stepOn && k > 1 ? '' : 'disabled'}></button><span class="stF" data-st="k">${stepOn ? k : 1}</span><button class="stPM p" type="button" data-st="plus" aria-label="One more" ${stepOn && k < room ? '' : 'disabled'}></button><button class="stB teal go" type="button" data-st="confirm" ${can ? '' : 'disabled'}>${esc2(label)}</button></div></div>`; }
 
@@ -3796,26 +3813,26 @@ const SkillTree = (() => {
   // ---- the small cards over the dimmed tree
   function soonCard() { const q = SOON[U.soon]; if (!q) return ''; const lv = Combat.level(), beast = Combat.BEAST_SLOT_LEVELS.map((L, i) => ({ n: 'Slot ' + (i + 1), lv: L, open: lv >= L }));
     return `<div class="stOv" data-st="soon-ok"><div class="stCard stPop soon${q.slots ? ' sl' : ''}" role="alertdialog" aria-label="${esc2(q.n)}, Coming soon" data-soon="${U.soon}" style="top:300px" data-st="keep">${lock(34, '#d9b25a')}<h3>${esc2(q.n)}</h3><p>Coming soon</p>${q.slots ? `<h4>Beast slots</h4>${tiles(beast, lv, 'sm')}` : ''}${btn('brown ok', 'soon-ok', 'OK', 97, q.slots ? 192 : 114, 104, 38)}</div></div>`; }
-  function resetCard() { const c = Combat.RESET_COST;
-    return `<div class="stOv"><div class="stCard stPop rs" role="alertdialog" aria-label="Reset tree?" style="top:318px"><h3>Reset tree?</h3><p>Get back ${ptsTxt(api.spent())}</p><span class="free">${c === 0 ? 'Free' : c + ' gold'}</span>${btn('ghost kp', 'reset-cancel', 'Keep', 16, 114, 120, 42)}${btn('brown rsb', 'reset-confirm', 'Reset', 162, 114, 120, 42, Combat.canReset() ? '' : 'disabled')}</div></div>`; }
+  function resetCard() { const c = isB() ? 0 : Combat.RESET_COST, can = isB() ? BeastTree.spent() > 0 : Combat.canReset();
+    return `<div class="stOv"><div class="stCard stPop rs" role="alertdialog" aria-label="Reset tree?" style="top:318px"><h3>Reset tree?</h3><p>Get back ${ptsTxt(api.spent())}</p><span class="free">${c === 0 ? 'Free' : c + ' gold'}</span>${btn('ghost kp', 'reset-cancel', 'Keep', 16, 114, 120, 42)}${btn('brown rsb', 'reset-confirm', 'Reset', 162, 114, 120, 42, can ? '' : 'disabled')}</div></div>`; }
 
   function fit() { const el = document.getElementById('skillTree'); if (!el) return; const k = Math.min(1, innerWidth / ST.w, innerHeight / ST.h); el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
   function draw() { const el = document.getElementById('skillTree'); if (!el) return; const sc = el.querySelector('.stScr'), y = sc ? sc.scrollTop : U.scroll;
-    const body = U.view === 'combat' ? viewCombat() : U.view === 'levels' ? viewLevels() : viewTree();
+    const body = U.view === 'combat' ? viewCombat() : U.view === 'beasts' ? viewBeasts() : U.view === 'levels' ? viewLevels() : viewTree();
     el.innerHTML = `<div class="stS${U.sel ? ' hasSel' : ''}" data-view="${U.view}"><div class="stSheet"><div class="stLeather"></div></div>${body}${U.soon ? soonCard() : ''}${U.reset ? resetCard() : ''}</div>`;
     const sc2 = el.querySelector('.stScr'); if (sc2) { sc2.scrollTop = y; if (U.sel) { const r = el.querySelector('.stRow.sel'); if (r) { /* keep the picked row in the strip above the tray (Art: it scrolls up under the header) */
         const top = r.offsetTop, vis = ST.tray.y - ST.win.y; if (top + 27 > sc2.scrollTop + vis - 34 || top - 27 < sc2.scrollTop) sc2.scrollTop = Math.max(0, top + 27 - 110); } }
       const f = () => sc2.classList.toggle('sc', sc2.scrollTop > 2); f(); sc2.addEventListener('scroll', f, { passive: true }); U.scroll = sc2.scrollTop; } else U.scroll = 0; fit(); }
   function open(view) { let el = document.getElementById('skillTree'); if (!el) { el = document.createElement('div'); el.id = 'skillTree'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The Skill Tree'); document.body.appendChild(el); el.addEventListener('click', onTap); window.addEventListener('resize', fit); }
-    U.view = view === 'combat' || view === 'levels' ? view : 'tree'; U.sel = null; U.reset = false; U.soon = null; U.k = 1; U.scroll = 0; draw(); el.classList.add('on'); fit(); return true; }
+    U.view = view === 'combat' || view === 'levels' || view === 'beasts' ? view : 'tree'; U.sel = null; U.reset = false; U.soon = null; U.k = 1; U.scroll = 0; draw(); el.classList.add('on'); fit(); return true; }
   function close() { const el = document.getElementById('skillTree'); if (el) el.classList.remove('on'); U.sel = null; U.reset = false; U.soon = null; }
   function onTap(e) { const b = e.target.closest('[data-st]'); if (!b || b.disabled) return; const k = b.dataset.st;
-    if (k === 'reset') { U.reset = true; return draw(); } if (k === 'reset-cancel') { U.reset = false; return draw(); } if (k === 'reset-confirm') { Combat.resetPaid(); U.reset = false; U.sel = null; return draw(); }
+    if (k === 'reset') { U.reset = true; return draw(); } if (k === 'reset-cancel') { U.reset = false; return draw(); } if (k === 'reset-confirm') { if (isB()) BeastTree.reset(); else Combat.resetPaid(); U.reset = false; U.sel = null; return draw(); }
     if (k === 'soon-ok') { U.soon = null; return draw(); }
     if (k === 'close') return close(); if (k === 'back') { U.view = 'tree'; U.sel = null; U.scroll = 0; return draw(); }
     if (k === 'levels') { U.view = 'levels'; U.sel = null; return draw(); }
-    if (k === 'branch') { const s = b.dataset.b; if (SOON[s]) { U.soon = s; return draw(); } U.view = 'combat'; U.sub = s; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } /* (Production and Tether Beasts: the Soon card) */
-    if (k === 'tab') { U.sub = b.dataset.sub; U.sel = null; U.k = 1; U.scroll = 0; return draw(); }
+    if (k === 'branch') { const s = b.dataset.b; if (SOON[s]) { U.soon = s; return draw(); } if (s === 'beasts') { U.view = 'beasts'; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } U.view = 'combat'; U.sub = s; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } /* (Production and Tether Beasts: the Soon card) */
+    if (k === 'tab') { if (isB()) U.bsub = b.dataset.sub; else U.sub = b.dataset.sub; U.sel = null; U.k = 1; U.scroll = 0; return draw(); }
     if (k === 'node') { U.sel = U.sel === b.dataset.id ? null : b.dataset.id; U.k = 1; return draw(); } if (k === 'unsel') { U.sel = null; return draw(); }
     if (k === 'minus') { U.k = Math.max(1, U.k - 1); return draw(); } if (k === 'plus') { U.k++; return draw(); }
     if (k === 'confirm' && U.sel) { if (api.spend(U.sel, U.k) > 0) U.k = 1; return draw(); }
@@ -3826,7 +3843,7 @@ const SkillTree = (() => {
 :where(.stS) :where(button){font-family:inherit;color:inherit;box-sizing:border-box;cursor:pointer;margin:0;padding:0;-webkit-tap-highlight-color:transparent}:where(.stS) :where(button):disabled{cursor:default}.stS *{box-sizing:border-box}
 .stSheet{position:absolute;left:8px;top:44px;width:374px;height:768px;border-radius:20px;border:1.6px solid ${INK};padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .stLeather{position:relative;width:100%;height:100%;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}.stLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
-.stT{position:absolute;left:52px;top:56px;height:36px;margin:0;font:400 27px/36px ${BREE};color:${INK};white-space:nowrap}.stT.bk{left:66px}.stSt{position:absolute;left:26px;top:64px;width:20px;height:20px}.stStar{display:block}
+.stT{position:absolute;left:52px;top:56px;height:36px;margin:0;font:400 27px/36px ${BREE};color:${INK};white-space:nowrap}.stT.bk{left:66px}.stS[data-view=beasts] .stT{font-size:23px}.stSt{position:absolute;left:26px;top:64px;width:20px;height:20px}.stStar{display:block}
 .stX0{position:absolute;left:332px;top:55px;width:38px;height:38px;border:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat}.stX0:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
 .stBk{position:absolute;left:21px;top:55px;width:38px;height:38px;border:0;background:url(${A}btn_back.webp) center/100% 100% no-repeat}.stBk:active{filter:brightness(.85)}
 .stPts{position:absolute;right:66px;top:59px;height:30px;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:9px;border:1.1px solid #16403a;background:linear-gradient(#3c8f81,#245a50);box-shadow:0 2px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.2);color:#f2fff9;font:400 14px ${BREE};white-space:nowrap}.stPts.z{background:linear-gradient(#8f8a78,#6f6a5a);border-color:#4a4538;color:#e4ddc8}
@@ -3860,11 +3877,12 @@ const SkillTree = (() => {
 .stGrid{position:absolute;left:14px;right:14px;top:42px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.stGrid .ti{position:relative;height:46px;border-radius:9px;border:1.1px solid #a9a18c;background:#e3dfd2;display:block;color:#7a7466}.stGrid .ti small{position:absolute;left:9px;top:7px;font:400 13px/14px ${BREE}}.stGrid .ti b{position:absolute;left:0;right:0;top:25px;text-align:center;font:400 16px/18px ${BREE}}.stGrid .ti .stLk,.stGrid .ti .stCk{position:absolute;right:7px;top:7px}
 .stGrid .ti.op{background:#d4efe5;border-color:#6fae9d;color:${TX}}.stGrid .ti.nx{background:#fbe9b0;border:2px solid #d9a21e;color:${INK}}.stGrid .ti.nx small{left:8px;top:6px}.stGrid.sp .ti{background:#fff8ea;border-color:#b9996a;height:48px;color:${INK}}.stGrid.sp .ti small{left:0;right:0;top:6px;text-align:center;font:700 11px/14px ${BODY};color:${DIM}}.stGrid.sp .ti b{top:21px;font-size:19px}.stGrid.sp .ti.hi{background:#d4efe5;border-color:#6fae9d;color:${TX}}.stGrid.sp .ti.hi small,.stGrid.sp .ti.hi b{color:${TX}}
 .stLv h3{position:absolute;left:14px;right:14px;top:0;height:34px;margin:0;display:flex;align-items:center;justify-content:space-between;font:400 17px/20px ${BREE};border-bottom:.9px solid rgba(110,80,40,.35)}.stLv h3 em{font:400 14px ${BREE};color:${TX};font-style:normal}.stLv h3 em.d{font:700 13px ${BODY};color:${DIM}}.stLv .soonc{height:20px;line-height:19px;padding:0 8px;border-radius:7px;background:#e3dfd2;border:1px solid #a9a18c;color:#7a7466;font:700 12.5px ${BODY}}
+.stRow .cd b .na,.stTray .nm .na{display:inline-block;height:16px;line-height:15px;padding:0 6px;border-radius:6px;background:#e3dfd2;border:1px solid #a9a18c;color:#7a7466;font:700 10.5px ${BODY};margin-left:6px;vertical-align:middle;white-space:nowrap}.stTray .nm{white-space:nowrap}.stPts .stKn{display:block;width:20px;height:20px}
 .stOv{position:absolute;inset:0;z-index:30;background:rgba(4,8,12,.62)}.stPop{left:46px;width:298px;border-radius:16px;text-align:center}.stPop>*{margin:0}.stPop.soon{height:158px}.stPop.soon.sl{height:232px}.stPop.soon>.stLk{position:absolute;left:50%;top:17px;margin-left:-17px}.stPop h3{position:absolute;left:0;right:0;top:58px;font:400 23px/28px ${BREE}}.stPop p{position:absolute;left:0;right:0;top:86px;font:700 15px/20px ${BODY};color:${DIM}}.stPop h4{position:absolute;left:14px;top:112px;margin:0;font:400 14px/16px ${BREE};text-align:left}
 .stPop .stGrid.sm{left:14px;right:14px;top:132px}
 .stPop.rs{height:176px}.stPop.rs h3{top:16px}.stPop.rs p{top:52px;font-size:16px}.stPop.rs .free{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:20px;line-height:18px;padding:0 11px;border-radius:8px;background:#d4efe5;border:1.1px solid #6fae9d;color:${TX};font:700 13px ${BODY}}.stPop.rs .stB{top:114px;font-size:15.5px}
 `; })(); document.head.appendChild(e); }
-  return { open, close, api, fit, slots: { open: slotOpen, need: slotNeed, next: slotNext, n: slotsOpenN }, get view() { return U.view; }, get sub() { return U.sub; }, get sel() { return U.sel; }, get soon() { return U.soon; } };
+  return { open, close, api, fit, slots: { open: slotOpen, need: slotNeed, next: slotNext, n: slotsOpenN }, get view() { return U.view; }, get sub() { return U.sub; }, get bsub() { return U.bsub; }, get sel() { return U.sel; }, get soon() { return U.soon; } };
 })();
 /* ---------- Combat stats (t627u, Dominic via Art card t448s1773): Art's round brass icon (crossed swords + red heart) in the Character view, a 44 px+
    touch target; tapping it opens a panel with Strength, HP and Accuracy split by source - level, swords, Skill Tree - and the total. (t648u, Dominic: nothing else under the stats - no level line, hit-chance note or footer.)
@@ -20952,8 +20970,9 @@ const IdleCombat = (() => {
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
     const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR = Math.max(0, Dk - regen * tW) / regen, t = tF + tW + tR;
     let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
+    const pk = !opt.noPack && typeof BeastTree !== 'undefined' && typeof Beasts !== 'undefined' ? BeastTree.packHunt(!!opt.offline) : 0; K *= 1 + pk; // (Tether Beasts, Camp > Pack Hunt: +1% idle kills per hour per rank, +5% cap, while a beast is awake)
     const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
-    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
+    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
 
   // ---- the enemy list: kinds near her, nearest first ----
   function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
@@ -21004,7 +21023,7 @@ const IdleCombat = (() => {
 
   // ---- offline: settle real time away for the active idle combat ----
   function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const capH = (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || 72, ms = Math.min(realMs, capH * 3600e3), h = ms / 3600e3;
-    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
+    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF, offline: true }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
     for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
     let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
     let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0 }); } catch (e) { console.error(e); } // (Tether Beasts) beast XP + captures for the kills while away
@@ -21262,6 +21281,7 @@ const BEAST_CFG = {
   KNOTS: { regular: 5, boss: 25 },
   KNOTS_FROM_THREADS: 200,                // v1 saves: the old Threads counter (1,000 / 5,000 per copy) becomes Beast Knots at 1 per 200 (rounded), the same copies' worth
   SEEN_M: 0,                              // a creature is 'seen' (Beast book) once it comes within this many metres of her; 0 = its name plate's range (HEALTH_BARS.NAME_R_M)
+  POOL_CAP: { regular: 0.5, boss: 0.3 },  // the capture pool (Beast / Boss lure + skill-branch nodes, added) is capped at +50% regulars, +30% bosses of the base chance (spec v1.1 guard)
   KEEP_LAST_COPY: true,                   // an extra copy only: the last copy of a species cannot be released
   // slots: ACTIVE (attached to her in active combat) = Combat.BEAST_SLOT_LEVELS (Combat Lv 1 / 100 / 220, max 3);
   // IDLE (any owned beast on an open idle slot) = IdleSlots (src/idle_combat.js: one slot per 10 Combat levels, 9 in all with the centre). A beast holds ONE assignment at a time.
@@ -21355,6 +21375,7 @@ const Beasts = (() => {
     b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
     for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
     b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
+    b.tree = typeof BeastTree !== 'undefined' ? BeastTree.clean(b.tree) : (b.tree && typeof b.tree === 'object' && !Array.isArray(b.tree) ? b.tree : {}); // (skill branch ranks: src/beasts/branch.js)
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
@@ -21368,8 +21389,11 @@ const Beasts = (() => {
   const info = (id) => T[id] || null, name = (id) => (T[id] ? T[id].name : String(id));
   const B = (x) => (typeof x === 'number' ? get(x) : x);
   // stat(L) = base + growth x (L - 1), rounded; atkS is the fixed 3 s swing
-  function stats(x, L) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
-    const f = (i) => Math.round(d.base[i] + d.growth[i] * (L - 1)); return { level: L, hp: f(0), str: f(1), def: f(2), acc: f(3), atkS: 3 }; }
+  // + the Fang nodes (BeastTree.statBonus: Hearty / Claws / Hide / Aim / Pack / Alpha, +40% cap per stat), applied once to the formula stat; { raw: true } = the formula alone.
+  // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
+  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
+    const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
+    const f = (i, k) => Math.round((d.base[i] + d.growth[i] * (L - 1)) * (1 + (bt ? bt.statBonus(k, ctx) : 0))); return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }
@@ -21394,27 +21418,32 @@ const Beasts = (() => {
 
   // ---- capture + pity ----
   const meter = (id) => (T[id] && !T[id].boss ? (st().meter[id] || 0) / TOTAL : 0); // 0..1 (bosses have none)
-  function chance(id, source, P) { const d = T[id]; if (!d) return 0; const base = C.CAPTURE[d.boss ? 'boss' : 'regular'][source === 'idle' ? 'idle' : 'active'], c = CB(); P = P || (c && c.playerStats ? c.playerStats() : null);
-    return Math.min(1, c ? (d.boss ? c.bossBeastChance(base, P) : c.beastChance(base, P)) : base); }
+  // the capture chance of one kill. Pool (spec v1.1): Beast / Boss lure (Combat) + the Hunt / Camp nodes (BeastTree) are ADDED, then capped (+50% regulars, +30% bosses), relative to the base.
+  // `run` = kills in a row on this species before this kill (Stakeout); default = the live streak
+  function chance(id, source, P, run) { const d = T[id]; if (!d) return 0; const base = C.CAPTURE[d.boss ? 'boss' : 'regular'][source === 'idle' ? 'idle' : 'active'], c = CB(); P = P || (c && c.playerStats ? c.playerStats() : null);
+    const lure = c ? (d.boss ? c.bossBeastChance(1, P) : c.beastChance(1, P)) - 1 : 0, node = typeof BeastTree !== 'undefined' ? BeastTree.captureBonus(id, source === 'idle' ? 'idle' : 'active', run == null ? runOf(id) : run) : 0;
+    return Math.min(1, base * (1 + Math.min(d.boss ? C.POOL_CAP.boss : C.POOL_CAP.regular, lure + node))); }
+  let streak = { id: null, n: 0 }; // kills in a row on one species (Stakeout); not saved: a reload starts a new run
+  const runOf = (id) => (streak.id === id ? streak.n : 0);
   // one kill's roll: the species' pity meter first (regular only), then the chance. { hit, pity }
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
   function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
-  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; tally(k.id, 1);
+  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; const p0 = T[k.id] ? chance(k.id, src) : 0; tally(k.id, 1); // (the chance is read before this kill joins the run)
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
-    let got = null; if (T[k.id]) { const r = roll(k.id, src, chance(k.id, src)); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
+    let got = null; if (T[k.id]) { const r = roll(k.id, src, p0); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
     return { source: src, xp: gave, captured: got }; }
   // n kills in bulk (offline): the same per-kill roll and meter. Returns the beasts caught.
-  function rollBulk(id, n, source) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const p = chance(id, source);
-    for (let i = 0; i < n; i++) { const r = roll(id, source, p); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
+  function rollBulk(id, n, source, run0) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const r0 = run0 == null ? runOf(id) : run0, P = CB() && CB().playerStats ? CB().playerStats() : null, pLo = chance(id, source, P, 0), pHi = chance(id, source, P, 1e9), cut = typeof BeastTree !== 'undefined' ? BeastTree.STAKEOUT_RUN : Infinity;
+    for (let i = 0; i < n; i++) { const r = roll(id, source, r0 + i >= cut ? pHi : pLo); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
   // IdleCombat.settle: kills x xp for each idle beast (awake: none is passed out while away), and the captures
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
     if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
-    tally(k.id, n);
-    const got = rollBulk(k.id, n, 'idle'); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
+    const run0 = runOf(k.id); tally(k.id, n);
+    const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
   // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
   const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
@@ -21429,7 +21458,7 @@ const Beasts = (() => {
 
   // ---- the Beast book: seen (first sighting: within the map's name-plate range, or a kill), kills (every real kill: map, idle, offline), captured ----
   function see(id) { if (!T[id] || !has()) return false; const b = st(); if (b.seen[id]) return false; b.seen[id] = Date.now(); fire('seen', { id, name: T[id].name }); return true; }
-  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); b.kills[id] = (b.kills[id] || 0) + n; see(id); }
+  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); if (streak.id !== id) streak = { id, n: 0 }; streak.n += n; b.kills[id] = (b.kills[id] || 0) + n; see(id); }
   const seenAt = (id) => st().seen[id] || 0, kills = (id) => st().kills[id] || 0, caught = (id) => st().caught[id] || 0;
   const status = (id) => (count(id) > 0 || caught(id) > 0 ? 'captured' : kills(id) > 0 ? 'killed' : seenAt(id) ? 'seen' : 'unseen');
   const seeR = () => C.SEEN_M || (typeof HEALTH_BARS !== 'undefined' && HEALTH_BARS.NAME_R_M) || 30;
@@ -21440,7 +21469,119 @@ const Beasts = (() => {
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
-    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+    mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+})();
+/* ---------- TETHER BEASTS SKILL BRANCH, data (Dominic approved v1.1). Spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md.
+   Every number of the branch is in this table; the code is src/beasts/branch.js (BeastTree) and the menu is the "Tether Beasts" bunch in src/skilltree.js.
+   20 nodes in four limbs (Hunt, Fang, Camp, Bond). Paid in Beast Knots only (never Combat skill points). Bond is dormant (visible, cannot be bought) until pets exist.
+   Costs: flat Knots per rank. Sum check: 4,325 without Bond, 5,365 with Bond (COST_CHECK; the runtime check is BeastTree.check(), the test asserts it).
+   Percent bonuses are RELATIVE to the species' base chance / stat (+4% of 0.8% = 0.832%, not +4 points), added into one pool, and capped (CAPS).
+   req (all must hold): combat = Combat level, own = beasts owned, node = { id: rank }, limb = Knots spent on the OTHER nodes of the node's own limb,
+   killed = species killed (Book), regulars = regular species captured, dormant = cannot be bought yet (the "Soon" limb).
+   live: 'live' = acts on a running system now; 'stats' = applies to the beast's stats (book / Beasts.stats), beasts do not fight yet so no fight uses it;
+   'none' = no system exists yet (shown "Not active yet"); 'dormant' = Bond. ---------- */
+const BEAST_TREE = {
+  LIMBS: [{ id: 'hunt', name: 'Hunt', sub: 'Capture' }, { id: 'fang', name: 'Fang', sub: 'Beast combat' }, { id: 'camp', name: 'Camp', sub: 'Idle and offline' }, { id: 'bond', name: 'Bond', sub: 'Soon' }],
+  // guard rails (spec 3 + balance guards)
+  CAPS: { stat: 0.4, packHunt: 0.05 },   // (the capture pool cap, +50% / +30%, is BEAST_CFG.POOL_CAP in src/beasts/data.js)
+  STAKEOUT_RUN: 100,                    // kills in a row on one species before Stakeout counts
+  COST_CHECK: { noBond: 4325, all: 5365, limbs: { hunt: 1235, fang: 2270, camp: 820, bond: 1040 } },
+  // short names + short effect text (the menu rows use text; the tray shows Now / Next / Max from per + u)
+  // per = value per rank in percent (or 0 for a plain switch), u = unit text, fx = the effect key the code reads
+  NODES: [
+    { id: 'tracker', limb: 'hunt', name: 'Tracker', max: 1, cost: 10, req: { own: 1 }, shape: 'bud', fx: 'tracker', live: 'none', per: 0, u: '', text: 'Home region + nearest marker', long: 'The book page shows the species\u2019 home region, and a \u201cnearest\u201d marker on the map. No number.' },
+    { id: 'fresh_trail', limb: 'hunt', name: 'Fresh Trail', max: 5, cost: 15, req: { node: { tracker: 1 } }, fx: 'capNew', live: 'live', per: 4, u: '% capture', text: '+4% capture, new species / rank', long: '+4% capture chance on regulars you have never captured. Max +20%.' },
+    { id: 'stakeout', limb: 'hunt', name: 'Stakeout', max: 5, cost: 30, req: { combat: 30, limb: 25 }, fx: 'capRun', live: 'live', per: 2, u: '% capture', text: '+2% capture after 100 in a row', long: '+2% capture chance on regulars while you stay on one species for 100 kills in a row. Resets when you switch. Max +10%.' },
+    { id: 'crown_scent', limb: 'hunt', name: 'Crown Scent', max: 4, cost: 100, req: { killed: 'heartwood_kirin', limb: 100 }, fx: 'capBoss', live: 'live', per: 5, u: '% boss', text: '+5% boss capture / rank', long: '+5% capture chance on bosses, active and idle. Max +20%. Adds no pity and no guarantee.' },
+    { id: 'grand_lure', limb: 'hunt', name: 'Grand Lure', max: 1, cost: 600, req: { regulars: 19, limb: 300 }, shape: 'core', fx: 'capAll', live: 'live', per: 5, u: '% capture', text: '+5% capture, all regulars', long: '+5% capture chance on all regulars.' },
+
+    { id: 'hearty', limb: 'fang', name: 'Hearty', max: 8, cost: 15, req: { own: 1 }, fx: 'hp', live: 'stats', per: 2, u: '% HP', text: '+2% beast HP / rank', long: '+2% beast max HP. Max +16%.' },
+    { id: 'claws', limb: 'fang', name: 'Claws', max: 8, cost: 20, req: { limb: 30 }, fx: 'str', live: 'stats', per: 2, u: '% Str', text: '+2% beast Strength / rank', long: '+2% beast Strength. Max +16%.' },
+    { id: 'hide', limb: 'fang', name: 'Hide', max: 8, cost: 15, req: { limb: 30 }, fx: 'def', live: 'stats', per: 2, u: '% Def', text: '+2% beast Defense / rank', long: '+2% beast Defense. Max +16%.' },
+    { id: 'aim', limb: 'fang', name: 'Aim', max: 8, cost: 15, req: { limb: 30 }, fx: 'acc', live: 'stats', per: 2, u: '% Acc', text: '+2% beast Accuracy / rank', long: '+2% beast Accuracy. Max +16%. Hit chance still stops at the 60% cap.' },
+    { id: 'boss_bite', limb: 'fang', name: 'Boss Bite', max: 5, cost: 50, req: { killed: 'heartwood_kirin', limb: 60 }, fx: 'bossBite', live: 'none', per: 2, u: '% boss', text: '+2% beast boss damage / rank', long: '+2% beast damage against bosses. Max +10%.' },
+    { id: 'pounce', limb: 'fang', name: 'Pounce', max: 3, cost: 100, req: { combat: 50, limb: 150 }, fx: 'pounce', live: 'none', per: 20, u: '% damage', text: 'First swing +20% damage / rank', long: 'A beast\u2019s first swing of each fight deals +20% damage. Max +60%.' },
+    { id: 'pack', limb: 'fang', name: 'Pack', max: 2, cost: 200, req: { combat: 100, limb: 300 }, fx: 'pack', live: 'stats', per: 2, u: '% Str', text: '+2% Str per other awake beast', long: 'Each other awake equipped beast gives this beast +2% Strength per rank. With 2 others, rank 2 is +8%.' },
+    { id: 'alpha', limb: 'fang', name: 'Alpha', max: 1, cost: 800, req: { combat: 100, node: { hearty: 4, claws: 4, hide: 4, aim: 4 }, limb: 600 }, shape: 'core', fx: 'alpha', live: 'stats', per: 8, u: '% stats', text: 'Slot 1 beast +8% all stats', long: 'The beast in slot 1 gets +8% to HP, Strength, Defense and Accuracy.' },
+
+    { id: 'night_lure', limb: 'camp', name: 'Night Lure', max: 5, cost: 40, req: { combat: 20, own: 1 }, fx: 'capIdle', live: 'live', per: 3, u: '% idle', text: '+3% idle capture / rank', long: '+3% capture chance on regulars in idle and offline combat only. Max +15%.' },
+    { id: 'pack_hunt', limb: 'camp', name: 'Pack Hunt', max: 5, cost: 60, req: { combat: 50, limb: 40 }, fx: 'packHunt', live: 'live', per: 1, u: '% kills', text: '+1% idle kills/h / rank', long: '+1% idle kills per hour while a beast is awake. Max +5%.' },
+    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Her hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Her share of the even split drops 5% per rank. Max \u221220%: with one beast she takes 40% instead of 50%.' },
+
+    { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
+    { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
+    { id: 'busy_paws', limb: 'bond', name: 'Busy Paws', max: 3, cost: 120, req: { dormant: 'Bond' }, fx: 'busy', live: 'dormant', per: 1, u: ' Bond', text: '2nd Pet Task slot opens sooner', long: 'The second Pet Task slot opens at Bond 9, then 8, then 7.' },
+    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 5, u: '% heal', text: 'Fish heal +5% more / rank', long: 'Each fish heals +5% more. Max +20%. Still inside the 15% healing cap per fight.' }
+  ]
+};
+/* ---------- TETHER BEASTS SKILL BRANCH, logic (data: src/beasts/branch_data.js BEAST_TREE; spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md).
+   Ranks live in S.beasts.tree { nodeId: rank } (NOT in S.skill: Combat.migrate prunes unknown skill keys). Paid in Beast Knots (Beasts.spendKnots / addKnots), refunded in full,
+   one rank per call. Public API (the menu and the other modules only use this):
+     NODES NODE LIMBS CAPS rank(id) state(id) -> { ranks, max, cost, reqs, reqMet, canAdd, canRemove, maxed, why, dormant, live }   why: 'max'|'dormant'|'req'|'knots'|''
+     add(id) remove(id) reset() spent([limb]) left() check() clean(tree) effectText(node, ranks) needText(id)
+     captureBonus(id, source, run) -> additive relative bonus for the pool (Beasts.chance caps it); statBonus(stat, ctx); packHunt(offline) -> 0..0.05
+   Limb gate rule: "Hunt 25" = Knots spent on the OTHER nodes of that limb (the spec's "not counting gated nodes" cannot be met by its own numbers: Hunt has 10 Knots of
+   ungated nodes and Fang 120, but Crown Scent asks 100 and Alpha 600). Removing a rank is refused when an owned node would lose a node / limb requirement. ---------- */
+const BeastTree = (() => {
+  const D = BEAST_TREE, N = D.NODES, NODE = {}, LIMB = {}; for (const n of N) { n.sub = n.limb; NODE[n.id] = n; } for (const l of D.LIMBS) LIMB[l.id] = l;
+  const BX = () => (typeof Beasts !== 'undefined' ? Beasts : null);
+  const fire = (extra) => { try { window.dispatchEvent(new CustomEvent('hd:beast', { detail: Object.assign({ why: 'tree' }, extra || {}) })); } catch (e) {} };
+  const save_ = () => { if (typeof save === 'function') try { save(); } catch (e) {} };
+  const tree = () => { const b = BX().st(); if (!b.tree || typeof b.tree !== 'object' || Array.isArray(b.tree)) b.tree = {}; return b.tree; };
+  const rank = (id) => (NODE[id] ? Math.max(0, Math.min(NODE[id].max, tree()[id] | 0)) : 0);
+  const left = () => BX().knots();
+  const spentNode = (id) => rank(id) * NODE[id].cost;
+  const limbSpent = (limb, except) => N.reduce((a, n) => a + (n.limb === limb && n.id !== except ? spentNode(n.id) : 0), 0);
+  const spent = (limb) => (limb ? limbSpent(limb) : N.reduce((a, n) => a + spentNode(n.id), 0));
+  const clean = (t) => { const o = {}; if (t && typeof t === 'object' && !Array.isArray(t)) for (const id of Object.keys(t)) { const n = NODE[id], r = Math.floor(+t[id]); if (n && n.live !== 'dormant' && r > 0) o[id] = Math.min(n.max, r); } return o; };
+
+  // ---- requirements: [{ k, ok, txt, have, need }] in table order; the structural ones (node / limb) are the ones a refund must keep true
+  const speciesName = (id) => { const b = BX(); return b && b.STATS[id] ? b.STATS[id].name : id; };
+  const regularsCaught = () => { const b = BX(); return b.ids.filter((id) => !b.STATS[id].boss && b.status(id) === 'captured').length; };
+  function reqs(n, tr) { const r = n.req || {}, out = [], rk = (id) => (tr ? tr[id] | 0 : rank(id)), ls = (limb, ex) => (tr ? N.reduce((a, q) => a + (q.limb === limb && q.id !== ex ? (tr[q.id] | 0) * q.cost : 0), 0) : limbSpent(limb, ex));
+    if (r.dormant) out.push({ k: 'dormant', ok: false, txt: `Coming soon: needs ${r.dormant}`, struct: false });
+    if (r.combat) { const h = typeof Combat !== 'undefined' ? Combat.level() : 0; out.push({ k: 'combat', ok: h >= r.combat, have: h, need: r.combat, txt: `Combat Lv ${r.combat}` }); }
+    if (r.own) { const h = BX().owned().length; out.push({ k: 'own', ok: h >= r.own, have: h, need: r.own, txt: r.own === 1 ? 'Own 1 beast' : `Own ${r.own} beasts` }); }
+    if (r.node) for (const id of Object.keys(r.node)) { const need = r.node[id], h = rk(id); out.push({ k: 'node', ok: h >= need, have: h, need, struct: true, txt: need > 1 ? `${NODE[id].name} rank ${need}` : NODE[id].name }); }
+    if (r.killed) { const h = BX().kills(r.killed) > 0 ? 1 : 0; out.push({ k: 'killed', ok: h > 0, have: h, need: 1, txt: `${speciesName(r.killed)} killed` }); }
+    if (r.regulars) { const h = regularsCaught(); out.push({ k: 'regulars', ok: h >= r.regulars, have: h, need: r.regulars, txt: `${r.regulars} regulars captured` }); }
+    if (r.limb) { const h = ls(n.limb, n.id); out.push({ k: 'limb', ok: h >= r.limb, have: h, need: r.limb, struct: true, txt: `${LIMB[n.limb].name} ${r.limb} Knots spent` }); }
+    return out; }
+  const unmet = (n) => reqs(n).find((q) => !q.ok);
+  // would the tree still hold together without one rank of `id`? (owned nodes keep their node / limb requirements)
+  function holds(tr) { for (const n of N) if ((tr[n.id] | 0) > 0) for (const q of reqs(n, tr)) if (q.struct && !q.ok) return false; return true; }
+  function state(id) { const n = NODE[id]; if (!n) return { ranks: 0, max: 0, cost: 0, reqs: [], reqMet: false, canAdd: false, canRemove: false, maxed: false, why: 'unknown' };
+    const r = rank(id), dormant = n.live === 'dormant', rq = reqs(n), reqMet = !dormant && rq.every((q) => q.ok), maxed = r >= n.max;
+    const why = dormant ? 'dormant' : maxed ? 'max' : !reqMet ? 'req' : left() < n.cost ? 'knots' : '';
+    let canRemove = false; if (r > 0) { const t = Object.assign({}, tree()); t[id] = r - 1; canRemove = holds(t); }
+    return { ranks: r, max: n.max, cost: n.cost, reqs: rq, reqMet, canAdd: !why, canRemove, maxed, why, dormant, live: n.live }; }
+  function add(id) { const n = NODE[id]; if (!n || !BX() || !state(id).canAdd) return false; if (!BX().spendKnots(n.cost)) return false; tree()[id] = rank(id) + 1; save_(); fire({ id, rank: rank(id), n: -n.cost }); return true; }
+  function remove(id) { const n = NODE[id]; if (!n || !BX() || !state(id).canRemove) return false; const r = rank(id); if (r - 1 > 0) tree()[id] = r - 1; else delete tree()[id]; BX().addKnots(n.cost); save_(); fire({ id, rank: r - 1, n: n.cost }); return true; }
+  function reset() { const t = tree(), back = spent(); if (!back) return 0; for (const id of Object.keys(t)) delete t[id]; BX().addKnots(back); save_(); fire({ reset: true, n: back }); return back; }
+
+  // ---- the numbers other systems read (all relative, added into one pool; Beasts.chance applies the caps)
+  const per = (id) => NODE[id].per / 100;
+  function captureBonus(speciesId, source, run) { const b = BX(), d = b.STATS[speciesId]; if (!d) return 0; let s = 0;
+    if (d.boss) return rank('crown_scent') * per('crown_scent');
+    if (rank('fresh_trail') && b.status(speciesId) !== 'captured') s += rank('fresh_trail') * per('fresh_trail');
+    if (rank('stakeout') && (run | 0) >= D.STAKEOUT_RUN) s += rank('stakeout') * per('stakeout');
+    if (rank('grand_lure')) s += per('grand_lure');
+    if (rank('night_lure') && source === 'idle') s += rank('night_lure') * per('night_lure');
+    return s; }
+  // one stat's bonus for a beast: ctx { slot: 0 = the beast in active slot 1, others: awake equipped others }
+  function statBonus(stat, ctx) { ctx = ctx || {}; let s = ({ hp: rank('hearty') * per('hearty'), str: rank('claws') * per('claws'), def: rank('hide') * per('hide'), acc: rank('aim') * per('aim') })[stat] || 0;
+    if (stat === 'str' && rank('pack') && ctx.others > 0) s += rank('pack') * per('pack') * ctx.others;
+    if (ctx.slot === 0 && rank('alpha')) s += per('alpha'); return Math.min(D.CAPS.stat, s); }
+  function packHunt(offline) { const r = rank('pack_hunt'); if (!r || !BX()) return 0; const bs = BX().idleBeasts(); if (!bs.length || (!offline && !bs.some((q) => BX().awake(q.uid)))) return 0; return Math.min(D.CAPS.packHunt, r * per('pack_hunt')); }
+
+  // ---- labels
+  const fmt = (v) => String(+v.toFixed(2));
+  function effectText(n, r) { if (n.live === 'dormant') return 'Soon'; if (!n.per) return r ? 'On' : 'Off'; const v = n.per * r; return (v < 0 ? '\u2212' : '+') + fmt(Math.abs(v)) + n.u; }
+  const needText = (id) => { const q = unmet(NODE[id]); return q ? (q.k === 'dormant' ? q.txt : 'Needs ' + q.txt) : ''; };
+  // the cost table check (spec: 4,325 without Bond, 5,365 with it; per limb 1,235 / 2,270 / 820 / 1,040)
+  function check() { const tot = (f) => N.filter(f).reduce((a, n) => a + n.cost * n.max, 0), K = D.COST_CHECK, limbs = {}; for (const l of D.LIMBS) limbs[l.id] = tot((n) => n.limb === l.id);
+    const noBond = tot((n) => n.limb !== 'bond'), all = tot(() => true); return { noBond, all, limbs, nodes: N.length, ok: noBond === K.noBond && all === K.all && D.LIMBS.every((l) => limbs[l.id] === K.limbs[l.id]) && N.length === 20 }; }
+  return { NODES: N, NODE, LIMBS: D.LIMBS, LIMB, CAPS: D.CAPS, STAKEOUT_RUN: D.STAKEOUT_RUN, rank, state, add, remove, reset, spent, left, check, clean, effectText, needText, reqs, captureBonus, statBonus, packHunt };
 })();
 /* ---------- TETHER BEAST BOOK, data (Art's Beast book v2, Dominic approved 3 Dec 2026: "This is all approved and looks great"). Spec: /workspace/mia/ui/beast_book_v2/
    (notes.md + screens). The 10 region chapters (41 species, each in exactly one), the cover marks, the art paths, every label. The book's code is src/beasts/book.js. ---------- */
@@ -21606,7 +21747,7 @@ const BeastBook = (() => {
       + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.regs} captured</span></div>`
       + `<div class="grid">${c.ids.map(cellHTML).join('')}</div>`
       + `<div class="rw well"><h3>${X.rewards} <small>· ${X.soon}</small></h3>` + [[X.seenAll, X.stamp, 'stamp', p.stamp], [X.killedAll, c.kb, 'knot', p.knot], [X.capAll, c.cb, 'seal', p.seal]].map(([a, b, k, on]) => `<div class="r${on ? ' on' : ''}">${mark(c, k, on)}<div><b>${a}</b><span>${esc(b)}</span></div></div>`).join('') + `</div></div>`; }
-  function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = B().stats(id, L), C = B().CFG, sp = B().spare(id);
+  function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = q ? B().stats(q, L) : B().stats(id, L), C = B().CFG, sp = B().spare(id);
     const pity = d.boss ? '' : Math.floor(100 * B().meter(id) + 1e-9);
     const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
     const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';

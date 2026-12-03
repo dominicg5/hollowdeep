@@ -13,11 +13,19 @@ const SkillTree = (() => {
   const GOLD = '#ffd25a', INK = '#2b1a10';
   // ---- the combat module (src/combat.js) owns the node table, the allocations (S.skill), the points (1 per Combat level), costs and prerequisites:
   // this screen only reads its state and asks it to add / remove one point at a time
-  const api = {
+  const CAPI = {
     nodes: () => Combat.NODES, node: (id) => Combat.NODE[id], st: (id) => Combat.nodeState(id),
     points: () => Combat.pointsLeft(), total: () => Combat.pointsTotal(), spent: () => Combat.pointsSpent(),
     spend: (id, k = 1) => { let n = 0; while (n < k && Combat.addPoint(id)) n++; return n; }, /* (each point checked by the module: max, prerequisite, points left) */
     refund: (id, k = 1) => { let n = 0; while (n < k && Combat.removePoint(id)) n++; return n; } };
+  // ... and the Tether Beasts branch (src/beasts/branch.js, global BeastTree) has the same shape, paid in Beast Knots (Beasts.knots), so one set of screens draws both
+  const BAPI = {
+    nodes: () => BeastTree.NODES, node: (id) => BeastTree.NODE[id], st: (id) => BeastTree.state(id),
+    points: () => BeastTree.left(), total: () => BeastTree.left() + BeastTree.spent(), spent: () => BeastTree.spent(),
+    spend: (id, k = 1) => { let n = 0; while (n < k && BeastTree.add(id)) n++; return n; },
+    refund: (id, k = 1) => { let n = 0; while (n < k && BeastTree.remove(id)) n++; return n; } };
+  const isB = () => U.view === 'beasts', cur = () => (isB() ? BAPI : CAPI);
+  const api = { nodes: () => cur().nodes(), node: (id) => cur().node(id), st: (id) => cur().st(id), points: () => cur().points(), total: () => cur().total(), spent: () => cur().spent(), spend: (id, k) => cur().spend(id, k), refund: (id, k) => cur().refund(id, k) };
   // ---- Art's stage and pictures (pt = CSS px; the stage is scaled down on smaller screens)
   const ST = { w: 390, h: 844, win: { x: 26, y: 232, w: 338, h: 512 }, tw: { x: 26, y: 146, w: 338, h: 506 }, tray: { x: 20, y: 496, w: 350, h: 248 }, pitch: 60 };
   const SUB = [['might', 'Might'], ['vitality', 'Vitality'], ['spoils', 'Spoils']];
@@ -25,7 +33,7 @@ const SkillTree = (() => {
   // where each bunch sits in the painting (864 x 1152): its label plate and its tap zone
   const IMG = { w: 864, h: 1152 };
   const BUNCH = { vitality: { plate: [430, 330], hit: [430, 170] }, might: { plate: [190, 372], hit: [190, 235] }, spoils: { plate: [665, 372], hit: [665, 235] }, production: { plate: [150, 640], hit: [150, 495] }, beasts: { plate: [715, 640], hit: [715, 500] } };
-  const SOON = { production: { n: 'Production', slots: false }, beasts: { n: 'Tether Beasts', slots: true } };
+  const SOON = { production: { n: 'Production', slots: false } }; // (Tether Beasts opened with the skill branch: view 'beasts')
   // short labels (Art's list, notes.md): the long NODES text is not shown
   const SHORT = { strength: '+1 Strength / pt', vigor: '+3 HP / pt', haste: '+1% attack speed / pt', heavy_blow: 'Every 5th hit \u00d71.5', boss_slayer: '+2% boss damage / pt', lifesteal: 'Heal 1% of damage / pt',
     quick_mend: 'Regen 2% \u2192 4% HP/s', second_wind: 'Heal 20% under 25% HP', victory_breath: 'Heal 5% on a kill', ward: 'Start fights with a 10% shield', guard: '+2 Defense / pt', parry: '+1% chance to block / pt',
@@ -37,20 +45,21 @@ const SkillTree = (() => {
   const slotsOpenN = () => SLOT_IDS.filter(slotOpen).length;
   const slotNext = () => IdleSlots.next();
 
-  const U = { view: 'tree', sub: 'might', sel: null, k: 1, reset: false, soon: null, scroll: 0 };
+  const U = { view: 'tree', sub: 'might', bsub: 'hunt', sel: null, k: 1, reset: false, soon: null, scroll: 0 };
   const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const node = (id) => api.node(id);
   const stateOf = (n) => { const q = api.st(n.id); return q.maxed ? 'maxed' : !q.reqMet ? 'locked' : q.ranks > 0 ? 'partial' : 'available'; };
-  const subName = (k) => (SUB.find((q) => q[0] === k) || [0, k])[1];
+  const subName = (k) => k === 'beasts' ? 'Tether Beasts' : (SUB.find((q) => q[0] === k) || (typeof BeastTree !== 'undefined' ? BeastTree.LIMBS.map((l) => [l.id, l.name]).find((q) => q[0] === k) : 0) || [0, k])[1];
   const subNodes = (k) => api.nodes().filter((n) => n.sub === k);
-  const subAvail = (k) => subNodes(k).some((n) => api.st(n.id).canAdd);
-  const ptsTxt = (n) => `${n} point${n === 1 ? '' : 's'}`;
+  const subAvail = (k) => k === 'beasts' ? BeastTree.NODES.some((n) => BeastTree.state(n.id).canAdd) : subNodes(k).some((n) => api.st(n.id).canAdd);
+  const ptsTxt = (n) => (isB() ? `${n} Knot${n === 1 ? '' : 's'}` : `${n} point${n === 1 ? '' : 's'}`);
   const line = (n) => SHORT[n.id] || n.text;
   // what a rank count gives, from the node's own per-point table (Combat.NODE[id].per) - display only, nothing recomputed
   const UNIT = { str: [1, ' Str'], hp: [1, ' HP'], atkSpeed: [100, '% speed'], bossDmg: [100, '% boss dmg'], lifesteal: [100, '% lifesteal'], coinMult: [100, '% coins'], beastMult: [100, '% beast'], bossBeastMult: [100, '% boss beast'], def: [1, ' Def'], parry: [100, '% parry'] };
-  const effect = (n, r) => { const k = n.per && Object.keys(n.per)[0]; if (k && UNIT[k]) return '+' + +(r * n.per[k] * UNIT[k][0]).toFixed(2) + UNIT[k][1]; return n.max === 1 ? (r ? 'On' : 'Off') : r + '/' + n.max; };
+  const effect = (n, r) => { if (isB()) return BeastTree.effectText(n, r); const k = n.per && Object.keys(n.per)[0]; if (k && UNIT[k]) return '+' + +(r * n.per[k] * UNIT[k][0]).toFixed(2) + UNIT[k][1]; return n.max === 1 ? (r ? 'On' : 'Off') : r + '/' + n.max; };
   // the open nodes first, then the gate band, then the gated ones (Art: positions())
-  function layout(sub) { const ids = subNodes(sub), open = ids.filter((n) => !n.req), gated = ids.filter((n) => n.req), rows = []; let y = 40; /* centre of the first row inside the window (mock y 272 - 232) */
+  function layout(sub) { if (isB()) { let y = 40; const rows = subNodes(sub).map((n) => { const r = [n, y]; y += ST.pitch; return r; }); return { rows, gate: null, need: 0, end: y }; } /* (the branch: table order, each row names its own unlock) */
+    const ids = subNodes(sub), open = ids.filter((n) => !n.req), gated = ids.filter((n) => n.req), rows = []; let y = 40; /* centre of the first row inside the window (mock y 272 - 232) */
     for (const n of open) { rows.push([n, y]); y += ST.pitch; } let gate = null, need = 0;
     if (gated.length) { gate = y - ST.pitch + 43; y += 26; need = Math.max(...gated.map((n) => Math.max(...Object.values(n.req)))); for (const n of gated) { rows.push([n, y]); y += ST.pitch; } }
     return { rows, gate, need, end: y }; }
@@ -65,43 +74,51 @@ const SkillTree = (() => {
   const pts = () => { const n = api.points(); return `<span class="stPts${n > 0 ? '' : ' z'}" data-st="pts" data-n="${n}">${star(8.2, n > 0 ? '#d8fff6' : '#cfc7b0')}<span>${ptsTxt(n)}</span></span>`; };
   const btn = (cls, st, label, x, y, w, h, extra = '') => `<button class="stB ${cls}" data-st="${st}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px" ${extra}>${label}</button>`;
   function header(title, back, withPts) { return `<button class="stX0" data-st="close" aria-label="Close the Skill Tree"></button>${back ? '<button class="stBk" data-st="back" aria-label="Back"></button>' : `<span class="stSt">${star(10, '#f3d78f')}</span>`}<h2 class="stT${back ? ' bk' : ''}">${esc2(title)}</h2>${withPts ? pts() : ''}`; }
-  const footer = () => btn('ghost', 'reset', 'Reset', 22, 756, 112, 40, Combat.canReset() ? '' : 'disabled') + btn('brown', 'close', 'Close', 262, 756, 108, 40);
-  const medal = (n, s, px, cls = '') => `<img class="stMed${cls}" src="${M}node_${SHAPE[n.id] || 'shard'}_${s}.webp" alt="" draggable="false" width="${px}" height="${px}">`;
+  const footer = () => btn('ghost', 'reset', 'Reset', 22, 756, 112, 40, (isB() ? BeastTree.spent() > 0 : Combat.canReset()) ? '' : 'disabled') + btn('brown', 'close', 'Close', 262, 756, 108, 40);
+  const medal = (n, s, px, cls = '') => `<img class="stMed${cls}" src="${M}node_${SHAPE[n.id] || n.shape || 'shard'}_${s}.webp" alt="" draggable="false" width="${px}" height="${px}">`;
 
   // ---- main screen: the tree
   function strips() { const L = Combat.level(), f = xpFrac(), no = slotsOpenN(), nx = slotNext();
     const glyph = `<svg class="stGl" width="44" height="44" viewBox="-22 -22 44 44"><circle r="21.2" fill="#16403a" stroke="#c19443" stroke-width="1.6"/><circle r="17.4" fill="none" stroke="#2c6b60" stroke-width=".8"/>${SLOT_IDS.slice(1).map((id, j) => { const a = (-90 + j * 45) * Math.PI / 180; return `<circle cx="${(Math.cos(a) * 14.5).toFixed(2)}" cy="${(Math.sin(a) * 14.5).toFixed(2)}" r="3.3" fill="${slotOpen(id) ? '#8ff6ff' : '#7a5524'}" stroke="${INK}" stroke-width=".5"/>`; }).join('')}<circle r="4.4" fill="${slotOpen('c') ? '#8ff6ff' : '#7a5524'}" stroke="${INK}" stroke-width=".5"/></svg>`;
     return `<button class="stCard stLvl" data-st="levels" style="left:26px;top:98px" aria-label="Combat level ${L}, unlocks"><b>Combat</b><span class="lv">Lv ${L}</span><span class="bar"><i style="width:${Math.max(2, f * 100).toFixed(1)}%"></i></span><em>${Math.round(f * 100)}%</em></button>
       <button class="stCard stIdle" data-st="levels" style="left:26px;top:662px" aria-label="Idle slots, ${no} of 9 open">${glyph}<span class="tx"><b>Idle slots</b><small>${no} of 9 open</small></span>${nx ? `<span class="nx"><small>Next slot</small><span class="pill">${lock(13, '#d9b25a')}<b>Lv ${nx.lv}</b></span></span>` : '<span class="nx all">All open</span>'}</button>`; }
-  function plate(k) { const open = k === 'might' || k === 'vitality' || k === 'spoils', sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, nm = open ? subName(k) : SOON[k].n; let [ix, iy] = BUNCH[k].plate; let x = ox + ix * sc; const y = iy * sc;
-    if (!open) x = Math.min(Math.max(x, 58), ST.tw.w - 58);
-    const sub = open ? `${Combat.subSpent(k)} pts` : `${lock(11, '#b9ae94', '#b9ae94')}Soon`;
+  function plate(k) { const open = k === 'might' || k === 'vitality' || k === 'spoils' || k === 'beasts', sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, nm = open ? subName(k) : SOON[k].n; let [ix, iy] = BUNCH[k].plate; let x = ox + ix * sc; const y = iy * sc;
+    if (!open) x = Math.min(Math.max(x, 58), ST.tw.w - 58); else if (k === 'beasts') x = Math.min(x, ST.tw.w - 70); /* (the Tether Beasts plate is wider: keep it, and its + dot, on the board) */
+    const sub = open ? (k === 'beasts' ? `${Beasts.knots()} Knots` : `${Combat.subSpent(k)} pts`) : `${lock(11, '#b9ae94', '#b9ae94')}Soon`;
     return `<button class="stPl ${open ? 'lit' : 'soon'}" data-st="branch" data-b="${k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-label="${esc2(nm)}${open ? '' : ', Coming soon'}"><b>${esc2(nm)}</b><small>${sub}</small>${open && subAvail(k) ? dot() : ''}</button>`; }
   function hit(k) { const sc = ST.tw.h / IMG.h, ox = -(IMG.w * sc - ST.tw.w) / 2, [ix, iy] = BUNCH[k].hit; return `<button class="stHit" data-st="branch" data-b="${k}" tabindex="-1" aria-hidden="true" style="left:${(ox + ix * sc).toFixed(1)}px;top:${(iy * sc).toFixed(1)}px"></button>`; }
   function viewTree() { const sc = ST.tw.h / IMG.h, iw = IMG.w * sc, ks = ['vitality', 'might', 'spoils', 'production', 'beasts'];
-    return `${header('Skill Tree', false, true)}${strips()}<div class="stTw" style="left:${ST.tw.x}px;top:${ST.tw.y}px;width:${ST.tw.w}px;height:${ST.tw.h}px"><img src="${M}tree.webp" alt="" draggable="false" style="width:${iw.toFixed(1)}px;height:${ST.tw.h}px;left:${(-(iw - ST.tw.w) / 2).toFixed(1)}px"><div class="stTwA" role="img" aria-label="The v10 Lumenite tree: Might left, Vitality the crown, Spoils right; Production and Tether Beasts dimmed, coming soon"></div>${ks.map(hit).join('')}${ks.map(plate).join('')}</div>${footer()}`; }
+    return `${header('Skill Tree', false, true)}${strips()}<div class="stTw" style="left:${ST.tw.x}px;top:${ST.tw.y}px;width:${ST.tw.w}px;height:${ST.tw.h}px"><img src="${M}tree.webp" alt="" draggable="false" style="width:${iw.toFixed(1)}px;height:${ST.tw.h}px;left:${(-(iw - ST.tw.w) / 2).toFixed(1)}px"><div class="stTwA" role="img" aria-label="The v10 Lumenite tree: Might left, Vitality the crown, Spoils right; Production dimmed, coming soon; Tether Beasts lit"></div>${ks.map(hit).join('')}${ks.map(plate).join('')}</div>${footer()}`; }
 
   // ---- branch screen (Combat > Might / Vitality / Spoils)
   function tabs() { return SUB.map(([k, nm], i) => `<button class="stB tab ${k === U.sub ? 'teal' : 'ghost'}" data-st="tab" data-sub="${k}" style="left:${26 + i * 115}px;top:96px;width:108px;height:32px">${nm}${subAvail(k) ? dot() : ''}</button>`).join(''); }
   function subCard() { const k = U.sub, n = subNodes(k).length; return `<div class="stCard stSubC" style="left:26px;top:136px"><img src="${M}bunch_${k}.webp" alt="" draggable="false"><b>${subName(k)}</b><span class="chips"><span class="chip">${star(8.4, '#2f9c8c')}${Combat.subSpent(k)} pts</span><span class="chip">${n} nodes</span></span></div>`; }
   function row(n, cy) { const s = stateOf(n), q = api.st(n.id), r = q.ranks, lk = s === 'locked', sel = U.sel === n.id;
-    const need = lk ? Object.entries(n.req || {}).map(([k, v]) => `Needs ${v} ${subName(k)}`).join(' \u00b7 ') : '';
-    return `<button class="stRow ${s}${sel ? ' sel' : ''}" data-st="node" data-id="${n.id}" data-state="${s}" style="top:${cy - 27}px"><span class="md">${medal(n, s, 56)}</span><span class="cd"><b>${esc2(n.name)}${lk ? lock(15, '#b9ae94') : ''}</b><small${lk ? ' class="no"' : ''}>${esc2(lk ? need : line(n))}</small>${s === 'maxed' ? '<span class="mx">Max</span>' : `<em>${r}/${n.max}</em>`}${n.cost > 1 && s !== 'maxed' ? `<span class="cp">${n.cost} pts</span>` : ''}</span></button>`; }
+    const need = lk ? (isB() ? BeastTree.needText(n.id) : Object.entries(n.req || {}).map(([k, v]) => `Needs ${v} ${subName(k)}`).join(' \u00b7 ')) : '', na = isB() && n.live === 'none' ? '<span class="na">Not active yet</span>' : '';
+    return `<button class="stRow ${s}${sel ? ' sel' : ''}" data-st="node" data-id="${n.id}" data-state="${s}" style="top:${cy - 27}px"><span class="md">${medal(n, s, 56)}</span><span class="cd"><b>${esc2(n.name)}${lk ? lock(15, '#b9ae94') : ''}${na}</b><small${lk ? ' class="no"' : ''}>${esc2(lk ? need : line(n))}</small>${s === 'maxed' ? '<span class="mx">Max</span>' : `<em>${r}/${n.max}</em>`}${n.cost > 1 && s !== 'maxed' ? `<span class="cp">${n.cost} ${isB() ? 'Knots' : 'pts'}</span>` : ''}</span></button>`; }
   function viewCombat() { const L = layout(U.sub), W = ST.win, h = Math.max(W.h, L.end + (U.sel ? 360 : 0)), have = Combat.reqSpent(U.sub);
     const gate = L.gate == null ? '' : `<div class="stGate ${have >= L.need ? 'ok' : 'no'}" style="top:${L.gate - 12}px">${have >= L.need ? check('#eafff8') : lock(14, '#b9ae94')}<b>${subName(U.sub)} ${have} / ${L.need}</b></div>`;
     return `${header('Combat', true, true)}${tabs()}${subCard()}<div class="stWin${U.sel ? ' hasSel' : ''}" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><div class="stScr"${U.sel ? ' data-st="unsel"' : ''}><div class="stMap" style="height:${h}px"><div class="stLimb" style="height:${Math.max(0, L.end - 30 - 4)}px"></div>${gate}${L.rows.map(([n, cy]) => row(n, cy)).join('')}</div></div></div>${U.sel ? sheet(node(U.sel)) : ''}${footer()}`; }
+  // ---- Tether Beasts branch screen (limbs Hunt / Fang / Camp / Bond; Bond is dormant), the same rows, tray and cost stepper, paid in Beast Knots
+  function btabs() { return BeastTree.LIMBS.map((l, i) => `<button class="stB tab ${l.id === U.bsub ? 'teal' : 'ghost'}" data-st="tab" data-sub="${l.id}" style="left:${26 + i * 86}px;top:96px;width:80px;height:32px">${l.name}${l.id !== 'bond' && subAvail(l.id) ? dot() : ''}</button>`).join(''); }
+  function bcard() { const k = U.bsub, n = subNodes(k).length, soon = k === 'bond';
+    return `<div class="stCard stSubC" style="left:26px;top:136px"><img src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b>${subName(k)}</b><span class="chips"><span class="chip">${soon ? lock(10, '#b9ae94', '#b9ae94') + 'Soon' : BeastTree.spent(k) + ' Knots'}</span><span class="chip">${n} nodes</span></span></div>`; }
+  function kpill() { const n = BeastTree.left(); return `<span class="stPts${n > 0 ? '' : ' z'}" data-st="pts" data-n="${n}"><img class="stKn" src="assets/ui/beasts/knot.webp" alt="" width="20" height="20"><span>${n} Knot${n === 1 ? '' : 's'}</span></span>`; }
+  function viewBeasts() { const L = layout(U.bsub), W = ST.win, h = Math.max(W.h, L.end + (U.sel ? 360 : 0));
+    return `${header('Tether Beasts', true, false)}${kpill()}${btabs()}${bcard()}<div class="stWin${U.sel ? ' hasSel' : ''}" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><div class="stScr"${U.sel ? ' data-st="unsel"' : ''}><div class="stMap" style="height:${h}px"><div class="stLimb" style="height:${Math.max(0, L.end - 30 - 4)}px"></div>${L.rows.map(([n, cy]) => row(n, cy)).join('')}</div></div></div>${U.sel ? sheet(node(U.sel)) : ''}${footer()}`; }
   function sheet(n) { if (!n) return ''; const q = api.st(n.id), r = q.ranks, p = api.points(), s = stateOf(n), room = q.reqMet ? Math.max(0, Math.min(n.max - r, Math.floor(p / Math.max(1, n.cost)))) : 0, k = U.k = Math.max(1, Math.min(U.k, Math.max(1, room)));
     const can = q.canAdd && k <= room, canR = q.canRemove, sub = subName(n.sub), nx = Math.min(n.max, r + k), pc = n.cost * k, T = ST.tray;
     const tile = (lab, v, on) => `<span class="t${on ? ' on' : ''}"><small>${lab}</small><b data-st="${lab.toLowerCase()}">${esc2(v)}</b></span>`;
     let mid;
-    if (s === 'locked') { const [[sk, need]] = Object.entries(n.req), have = Combat.reqSpent(sk); mid = `<div class="stLn bad"><b>Needs ${need} in ${subName(sk)}</b><b>${have} / ${need}</b></div><div class="stBarT"><i style="width:${Math.min(100, have / need * 100).toFixed(1)}%"></i></div>`; }
+    if (s === 'locked' && isB()) { const u = q.reqs.find((x) => !x.ok) || { txt: 'Locked' }; mid = q.dormant ? `<div class="stLn bad"><b>${esc2(u.txt)}</b></div>` : `<div class="stLn bad"><b>Needs ${esc2(u.txt)}</b>${u.need > 1 ? `<b>${u.have} / ${u.need}</b>` : ''}</div>${u.need > 1 ? `<div class="stBarT"><i style="width:${Math.min(100, u.have / u.need * 100).toFixed(1)}%"></i></div>` : ''}`; }
+    else if (s === 'locked') { const [[sk, need]] = Object.entries(n.req), have = Combat.reqSpent(sk); mid = `<div class="stLn bad"><b>Needs ${need} in ${subName(sk)}</b><b>${have} / ${need}</b></div><div class="stBarT"><i style="width:${Math.min(100, have / need * 100).toFixed(1)}%"></i></div>`; }
     else if (s === 'maxed') mid = `<div class="stLn ok"><b>Maxed \u00b7 refund gives ${ptsTxt(n.cost)}</b><b>${p} left</b></div>`;
     else mid = `<div class="stLn"><b>Cost ${ptsTxt(pc)}</b><b class="ok">${p} left</b></div>`;
-    const why = q.why === 'max' ? 'Maxed' : q.why === 'req' ? 'Locked' : q.why === 'points' ? `Need ${ptsTxt(n.cost)}` : '';
-    const label = can ? `Confirm \u00b7 ${pc} pt${pc === 1 ? '' : 's'}` : why || 'Confirm';
+    const why = q.why === 'max' ? 'Maxed' : q.why === 'req' ? 'Locked' : q.why === 'points' || q.why === 'knots' ? `Need ${ptsTxt(n.cost)}` : q.why === 'dormant' ? 'Soon' : '';
+    const label = can ? (isB() ? `Confirm \u00b7 ${pc} Knots` : `Confirm \u00b7 ${pc} pt${pc === 1 ? '' : 's'}`) : why || 'Confirm';
     const stepOn = s !== 'locked' && s !== 'maxed';
     return `<div class="stTray stCard" data-st="sheet" data-id="${n.id}" data-state="${s}" style="left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px">
-      <span class="md">${medal(n, s, 52)}</span><b class="nm">${esc2(n.name)}</b><small class="sb">${esc2(sub)} \u00b7 ${esc2(line(n))}</small><b class="rk" data-st="rank">${r}/${n.max}</b><button class="stB ghost rf" data-st="refund" ${canR ? '' : 'disabled'} aria-label="Refund ${ptsTxt(n.cost)}">Refund</button><hr>
+      <span class="md">${medal(n, s, 52)}</span><b class="nm">${esc2(n.name)}${isB() && n.live === 'none' ? '<span class="na">Not active yet</span>' : ''}</b><small class="sb">${esc2(sub)} \u00b7 ${esc2(line(n))}</small><b class="rk" data-st="rank">${r}/${n.max}</b><button class="stB ghost rf" data-st="refund" ${canR ? '' : 'disabled'} aria-label="Refund ${ptsTxt(n.cost)}">Refund</button><hr>
       <div class="tiles">${tile('Now', effect(n, r), false)}${tile('Next', effect(n, s === 'maxed' ? r : nx), s !== 'maxed')}${tile('Max', effect(n, n.max), s === 'maxed')}</div>${mid}
       <div class="stQ${s === 'locked' ? ' lo' : ''}"><button class="stPM m" type="button" data-st="minus" aria-label="One less" ${stepOn && k > 1 ? '' : 'disabled'}></button><span class="stF" data-st="k">${stepOn ? k : 1}</span><button class="stPM p" type="button" data-st="plus" aria-label="One more" ${stepOn && k < room ? '' : 'disabled'}></button><button class="stB teal go" type="button" data-st="confirm" ${can ? '' : 'disabled'}>${esc2(label)}</button></div></div>`; }
 
@@ -120,26 +137,26 @@ const SkillTree = (() => {
   // ---- the small cards over the dimmed tree
   function soonCard() { const q = SOON[U.soon]; if (!q) return ''; const lv = Combat.level(), beast = Combat.BEAST_SLOT_LEVELS.map((L, i) => ({ n: 'Slot ' + (i + 1), lv: L, open: lv >= L }));
     return `<div class="stOv" data-st="soon-ok"><div class="stCard stPop soon${q.slots ? ' sl' : ''}" role="alertdialog" aria-label="${esc2(q.n)}, Coming soon" data-soon="${U.soon}" style="top:300px" data-st="keep">${lock(34, '#d9b25a')}<h3>${esc2(q.n)}</h3><p>Coming soon</p>${q.slots ? `<h4>Beast slots</h4>${tiles(beast, lv, 'sm')}` : ''}${btn('brown ok', 'soon-ok', 'OK', 97, q.slots ? 192 : 114, 104, 38)}</div></div>`; }
-  function resetCard() { const c = Combat.RESET_COST;
-    return `<div class="stOv"><div class="stCard stPop rs" role="alertdialog" aria-label="Reset tree?" style="top:318px"><h3>Reset tree?</h3><p>Get back ${ptsTxt(api.spent())}</p><span class="free">${c === 0 ? 'Free' : c + ' gold'}</span>${btn('ghost kp', 'reset-cancel', 'Keep', 16, 114, 120, 42)}${btn('brown rsb', 'reset-confirm', 'Reset', 162, 114, 120, 42, Combat.canReset() ? '' : 'disabled')}</div></div>`; }
+  function resetCard() { const c = isB() ? 0 : Combat.RESET_COST, can = isB() ? BeastTree.spent() > 0 : Combat.canReset();
+    return `<div class="stOv"><div class="stCard stPop rs" role="alertdialog" aria-label="Reset tree?" style="top:318px"><h3>Reset tree?</h3><p>Get back ${ptsTxt(api.spent())}</p><span class="free">${c === 0 ? 'Free' : c + ' gold'}</span>${btn('ghost kp', 'reset-cancel', 'Keep', 16, 114, 120, 42)}${btn('brown rsb', 'reset-confirm', 'Reset', 162, 114, 120, 42, can ? '' : 'disabled')}</div></div>`; }
 
   function fit() { const el = document.getElementById('skillTree'); if (!el) return; const k = Math.min(1, innerWidth / ST.w, innerHeight / ST.h); el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
   function draw() { const el = document.getElementById('skillTree'); if (!el) return; const sc = el.querySelector('.stScr'), y = sc ? sc.scrollTop : U.scroll;
-    const body = U.view === 'combat' ? viewCombat() : U.view === 'levels' ? viewLevels() : viewTree();
+    const body = U.view === 'combat' ? viewCombat() : U.view === 'beasts' ? viewBeasts() : U.view === 'levels' ? viewLevels() : viewTree();
     el.innerHTML = `<div class="stS${U.sel ? ' hasSel' : ''}" data-view="${U.view}"><div class="stSheet"><div class="stLeather"></div></div>${body}${U.soon ? soonCard() : ''}${U.reset ? resetCard() : ''}</div>`;
     const sc2 = el.querySelector('.stScr'); if (sc2) { sc2.scrollTop = y; if (U.sel) { const r = el.querySelector('.stRow.sel'); if (r) { /* keep the picked row in the strip above the tray (Art: it scrolls up under the header) */
         const top = r.offsetTop, vis = ST.tray.y - ST.win.y; if (top + 27 > sc2.scrollTop + vis - 34 || top - 27 < sc2.scrollTop) sc2.scrollTop = Math.max(0, top + 27 - 110); } }
       const f = () => sc2.classList.toggle('sc', sc2.scrollTop > 2); f(); sc2.addEventListener('scroll', f, { passive: true }); U.scroll = sc2.scrollTop; } else U.scroll = 0; fit(); }
   function open(view) { let el = document.getElementById('skillTree'); if (!el) { el = document.createElement('div'); el.id = 'skillTree'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The Skill Tree'); document.body.appendChild(el); el.addEventListener('click', onTap); window.addEventListener('resize', fit); }
-    U.view = view === 'combat' || view === 'levels' ? view : 'tree'; U.sel = null; U.reset = false; U.soon = null; U.k = 1; U.scroll = 0; draw(); el.classList.add('on'); fit(); return true; }
+    U.view = view === 'combat' || view === 'levels' || view === 'beasts' ? view : 'tree'; U.sel = null; U.reset = false; U.soon = null; U.k = 1; U.scroll = 0; draw(); el.classList.add('on'); fit(); return true; }
   function close() { const el = document.getElementById('skillTree'); if (el) el.classList.remove('on'); U.sel = null; U.reset = false; U.soon = null; }
   function onTap(e) { const b = e.target.closest('[data-st]'); if (!b || b.disabled) return; const k = b.dataset.st;
-    if (k === 'reset') { U.reset = true; return draw(); } if (k === 'reset-cancel') { U.reset = false; return draw(); } if (k === 'reset-confirm') { Combat.resetPaid(); U.reset = false; U.sel = null; return draw(); }
+    if (k === 'reset') { U.reset = true; return draw(); } if (k === 'reset-cancel') { U.reset = false; return draw(); } if (k === 'reset-confirm') { if (isB()) BeastTree.reset(); else Combat.resetPaid(); U.reset = false; U.sel = null; return draw(); }
     if (k === 'soon-ok') { U.soon = null; return draw(); }
     if (k === 'close') return close(); if (k === 'back') { U.view = 'tree'; U.sel = null; U.scroll = 0; return draw(); }
     if (k === 'levels') { U.view = 'levels'; U.sel = null; return draw(); }
-    if (k === 'branch') { const s = b.dataset.b; if (SOON[s]) { U.soon = s; return draw(); } U.view = 'combat'; U.sub = s; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } /* (Production and Tether Beasts: the Soon card) */
-    if (k === 'tab') { U.sub = b.dataset.sub; U.sel = null; U.k = 1; U.scroll = 0; return draw(); }
+    if (k === 'branch') { const s = b.dataset.b; if (SOON[s]) { U.soon = s; return draw(); } if (s === 'beasts') { U.view = 'beasts'; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } U.view = 'combat'; U.sub = s; U.sel = null; U.k = 1; U.scroll = 0; return draw(); } /* (Production and Tether Beasts: the Soon card) */
+    if (k === 'tab') { if (isB()) U.bsub = b.dataset.sub; else U.sub = b.dataset.sub; U.sel = null; U.k = 1; U.scroll = 0; return draw(); }
     if (k === 'node') { U.sel = U.sel === b.dataset.id ? null : b.dataset.id; U.k = 1; return draw(); } if (k === 'unsel') { U.sel = null; return draw(); }
     if (k === 'minus') { U.k = Math.max(1, U.k - 1); return draw(); } if (k === 'plus') { U.k++; return draw(); }
     if (k === 'confirm' && U.sel) { if (api.spend(U.sel, U.k) > 0) U.k = 1; return draw(); }
@@ -150,7 +167,7 @@ const SkillTree = (() => {
 :where(.stS) :where(button){font-family:inherit;color:inherit;box-sizing:border-box;cursor:pointer;margin:0;padding:0;-webkit-tap-highlight-color:transparent}:where(.stS) :where(button):disabled{cursor:default}.stS *{box-sizing:border-box}
 .stSheet{position:absolute;left:8px;top:44px;width:374px;height:768px;border-radius:20px;border:1.6px solid ${INK};padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .stLeather{position:relative;width:100%;height:100%;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}.stLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
-.stT{position:absolute;left:52px;top:56px;height:36px;margin:0;font:400 27px/36px ${BREE};color:${INK};white-space:nowrap}.stT.bk{left:66px}.stSt{position:absolute;left:26px;top:64px;width:20px;height:20px}.stStar{display:block}
+.stT{position:absolute;left:52px;top:56px;height:36px;margin:0;font:400 27px/36px ${BREE};color:${INK};white-space:nowrap}.stT.bk{left:66px}.stS[data-view=beasts] .stT{font-size:23px}.stSt{position:absolute;left:26px;top:64px;width:20px;height:20px}.stStar{display:block}
 .stX0{position:absolute;left:332px;top:55px;width:38px;height:38px;border:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat}.stX0:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
 .stBk{position:absolute;left:21px;top:55px;width:38px;height:38px;border:0;background:url(${A}btn_back.webp) center/100% 100% no-repeat}.stBk:active{filter:brightness(.85)}
 .stPts{position:absolute;right:66px;top:59px;height:30px;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:9px;border:1.1px solid #16403a;background:linear-gradient(#3c8f81,#245a50);box-shadow:0 2px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.2);color:#f2fff9;font:400 14px ${BREE};white-space:nowrap}.stPts.z{background:linear-gradient(#8f8a78,#6f6a5a);border-color:#4a4538;color:#e4ddc8}
@@ -184,9 +201,10 @@ const SkillTree = (() => {
 .stGrid{position:absolute;left:14px;right:14px;top:42px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.stGrid .ti{position:relative;height:46px;border-radius:9px;border:1.1px solid #a9a18c;background:#e3dfd2;display:block;color:#7a7466}.stGrid .ti small{position:absolute;left:9px;top:7px;font:400 13px/14px ${BREE}}.stGrid .ti b{position:absolute;left:0;right:0;top:25px;text-align:center;font:400 16px/18px ${BREE}}.stGrid .ti .stLk,.stGrid .ti .stCk{position:absolute;right:7px;top:7px}
 .stGrid .ti.op{background:#d4efe5;border-color:#6fae9d;color:${TX}}.stGrid .ti.nx{background:#fbe9b0;border:2px solid #d9a21e;color:${INK}}.stGrid .ti.nx small{left:8px;top:6px}.stGrid.sp .ti{background:#fff8ea;border-color:#b9996a;height:48px;color:${INK}}.stGrid.sp .ti small{left:0;right:0;top:6px;text-align:center;font:700 11px/14px ${BODY};color:${DIM}}.stGrid.sp .ti b{top:21px;font-size:19px}.stGrid.sp .ti.hi{background:#d4efe5;border-color:#6fae9d;color:${TX}}.stGrid.sp .ti.hi small,.stGrid.sp .ti.hi b{color:${TX}}
 .stLv h3{position:absolute;left:14px;right:14px;top:0;height:34px;margin:0;display:flex;align-items:center;justify-content:space-between;font:400 17px/20px ${BREE};border-bottom:.9px solid rgba(110,80,40,.35)}.stLv h3 em{font:400 14px ${BREE};color:${TX};font-style:normal}.stLv h3 em.d{font:700 13px ${BODY};color:${DIM}}.stLv .soonc{height:20px;line-height:19px;padding:0 8px;border-radius:7px;background:#e3dfd2;border:1px solid #a9a18c;color:#7a7466;font:700 12.5px ${BODY}}
+.stRow .cd b .na,.stTray .nm .na{display:inline-block;height:16px;line-height:15px;padding:0 6px;border-radius:6px;background:#e3dfd2;border:1px solid #a9a18c;color:#7a7466;font:700 10.5px ${BODY};margin-left:6px;vertical-align:middle;white-space:nowrap}.stTray .nm{white-space:nowrap}.stPts .stKn{display:block;width:20px;height:20px}
 .stOv{position:absolute;inset:0;z-index:30;background:rgba(4,8,12,.62)}.stPop{left:46px;width:298px;border-radius:16px;text-align:center}.stPop>*{margin:0}.stPop.soon{height:158px}.stPop.soon.sl{height:232px}.stPop.soon>.stLk{position:absolute;left:50%;top:17px;margin-left:-17px}.stPop h3{position:absolute;left:0;right:0;top:58px;font:400 23px/28px ${BREE}}.stPop p{position:absolute;left:0;right:0;top:86px;font:700 15px/20px ${BODY};color:${DIM}}.stPop h4{position:absolute;left:14px;top:112px;margin:0;font:400 14px/16px ${BREE};text-align:left}
 .stPop .stGrid.sm{left:14px;right:14px;top:132px}
 .stPop.rs{height:176px}.stPop.rs h3{top:16px}.stPop.rs p{top:52px;font-size:16px}.stPop.rs .free{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:20px;line-height:18px;padding:0 11px;border-radius:8px;background:#d4efe5;border:1.1px solid #6fae9d;color:${TX};font:700 13px ${BODY}}.stPop.rs .stB{top:114px;font-size:15.5px}
 `; })(); document.head.appendChild(e); }
-  return { open, close, api, fit, slots: { open: slotOpen, need: slotNeed, next: slotNext, n: slotsOpenN }, get view() { return U.view; }, get sub() { return U.sub; }, get sel() { return U.sel; }, get soon() { return U.soon; } };
+  return { open, close, api, fit, slots: { open: slotOpen, need: slotNeed, next: slotNext, n: slotsOpenN }, get view() { return U.view; }, get sub() { return U.sub; }, get bsub() { return U.bsub; }, get sel() { return U.sel; }, get soon() { return U.soon; } };
 })();

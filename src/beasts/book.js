@@ -123,7 +123,7 @@ const BeastBook = (() => {
       + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.regs} captured</span></div>`
       + `<div class="grid">${c.ids.map(cellHTML).join('')}</div>`
       + `<div class="rw well"><h3>${X.rewards} <small>· ${X.soon}</small></h3>` + [[X.seenAll, X.stamp, 'stamp', p.stamp], [X.killedAll, c.kb, 'knot', p.knot], [X.capAll, c.cb, 'seal', p.seal]].map(([a, b, k, on]) => `<div class="r${on ? ' on' : ''}">${mark(c, k, on)}<div><b>${a}</b><span>${esc(b)}</span></div></div>`).join('') + `</div></div>`; }
-  function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = B().stats(id, L), C = B().CFG, sp = B().spare(id);
+  function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = q ? B().stats(q, L) : B().stats(id, L), C = B().CFG, sp = B().spare(id);
     const pity = d.boss ? '' : Math.floor(100 * B().meter(id) + 1e-9);
     const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
     const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';

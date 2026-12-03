@@ -13,6 +13,7 @@ const BEAST_CFG = {
   KNOTS: { regular: 5, boss: 25 },
   KNOTS_FROM_THREADS: 200,                // v1 saves: the old Threads counter (1,000 / 5,000 per copy) becomes Beast Knots at 1 per 200 (rounded), the same copies' worth
   SEEN_M: 0,                              // a creature is 'seen' (Beast book) once it comes within this many metres of her; 0 = its name plate's range (HEALTH_BARS.NAME_R_M)
+  POOL_CAP: { regular: 0.5, boss: 0.3 },  // the capture pool (Beast / Boss lure + skill-branch nodes, added) is capped at +50% regulars, +30% bosses of the base chance (spec v1.1 guard)
   KEEP_LAST_COPY: true,                   // an extra copy only: the last copy of a species cannot be released
   // slots: ACTIVE (attached to her in active combat) = Combat.BEAST_SLOT_LEVELS (Combat Lv 1 / 100 / 220, max 3);
   // IDLE (any owned beast on an open idle slot) = IdleSlots (src/idle_combat.js: one slot per 10 Combat levels, 9 in all with the centre). A beast holds ONE assignment at a time.
