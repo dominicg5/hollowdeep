@@ -852,7 +852,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     for (const d of D.list) { const burn = d.tier ? fuelBurn(d.tier) : 0, rate = (!d.tier || drillSoft(d)) ? 0 : drillRate(d);
       const own = (d.tier && DRILL_FUEL.SELF_FUEL_ORES.includes(d.type)) ? Math.min(burn, rate * DRILL_FUEL.SELF_BURN_MAX) : 0;
       const coalH = Math.max(0, burn - own), oreH = Math.max(0, rate - own);
-      if (!d.tier || drillSoft(d) || (oreH <= 0 && coalH <= 0)) { d.on = false; continue; }
+      if (d.off || !d.tier || drillSoft(d) || (oreH <= 0 && coalH <= 0)) { d.on = false; continue; } /* (t888u) d.off: paused from the Idle Menu */
       const h = dt / 3600e3, need = coalH * h, have = vaultCoal();
       if (need > 0 && have <= 0) { d.on = false; continue; }
       const runH = need > 0 ? Math.min(h, have / coalH) : h; if (need > 0) takeVaultCoal(coalH * runH);
@@ -898,7 +898,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   function standName(d) { const id = (typeof Craft !== 'undefined' && Craft.STAND_ID) || 'stand:drill'; return (typeof Craft !== 'undefined' && Craft.ITEMS[id] && (Craft.ITEMS[id].short || Craft.ITEMS[id].name)) || 'Drill Stand'; }
   function drillAngDeg(d) { return Math.round(((d.pitch != null ? d.pitch : (d.camp ? 0 : CharView.DRILL_ANG.pitchDef)) / Math.PI) * 180); }
   function drillSoft(d) { const b = bitOf(d.tier); return !!(d.tier && b && b.min < (ORE_MIN[d.type] || 0)); }
-  function drillStatusText(d) { const soft = drillSoft(d); if (!d.tier) return 'No bit'; if (soft) return 'Bit too soft for this ore'; if (!d.on && fuelBurn(d.tier) > 0 && vaultCoal() <= 0) return 'Out of coal'; if (!d.on) return 'Idle';
+  function drillStatusText(d) { const soft = drillSoft(d); if (d.off) return 'Paused'; if (!d.tier) return 'No bit'; if (soft) return 'Bit too soft for this ore'; if (!d.on && fuelBurn(d.tier) > 0 && vaultCoal() <= 0) return 'Out of coal'; if (!d.on) return 'Idle';
     const flow = drillFlow(d); if (flow.wired && d.hop >= DRILL.HOP && flow.hopH === 0 && flow.caps && flow.oreH === flow.caps.pull && !flow.best) return 'Running · strand rate'; if (flow.starved) return 'Running · ' + flow.pct + '%'; return 'Running'; }
   function drillStatusIco(d) { return d.on ? 'stat_status_running' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'stat_status_stalled' : 'stat_status_off'; }
   function hopIco(d) { return d.hop <= 0 ? 'stat_hopper_empty' : d.hop >= DRILL.HOP * 0.8 ? 'stat_hopper_full' : 'stat_hopper_half'; }
@@ -1158,7 +1158,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // needs at least one field drill placed.
   const drillStat = (d) => (d.on ? 'run' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'coal' : 'idle');
   function overlayOpen() { const r = document.documentElement, m = document.getElementById('modal');
-    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
+    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
   function onCityMap() { return (typeof ui === 'undefined' || ui.tab === 'city') && (typeof CityMap === 'undefined' || !CityMap.mapView || CityMap.mapView().mode !== 'dev'); }
   function hudBooted() { return typeof M3 !== 'undefined' && M3.st && !!M3.st.ok; }
   function hudLoading() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
@@ -1177,7 +1177,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const n = show && typeof MillUI !== 'undefined' ? MillUI.rackCount() : 0, sig = show ? 'on|' + n : 'off';
     h.classList.toggle('on', show); if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) { h.innerHTML = ''; return; }
     const t = `Tether Mill: ${jobs} ${jobs === 1 ? 'job' : 'jobs'} rolling${n ? ', ' + n + ' ready' : ''}`; h.innerHTML = `<button class="mh" title="${t}" aria-label="${t}">${n ? `<span class="n">${n > 99 ? '99+' : n}</span>` : ''}</button>`; }
-  function drillHud() { drillHud0(); millHud(); }
+  function drillHud() { if (typeof IdleMenu !== 'undefined') { IdleMenu.hud(playHudOk()); const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
   function drillHud0() { let h = document.getElementById('drillHud'); const D = drillState(), L = D ? fieldDrills(D) : [], show = playHudOk() && L.length > 0;
     if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'drillHud'; h.setAttribute('aria-label', 'Your drills'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       h.addEventListener('click', (e) => { if (!e.target.closest('button.dh')) return; drillPanel(true); }); }
