@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='49179423';
+<script>window.HD_BUILD='2364439a';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 49179423</div>
-<script src="assets/vendor/three.min.js?v=49179423"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2364439a</div>
+<script src="assets/vendor/three.min.js?v=2364439a"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -14919,7 +14919,7 @@ const CharView = (() => {
     if (fid === 'pick') { const e = Math.sin(Math.PI * ss(0.05, 0.85, u)); pickY = 0.07 * e - 0.015 * Math.sin(Math.PI * ss(0.55, 1, u)); pickRx = -0.45 * Math.sin(Math.PI * ss(0.1, 0.6, u)) + 0.15 * Math.sin(Math.PI * ss(0.5, 0.95, u)); crz -= 0.07 * e; hrzH += 0.1 * e; shY += 0.02 * e; hry += 0.25 * e; }
     if (fid === 'glance') { const g = ss(0.05, 0.3, u) * ss(1, 0.7, u), toCam = Math.atan2(Math.sin(-st.yaw), Math.cos(-st.yaw)); hry = lerp(hry, clamp(toCam, -1.1, 1.1) * 0.75, g); hrx = lerp(hrx, -0.06, g); cry += clamp(toCam, -1.1, 1.1) * 0.26 * g; smile += g; }
     let leanS = 0, hipY = 0, hipX = 0; const swW = (SWG.R || SWG.L) && SWG.at && !swEff() ? clamp(swEnv(SWG.at.v, SWG.at.t) * ss(0, 1, SWG.w), 0, 1) : 0; const iw = 1 - Math.max(mw, swW); hry *= iw; hrx *= iw; /* (t794u) during a sword swing the idle look-around is off: her head stays on the motion rig's turn, not a random glance */
-    if (an.act === 'run') { const gk = an.gk = an.gk === undefined ? 1 : an.gk + (1 - an.gk) * (1 - Math.exp(-dt * 6)), Sg = lerp(c.pm ? c.pm.gait.walk.S : GAIT.walk.S, c.pm ? c.pm.gait.run.S : GAIT.run.S, gk) /* (t740u) Art's stride: his clips' feet plant at this rate */, vg = st.gnd ? (st.gnd.vel || 0) : lerp(GAIT.walk.v, GAIT.run.v, gk); an.rp = ((an.rp || 0) + vg * dt / Sg) % 1; st.gaitV = vg;
+    if (an.act === 'run') { const gk = an.gk = an.gk === undefined ? 1 : an.gk + (1 - an.gk) * (1 - Math.exp(-dt * 6)), Sg = lerp(c.pm ? c.pm.gait.walk.S : GAIT.walk.S, c.pm ? c.pm.gait.run.S : GAIT.run.S, gk) /* (t740u) Art's stride: his clips' feet plant at this rate */, vg = st.gnd ? (st.gnd.vel || 0) : lerp(GAIT.walk.v, GAIT.run.v, gk); an.rp = ((an.rp || 0) + vg * dt / (Sg * (c.root.scale.x || 1))) % 1; st.gaitV = vg; /* (t883u, Dominic: 'her arms and legs move too fast for the distance she's moving on runs') Sg is metres of HER body per cycle; the map shows her EXK x bigger, so one cycle covers Sg x EXK ground units - the cycle rate is the ground speed over that (it ran EXK x too fast on the map, her planted foot sliding back 18%) */
       const ph = an.rp, s1 = Math.sin(TAU * ph), w0 = mw, w = w0 * gk, ww = w0 * (1 - gk); f.run = { ph, w: w0, k: gk }; st.runPh = ph; st.gaitK = gk;
       // walk (ww): hips highest over the planted leg at mid-stance and lowest in double support (subtle bob), pelvis yaws forward with the swinging leg,
       // the swing-side hip drops a little while the hips shift over the stance foot, shoulders counter-rotate and the head stays level and forward
