@@ -1,11 +1,13 @@
-/* ---------- TETHER BEASTS (phases 1 + 2, no UI): the roster, capture + pity, beast XP / level, active + idle assignment, release for Threads. Numbers: BEAST_CFG / BEAST_STATS
-   (src/beasts/data.js). Plan: hd-notes/beasts/PLAN.md. State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:n},
-   threads, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
+/* ---------- TETHER BEASTS (phases 1 + 2 + the Beast book): the roster, capture + pity, beast XP / level, active + idle assignment, binding spares into Beast Knots,
+   the book's per-species seen / kills. Numbers: BEAST_CFG / BEAST_STATS (src/beasts/data.js); the book UI: src/beasts/book.js. Plan: hd-notes/beasts/PLAN.md.
+   State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
+   knots, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
    Hooks: WorldGolems.die -> onKill (every map kill), IdleCombat.settle -> settle (offline), load() -> migrate, Equip.state reads activeUid.
-   Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'threads', ... }. Public API (the only place beast state is read or changed):
+   Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'knots' | 'seen', ... }. Public API (the only place beast state is read or changed):
      owned() get(uid) count(id) name(id) info(id) level(b) xpToNext(b) stats(b|id, L)             the roster + a beast's maths
      chance(id, source) meter(id) onKill({id, xp}) settle({id, kills, xp}) rollBulk(id, n, source) capture
-     add(id, info) release(uid) threads() addThreads(n) spendThreads(n)                          inventory + the Threads counter
+     add(id, info) release(uid) spare(id) bind(id) knots() addKnots(n) spendKnots(n)             inventory + Beast Knots
+     see(id) seen(id) kills(id) caught(id) status(id)                                              the Beast book (unseen / seen / killed / captured)
      equipActive(uid, i) unequipActive(i) assignIdle(uid, slotId) unassignIdle(slotId) unassign(uid) where(uid)   assignment (one at a time)
      party(mode) activeBeasts() idleBeasts() activeUid(i) openIdleSlots() mode()                     who fights now
      awake(uid) passOut(uid) wake(uid) addXp(uid, n)                                                  awake = not passed out (phase 4 sets it); XP respects the level cap ---------- */
@@ -25,17 +27,21 @@ const Beasts = (() => {
 
   // ---- state + migration ----
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
-    b.v = C.V; const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
+    const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
     const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
     const m = {}; if (b.meter && typeof b.meter === 'object') for (const id of Object.keys(b.meter)) if (T[id] && !T[id].boss) m[id] = Math.max(0, Math.min(TOTAL - 1, +b.meter[id] || 0)); b.meter = m;
-    const sn = {}; if (b.seen && typeof b.seen === 'object') for (const id of Object.keys(b.seen)) if (T[id]) sn[id] = Math.max(0, Math.floor(+b.seen[id] || 0)); b.seen = sn;
-    b.threads = Math.max(0, Math.floor(+b.threads || 0));
+    const v1 = !(b.v >= 2), num = (o) => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const id of Object.keys(o)) if (T[id] && +o[id] > 0) r[id] = Math.floor(+o[id]); return r; };
+    // v1: 'seen' counted catches (it becomes 'caught'); Threads become Beast Knots (1 per KNOTS_FROM_THREADS, rounded). v2: seen = first-seen time, kills, caught
+    if (v1) { b.caught = num(b.seen); b.seen = {}; if (b.knots == null) b.knots = Math.round(Math.max(0, +b.threads || 0) / C.KNOTS_FROM_THREADS); }
+    b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
+    for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
+    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
     return s; }
-  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, threads: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
+  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
 
   // ---- the roster ----
   const owned = () => st().owned.slice();
@@ -76,9 +82,9 @@ const Beasts = (() => {
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
-  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.seen[id] = (b.seen[id] || 0) + 1; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
+  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
-  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
+  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; tally(k.id, 1);
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     let got = null; if (T[k.id]) { const r = roll(k.id, src, chance(k.id, src)); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
     return { source: src, xp: gave, captured: got }; }
@@ -89,21 +95,32 @@ const Beasts = (() => {
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
     if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
+    tally(k.id, n);
     const got = rollBulk(k.id, n, 'idle'); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
-  // ---- release for Threads (an extra copy only; never an assigned beast) ----
-  const worth = (id) => C.THREADS[T[id] && T[id].boss ? 'boss' : 'regular'];
+  // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
+  const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
   function release(uid) { const b = st(), q = get(uid); if (!q) return { ok: false, why: 'none' }; if (where(uid)) return { ok: false, why: 'assigned' }; if (C.KEEP_LAST_COPY && count(q.id) < 2) return { ok: false, why: 'last' };
-    b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.threads += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, threads: n, level: level(q) }); return { ok: true, threads: n, id: q.id }; }
-  const threads = () => st().threads;
-  function addThreads(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().threads += n; fire('threads', { n }); return n; }
-  function spendThreads(n) { n = Math.ceil(+n || 0); const b = st(); if (!(n >= 0) || b.threads < n) return false; b.threads -= n; if (n) { save_(); fire('threads', { n: -n }); } return true; }
+    const lv = level(q); b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv }; }
+  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-level copy that is not out in a slot; none when it is the last copy or every spare is out
+  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
+  function bind(id) { const q = spare(id); return q ? release(q.uid) : { ok: false, why: count(id) < 2 ? 'last' : 'assigned' }; }
+  const knots = () => st().knots;
+  function addKnots(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().knots += n; fire('knots', { n }); return n; }
+  function spendKnots(n) { n = Math.ceil(+n || 0); const b = st(); if (!(n >= 0) || b.knots < n) return false; b.knots -= n; if (n) { save_(); fire('knots', { n: -n }); } return true; }
+
+  // ---- the Beast book: seen (first sighting: within the map's name-plate range, or a kill), kills (every real kill: map, idle, offline), captured ----
+  function see(id) { if (!T[id] || !has()) return false; const b = st(); if (b.seen[id]) return false; b.seen[id] = Date.now(); fire('seen', { id, name: T[id].name }); return true; }
+  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); b.kills[id] = (b.kills[id] || 0) + n; see(id); }
+  const seenAt = (id) => st().seen[id] || 0, kills = (id) => st().kills[id] || 0, caught = (id) => st().caught[id] || 0;
+  const status = (id) => (count(id) > 0 || caught(id) > 0 ? 'captured' : kills(id) > 0 ? 'killed' : seenAt(id) ? 'seen' : 'unseen');
+  const seeR = () => C.SEEN_M || (typeof HEALTH_BARS !== 'undefined' && HEALTH_BARS.NAME_R_M) || 30;
 
   // ---- dev: a text list of the roster, a grant, a seeded RNG (the dev flag: Beasts.text() in the console; there is no UI yet) ----
-  function text() { const b = st(), L = [`Tether Beasts: ${b.owned.length} owned, ${b.threads} Threads, active slots ${activeOpen()}/${C.ACTIVE_SLOTS}, idle slots open ${openIdleSlots().length}/${idleIds().length}`];
+  function text() { const b = st(), L = [`Tether Beasts: ${b.owned.length} owned, ${b.knots} Beast Knots, active slots ${activeOpen()}/${C.ACTIVE_SLOTS}, idle slots open ${openIdleSlots().length}/${idleIds().length}`];
     for (const q of b.owned) { const w = where(q.uid), s = stats(q); L.push(`#${q.uid} ${name(q.id)} Lv ${s.level} (${q.xp} xp) ${s.hp}/${s.str}/${s.def}/${s.acc}${w ? ' [' + w.mode + ' ' + w.slot + ']' : ''}${down.has(q.uid) ? ' (passed out)' : ''}`); }
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
-    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, threads, addThreads, spendThreads, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();

@@ -23,7 +23,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} S.charSex = 'f'; save(); });
   // ---- the tab bar
   const TB = await p.evaluate(() => ({ ids: [...document.querySelectorAll('nav#tabs [data-tab]')].map((b) => b.dataset.tab).join(','), names: [...document.querySelectorAll('nav#tabs [data-tab]')].map((b) => b.textContent.replace(/[^\p{L}\p{N} ]/gu, '').trim()).join(','), ledge: !!document.querySelector('nav#tabs [data-tab=ledge]') }));
-  ok(TB.ids === 'city,me,home,atk,bag' && TB.names === 'Colossus,Character,Ledge,Attack,Backpack' && !TB.ledge, 't800u: five tabs - Colossus, Character, Ledge, Attack (the Attack Playground, in place of the Lumen Tree tab), Backpack; no Portaledges tab ' + JSON.stringify(TB));
+  ok(TB.ids === 'city,me,home,atk,beasts' && TB.names === 'Colossus,Character,Ledge,Attack,Beasts' && !TB.ledge, 't800u + Beast book v2: five tabs - Colossus, Character, Ledge, Attack, Beasts (in place of the Backpack tab: the Backpack opens from the Character screen and the map); no Portaledges tab ' + JSON.stringify(TB));
   // ---- the player Character tab
   await p.click('nav#tabs [data-tab=me]'); await p.waitForFunction(() => CharView.solo && CharView.rig && CharView.rig.art && CharView.rig.sex === 'f' && document.querySelector('#meEq [data-meslot=t1]'), null, { timeout: 120000 }).catch(() => {}); await frames(10);
   await p.waitForFunction(() => [...document.querySelectorAll('#meEq img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 30000 }).catch(() => {});

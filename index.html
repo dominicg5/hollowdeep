@@ -956,7 +956,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     <button data-tab="me" title="Your character and what is equipped"><span class="tabe">⛑️</span>Character</button>
     <button data-tab="home"><span class="tabe">🏠</span>Ledge</button>
     <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span class="tabe">⚔️</span>Attack</button>
-    <button data-tab="bag" title="What Wren carries"><span class="tabe">🎒</span>Backpack</button>
+    <button data-tab="beasts" title="Tether Beasts: the beast book"><span><img class="tabi bk" src="assets/ui/beasts/tab_book.webp" alt=""></span>Beasts</button>
   </div></nav>
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='4f1a8bd4';
+<script>window.HD_BUILD='e7cbcff6';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4f1a8bd4</div>
-<script src="assets/vendor/three.min.js?v=4f1a8bd4"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e7cbcff6</div>
+<script src="assets/vendor/three.min.js?v=e7cbcff6"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -2810,7 +2810,7 @@ function settingsModal() {
 function awayReturn(sum) { writeJournal(sum); ui.lastAway = sum; }
 
 /* ---------- render loop ---------- */
-const VIEWS = { city: () => '', char: () => '', me: () => '', atk: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
+const VIEWS = { city: () => '', char: () => '', me: () => '', atk: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), beasts: () => (typeof BeastBook !== 'undefined' ? BeastBook.html() : ''), /* (Beast book v2) the Beasts tab replaces the Backpack tab; setTab('bag') still works, and the Backpack opens from the map's Bag button and the Character screen */ capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
 function rerender(force) {
   renderResbar();
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));
@@ -3549,8 +3549,8 @@ const EQUIP_CFG = {
   START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
-  LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
-  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: the unlock requirement is coming soon', tether: 'The Tether slot is coming soon' },
+  LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Beast', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
+  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon' },
 };
 const Equip = (() => {
   const C = EQUIP_CFG, has = () => typeof S !== 'undefined' && !!S, toast_ = (m) => { if (typeof toast === 'function') toast(m); };
@@ -3615,8 +3615,11 @@ const Equip = (() => {
       return `<button class="meSlot meTool full" data-meslot="${s}" data-id="${x.id || 'stick'}" aria-label="${s === 't1' ? L.t1 : L.t2}: ${x.kind === 'pick' ? x.name : (Cr() ? Cr().nm(x.id) : x.g)}">${bronze ? img('slot_weapon_filled', 'meArt') : img('slot_empty', 'meArt') + `<span class="meIco">${x.id ? ico(x.id) : '\u26cf\ufe0f'}</span>`}${lab}</button>`; }
     if (s === 'tether') return `<div class="meSlot meTeth" data-meslot="tether" aria-label="${L.tether}: coming soon">${img('slot_tether_empty', 'meArt')}<b class="meLab">${L.tether}</b></div>`;
     return ''; }
+  // (Beast book v2) a beast in its slot: Art has no filled beast slot yet, so the empty frame (slot_empty) + the beast's icon, the knot badge and its level (Art's mock 04)
+  function petFull(uid, i) { const q = Beasts.get(uid), nm = Beasts.name(q.id), lv = Beasts.level(q);
+    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
   function html() { const st = state(), L = C.LABEL, two = st.t1 && st.t1.kind === 'pick';
-    const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Pet slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Pet slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
+    const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Beast slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : p.id != null && typeof Beasts !== 'undefined' && Beasts.get(p.id) ? petFull(p.id, i) : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
     return `<div class="meCol meL">${slotHTML('t1', st.t1)}${two ? '<i class="me2h" aria-hidden="true"><b>2H</b></i>' : ''}${slotHTML('t2', st.t2)}${slotHTML('tether')}</div>`
       + `<div class="meCol meR">${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
   function render() { if (typeof document === 'undefined') return; const el = document.getElementById('meEq'), w = document.getElementById('charWrap'); if (!el || !w || !w.classList.contains('me')) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
@@ -3627,7 +3630,7 @@ const Equip = (() => {
     openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-meslot],[data-mepet],[data-mebag],[data-mex]'); if (!t) return; const c = Cr();
     if (t.dataset.mebag) { if (typeof closeModalQuiet === 'function') closeModalQuiet(); if (c && c.sheet) c.sheet(true); else if (c && c.open) c.open('bag'); return; } // (t800u) the same backpack as on the map: its sheet, no title / count gauge
-    if (t.dataset.mepet != null) { const p = state().pets[+t.dataset.mepet]; toast_(p && p.locked ? C.MSG.locked : '\ud83d\udc3e No pets yet'); return; }
+    if (t.dataset.mepet != null) { const i = +t.dataset.mepet, p = state().pets[i]; if (p && p.locked) { toast_(C.MSG.locked.replace('{n}', p.lv)); return; } if (typeof BeastBook !== 'undefined') BeastBook.picker(i); return; }
     if (t.dataset.meslot) { const s = t.dataset.meslot; if (s === 'tether') return toast_(C.MSG.tether); return chooser(s); }
     const a = t.dataset.mex, s = t.dataset.s, id = t.dataset.id; let ok = false;
     if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
@@ -19817,6 +19820,7 @@ const WorldGolems = (() => {
     if (W.dying > 0) { W.dying -= dt; const G = CharView.st.gnd; if (G) { G.goal = null; G.path = null; G.mv = 0; } if (W.dying <= 0) herRespawn(); } /* (dead: she crumbles, taps do nothing, then the Ledge) */ else if (W.back && Math.hypot(W.back.x - h[0], W.back.y - h[1]) / u < D().BACK_DONE_M) W.back = null; /* (back where she fell: the run is over) */
     else if (W.F && !L.some((g) => g.hunt) && W.F.hp < W.F.max) W.F.hp = Math.min(W.F.max, W.F.hp + Combat.REGEN * W.F.max * dt); // (out of the fight: the 2% / s regen)
     fixSpawns(); for (const g of L) { g.d = Math.hypot(g.x - h[0], g.y - h[1]) / u; if (g.d < T.LOAD_M) tplFor(g.kind); if (g.d < T.LOD_LOAD_M) lodFor(g.kind); }
+    if (typeof Beasts !== 'undefined' && Beasts.see) { const sr = Beasts.seeR(); for (const g of L) if (g.dead <= 0 && g.d <= sr) Beasts.see(g.kind); } // (Beast book) first sighting: a live creature inside its name plate's range
     // (t718s2692) the full ones: the MAX_LIVE nearest of (built and within DESPAWN_M) + (within SPAWN_M), a built one ranked KEEP_BIAS_M nearer (no swap churn between two
     // at the same distance); every other built one is released - at most MAX_LIVE ever (with 20 per field, the old 'release only past SPAWN_M' let 11 stay built)
     // (t877u) ...and every one within CLOSE_M of her (its name plate's range) ranks ahead of the rest, so the swaps happen out past it
@@ -21037,7 +21041,7 @@ const IDLE_MENU = {
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
-    start: 'Start', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
+    start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', sendHint: 'Fights beside her in idle combat', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
     states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
@@ -21094,6 +21098,8 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}
 #idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
 #idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
+#idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
+#idleMenu .wk{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;background:#e4f2ea;border:.9px solid #7fae9f;color:#1e5a4e;font:700 11px/16px Georgia,serif;vertical-align:middle}
 #idleMenu .imEmpty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5f4a33;font:13.5px ${BODY}}#idleMenu .imEmpty img{width:30px;height:30px;opacity:.75}
 #idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 #idleMenu .tile{height:34px;border-radius:8px;border:1px solid #b9996a;background:#fff8ea;display:flex;align-items:center;justify-content:center;font:15px ${BREE};color:#2b1a10}
@@ -21179,31 +21185,40 @@ const IdleMenu = (() => {
         : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
       return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
-        + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
+        + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
     const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
       + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
-      + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
+      + beastRow('c') + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
   function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
     return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
       return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
+  // ---- (Beast book v2, Art's mock 06 / 06b / 06c) the slot's Beast row: Recall while a beast is out on this idle slot, Send when it is empty (Beasts.assignIdle) ----
+  const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
+  const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
+  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
+    if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
+    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div><div class="dl">${T.sendHint}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
+  function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
+    const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
+    return `<div class="imTR"><div class="imT">${esc(T.sendTitle.replace('{s}', slotName(id)))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
     if (cur && M.view !== 'link') { const x = drillLine(cur);
       return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div><div class="imTiles"><div class="tile">${esc(x.ore)}</div><div class="tile">${esc(x.bit)}</div><div class="tile">${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</div><div class="tile ${x.k}">${esc(x.st)}</div></div>` + thRows(id)
-        + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`; }
+        + beastRow(id) + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`; }
     const head = `<div class="imTR"><div class="imT">${esc(name)} · ${cur ? T.changeDrill : T.empty}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
-    const th = cur ? '' : thRows(id);
+    const th = cur ? '' : thRows(id) + beastRow(id);
     if (!D.length) return head + th + `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
     return head + th + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
-      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel)) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel)) : M.view === 'beast' ? beastPickHTML(M.sel) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
       + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
     if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
@@ -21215,6 +21230,7 @@ const IdleMenu = (() => {
     if (a === 'tchip') { M.tcat = b.dataset.cat || 'all'; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
+    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view(''); }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return render(); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
@@ -21228,21 +21244,24 @@ const IdleMenu = (() => {
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
   window.addEventListener('hd:threads', () => { if (M.on) { M.sig = ''; render(); } });
+  window.addEventListener('hd:beast', (e) => { if (M.on && e.detail && e.detail.why !== 'seen') { M.sig = ''; render(); } });
   return { hud, open, close, select, view, render, get st() { return M; } };
 })();
 /* ---------- TETHER BEASTS, data (phases 1 + 2: Dominic's concept, relayed by Art, 3 Dec 2026). Every game number for beasts is here; no UI, no visuals yet.
    Spec + build plan: hd-notes/beasts/PLAN.md. The 41 species' stats come from Mia's beast_stats_v2.md (stat(L) = base + growth x (L - 1), L 1..300; HP / Strength /
    Defense / Accuracy; attack every 3 s) through tools/gen_beast_data.py, which rewrites the BEAST_STATS block below. Excluded: Saptide Serpent (retired), Theus, Mosby. ---------- */
 const BEAST_CFG = {
-  V: 1,                                   // S.beasts.v (migration version)
+  V: 2,                                   // S.beasts.v (migration version; v2 = Beast book: Threads -> Beast Knots, per-species seen / kills / caught)
   // (Dominic, 3 Dec: "Approve the odds") chance a kill captures that creature, by where the kill happened. Bosses roll chance only: never a pity, never guaranteed.
   // idle = IdleCombat.main() was set when the creature died, and the offline settle. The Spoils nodes Beast lure / Boss Lure multiply these (Combat.beastChance / bossBeastChance).
   CAPTURE: { regular: { active: 0.008, idle: 0.002 }, boss: { active: 0.0025, idle: 0.0006 } },
   // pity (regular creatures only, one meter per species, reset on capture): a guaranteed capture after this many kills. Mixed play adds up: one meter of PITY.idle units,
   // an active kill adds PITY.idle / PITY.active units (PITY.idle must be a multiple of PITY.active), an idle kill adds 1.
   PITY: { active: 300, idle: 1200 },
-  // (Dominic: "Thread currency for a skill-tree branch") Threads for releasing an extra copy (PLACEHOLDER numbers; Threads are spent in the Tether Beasts skill-tree branch, phase 6)
-  THREADS: { regular: 1000, boss: 5000 },
+  // (Dominic, 3 Dec) binding an extra copy gives Beast Knots, the currency of the Tether Beasts skill-tree branch (the branch comes later). 5 per regular, 25 per boss.
+  KNOTS: { regular: 5, boss: 25 },
+  KNOTS_FROM_THREADS: 200,                // v1 saves: the old Threads counter (1,000 / 5,000 per copy) becomes Beast Knots at 1 per 200 (rounded), the same copies' worth
+  SEEN_M: 0,                              // a creature is 'seen' (Beast book) once it comes within this many metres of her; 0 = its name plate's range (HEALTH_BARS.NAME_R_M)
   KEEP_LAST_COPY: true,                   // an extra copy only: the last copy of a species cannot be released
   // slots: ACTIVE (attached to her in active combat) = Combat.BEAST_SLOT_LEVELS (Combat Lv 1 / 100 / 220, max 3);
   // IDLE (any owned beast on an open idle slot) = IdleSlots (src/idle_combat.js: one slot per 10 Combat levels, 9 in all with the centre). A beast holds ONE assignment at a time.
@@ -21250,7 +21269,7 @@ const BEAST_CFG = {
   XP_SHARE: 1,                            // share of the creature's kill XP each assigned + awake beast gets (1 = the full amount, not split)
   LEVEL_CAP: 'player',                    // a beast never out-levels her: its level is capped at her Combat level (its XP stops at that level's end)
   SIZE_CAP: { x: 2, basis: 'height' },    // (phase 4) an owned beast is scaled down to at most 2x her height (height only, never scaled up)
-  TEXT: { caught: 'Caught {name}', release: 'Released {name}: +{n} Threads' },
+  TEXT: { caught: 'Caught {name}', release: 'Bound {name}: +{n} Beast Knots' },
 };
 // >>> BEAST_STATS (generated by tools/gen_beast_data.py from beast_stats_v2.md: do not edit by hand)
 const BEAST_STATS = {
@@ -21297,14 +21316,16 @@ const BEAST_STATS = {
   lodestone_horse: { name: 'Lodestone Horse', role: 'allrounder', bloom: 'mid', boss: false, base: [32, 3, 5, 25], growth: [1.792, 0.325, 0.335, 0.385] },
 };
 // <<< BEAST_STATS
-/* ---------- TETHER BEASTS (phases 1 + 2, no UI): the roster, capture + pity, beast XP / level, active + idle assignment, release for Threads. Numbers: BEAST_CFG / BEAST_STATS
-   (src/beasts/data.js). Plan: hd-notes/beasts/PLAN.md. State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:n},
-   threads, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
+/* ---------- TETHER BEASTS (phases 1 + 2 + the Beast book): the roster, capture + pity, beast XP / level, active + idle assignment, binding spares into Beast Knots,
+   the book's per-species seen / kills. Numbers: BEAST_CFG / BEAST_STATS (src/beasts/data.js); the book UI: src/beasts/book.js. Plan: hd-notes/beasts/PLAN.md.
+   State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
+   knots, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
    Hooks: WorldGolems.die -> onKill (every map kill), IdleCombat.settle -> settle (offline), load() -> migrate, Equip.state reads activeUid.
-   Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'threads', ... }. Public API (the only place beast state is read or changed):
+   Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'knots' | 'seen', ... }. Public API (the only place beast state is read or changed):
      owned() get(uid) count(id) name(id) info(id) level(b) xpToNext(b) stats(b|id, L)             the roster + a beast's maths
      chance(id, source) meter(id) onKill({id, xp}) settle({id, kills, xp}) rollBulk(id, n, source) capture
-     add(id, info) release(uid) threads() addThreads(n) spendThreads(n)                          inventory + the Threads counter
+     add(id, info) release(uid) spare(id) bind(id) knots() addKnots(n) spendKnots(n)             inventory + Beast Knots
+     see(id) seen(id) kills(id) caught(id) status(id)                                              the Beast book (unseen / seen / killed / captured)
      equipActive(uid, i) unequipActive(i) assignIdle(uid, slotId) unassignIdle(slotId) unassign(uid) where(uid)   assignment (one at a time)
      party(mode) activeBeasts() idleBeasts() activeUid(i) openIdleSlots() mode()                     who fights now
      awake(uid) passOut(uid) wake(uid) addXp(uid, n)                                                  awake = not passed out (phase 4 sets it); XP respects the level cap ---------- */
@@ -21324,17 +21345,21 @@ const Beasts = (() => {
 
   // ---- state + migration ----
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
-    b.v = C.V; const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
+    const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
     const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
     const m = {}; if (b.meter && typeof b.meter === 'object') for (const id of Object.keys(b.meter)) if (T[id] && !T[id].boss) m[id] = Math.max(0, Math.min(TOTAL - 1, +b.meter[id] || 0)); b.meter = m;
-    const sn = {}; if (b.seen && typeof b.seen === 'object') for (const id of Object.keys(b.seen)) if (T[id]) sn[id] = Math.max(0, Math.floor(+b.seen[id] || 0)); b.seen = sn;
-    b.threads = Math.max(0, Math.floor(+b.threads || 0));
+    const v1 = !(b.v >= 2), num = (o) => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const id of Object.keys(o)) if (T[id] && +o[id] > 0) r[id] = Math.floor(+o[id]); return r; };
+    // v1: 'seen' counted catches (it becomes 'caught'); Threads become Beast Knots (1 per KNOTS_FROM_THREADS, rounded). v2: seen = first-seen time, kills, caught
+    if (v1) { b.caught = num(b.seen); b.seen = {}; if (b.knots == null) b.knots = Math.round(Math.max(0, +b.threads || 0) / C.KNOTS_FROM_THREADS); }
+    b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
+    for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
+    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
     return s; }
-  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, threads: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
+  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
 
   // ---- the roster ----
   const owned = () => st().owned.slice();
@@ -21375,9 +21400,9 @@ const Beasts = (() => {
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
-  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.seen[id] = (b.seen[id] || 0) + 1; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
+  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
-  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
+  function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; tally(k.id, 1);
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     let got = null; if (T[k.id]) { const r = roll(k.id, src, chance(k.id, src)); if (r.hit) got = add(k.id, { source: src, pity: r.pity }); }
     return { source: src, xp: gave, captured: got }; }
@@ -21388,23 +21413,241 @@ const Beasts = (() => {
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
     if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
     for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
+    tally(k.id, n);
     const got = rollBulk(k.id, n, 'idle'); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
-  // ---- release for Threads (an extra copy only; never an assigned beast) ----
-  const worth = (id) => C.THREADS[T[id] && T[id].boss ? 'boss' : 'regular'];
+  // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
+  const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
   function release(uid) { const b = st(), q = get(uid); if (!q) return { ok: false, why: 'none' }; if (where(uid)) return { ok: false, why: 'assigned' }; if (C.KEEP_LAST_COPY && count(q.id) < 2) return { ok: false, why: 'last' };
-    b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.threads += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, threads: n, level: level(q) }); return { ok: true, threads: n, id: q.id }; }
-  const threads = () => st().threads;
-  function addThreads(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().threads += n; fire('threads', { n }); return n; }
-  function spendThreads(n) { n = Math.ceil(+n || 0); const b = st(); if (!(n >= 0) || b.threads < n) return false; b.threads -= n; if (n) { save_(); fire('threads', { n: -n }); } return true; }
+    const lv = level(q); b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv }; }
+  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-level copy that is not out in a slot; none when it is the last copy or every spare is out
+  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
+  function bind(id) { const q = spare(id); return q ? release(q.uid) : { ok: false, why: count(id) < 2 ? 'last' : 'assigned' }; }
+  const knots = () => st().knots;
+  function addKnots(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().knots += n; fire('knots', { n }); return n; }
+  function spendKnots(n) { n = Math.ceil(+n || 0); const b = st(); if (!(n >= 0) || b.knots < n) return false; b.knots -= n; if (n) { save_(); fire('knots', { n: -n }); } return true; }
+
+  // ---- the Beast book: seen (first sighting: within the map's name-plate range, or a kill), kills (every real kill: map, idle, offline), captured ----
+  function see(id) { if (!T[id] || !has()) return false; const b = st(); if (b.seen[id]) return false; b.seen[id] = Date.now(); fire('seen', { id, name: T[id].name }); return true; }
+  function tally(id, n) { if (!T[id] || !has() || !(n > 0)) return; const b = st(); b.kills[id] = (b.kills[id] || 0) + n; see(id); }
+  const seenAt = (id) => st().seen[id] || 0, kills = (id) => st().kills[id] || 0, caught = (id) => st().caught[id] || 0;
+  const status = (id) => (count(id) > 0 || caught(id) > 0 ? 'captured' : kills(id) > 0 ? 'killed' : seenAt(id) ? 'seen' : 'unseen');
+  const seeR = () => C.SEEN_M || (typeof HEALTH_BARS !== 'undefined' && HEALTH_BARS.NAME_R_M) || 30;
 
   // ---- dev: a text list of the roster, a grant, a seeded RNG (the dev flag: Beasts.text() in the console; there is no UI yet) ----
-  function text() { const b = st(), L = [`Tether Beasts: ${b.owned.length} owned, ${b.threads} Threads, active slots ${activeOpen()}/${C.ACTIVE_SLOTS}, idle slots open ${openIdleSlots().length}/${idleIds().length}`];
+  function text() { const b = st(), L = [`Tether Beasts: ${b.owned.length} owned, ${b.knots} Beast Knots, active slots ${activeOpen()}/${C.ACTIVE_SLOTS}, idle slots open ${openIdleSlots().length}/${idleIds().length}`];
     for (const q of b.owned) { const w = where(q.uid), s = stats(q); L.push(`#${q.uid} ${name(q.id)} Lv ${s.level} (${q.xp} xp) ${s.hp}/${s.str}/${s.def}/${s.acc}${w ? ' [' + w.mode + ' ' + w.slot + ']' : ''}${down.has(q.uid) ? ' (passed out)' : ''}`); }
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
-    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, threads, addThreads, spendThreads, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+    mode, party, awake, passOut, wake, meter, chance, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+})();
+/* ---------- TETHER BEAST BOOK, data (Art's Beast book v2, Dominic approved 3 Dec 2026: "This is all approved and looks great"). Spec: /workspace/mia/ui/beast_book_v2/
+   (notes.md + screens). The 10 region chapters (41 species, each in exactly one), the cover marks, the art paths, every label. The book's code is src/beasts/book.js. ---------- */
+const BEAST_BOOK = {
+  ART: 'assets/ui/beasts/',                     // Art's own PIL art exported at 3x (tab book, knot badge, chapter marks, cover marks)
+  ICON: 'assets/ui/creatures/{id}.webp',        // the creature icons baked from the in-game models (placeholder portraits for the book)
+  ORE_CHIP: { tin_golem: 'tin', copper_golem: 'copper', coal_golem: 'coal' }, // the three Golems get a small ore chip (hidden while unseen)
+  ORE_ICON: 'assets/ui/items/ore__{id}.png',
+  COLS: 4,
+  // chapters: n, name, the strip's short name, the motif (Art's placeholder emoji; final art is 10 motifs), the species, and the milestone wording (display only: rewards are not applied yet)
+  CHAPTERS: [
+    { n: 1, name: 'Lanternmoss Gardens', short: 'Lanternmoss', motif: '🌿', ids: ['lumen_mushroom', 'popbug'], kb: '+1.5% Mining XP', cb: '+3% Mining XP · Thread of Study' },
+    { n: 2, name: 'The Lakes', short: 'The Lakes', motif: '🌊', ids: ['reed_crab', 'skyfin', 'kelpie_yearling', 'lantern_angler', 'glassback_dragonfly', 'mossmaw_toad', 'mossglider_ray', 'mooring_leech', 'lumenjaw_croc'], kb: '+1.5% coins per kill', cb: '+3% coins per kill · Thread of Recovery' },
+    { n: 3, name: 'Tin Fields', short: 'Tin Fields', motif: '🥫', ids: ['tin_golem', 'pebblepuff', 'stonehide_hog', 'coaldigger_badger', 'stalk_lurker', 'skytalon_hawk'], kb: '+2% ore/h, tin drills', cb: '+4% ore/h, tin drills · Thread of Tin' },
+    { n: 4, name: 'Terraces and Orchards', short: 'Terraces', motif: '🌾', ids: ['galehare', 'sunspot_leopard', 'goldgrain_griffin', 'sunarm_gibbon'], kb: '+1 Accuracy', cb: '+2 Accuracy · Thread of Bounty' },
+    { n: 5, name: 'Hushwood and the Lumen Tree', short: 'Hushwood', motif: '🌲', ids: ['umbra_tarantula', 'ringmaw_centipede', 'heartwood_kirin'], kb: '+2 HP', cb: '+4 HP · Thread of Warding' },
+    { n: 6, name: 'Greystone Bluffs', short: 'Greystone', motif: '⛏️', ids: ['stonegaze_basilisk', 'slatescale_pangolin', 'ledge_lynx'], kb: '+1 Defense', cb: '+2 Defense · Thread of Strength' },
+    { n: 7, name: 'Copper Fields', short: 'Copper', motif: '🪙', ids: ['copper_golem', 'lodestone_horse'], kb: '+2% ore/h, copper drills', cb: '+4% ore/h, copper drills · Thread of Copper' },
+    { n: 8, name: 'Cinderreach Badlands', short: 'Cinderreach', motif: '🌵', ids: ['cinderslug', 'rustjaw_hyena'], kb: 'Drills use 2% less coal', cb: 'Drills use 4% less coal · Thread of Kindling' },
+    { n: 9, name: 'Glassdune and Shardglow', short: 'Glassdune', motif: '💎', ids: ['glass_scorpion', 'firedamp_tick', 'coal_golem', 'gleamhorn_unicorn'], kb: '+2% ore/h, coal drills', cb: '+4% ore/h, coal drills · Thread of Coal' },
+    { n: 10, name: 'The Emberwound', short: 'Emberwound', motif: '🔥', ids: ['cinder_wisp', 'stubwing_drake', 'obsidian_jackal', 'cinder_glyptodon', 'ember_bulette', 'caldera_snail'], kb: '+1 Strength', cb: '+2 Strength · Thread of Torque' },
+  ],
+  // the cover's four marks: what each counts (seen / killed of all 41, captured of the regulars, bosses captured of 3)
+  COVER: [
+    { k: 'rim', name: 'Rim Stamp', of: 'seen' }, { k: 'seal', name: 'Written Seal', of: 'killed' },
+    { k: 'knot', name: "Beastcaller's Knot", of: 'captured' }, { k: 'crown', name: 'Three Crowns', of: 'bosses' },
+  ],
+  DARK: ['obsidian_jackal', 'firedamp_tick'], // dark icons: a warm rim light in seen / killed / captured cells
+  TEXT: {
+    tab: 'Beasts', title: 'Tether Beasts', cover: 'Cover', chapters: 'Chapters', chapterOf: 'Chapter {n} of 10', back: 'Back',
+    sub: '{k} killed · {s} seen of {n}', captured: '{n}/{t} captured', seen: 'seen', killed: 'killed', unseen: '???', boss: 'BOSS',
+    rewards: 'Chapter rewards', soon: 'not active yet', seenAll: 'Seen all', killedAll: 'Killed all', capAll: 'Captured all', stamp: 'Page stamp',
+    kills: 'Kills', owned: 'Owned', pity: 'Pity {p}%', pityCaps: 'Full at Active {a} · Idle {i}', noPity: 'Bosses have no pity', lv: 'Lv {n}',
+    bind: 'Bind into Beast Knots', lastCopy: 'Last copy: it stays in your book', allAssigned: 'Every spare copy is out: recall one first',
+    bindQ: 'Bind a spare {name}?', lowest: 'Lv {n} · lowest spare copy', keep: 'You keep the other: Lv {n}', keepN: 'You keep {n} others', knots: 'Beast Knots',
+    yourKnots: 'Your Beast Knots', cancel: 'Cancel', bindBtn: 'Bind', notCaught: 'Not captured yet', roles: { tank: 'Tank', striker: 'Striker', sharpshooter: 'Sharpshooter', bruiser: 'Bruiser', allrounder: 'All-rounder' },
+    slot: 'Beast slot {n}', equip: 'Equip', swap: 'Swap', unequip: 'Unequip', none: 'No beasts yet: capture one in combat', where: { active: 'Slot {n}', idle: 'Idle {s}', free: 'Book' },
+    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside her in idle combat',
+  },
+};
+/* ---------- THE TETHER BEAST BOOK (Art's Beast book v2, Dominic approved 3 Dec 2026). The Beasts tab (in place of the Backpack tab; the Backpack stays one tap
+   away: the map's round Bag button and the Character screen's Backpack button). Pages: the cover (4 marks + the 10 chapter rows), one page per region chapter
+   (bookmark strip, progress pills, the grid: unseen / seen / killed / captured, bosses in a double brass frame, chapter rewards - display only for now), a species
+   page (stats at its best copy's level, kills, owned, the pity meter, Bind into Beast Knots + its confirm sheet), and the beast picker for the Character screen's
+   three beast slots. Data + labels: BEAST_BOOK (src/beasts/book_data.js); every rule lives in Beasts (src/beasts/beasts.js). Placeholder portraits: the creature icons.
+   BeastBook.html() (the tab's view), open(page), detail(id), bindSheet(id), picker(slot), close(); events: window 'hd:book' { why: 'page' | 'sheet' | 'bound' | 'pick' }. ---------- */
+const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan Old Style",serif'; return `
+#bkBook{max-width:380px;margin:0 auto;color:#f3e4c2;font:13px ${SER};font-variant-numeric:lining-nums}
+#bkBook .bkP{position:relative;border:20px solid transparent;border-image:url(assets/ui/kit_leather.webp) 62 fill / 20px stretch;border-radius:12px;padding:6px 6px 10px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+#bkBook .bkHd{display:flex;align-items:flex-start;gap:8px;min-height:48px}#bkBook .bkHd .t{flex:1;min-width:0}
+#bkBook h2{margin:0;font:700 20px/1.15 ${SER};color:#2b1a10;text-shadow:0 1px 0 rgba(255,228,180,.35)}#bkBook .sub{margin-top:3px;font:12px ${SER};color:#5f4a33}
+#bkBook .cnt{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:9px;background:linear-gradient(#fcf2da,#e6cfa0);box-shadow:0 0 0 1.5px #8a6234,0 2px 3px rgba(0,0,0,.4);color:#2a160a;font:700 13px ${SER};white-space:nowrap}
+#bkBook .cnt img{width:20px;height:20px}
+#bkBook .kX{flex:none;width:40px;height:40px;min-width:40px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);color:#3a2412;font:700 22px/40px ${SER};box-shadow:0 2px 4px rgba(0,0,0,.45);cursor:pointer;padding:0}
+#bkBook .lab{font:700 12px ${SER};color:#6b4c2c;margin:10px 2px 6px}
+#bkBook .well{border-radius:9px;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 2px #b88a46,0 0 0 3px #5e3c14,inset 0 2px 6px rgba(0,0,0,.6)}
+#bkBook .cover{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;padding-bottom:10px;border-bottom:1px solid rgba(95,66,38,.35)}
+#bkBook .cover img{width:52px;height:52px}#bkBook .cover b{display:block;font:700 10px/1.2 ${SER};color:#5f4a33}#bkBook .cover i{display:block;font:700 12px ${SER};font-style:normal;color:#2b1a10}
+#bkBook .rows{display:flex;flex-direction:column;gap:8px}
+#bkBook .row{display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 8px;border:0;cursor:pointer;text-align:left;color:#f3e4c2;font:inherit}
+#bkBook .emb{flex:none;width:34px;height:34px;border-radius:50%;background:#1d1008;box-shadow:0 0 0 1.5px #b88a46;display:flex;align-items:center;justify-content:center;font-size:17px}#bkBook .emb.dim{filter:grayscale(.8) brightness(.6)}
+#bkBook .row .nm{display:block;font:700 14px/1.2 ${SER};color:#f6e7c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bkBook .row .pr{display:block;margin-top:2px;font:11px ${SER};color:#cdb592}
+#bkBook .row .tx{flex:1;min-width:0}#bkBook .row .mk{flex:none;display:flex;gap:2px}#bkBook .row .mk img{width:19px;height:19px}#bkBook .row .ch{flex:none;font:700 20px ${SER};color:#e6cfa0}
+#bkBook .strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 6px;margin:8px -2px 6px}#bkBook .strip::-webkit-scrollbar{display:none}
+#bkBook .bm{flex:none;width:40px;height:46px;border:0;padding:3px 0 0;border-radius:8px;cursor:pointer;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 1.5px #b88a46,0 0 0 2.5px #5e3c14;display:flex;flex-direction:column;align-items:center;gap:2px;color:#f3e4c2;font:700 9px ${SER}}
+#bkBook .bm .emb{width:24px;height:24px;font-size:12px}#bkBook .bm.on{background:linear-gradient(#fbf0d6,#e4cd9c);box-shadow:0 0 0 2px #2b1a10,0 2px 4px rgba(0,0,0,.4);color:#2b1a10}#bkBook .bm.on .dots i{background:#3a2414}
+#bkBook .dots{display:flex;gap:2px}#bkBook .dots i{width:5px;height:5px;border-radius:50%;background:#6a5038}#bkBook .dots i.s{background:#f3e4c2}#bkBook .dots i.k{background:#e6b868}#bkBook .dots i.c{background:#a77ad8}
+#bkBook .bm.cov img{width:22px;height:22px}
+#bkBook .pills{display:flex;gap:6px;margin:4px 0 10px}#bkBook .pill{flex:1;display:flex;align-items:center;gap:4px;height:30px;padding:0 6px;font:700 11.5px ${SER};color:#f6e7c4;white-space:nowrap}#bkBook .pill img{width:20px;height:20px}
+#bkBook .grid{display:grid;grid-template-columns:repeat(${BEAST_BOOK.COLS},1fr);gap:8px}
+#bkBook .cell{position:relative;height:98px;border:0;padding:4px 2px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#f6e7c4;font:inherit}
+#bkBook .cell .pic{width:50px;height:46px;object-fit:contain;margin-top:2px}#bkBook .cell .n{font:700 10.5px/1.15 ${SER};text-align:center;min-height:24px;display:flex;align-items:center;padding:0 1px}
+#bkBook .cell .q{margin-top:auto;margin-bottom:5px;display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 5px;border-radius:5px;background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;font:700 10px ${SER}}
+#bkBook .cell .q.sn{background:none;color:#cdb592;font-style:italic;font-weight:400}#bkBook .cell .q.cap{background:linear-gradient(#efe2ff,#cdb2f0);color:#3c1f62}
+#bkBook .cell.unseen .pic{filter:brightness(0) drop-shadow(0 0 1px rgba(255,225,170,.85)) drop-shadow(0 0 4px rgba(255,225,170,.35))}#bkBook .cell.unseen .n{color:#9c8462}
+#bkBook .cell.seen .pic{filter:grayscale(.72) brightness(.62)}#bkBook .cell.seen .n{color:#cdb592}
+#bkBook .cell.dark:not(.unseen) .pic{filter:drop-shadow(0 0 1px rgba(255,225,170,.9)) drop-shadow(0 0 3px rgba(255,225,170,.45))}#bkBook .cell.dark.seen .pic{filter:grayscale(.72) brightness(.62) drop-shadow(0 0 1px rgba(255,225,170,.9))}
+#bkBook .cell.captured{background:linear-gradient(#4a2a6e,#2c1846);box-shadow:0 0 0 2px #b28ce6,0 0 0 3px #3c1f62,inset 0 2px 6px rgba(0,0,0,.5)}
+#bkBook .cell.boss{box-shadow:0 0 0 1.5px #f0cd82,0 0 0 3px #1d1008,0 0 0 5px #b88a46,0 0 0 6px #5e3c14,inset 0 2px 6px rgba(0,0,0,.6)}
+#bkBook .cell.boss.captured{background:linear-gradient(#4a2a6e,#2c1846)}
+#bkBook .cell .kb{position:absolute;right:-6px;top:-6px;width:22px;height:22px}#bkBook .cell .ore{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#1d1008;box-shadow:0 0 0 1px #b88a46;padding:1px}
+#bkBook .cell .bp{position:absolute;left:50%;top:-7px;transform:translateX(-50%);padding:0 5px;border-radius:4px;background:linear-gradient(#f0cd82,#b07a34);color:#2a160a;font:700 8px/12px ${SER};box-shadow:0 0 0 1px #5e3c14}
+#bkBook .rw{margin-top:14px;padding:8px 10px}#bkBook .rw h3{margin:0 0 6px;font:700 12px ${SER};color:#ccb894}#bkBook .rw h3 small{font-weight:400;font-style:italic;color:#a48a68}
+#bkBook .rw .r{display:flex;align-items:center;gap:8px;padding:3px 0}#bkBook .rw .r img{width:24px;height:24px;flex:none}#bkBook .rw .r b{display:block;font:700 12px ${SER};color:#bea884}#bkBook .rw .r span{display:block;font:11px ${SER};color:#a48a68}
+#bkBook .rw .r.on b{color:#f6e7c4}#bkBook .rw .r.on span{color:#ecdebe}
+#bkBook .det{display:grid;grid-template-columns:150px 1fr;gap:9px;margin-top:6px}
+#bkBook .big{position:relative;height:178px;display:flex;align-items:center;justify-content:center}#bkBook .big img.pic{width:120px;height:120px;object-fit:contain}
+#bkBook .big.captured{background:linear-gradient(#4a2a6e,#2c1846);box-shadow:0 0 0 2px #b28ce6,0 0 0 3px #3c1f62,inset 0 2px 6px rgba(0,0,0,.5)}#bkBook .big.seen img.pic{filter:grayscale(.72) brightness(.62)}
+#bkBook .big .kb{position:absolute;right:-8px;top:-8px;width:30px;height:30px}#bkBook .big .lvb{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:1px 10px;border-radius:6px;background:linear-gradient(#efe2ff,#cdb2f0);color:#3c1f62;font:700 13px ${SER}}
+#bkBook .stats{display:flex;flex-direction:column;gap:7px}#bkBook .role{align-self:flex-start;padding:3px 9px;border-radius:6px;font:700 13px ${SER};color:#f6e7c4}
+#bkBook .sw{display:flex;justify-content:space-between;align-items:center;height:28px;padding:0 9px;font:700 12px ${SER};color:#d6c09a}#bkBook .sw b{font:700 15px ${SER};color:#f6e7c4}#bkBook .sw b.v{color:#cdb2f0}
+#bkBook .duo{display:grid;grid-template-columns:150px 1fr;gap:9px;margin-top:9px}
+#bkBook .pity{margin-top:12px}#bkBook .pity .h{display:flex;justify-content:space-between;align-items:baseline;font:700 12px ${SER};color:#2b1a10}#bkBook .pity .h small{font:400 10px ${SER};color:#4a3420}
+#bkBook .bar{position:relative;height:18px;margin-top:4px;border-radius:9px;overflow:hidden}#bkBook .bar i{position:absolute;left:3px;top:3px;bottom:3px;border-radius:7px;background:linear-gradient(#b28ce6,#7a4cc0)}
+#bkBook .bar u{position:absolute;top:3px;bottom:3px;width:1.5px;background:rgba(0,0,0,.55)}
+#bkBook .bind{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:18px;height:52px;padding:0 10px 0 16px;border-radius:14px;border:2px solid #f0cd82;background:linear-gradient(#d4583c,#a8322a);box-shadow:0 0 0 1.5px #5e3c14,0 3px 5px rgba(0,0,0,.45);color:#fff3df;font:700 15px ${SER};cursor:pointer}
+#bkBook .bind .pl{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;font:700 13px ${SER}}#bkBook .bind .pl img{width:18px;height:18px}
+#bkBook .bind:disabled{background:linear-gradient(#8a7a66,#6a5c4c);border-color:#a8977a;color:#ddd0bc;cursor:default}#bkBook .bind:disabled .pl{opacity:.6}
+#bkBook .note{margin-top:6px;text-align:center;font:italic 12px ${SER};color:#4a3420}
+#bkSheet{position:fixed;inset:0;z-index:72;display:none;background:rgba(10,6,2,.5)}#bkSheet.on{display:block}
+#bkSheet .cs{position:absolute;left:12px;right:12px;max-width:420px;margin:0 auto;border-radius:16px;background:linear-gradient(#f8eed6,#efe0bd);box-shadow:0 0 0 2px #b0803e,0 10px 24px rgba(0,0,0,.55);color:#2b1a10;font:13px Georgia,serif;padding:14px 16px 16px;box-sizing:border-box}
+#bkSheet .cs::before{content:'';position:absolute;inset:6px;border-radius:12px;border:1.2px dashed rgba(120,80,30,.45);pointer-events:none}
+#bkSheet .cs.conf{top:28%}#bkSheet .cs.pick{bottom:84px;max-height:62%;display:flex;flex-direction:column}
+#bkSheet h3{margin:2px 0 10px;text-align:center;font:700 18px Georgia,serif}#bkSheet .hr{height:1px;background:#a98454;margin:8px 0}
+#bkSheet .it{display:flex;align-items:center;gap:12px;padding:4px 0}#bkSheet .ic{flex:none;width:58px;height:58px;border-radius:9px;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 2px #b88a46,0 0 0 3px #5e3c14;display:flex;align-items:center;justify-content:center}#bkSheet .ic img{width:48px;height:48px;object-fit:contain}
+#bkSheet .it b{display:block;font:700 14px Georgia,serif}#bkSheet .it span{display:block;margin-top:4px;font:12px Georgia,serif;color:#5f4a33}
+#bkSheet .pay{display:flex;align-items:center;gap:10px;margin:4px 0}#bkSheet .pay img{width:38px;height:38px}#bkSheet .pay b{display:block;font:700 22px Georgia,serif;color:#4a2a7a}#bkSheet .pay span{font:700 13px Georgia,serif}
+#bkSheet .bal{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;margin:8px 0 12px;border-radius:9px;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 2px #b88a46;color:#f6e7c4;font:700 12.5px Georgia,serif}#bkSheet .bal img{width:22px;height:22px}#bkSheet .bal b{margin-left:auto;font:700 14px Georgia,serif}
+#bkSheet .btns{display:flex;gap:12px}#bkSheet .btns button{flex:1;height:44px;border-radius:12px;font:700 15px Georgia,serif;cursor:pointer}
+#bkSheet .b0{border:1.5px solid #8a6234;background:linear-gradient(#fdf6e4,#ead8b0);color:#2b1a10}#bkSheet .b1{border:1.5px solid #f0cd82;background:linear-gradient(#d4583c,#a8322a);color:#fff3df;box-shadow:0 0 0 1px #5e3c14}
+#bkSheet .ph{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1.5px solid #a98454}#bkSheet .ph h3{margin:0;text-align:left}
+#bkSheet .ph .x{width:36px;height:36px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);font:700 17px Georgia,serif;color:#3a2412;cursor:pointer}
+#bkSheet .lst{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#bkSheet .pr{display:flex;align-items:center;gap:10px;min-height:58px;padding:4px 4px;border-bottom:1px solid rgba(122,90,46,.3)}#bkSheet .pr.on{background:rgba(240,205,130,.35);border-radius:8px}
+#bkSheet .pr .ic{width:46px;height:46px}#bkSheet .pr .ic img{width:40px;height:40px}#bkSheet .pr .tx{flex:1;min-width:0}#bkSheet .pr b{display:block;font:700 15px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bkSheet .pr span{display:flex;align-items:center;gap:6px;margin-top:3px;font:12px Georgia,serif;color:#5f4a33;white-space:nowrap}
+#bkSheet .chip{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:6px;font:700 11px Georgia,serif}#bkSheet .chip.a{background:#e7dcfa;border:1px solid #9a7ad0;color:#4a2a7a}#bkSheet .chip.i{background:#e4f2ea;border:1px solid #7fae9f;color:#1e5a4e}#bkSheet .chip.f{background:#f6ecd4;border:1px solid #b9996a;color:#5f4a33}
+#bkSheet .chip img{width:13px;height:13px}
+#bkSheet .pb{flex:none;min-width:78px;height:36px;padding:0 12px;border-radius:10px;font:700 14px Georgia,serif;cursor:pointer;border:1.5px solid #f0cd82;background:linear-gradient(#3f8fd0,#1f5f9a);color:#fff;box-shadow:0 0 0 1px #1d3c5e}#bkSheet .pb.un{background:linear-gradient(#d4583c,#a8322a);box-shadow:0 0 0 1px #5e3c14}
+#bkSheet .empty{padding:20px 6px;text-align:center;color:#5f4a33;font-style:italic}
+#meEq .mePet.full .bkIc{position:absolute;left:12%;top:8%;width:76%;height:70%;object-fit:contain;pointer-events:none}
+#meEq .mePet.full .bkKb{position:absolute;right:-5px;top:-5px;width:24px;height:24px;pointer-events:none}
+#meEq .mePet.full .bkLv{position:absolute;right:4px;bottom:4px;padding:0 5px;border-radius:5px;background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;font:700 11px/16px Georgia,serif;box-shadow:0 0 0 1px #8a6234;pointer-events:none}
+nav#tabs .tabi.bk{width:30px;height:30px;object-fit:contain}
+`; })();
+const BeastBook = (() => {
+  const Bk = BEAST_BOOK, X = Bk.TEXT, A = Bk.ART, B = () => Beasts;
+  const P = { page: 'cover', sheet: null };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = (n) => { n = Math.round(n || 0); return n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); };
+  const fmtN = (n) => Math.round(n || 0).toLocaleString('en-US');
+  const sub = (t, o) => String(t).replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
+  const fire = (why, d) => { try { window.dispatchEvent(new CustomEvent('hd:book', { detail: Object.assign({ why }, d || {}) })); } catch (e) {} };
+  const icon = (id) => Bk.ICON.replace('{id}', encodeURIComponent(id));
+  const art = (n) => `${A}${n}.webp`;
+  const im = (src, cls) => `<img class="${cls || ''}" src="${src}" alt="" draggable="false">`;
+  function css() { if (typeof document === 'undefined' || document.getElementById('bkCss')) return; const s = document.createElement('style'); s.id = 'bkCss'; s.textContent = BEAST_BOOK_CSS; document.head.appendChild(s); }
+  const info = (id) => B().info(id) || { name: id, role: '', boss: false };
+  const chapterOf = (id) => Bk.CHAPTERS.find((c) => c.ids.includes(id)) || null;
+  // a chapter's progress: seen / killed count bosses, captured counts regulars only (Art's rule)
+  function prog(c) { const st = (id) => B().status(id), regs = c.ids.filter((id) => !info(id).boss);
+    const seen = c.ids.filter((id) => st(id) !== 'unseen').length, killed = c.ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap = regs.filter((id) => st(id) === 'captured').length;
+    return { seen, killed, cap, n: c.ids.length, regs: regs.length, stamp: seen === c.ids.length, knot: killed === c.ids.length, seal: cap === regs.length }; }
+  function totals() { const ids = B().ids, st = (id) => B().status(id), regs = ids.filter((id) => !info(id).boss), boss = ids.filter((id) => info(id).boss);
+    return { n: ids.length, seen: ids.filter((id) => st(id) !== 'unseen').length, killed: ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap: regs.filter((id) => st(id) === 'captured').length, regs: regs.length, bosses: boss.filter((id) => st(id) === 'captured').length, nb: boss.length }; }
+  const mark = (c, k, on) => im(art(on ? `mark_${c.n}_${k}` : `mark_${c.n}_off`), '');
+  const best = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length ? L.reduce((a, q) => (B().level(q) > B().level(a) ? q : a), L[0]) : null; };
+  // ---- pages ----
+  function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.regs], bosses: [t.bosses, t.nb] };
+    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.regs })}</span></div>`
+      + `<div class="lab">${X.cover}</div><div class="cover">` + Bk.COVER.map((m) => { const [a, b] = of[m.of], on = a >= b && b > 0; return `<div data-cover="${m.k}">${im(art(`cover_${m.k}_${on ? 'on' : 'off'}`))}<b>${esc(m.name)}</b><i>${a}/${b}</i></div>`; }).join('') + `</div>`
+      + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
+        return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.regs} captured</span></span>`
+          + `<span class="mk">${mark(c, 'stamp', p.stamp)}${mark(c, 'knot', p.knot)}${mark(c, 'seal', p.seal)}</span><span class="ch">›</span></button>`; }).join('') + `</div></div>`; }
+  function strip(sel) { const dots = (c) => { const p = prog(c); return `<span class="dots"><i class="${p.stamp ? 's' : ''}"></i><i class="${p.knot ? 'k' : ''}"></i><i class="${p.seal ? 'c' : ''}"></i></span>`; };
+    return `<div class="strip">` + `<button class="bm cov${sel === 'cover' ? ' on' : ''}" data-bk="cover">${im(art('tab_book'))}${X.cover}</button>` + Bk.CHAPTERS.map((c) => `<button class="bm${sel === c.n ? ' on' : ''}" data-bk="ch" data-n="${c.n}" aria-label="${esc(c.name)}"><span class="emb">${c.motif}</span>${dots(c)}</button>`).join('') + `</div>`; }
+  function cellHTML(id) { const d = info(id), s = B().status(id), k = B().kills(id), n = B().count(id), dark = Bk.DARK.includes(id), ore = Bk.ORE_CHIP[id];
+    const cls = `cell well ${s}${d.boss ? ' boss' : ''}${dark ? ' dark' : ''}`, nm = s === 'unseen' ? X.unseen : esc(d.name);
+    const q = s === 'captured' ? `<span class="q cap">×${n}</span>` : s === 'killed' ? `<span class="q">⚔ ${fmt(k)}</span>` : s === 'seen' ? `<span class="q sn">${X.seen}</span>` : '';
+    return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
+  function chapterHTML(n) { const c = Bk.CHAPTERS[n - 1], p = prog(c);
+    return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>${strip(n)}`
+      + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.regs} captured</span></div>`
+      + `<div class="grid">${c.ids.map(cellHTML).join('')}</div>`
+      + `<div class="rw well"><h3>${X.rewards} <small>· ${X.soon}</small></h3>` + [[X.seenAll, X.stamp, 'stamp', p.stamp], [X.killedAll, c.kb, 'knot', p.knot], [X.capAll, c.cb, 'seal', p.seal]].map(([a, b, k, on]) => `<div class="r${on ? ' on' : ''}">${mark(c, k, on)}<div><b>${a}</b><span>${esc(b)}</span></div></div>`).join('') + `</div></div>`; }
+  function detailHTML(id) { const d = info(id), c = chapterOf(id), s = B().status(id), n = B().count(id), q = best(id), L = q ? B().level(q) : 1, S = B().stats(id, L), C = B().CFG, sp = B().spare(id);
+    const pity = d.boss ? '' : Math.floor(100 * B().meter(id) + 1e-9);
+    const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
+    const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';
+    return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button class="kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}">‹</button></div>`
+      + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` : ''}</div>`
+      + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div>`
+      + `<div class="duo"><div class="sw well">${X.kills}<b>${fmtN(B().kills(id))}</b></div><div class="sw well">${X.owned}<b class="v">×${n}</b></div></div>`
+      + (d.boss ? `<div class="pity"><div class="h"><span>${X.noPity}</span></div></div>` : `<div class="pity"><div class="h"><span>${sub(X.pity, { p: pity })}</span><small>${sub(X.pityCaps, { a: fmtN(C.PITY.active), i: fmtN(C.PITY.idle) })}</small></div><div class="bar well"><i style="width:calc(${pity}% - 6px)"></i>${ticks}</div></div>`)
+      + (n >= 1 ? `<button class="bind" data-bk="bindq" data-id="${id}"${bindOn ? '' : ' disabled'}><span>${X.bind}</span><span class="pl">+${fmtN(C.KNOTS[d.boss ? 'boss' : 'regular'])} ${im(art('knot'))}</span></button>${why ? `<div class="note">${why}</div>` : ''}` : `<div class="note">${X.notCaught}</div>`) + `</div>`; }
+  function html() { css(); if (typeof Beasts === 'undefined') return ''; const p = P.page; let h;
+    if (typeof p === 'number') h = chapterHTML(p); else if (typeof p === 'string' && p.startsWith('sp:')) h = detailHTML(p.slice(3)); else h = coverHTML();
+    return `<div id="bkBook">${h}</div>`; }
+  function rerender_() { if (typeof ui !== 'undefined' && ui.tab === 'beasts' && typeof rerender === 'function') rerender(true); }
+  function open(page) { P.page = page == null ? 'cover' : page; rerender_(); const v = typeof document !== 'undefined' && document.getElementById('view'); if (v) window.scrollTo(0, 0); fire('page', { page: P.page }); }
+  const detail = (id) => open('sp:' + id);
+  // ---- sheets: the Bind confirm and the beast picker (one overlay) ----
+  function sheetEl() { css(); let d = document.getElementById('bkSheet'); if (!d) { d = document.createElement('div'); d.id = 'bkSheet'; document.body.appendChild(d); d.addEventListener('click', (e) => { if (e.target === d) return close(); onClick(e); }); } return d; }
+  function close() { const d = document.getElementById('bkSheet'); if (d) { d.classList.remove('on'); d.innerHTML = ''; } P.sheet = null; }
+  function showSheet(h, kind) { const d = sheetEl(); d.innerHTML = h; d.classList.add('on'); d.dataset.k = kind; P.sheet = kind; fire('sheet', { kind }); }
+  function bindSheet(id) { const q = B().spare(id); if (!q) return false; const d = info(id), C = B().CFG, n = C.KNOTS[d.boss ? 'boss' : 'regular'], k0 = B().knots(), others = B().owned().filter((o) => o.id === id && o.uid !== q.uid);
+    const keep = others.length === 1 ? sub(X.keep, { n: B().level(others[0]) }) : sub(X.keepN, { n: others.length });
+    showSheet(`<div class="cs conf" data-uid="${q.uid}"><h3>${sub(X.bindQ, { name: esc(d.name) })}</h3><div class="hr"></div><div class="it"><span class="ic">${im(icon(id))}</span><div><b>${sub(X.lowest, { n: B().level(q) })}</b><span>${keep}</span></div></div><div class="hr"></div>`
+      + `<div class="pay">${im(art('knot_badge'))}<div><b>+${fmtN(n)}</b><span>${X.knots}</span></div></div><div class="bal">${im(art('knot'))}${X.yourKnots}<b>${fmtN(k0)} → ${fmtN(k0 + n)}</b></div>`
+      + `<div class="btns"><button class="b0" data-bk="x">${X.cancel}</button><button class="b1" data-bk="bind" data-id="${id}" data-uid="${q.uid}">${X.bindBtn}</button></div></div>`, 'bind'); return true; }
+  const whereChip = (uid) => { const w = B().where(uid); if (!w) return `<i class="chip f">${X.where.free}</i>`; if (w.mode === 'active') return `<i class="chip a">${im(art('knot'))}${sub(X.where.active, { n: w.slot + 1 })}</i>`; const nm = (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES && LUMEN_CIRCLE_CFG.NAMES[w.slot]) || w.slot; return `<i class="chip i">${sub(X.where.idle, { s: esc(nm) })}</i>`; };
+  // the Character screen's beast slot i: every owned beast, the one in this slot first (Unequip), then highest level first (Equip into an empty slot, Swap into a full one)
+  function pickRows(cur) { const L = B().owned().slice().sort((a, b) => (b.uid === cur) - (a.uid === cur) || B().level(b) - B().level(a) || a.uid - b.uid); return L; }
+  function picker(i) { if (typeof Beasts === 'undefined') return false; const cur = B().activeUid(i), L = pickRows(cur);
+    const rows = L.map((q) => { const d = info(q.id), on = q.uid === cur; return `<div class="pr${on ? ' on' : ''}" data-uid="${q.uid}"><span class="ic">${im(icon(q.id))}</span><div class="tx"><b>${esc(d.name)}</b><span>${sub(X.lv, { n: B().level(q) })} · ${esc(X.roles[d.role] || d.role)} ${whereChip(q.uid)}</span></div>`
+      + `<button class="pb${on ? ' un' : ''}" data-bk="${on ? 'uneq' : 'eq'}" data-slot="${i}" data-uid="${q.uid}">${on ? X.unequip : cur != null ? X.swap : X.equip}</button></div>`; }).join('');
+    showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button class="x" data-bk="x" aria-label="${X.back}">✕</button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
+  function onClick(e) { const t = e.target.closest('[data-bk]'); if (!t || t.disabled) return; const a = t.dataset.bk, id = t.dataset.id;
+    if (a === 'cover') return open('cover'); if (a === 'ch') return open(+t.dataset.n);
+    if (a === 'sp') { if (t.dataset.st === 'unseen') { if (typeof toast === 'function') toast('Not seen yet'); return; } return detail(id); }
+    if (a === 'bindq') return bindSheet(id); if (a === 'x') return close();
+    if (a === 'bind') { const uid = +t.dataset.uid, q = B().spare(id), r = q && q.uid === uid ? B().release(uid) : { ok: false }; close(); if (r.ok) { if (typeof toast === 'function') toast(sub(B().CFG.TEXT.release, { name: info(id).name, n: fmtN(r.knots) })); fire('bound', { id, uid, knots: r.knots }); } rerender_(); return; }
+    if (a === 'eq' || a === 'uneq') { const i = +t.dataset.slot, uid = +t.dataset.uid, ok = a === 'eq' ? B().equipActive(uid, i) : B().unequipActive(i); close(); if (typeof Equip !== 'undefined') Equip.render(); fire('pick', { slot: i, uid: a === 'eq' ? uid : null, ok }); return; } }
+  if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#bkSheet')) return; if (e.target.closest('#bkBook [data-bk]')) onClick(e); });
+  if (typeof window !== 'undefined') window.addEventListener('hd:beast', () => { if (typeof ui !== 'undefined' && ui.tab === 'beasts') rerender_(); if (typeof Equip !== 'undefined' && Equip.render) Equip.render(); });
+  if (typeof document !== 'undefined' && document.head) css(); // (the Character screen's filled beast slots use these styles too)
+  return { html, open, detail, bindSheet, picker, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
 })();
 /* ---------- THREADS + BRAIDS (Dominic via Art, 3 Dec 2026: thread_equip_v1 approved; list from /workspace/mia/design/threads/thread_list_v3.md).
    Data only. Threads are the drop items (one stat each), Braids the boss-only three-attribute items; a Braid takes one socket, same as a Thread.

@@ -353,7 +353,7 @@ function settingsModal() {
 function awayReturn(sum) { writeJournal(sum); ui.lastAway = sum; }
 
 /* ---------- render loop ---------- */
-const VIEWS = { city: () => '', char: () => '', me: () => '', atk: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
+const VIEWS = { city: () => '', char: () => '', me: () => '', atk: () => '', ledge: () => '', home: () => '', tree: () => '', bag: () => (typeof Craft !== 'undefined' ? Craft.bagHTML(false) : ''), beasts: () => (typeof BeastBook !== 'undefined' ? BeastBook.html() : ''), /* (Beast book v2) the Beasts tab replaces the Backpack tab; setTab('bag') still works, and the Backpack opens from the map's Bag button and the Character screen */ capital: viewCapital, hollow: viewHollow, outposts: viewOutposts, raids: viewRaids, training: viewTraining };
 function rerender(force) {
   renderResbar();
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === ui.tab));

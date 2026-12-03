@@ -205,6 +205,7 @@ const WorldGolems = (() => {
     if (W.dying > 0) { W.dying -= dt; const G = CharView.st.gnd; if (G) { G.goal = null; G.path = null; G.mv = 0; } if (W.dying <= 0) herRespawn(); } /* (dead: she crumbles, taps do nothing, then the Ledge) */ else if (W.back && Math.hypot(W.back.x - h[0], W.back.y - h[1]) / u < D().BACK_DONE_M) W.back = null; /* (back where she fell: the run is over) */
     else if (W.F && !L.some((g) => g.hunt) && W.F.hp < W.F.max) W.F.hp = Math.min(W.F.max, W.F.hp + Combat.REGEN * W.F.max * dt); // (out of the fight: the 2% / s regen)
     fixSpawns(); for (const g of L) { g.d = Math.hypot(g.x - h[0], g.y - h[1]) / u; if (g.d < T.LOAD_M) tplFor(g.kind); if (g.d < T.LOD_LOAD_M) lodFor(g.kind); }
+    if (typeof Beasts !== 'undefined' && Beasts.see) { const sr = Beasts.seeR(); for (const g of L) if (g.dead <= 0 && g.d <= sr) Beasts.see(g.kind); } // (Beast book) first sighting: a live creature inside its name plate's range
     // (t718s2692) the full ones: the MAX_LIVE nearest of (built and within DESPAWN_M) + (within SPAWN_M), a built one ranked KEEP_BIAS_M nearer (no swap churn between two
     // at the same distance); every other built one is released - at most MAX_LIVE ever (with 20 per field, the old 'release only past SPAWN_M' let 11 stay built)
     // (t877u) ...and every one within CLOSE_M of her (its name plate's range) ranks ahead of the rest, so the swaps happen out past it
