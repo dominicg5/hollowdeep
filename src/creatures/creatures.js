@@ -28,16 +28,24 @@ const Creatures = (() => {
     PEND.f++; let pf = true; const pd = () => { if (pf) { pf = false; PEND.f--; } };
     S.p = fetch(D.model).then((r) => { if (!r.ok) throw new Error(id + ' ' + r.status); return r.arrayBuffer(); }).then((ab) => { const dv = new DataView(ab); let o = 12;
       while (o < ab.byteLength) { const len = dv.getUint32(o, true), type = dv.getUint32(o + 4, true); if (type === 0x4e4f534a) S.gl = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, o + 8, len))); else if (type === 0x004e4942) S.bin = new Uint8Array(ab, o + 8, len); o += 8 + len; }
-      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S); S.err = null; pd(); return true; }).catch((e) => { pd(); S.err = String(e); S.p = null; throw e; }); return S.p; }
+      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S, D); S.err = null; pd(); return true; }).catch((e) => { pd(); S.err = String(e); S.p = null; throw e; }); return S.p; }
   // (GD-33) the GLB's embedded images as textures (glTF: sRGB colour, no flip), decoded in the background - drawn as soon as each image arrives
-  function texs(S) { const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
+  function texs(S, D) { const cap = texCap(D); const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
       const sp = (g.samplers || [])[t.sampler] || {}; if (sp.wrapS) T.wrapS = sp.wrapS; if (sp.wrapT) T.wrapT = sp.wrapT; if (sp.magFilter) T.magFilter = sp.magFilter; if (sp.minFilter) T.minFilter = sp.minFilter;
       const by = new Uint8Array(S.bin.buffer, S.bin.byteOffset + (bv.byteOffset || 0), bv.byteLength), key = texKey(by, im.mimeType, T); if (TXC.has(key)) return TXC.get(key); TXC.set(key, T); T.userData.texKey = key;
-      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); PEND.i++; I.onerror = () => { PEND.i--; }; I.onload = () => { PEND.i--; T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
+      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); PEND.i++; I.onerror = () => { PEND.i--; }; I.onload = () => { PEND.i--; T.image = capImg(I, cap); T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
   /* (t777, iPhone memory - GD-1 was an iPhone reload crash) one Texture per distinct embedded image: keyed by its bytes (FNV-1a over all of them + length + type) and
      sampler, so a far stand-in (Art's lod_far packs the full model's image bytes unchanged, same UVs) draws with the full model's own Texture - one decode, one GPU
      upload - whichever of the two loads first, and images repeated across GLBs (the plain 2048 emissive most of the new monsters carry) are uploaded once */
   const TXC = new Map();
+  /* (t891u, iPhone Safari tab crash in the Attack arena) on a phone (QUALITY mobile) an arena / wild creature's embedded image larger than PLAYGROUND_COMBAT.MOBILE_TEX_MAX
+     (1024) is resampled to it once, as it decodes: the old 2048 atlases cost ~22 MB of GPU memory each (with mips) and the arena context held ~326 MB of them on top of
+     the map's own copies. At phone size and the arena's camera the GPU already samples their 1024 (or smaller) mip level, so what is drawn is the same; the decoded
+     16 MB bitmap is not kept either (the 4 MB canvas is the texture's image). Her body (asIs player rows), Theus, NPCs and the skill tree are never touched; nor is desktop. */
+  function texCap(D) { try { if (!D || D.asIs || typeof QUALITY === 'undefined' || QUALITY.name !== 'mobile' || typeof PLAYGROUND_COMBAT === 'undefined') return 0; const mx = PLAYGROUND_COMBAT.MOBILE_TEX_MAX; if (!mx) return 0;
+      const kind = String(D.id || '').replace(/_lod$/, ''); return PLAYGROUND_COMBAT.CREATURES.some((r) => r.id === kind) ? mx : 0; } catch (e) { return 0; } }
+  function capImg(I, cap) { const w = I.naturalWidth || I.width, h = I.naturalHeight || I.height; if (!cap || !w || !h || (w <= cap && h <= cap)) return I;
+    try { const k = cap / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(I, 0, 0, c.width, c.height); c.userData = { capFrom: [w, h] }; return c; } catch (e) { return I; } }
   function texKey(by, mime, T) { let h = 0x811c9dc5; for (let i = 0; i < by.length; i++) { h ^= by[i]; h = Math.imul(h, 0x01000193); } return [mime, by.length, (h >>> 0).toString(16), T.wrapS, T.wrapT, T.magFilter, T.minFilter].join('|'); }
   // (colour check, Dominic t628u) glTF base colour and emissive images are sRGB (as Art's viewer's GLTFLoader reads them); they were left at three's Linear default,
   // so on the sRGB-output map they drew lighter than his viewer. Only colour maps go through here - any data map (normal, metal/roughness) stays Linear
@@ -166,5 +174,5 @@ const Creatures = (() => {
     cp.traverse((n) => { if (!n.isSkinnedMesh) return; const sm = sL.get(n), sk = sm.skeleton.clone(); sk.bones = sm.skeleton.bones.map((b) => cL.get(b)); n.bind(sk, sm.bindMatrix.clone()); });
     const root = new THREE.Group(); root.name = T.id; root.add(cp); const bones = T.bones.map((b) => cL.get(b)), mats = T.mats;
     return player({ id: T.id, def: T.def, root, model: cp, clips: T.clips, mats, names: T.names, stripped: T.stripped, rest: T.rest, bones, clone: true }); }
-  return { pending: () => PEND.f + PEND.i, texCache: () => TXC, get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
+  return { pending: () => PEND.f + PEND.i, texCache: () => TXC, texCap: (id) => texCap(get(id)), get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
 })();

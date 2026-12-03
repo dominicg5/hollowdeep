@@ -816,6 +816,8 @@ const PLAYGROUND_COMBAT = {
   // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
   // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
   LAZY: { LOAD_M: 13, FETCHES: 2 },
+  // (t891u, iPhone tab crash) phones only: arena / wild creature images bigger than this are resampled to it as they decode (src/creatures/creatures.js texCap) - the same pixels at phone size
+  MOBILE_TEX_MAX: 1024,
   // (arena28, iPhone frame cost) lazy rows only: a creature outside the camera's view is hidden and its clips step every HIDDEN_EVERY frames (the dt adds up, so its
   // timing holds); one farther than FAR_M from the camera steps every FAR_EVERY frames. The fight logic (walking, bites) runs every frame regardless
   CULL: { HIDDEN_EVERY: 4, FAR_M: 16, FAR_EVERY: 2, PAD_M: 0.4 },

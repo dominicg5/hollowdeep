@@ -1019,7 +1019,7 @@ diffuseColor *= sdc;
     if (st.ok || st.building) return st.ok; if (!supported() || window.NO3D || location.protocol === 'file:') { st.no3d = true; return false; } // file:// pages taint WebGL textures: use the 2D painter there (no3d: the boot screen stops waiting on the 3D steps)
     st.building = true; const prog = onProgress || (() => {});
     cv3 = document.createElement('canvas'); cv3.id = 'city3d'; wrap.insertBefore(cv3, wrap.firstChild);
-    renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
+    renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); if (typeof hdGLGuard === 'function') hdGLGuard(cv3, 'map'); /* (t891u: a lost context saves + reloads) */ // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
     renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; renderer.shadowMap.enabled = true; renderer.shadowMap.type = QUALITY.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.info.autoReset = false; /* st.tris/calls count the shadow pass too */
     scene = new THREE.Scene(); scene.background = new THREE.Color(0xbcd3e6); scene.fog = new THREE.Fog(0xbcd3e6, 1e4, 4e4);
     camera = new THREE.PerspectiveCamera(FOV, 1, 20, 2e5);

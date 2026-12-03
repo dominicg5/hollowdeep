@@ -1803,6 +1803,7 @@ const CharView = (() => {
   const SOLO_STAGE = { bg: 0xc9c6c0, hemi: [0xffffff, 0x77736c, 0.42], dir: [[0xfff6ea, 0.58, [1.4, 3.2, 2.6]], [0xf0f0f4, 0.16, [-2.2, 1.2, 1.4]], [0xffffff, 0.3, [-1.6, 2.2, -2.6]]] };
   function initGL() { wrap = document.getElementById('charWrap'); canvas = document.getElementById('charCanvas');
     try { R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); } catch (e) { st.ok = false; return false; }
+    if (typeof hdGLGuard === 'function') hdGLGuard(canvas, 'char'); /* (t891u: a lost context saves + reloads) */
     R.setPixelRatio(Math.min(QUALITY.dpr, window.devicePixelRatio || 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.outputEncoding = CHAR_STAGE.out === 'sRGB' ? THREE.sRGBEncoding : THREE.LinearEncoding;
     scene = new THREE.Scene(); scene.background = cv(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6e7cc'); gr.addColorStop(0.55, '#e9c99a'); gr.addColorStop(1, '#b9814f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     cam = new THREE.PerspectiveCamera(26, 1, 0.1, 160);
@@ -1970,7 +1971,13 @@ const CharView = (() => {
     const sc0 = scene, b0 = PGA.blobMob; PGA.mobs = pgaRows().map((r, i) => { const C = Creatures.get(r.id), at = r.at || [0.38, 0, 0.95], bl = i ? b0.clone() : b0; if (i) { bl.material = b0.material.clone(); PGA.arena.add(bl); } bl.scale.setScalar(Math.max(1, (C.bodyR || 0) / 0.3)); bl.visible = false;
       return { id: r.id, mob: null, hp: C.hp, dead: 0, hunt: false, bite: 0, atkT: 1, once: 0, anim: null, wp: null, wt: 1.5 + i, leashD: null, aggro: 0, blobMob: bl, AT: at.slice(), home: [at[0], at[2]], roam: r.roam || 0, sink: 0, blk: 0, lazy: !!r.lazy, req: false }; });
     PGA.si = -1; PGA.tgt = 0; pgaUse(0);
-    PGA.mobs.forEach((sl, i) => { if (!sl.lazy) pgaLoadSlot(i); }); /* (arena28: the lazy rows load by zone - pgaLazy) */ }
+    pgaFreeMapCopies(); PGA.mobs.forEach((sl, i) => { if (!sl.lazy) pgaLoadSlot(i); }); /* (arena28: the lazy rows load by zone - pgaLazy) */ }
+  /* (t891u, iPhone Safari tab crash in the arena) the 3D map's WebGL context stays alive (paused) under the Character stage, and every creature / her
+     texture both draw (one Texture per image, src/creatures/creatures.js TXC) was held twice - once per context (~75 MB measured, her three 2048 maps included).
+     Opening the arena lets the map's copies go: dispose() frees a texture's GPU copy in every renderer and the stage re-uploads only what it draws next frame; back on
+     the map, it re-uploads what it draws there. Nothing about any picture changes - only which context holds it. */
+  function pgaFreeMapCopies() { const MR = typeof M3 !== 'undefined' && M3.renderer; if (!MR || MR === R || typeof Creatures === 'undefined' || !Creatures.texCache) return 0; let n = 0;
+    for (const t of Creatures.texCache().values()) { let up = false; try { up = !!MR.properties.get(t).__webglTexture; } catch (e) {} if (up) { t.dispose(); n++; } } PGA.freedMap = n; return n; }
   // (arena28) fetch + build slot i's creature (once); lazy rows come here from pgaLazy as she nears them
   function pgaLoadSlot(i) { const sl = PGA.mobs && PGA.mobs[i], sc0 = scene; if (!sl || sl.req) return; sl.req = true; if (sl.lazy) PGA.fetching++; const done = () => { if (sl.lazy) PGA.fetching = Math.max(0, PGA.fetching - 1); };
     Creatures.load(sl.id).then(() => { done(); if (!PGA.on || !SOLO.on || scene !== sc0 || !PGA.arena || PGA.mobs[i] !== sl) return; const m = Creatures.make(sl.id, { screenEnc: CHAR_STAGE.out === 'sRGB' }); /* (colour check) the stage encodes sRGB now: no srgbOut of their own (it would encode twice) */ if (!m) return; m.root.position.set(...sl.AT); m.root.rotation.y = Math.atan2(-sl.AT[0], -sl.AT[2]); PGA.arena.add(m.root);

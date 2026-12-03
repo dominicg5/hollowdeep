@@ -11,6 +11,13 @@ const QUALITY = (() => { const P = { high: { name: 'high', dpr: 2, shadowMap: 20
 /* (t421u/t422u) iOS memory at boot: a texture painted once on a canvas keeps that full-size canvas in RAM after the GPU has its copy (2048^2 = 16 MB each).
    For textures that are never repainted, drop the canvas pixels as soon as three.js has uploaded them (the GPU copy is what's drawn). Not for live canvases. */
 const HD_MEM = { freedMB: 0 };
+/* (t891u) a lost WebGL context (iOS frees one under GPU memory pressure) leaves that view black for good here: a phone's terrain / tile vertex arrays are let go after
+   upload (hdFreeGeo), so three.js's own restore could not rebuild them. Save and reload instead (a fresh page, its GPU memory back), with a short note; a tab that
+   lost it while hidden reloads when it is shown again. */
+function hdGLGuard(cv, name) { if (!cv || cv.__hdGuard) return cv; cv.__hdGuard = true; let tm = 0; const go = () => { if (document.hidden) { document.addEventListener('visibilitychange', go, { once: true }); return; }
+    try { if (typeof toast === 'function') toast('Graphics memory ran out - reloading'); } catch (e) {} clearTimeout(tm); tm = setTimeout(() => { if (window.hdReloadTo) window.hdReloadTo(location.href); else { try { save(); } catch (e) {} location.reload(); } }, 1200); };
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); HD_MEM.lost = (HD_MEM.lost || 0) + 1; HD_MEM.lostIn = name; if (!HD_MEM.noReload && !window.__hdLeaving) go(); }, false);
+  cv.addEventListener('webglcontextrestored', () => { HD_MEM.restored = (HD_MEM.restored || 0) + 1; }, false); return cv; }
 function hdFreeAfterUpload(t) { if (!t || !t.isTexture) return t; const prev = t.onUpdate; t.onUpdate = function (tx) { if (prev) prev.call(this, tx); tx.onUpdate = prev || null; const im = tx.image;
   if (im && typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement && im.width > 1) { HD_MEM.freedMB += im.width * im.height * 4 / 1048576; im.width = im.height = 1; } }; return t; }
 /* (t577u) iOS memory: a static mesh nothing raycasts or reads back (terrain tiles, crevice walls, ore-field ground) keeps its vertex arrays in RAM after the GPU
