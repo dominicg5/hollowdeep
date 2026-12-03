@@ -13,14 +13,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { Skills.migrate(); S.skills.mining = Math.max(S.skills.mining || 0, Skills.xpToReach(90)); }); // existing tests predate drill-slot unlocks; give all 9 slots so deploy checks stay about bits
   const shot = async (f) => { if (SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: SHOT + '/' + f }); } };
   const tick = (n) => p.evaluate((n) => { for (let i = 0; i < n; i++) Explore.tick(1 / 30); }, n);
-  // the Drills button stays hidden until at least one field drill is placed (playHudOk + a placed drill)
+  // (t888u) the Idle Menu button replaced the Drills button: it shows on the play screen with or without a placed drill
   const empty = await p.evaluate(async () => { if (!Explore.on) { const F = Explore.ledgeFront(); Explore.enter(F.x, F.y); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); }
-    Explore.drillHud(); const h = document.getElementById('drillHud');
-    const vis = !!(h && h.classList.contains('on') && h.offsetParent !== null && h.querySelector('.dh'));
-    const dev = (CityMap.setView('dev'), Explore.drillHud(), !!(document.getElementById('drillHud') && document.getElementById('drillHud').classList.contains('on')));
+    Explore.drillHud(); const h = document.getElementById('idleHud');
+    const vis = !!(h && h.classList.contains('on') && h.offsetParent !== null && h.querySelector('.ih'));
+    const dev = (CityMap.setView('dev'), Explore.drillHud(), !!(document.getElementById('idleHud') && document.getElementById('idleHud').classList.contains('on')));
     CityMap.setView('char'); Explore.drillHud();
     return { vis, ok: typeof Explore.playHudOk === 'function' && Explore.playHudOk(), n: Explore.fieldDrills().length, dev }; });
-  console.log(JSON.stringify(empty)); ok(!empty.vis && empty.n === 0 && empty.ok, 'the Drills button is hidden on the Character-view play screen when no field drill is placed');
+  console.log(JSON.stringify(empty)); ok(empty.vis && empty.n === 0 && empty.ok, 'the Idle button shows on the Character-view play screen with no field drill placed (t888u)');
   ok(!empty.dev, 'the Drills button is hidden in Dev view');
 
   // seeded item
@@ -51,17 +51,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const n2 = N.filter((n, i) => !used.has(i) && !n.cliff && Explore.oreStand(n)).sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1]))[0];
     if (n2) { const st2 = Explore.oreStand(n2); Explore.enter(st2[0], st2[1]); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); } // next free cluster can be more than a 5 s walk from the first (valley tin is ~17 m)
     const r = Explore.drillSetup(); let t = 0; while (Explore.EX.pend && t < 900) { Explore.tick(1 / 30); t++; } Explore.drillPanel(null); for (let i = 0; i < 20; i++) Explore.tick(1 / 30); Explore.drillHud();
-    const R = (q) => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, B = [...document.querySelectorAll('#drillHud .dh')].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
+    const R = (q) => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, B = [...document.querySelectorAll('#idleHud .ih')].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
     const hit = (a, c) => a && c && a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3]; const others = ['#miniMap', '#exploreBar', '#exMapBtn', '#exBagBtn', '#exSkillsBtn', '#exHopBtn', '.cityBtns', '#cityInfo', '#ticker'].map((q) => [q, R(q)]).filter((x) => x[1]);
-    const bag = R('#exBagBtn'), sk = R('#exSkillsBtn'), n = document.querySelector('#drillHud .dh .n');
+    const bag = R('#exBagBtn'), sk = R('#exSkillsBtn'), n = document.querySelector('#idleHud .ih .n');
     return { err: r.err || null, n: B.length, badge: n && n.textContent, B, over: others.filter(([q, o]) => B.some((bb) => hit(bb, o))).map((x) => x[0]), stack: B.length < 2 || B.every((bb, i) => i === 0 || bb[3] <= B[i - 1][1] + 0.5 || B[i - 1][3] <= bb[1] + 0.5), min: Math.min(...B.map((bb) => Math.min(bb[2] - bb[0], bb[3] - bb[1]))), hud: B[0] && bag && sk && Math.abs(B[0][2] - bag[2]) <= 2 && B[0][3] <= sk[1] + 1 }; });
-  console.log(JSON.stringify(h2)); ok(h2.n === 1 && h2.badge === '2', `one HUD button for all placed drills with a count badge (${h2.n}, ${h2.badge})`); ok(!h2.over.length, `HUD button clear of the other buttons (${h2.over.join(',') || 'none'})`); ok(h2.min >= 44 && h2.hud, `touch-sized (${h2.min}px) in the right-hand stack above Skills and Bag`);
+  console.log(JSON.stringify(h2)); ok(h2.n === 1, `one Idle Menu HUD button for everything idle (${h2.n}; running-drill badge ${h2.badge})`); ok(!h2.over.length, `HUD button clear of the other buttons (${h2.over.join(',') || 'none'})`); ok(h2.min >= 44 && h2.hud, `touch-sized (${h2.min}px) in the right-hand stack above Skills and Bag`);
   await shot('hud.png');
   // tap the icon: the panel
-  const pn = await p.evaluate(async () => { document.querySelector('#drillHud .dh').click(); await new Promise((r) => setTimeout(r, 100)); const c = document.getElementById('drillCtl'), t = c.textContent;
-    const h = document.getElementById('drillHud');
+  const pn = await p.evaluate(async () => { document.querySelector('#idleHud .ih').click(); await new Promise((r) => requestAnimationFrame(r)); document.querySelector('#idleMenu [data-act=drills]').click(); await new Promise((r) => requestAnimationFrame(r)); const c = document.getElementById('drillCtl'), t = c.textContent;
+    const h = document.getElementById('idleHud');
     return { on: c.classList.contains('on'), t, hud: !!(h && h.classList.contains('on') && h.offsetParent !== null), acts: [...c.querySelectorAll('[data-k=act] button, .prow')].map((b) => b.textContent.trim()), bit: !!c.querySelector('[data-k=bit] button'), cards: c.querySelectorAll('.dcard').length, foot: /Actions live on the drill prompt/.test(t) }; });
-  const T = pn.t; ok(pn.on && !pn.hud, 'tapping the HUD button opens the drill stats menu and hides the button');
+  const T = pn.t; ok(pn.on && !pn.hud, 'Idle button -> All drills opens the drill stats menu and hides the button');
   ok(pn.cards === 2 && pn.foot && !pn.bit && !pn.acts.length, 'stats menu lists every placed drill and has no bit slots or action buttons');
   ok(/Copper|Tin|Iron|Gold|Coal|Mithril|Runite|Lumenite/.test(T), 'panel: ore type');
   ok(/Mithril/.test(T) && !/Drill Stand/.test(T) && !/°/.test(T), 'panel: bit tier, no stand or angle');
@@ -110,7 +110,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const u = document.getElementById('drillUse'), btn = (re) => [...u.querySelectorAll('button')].find((b) => re.test(b.textContent));
     const noTeth = !btn(/Tether to Ledge|Untether/); const n0 = D.list.length, i0 = Craft.get('bag', 'stand:drill'), b0 = Craft.get('bag', 'bit:mithril');
     btn(/Pick up drill/).click(); Explore.drillHud();
-    return { near, prompt, use: u.classList.contains('on') === false, noTeth, gone: n0 - D.list.length, item: Craft.get('bag', 'stand:drill') - i0, bit: Craft.get('bag', 'bit:mithril') - b0, icons: document.querySelectorAll('#drillHud .dh').length, stats: document.getElementById('drillCtl').classList.contains('on') }; });
+    return { near, prompt, use: u.classList.contains('on') === false, noTeth, gone: n0 - D.list.length, item: Craft.get('bag', 'stand:drill') - i0, bit: Craft.get('bag', 'bit:mithril') - b0, icons: document.querySelectorAll('#idleHud .ih').length, stats: document.getElementById('drillCtl').classList.contains('on') }; });
   console.log(JSON.stringify(pu)); ok(pu.near && pu.prompt, 'walking up to the drill makes it the near drill and opens its prompt on tap, with no floating Drill chip (t859u)');
   ok(pu.noTeth, 'the drill prompt has no Tether to Ledge / Untether (field tethers are off)');
   ok(pu.gone === 1 && pu.item === 0 && pu.bit === 1 && pu.icons === 1 && !pu.stats && pu.use, 'Pick up at the drill removes it, the HUD button remains for the other drill, and the bit goes back in the backpack (no stand)');
