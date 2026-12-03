@@ -22,7 +22,7 @@ const IDLE_CFG = {
   OFFLINE_EFF: 1,         // offline kills/h multiplier (1 = the same as playing)
   HEAVY_K: 1.1,           // Heavy blow node: x1.5 every 5th swing = x1.1 on average
   TEXT: { start: '⚔️ Idle combat: {name}', stop: 'Idle combat stopped', strong: '💫 {name} is too strong - idle combat stopped', none: 'No {name} nearby - idle combat stopped',
-    tapStop: 'Idle combat stopped (you took over)', away: 'While you were away' },
+    tapStop: 'Idle combat stopped (you took over)', noSword: '🗡️ Hold a sword to idle fight (Backpack → equip one)', away: 'While you were away' },
 };
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, koWas: false, ko: 0, walkT: 0, tgt: null, credited: null, restOn: false };
@@ -39,13 +39,14 @@ const IdleCombat = (() => {
   const distM = (g, h) => Math.hypot(g.x - h[0], g.y - h[1]) / WS();
   const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30 });
   const runSpeed = () => { try { return (typeof Explore !== 'undefined' && Explore.runSpeed && Explore.runSpeed()) || 4.4; } catch (e) { return 4.4; } };
-  const atkInt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.ATTACK_INTERVAL_S) || 3;
+  const atkInt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.ATTACK_INTERVAL_S) || 3, strikeAt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.STRIKE_AT_S) || 0.45;
+  const hasSword = () => has() && !!(S.swordR || S.swordL);
 
   // ---- the maths (offline, and the XP/h shown in the menu) ----
-  function rate(row, opt) { opt = opt || {}; const P = opt.stats || Combat.playerStats(), str = Math.max(0, Math.round(P.str || 0));
+  function rate(row, opt) { opt = opt || {}; if (!opt.stats && !opt.anySword && !hasSword()) return { ok: false, why: 'nosword', killsH: 0, xpH: 0, coinsH: 0 }; const P = opt.stats || Combat.playerStats(), str = Math.max(0, Math.round(P.str || 0));
     const p = Combat.hitChance(P.acc, row.def), E = (p * str + (1 - p) * str / 2) * (P.heavyBlow ? C.HEAVY_K : 1);
     if (!(E > 0)) return { ok: false, why: 'nodmg', killsH: 0, xpH: 0, coinsH: 0 };
-    const n = Math.ceil(row.hp / E), tF = n * atkInt(), q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
+    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
     const maxHP = P.hp || 10, regen = (P.regen || Combat.REGEN) * maxHP;
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
     const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR = Math.max(0, Dk - regen * tW) / regen, t = tF + tW + tR;
@@ -63,7 +64,7 @@ const IdleCombat = (() => {
     const d = L.map((a) => Math.min(...L.filter((b) => b !== a).map((b) => Math.hypot((a.sx ?? a.x) - (b.sx ?? b.x), (a.sy ?? a.y) - (b.sy ?? b.y)) / WS()))).sort((a, b) => a - b); return d[d.length >> 1]; }
 
   // ---- start / stop ----
-  function start(kind) { const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
+  function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), kills: 0, xp: 0, coins: 0 };
     R.lastKills = W().kills; R.ko = 0; R.koWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
@@ -112,5 +113,5 @@ const IdleCombat = (() => {
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
     Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
-  return { CFG: C, main, lockedIn, start, stop, nearby, rate, settle, tick, st, get R() { return R; } };
+  return { CFG: C, hasSword, main, lockedIn, start, stop, nearby, rate, settle, tick, st, get R() { return R; } };
 })();

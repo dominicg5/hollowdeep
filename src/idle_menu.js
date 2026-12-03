@@ -6,7 +6,7 @@ const IDLE_MENU = {
   R: 118, SLOT: 52, CENTRE: 74,        // ring radius, outer / centre slot size (px)
   REFRESH_MS: 1000,                    // the open menu refreshes this often
   TEXT: { title: 'Idle', centreEmpty: 'Tether her here', intro: 'Tether her to the centre slot to idle. Pick a creature: she walks there and keeps fighting that kind, even while the game is closed.',
-    combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies within 300 m. Walk somewhere wild first.', strong: 'Too strong', stop: 'Stop', change: 'Change target', back: 'Back',
+    combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies within 300 m. Walk somewhere wild first.', strong: 'Too strong', noSword: 'Needs a sword in hand', stop: 'Stop', change: 'Change target', back: 'Back',
     allDrills: 'All drills', close: 'Close', locked: '🔒 This slot is capped: it can\'t be linked yet', noDrills: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', emptySlot: 'Empty slot · link a drill',
     states: { walking: 'Walking to target', fighting: 'Fighting', resting: 'Resting (low HP)', waiting: 'Waiting for respawn', ko: 'Knocked out', paused: 'Paused (not on the map)' } },
@@ -74,11 +74,12 @@ const IdleMenu = (() => {
     return `<div class="imCircle">` + slots.map((s) => { const i = slotInfo(s), z = s.id === 'c' ? IDLE_MENU.CENTRE : IDLE_MENU.SLOT, a = (s.angle || 0) * Math.PI / 180, x = s.id === 'c' ? c : c + Math.sin(a) * R, y = s.id === 'c' ? c : c - Math.cos(a) * R;
       return `<button class="imSlot ${s.id === 'c' ? 'c ' : ''}${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="Slot ${esc(s.id)}"><i>${i.ico}</i><span>${i.lab}</span></button>`; }).join('') + `</div>`; }
   // ---- the panel ----
-  const rateChips = (r) => r && r.ok ? `<span>≈ ${fmt(r.xpH)} XP/h</span><span>≈ ${fmt(r.coinsH)} coins/h</span>` : `<span>${T.strong}</span>`;
+  const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
+  const rateChips = (r) => r && r.ok ? `<span>≈ ${fmt(r.xpH)} XP/h</span><span>≈ ${fmt(r.coinsH)} coins/h</span>` : `<span>${why(r)}</span>`;
   function centreHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
     const away = last && last.kills >= 0 && Date.now() - last.at < 6 * 3600e3 ? `<div class="imDim">${T.combat} while away (${dur(last.ms)}): ${fmt(last.kills)} kills · +${fmt(last.xp)} XP · +${fmt(last.coins)} coins</div>` : '';
     if (M.view === 'list' || (!m && M.view === 'list')) { const L = IdleCombat.nearby();
-      return `<h3>${T.pick}</h3><div class="imList">` + (L.length ? L.map((b) => `<div class="imRow${b.est.ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><div><b>${esc(b.name)}</b><span class="lv">Lv ${b.level}</span><div class="imDim">${b.alive} nearby · ${b.est.ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : T.strong}</div></div><span class="dm">${b.nearM} m</span><button class="imB${b.est.ok ? ' alt' : ' ghost'}" data-act="go" data-kind="${esc(b.kind)}">Go</button></div>`).join('') : `<div class="imDim">${T.none}</div>`)
+      return `<h3>${T.pick}</h3><div class="imList">` + (L.length ? L.map((b) => `<div class="imRow${b.est.ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><div><b>${esc(b.name)}</b><span class="lv">Lv ${b.level}</span><div class="imDim">${b.alive} nearby · ${b.est.ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : why(b.est)}</div></div><span class="dm">${b.nearM} m</span><button class="imB${b.est.ok ? ' alt' : ' ghost'}" data-act="go" data-kind="${esc(b.kind)}">Go</button></div>`).join('') : `<div class="imDim">${T.none}</div>`)
         + `</div><div class="imBtns"><button class="imB ghost" data-act="back">${T.back}</button></div>`; }
     if (!m) return `<h3>Centre · ${T.centreEmpty}</h3><div class="imDim">${T.intro}</div>${away}<div class="imBtns"><button class="imB alt" data-act="list">⚔️ ${T.combat}</button></div>`;
     const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
@@ -110,7 +111,7 @@ const IdleMenu = (() => {
   // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
   function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (!(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       c.innerHTML = `<h3>⚔️ ${IDLE_CFG.TEXT.away}</h3><div class="imDim">${T.combat}: ${esc(L.name)} for ${dur(L.ms)}${L.cappedFrom > L.ms ? ' (capped)' : ''}</div>`
-        + (L.reason === 'strong' ? `<div class="imDim">${esc(L.name)} was too strong: nothing earned.</div>` : `<div class="imChips"><span>${fmt(L.kills)} kills</span><span>+${fmt(L.xp)} XP</span><span>+${fmt(L.coins)} coins</span></div>${L.lost > 0 ? `<div class="imDim">${fmt(L.lost)} coins didn't fit in the backpack.</div>` : ''}`)
+        + (L.reason ? `<div class="imDim">${L.reason === 'nosword' ? 'She had no sword in hand' : esc(L.name) + ' was too strong'}: nothing earned.</div>` : `<div class="imChips"><span>${fmt(L.kills)} kills</span><span>+${fmt(L.xp)} XP</span><span>+${fmt(L.coins)} coins</span></div>${L.lost > 0 ? `<div class="imDim">${fmt(L.lost)} coins didn't fit in the backpack.</div>` : ''}`)
         + `<button>OK</button>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
