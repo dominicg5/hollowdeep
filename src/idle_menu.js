@@ -53,7 +53,7 @@ const IdleMenu = (() => {
   const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
   const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || (t ? t[0].toUpperCase() + t.slice(1) : '—'); };
   // ---- the HUD button (where the Drills button was) ----
-  function hud(show) { css(); show = !!show && !bootOn(); let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
+  function hud(show) { css(); /* (under the boot screen, which covers it, as the other HUD buttons) */ let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
     M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = drills().filter((d) => d.on).length, sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
     if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
