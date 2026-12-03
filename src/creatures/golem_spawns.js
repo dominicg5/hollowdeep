@@ -72,7 +72,8 @@ const WORLD_GOLEMS = {
   DIRECT_M: 15,          // a stand-off spot this close with open walkable ground in a straight line: she runs straight at it (no nav-grid route through 2.5 m cell centres)
   TURN_K: 10,            // stopped beside it, her facing eases onto it at this rate (1 / s), set only by herTick
   MOB_TURN_K: 6,         // a targeted golem that is not hunting her stops wandering and eases round to face her at this rate
-  KO_CALM_S: 4,          // knocked out on the map: every golem calms down and she is back on her feet at full HP after this
+  DEATH_S: 2.8,          // (Dominic 2 Dec: she dies, no KO) at 0 HP on the map she crumbles to ash for this long (CharView ash dissolve: PLAYGROUND_COMBAT.ASH), every golem calms down, then she re-forms at her Ledge door at full HP
+  BACK_DONE_M: 8,        // after a death she has run back once she is within this of where she fell (W.back is cleared)
   ORE_KIND: { tin: 'tin_golem', copper: 'copper_golem', coal: 'coal_golem' },
   // (t772u, Dominic: 'double the quantity of golems and have more enemies to attack within their region') on top of Art's 600: per field GOLEMS more of its ore's golem
   // and MONSTERS of the new creatures (all on Tin stats) that suit that ground, seeded, then put on good ground by the same spawn check as his (fixSpawns: walkable,

@@ -1,6 +1,6 @@
 /* ---------- (Dominic t888u) IDLE COMBAT: her main idle activity, tethered through the Lumen Circle's centre slot.
    Pick a creature kind from the Idle Menu (src/idle_menu.js): she walks to the nearest one, fights it with the map's own combat (WorldGolems.engage:
-   pathing, swings, rolls, coins, XP, KO), then re-targets the next nearest of that kind. Offline, the same fight is worked out with maths (rate()).
+   pathing, swings, rolls, coins, XP, death), then re-targets the next nearest of that kind. Offline, the same fight is worked out with maths (rate()).
    THE HOOK (lock-in halo, hd-lockin): S.idle.main is non-null while she is locked in. IdleCombat.main() -> that object; IdleCombat.lockedIn() -> 'combat' | null;
    window event 'hd:idle' { detail: { main } } on start / stop / every state change. Spec: hd-notes/idle/SPEC.md. Every number is in IDLE_CFG. ---------- */
 const IDLE_CFG = {
@@ -14,14 +14,15 @@ const IDLE_CFG = {
   REPATH_S: 2.5,          // a long walk to a far target is re-planned at most this often
   LOW_HP: 0.35,           // after a kill, under this share of her HP she rests ...
   REST_TO: 0.9,           // ... until back to this share (2 %/s out-of-combat regen)
-  KO_STOP: 2,             // knocked out this many times in a row on the same kind -> idle combat stops ("too strong")
+  DEATH_STOP: 2,          // (2 Dec: she dies at 0 HP and respawns at her Ledge, no KO) died this many times in a row on the same kind -> idle combat stops ("too strong")
+  BACK_ARRIVE_M: 10,      // after a death she runs back (on her own, idle only) to where she fell; within this of it (or within CHAIN_M of one of her kind) the normal chain takes over
   WALK_M: 20,             // offline: default metres walked between kills (replaced by the measured spawn spacing at selection)
   WALK_MIN_M: 6,          // ... measured spacing clamped to [WALK_MIN_M, CHAIN_M]
   SETTLE_S: 1,            // offline: seconds per kill spent turning / squaring up besides the walk
   SAFE_K: 0.8,            // offline: a fight that costs her this share of her max HP or more counts as a loss (0 / h)
   OFFLINE_EFF: 1,         // offline kills/h multiplier (1 = the same as playing)
   HEAVY_K: 1.1,           // Heavy blow node: x1.5 every 5th swing = x1.1 on average
-  TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '💫 Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
+  TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '☠️ Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
     tapStop: 'You took over', noSword: '🗡️ Needs a sword', away: 'While you were away' },
 };
 // (Dominic, 2 Dec 2026) Idle Menu tether slots unlock with COMBAT level: the centre slot from the start, then one ring slot every 10 Combat levels.
@@ -51,7 +52,7 @@ const IdleSlots = (() => {
   return { CFG: T, open, label, need, next, owner, claim, sync };
 })();
 const IdleCombat = (() => {
-  const C = IDLE_CFG, R = { lastKills: 0, koWas: false, ko: 0, walkT: 0, tgt: null, credited: null, restOn: false };
+  const C = IDLE_CFG, R = { lastKills: 0, dWas: false, deaths: 0, walkT: 0, tgt: null, credited: null, restOn: false };
   const has = () => typeof S !== 'undefined' && !!S;
   function st() { if (!has()) return { v: C.V, main: null, last: null }; if (!S.idle || typeof S.idle !== 'object') S.idle = { v: C.V, main: null, last: null }; return S.idle; }
   const main = () => (has() && S.idle && S.idle.main) || null;
@@ -92,7 +93,7 @@ const IdleCombat = (() => {
   // ---- start / stop ----
   function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), kills: 0, xp: 0, coins: 0 };
-    R.lastKills = W().kills; R.ko = 0; R.koWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
+    R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
     if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
   function stop(why) { const m = main(); if (!m) return false; st().main = null; R.tgt = null; R.restOn = false;
@@ -113,9 +114,11 @@ const IdleCombat = (() => {
   function tick(dt) { const m = main(); if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
-    if (w.kills !== R.lastKills) { const n = w.kills - R.lastKills; R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { m.kills += n; m.xp += g.C.xp || 0; const lg = typeof CoinDrops !== 'undefined' ? CoinDrops.state('map').log : []; const c = lg.length ? lg[lg.length - 1].n : 0; m.coins += c; R.ko = 0; R.tgt = null; } }
-    if (w.ko > 0) { if (!R.koWas) { R.koWas = true; R.ko++; if (R.ko >= C.KO_STOP) return stop('strong'); } return setState(m, 'ko', null); } R.koWas = false;
+    if (w.kills !== R.lastKills) { const n = w.kills - R.lastKills; R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { m.kills += n; m.xp += g.C.xp || 0; const lg = typeof CoinDrops !== 'undefined' ? CoinDrops.state('map').log : []; const c = lg.length ? lg[lg.length - 1].n : 0; m.coins += c; R.deaths = 0; R.tgt = null; } }
+    if (w.dying > 0) { if (!R.dWas) { R.dWas = true; R.deaths++; if (R.deaths >= C.DEATH_STOP) return stop('strong'); } return setState(m, 'dead', null); } R.dWas = false;
     if (w.eng && w.tgt) { if (w.tgt.kind !== m.kind) return; R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); }
+    // (Dominic 2 Dec: 'start back at their ledge requiring them to run back to where they were in combat') she died and is back at her Ledge: on idle she runs back on her own to where she fell (WorldGolems.W.back, set at death), then the normal chain takes over
+    { const bk = w.back; if (bk && bk.idle) { if (pick(m, h, C.CHAIN_M) || distM(bk, h) <= C.BACK_ARRIVE_M) w.back = null; else { if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(bk.x, bk.y, null, { noMark: true }); } finally { R.ours = false; } } return setState(m, 'walking', null); } } }
     const F = w.F; if (F && (R.restOn || F.hp < C.LOW_HP * F.max)) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); }
     // a far target she is walking to: engage once in range, keep walking otherwise
     if (R.tgt && R.tgt.dead <= 0 && R.tgt.kind === m.kind) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); } else return go(R.tgt); }

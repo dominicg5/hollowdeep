@@ -14,14 +14,14 @@ const IDLE_MENU = {
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
   REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
-  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', ko: '#7a2a2a', paused: '#6a6a66' },
-  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', ko: 'stalled', paused: 'paused' }, // centre socket per state
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', dead: '#7a2a2a', paused: '#6a6a66' },
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
     start: 'Start', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', ko: 'KO', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -47,7 +47,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot .art{width:${Q.SLOT_ART}px;height:${Q.SLOT_ART}px}#idleMenu .imSlot.c .art{width:${Q.CENTRE_ART}px;height:${Q.CENTRE_ART}px}
 #idleMenu .imSlot .ore{width:${Q.ORE}px;height:${Q.ORE}px}#idleMenu .imSlot.paused .ore{filter:grayscale(.75);opacity:.75}
 #idleMenu .imSlot .por{width:${Q.PORTRAIT}px;height:${Q.PORTRAIT}px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);object-fit:contain}
-#idleMenu .imSlot.ko .por,#idleMenu .imSlot.idlepaused .por{filter:grayscale(.8) brightness(.8)}
+#idleMenu .imSlot.dead .por,#idleMenu .imSlot.idlepaused .por{filter:grayscale(.8) brightness(.8)}
 #idleMenu .imSlot .emo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;pointer-events:none}
 #idleMenu .imSlot .bdg{position:absolute;width:18px;height:18px;left:calc(50% + ${Q.SLOT * Q.BADGE_OFF}px - 9px);top:calc(50% - ${Q.SLOT * Q.BADGE_OFF}px - 9px);pointer-events:none}
 #idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
@@ -134,7 +134,7 @@ const IdleMenu = (() => {
   function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
-    return { cls: 'c on' + (m.state === 'ko' ? ' ko' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
+    return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     if (G && !G.open(s.id)) return { cls: 'lock' + (nxt === s.id ? ' next' : ''), st: 'locked', lv: G.need(s.id), inner: img('sock_locked' + sel, 'art'), lab: G.label(s.id) }; /* (the label hook: data-lock-lv + IdleSlots.label) */
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
@@ -162,7 +162,7 @@ const IdleMenu = (() => {
         + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
     const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
-      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
+      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
       + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
       + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}

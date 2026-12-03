@@ -14,7 +14,7 @@
 const WorldGolems = (() => {
   const D = () => WORLD_GOLEMS, WS = () => Explore.WS, EXK = 1.18; // (CharView EXK: her body scale on the map - the golems stand at the same scale, so 2.6 m next to her as in the playground)
   const U = () => WS() * EXK; // one creature metre on the map
-  const W = { n: 0, kills: 0, list: null, fields: {}, tpl: {}, loading: {}, err: {}, F: null, tgt: null, eng: false, swT: 0, strike: 0, ko: 0, rp: 0, nums: [], stats: { live: 0, animated: 0, ai: 0, far: 0, refused: 0, maxSlope: 0, steps: 0, out: 0, farDraws: 0, farInst: 0, farTris: 0, nearTris: 0, dup: 0, dupMax: 0, drawsMax: 0, instMax: 0, pops: 0, swaps: 0, nudged: 0, nudgeSlope: 0, nudgeMaxM: 0, unfixed: 0, minNodeM: 0 }, lod: {}, byField: {}, anch: new Map() };
+  const W = { n: 0, kills: 0, list: null, fields: {}, tpl: {}, loading: {}, err: {}, F: null, tgt: null, eng: false, swT: 0, strike: 0, dying: 0, deaths: 0, back: null, rp: 0, nums: [], stats: { live: 0, animated: 0, ai: 0, far: 0, refused: 0, maxSlope: 0, steps: 0, out: 0, farDraws: 0, farInst: 0, farTris: 0, nearTris: 0, dup: 0, dupMax: 0, drawsMax: 0, instMax: 0, pops: 0, swaps: 0, nudged: 0, nudgeSlope: 0, nudgeMaxM: 0, unfixed: 0, minNodeM: 0 }, lod: {}, byField: {}, anch: new Map() };
   let seed = 4321; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function init() { if (W.list) { liveR(); return W.list; } const T = D(); for (const f of T.FIELDS) W.fields[f[0]] = { id: f[0], ore: f[1], x: f[2], y: f[3], R: f[4] };
     W.list = T.SPAWNS.map(([id, fid, x, y, sl]) => { const f = W.fields[fid], kind = T.ORE_KIND[f.ore], C = Creatures.get(kind); return { id, fid, kind, C, ax: x, ay: y, sx: x, sy: y, x, y, face: rnd() * 6.283, spawnSlope: sl, wr: f.R + T.WANDER_M * WS(), hp: C ? C.hp : 1, dead: 0, sink: 0, hunt: false, inst: null, anim: null, once: 0, atkT: 0, bite: 0, wp: null, pause: rnd() * 3, d: 1e9 }; });
@@ -142,7 +142,7 @@ const WorldGolems = (() => {
   // ---- her fight on the map
   const me = () => W.F || (W.F = Combat.newFight(Combat.playerStats()));
   function rel(g) { const h = here(); if (!h) return null; const dx = g.x - h[0], dy = g.y - h[1], cd = Math.hypot(dx, dy) / U(); return { dx, dy, cd, d: cd - (g.C.bodyR || 0) }; } // d: metres from her to its body surface
-  function engage(g) { if (!g || g.dead > 0 || W.ko > 0) return false; if (Explore.markOff) Explore.markOff(); /* (t733u: combat replaces the walk's target circle) */ W.tgt = g; W.eng = true; W.rp = 0; W.inR = false; W.aim = null; W.fought = false; if (g.wp) g.wp = null; return true; }
+  function engage(g) { if (!g || g.dead > 0 || W.dying > 0) return false; if (Explore.markOff) Explore.markOff(); /* (t733u: combat replaces the walk's target circle) */ W.tgt = g; W.eng = true; W.rp = 0; W.inR = false; W.aim = null; W.fought = false; if (g.wp) g.wp = null; return true; }
   function disengage() { W.eng = false; W.tgt = null; W.strike = 0; W.inR = false; W.aim = null; W.fought = false; }
   function die(g) { const C = g.C; g.fuse = null; g.fuseT = 0; g.fuseP = 0; if (g.inst && typeof MobFx !== 'undefined' && MobFx.fuseTint) MobFx.fuseTint(g.inst, 0, C.fuse);
     g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; if (typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
@@ -150,14 +150,21 @@ const WorldGolems = (() => {
   // (t886u) the popbug's blast on the map: same death as a kill (coins, XP), plus blastDmg if she is within blastR m (centre to centre, as in the arena)
   function blastOff(g) { const C = g.C, F = C.fuse, q = rel(g), d = q ? q.cd : 1e9, inR = !!(F && d <= F.blastR); W.blasts = (W.blasts || 0) + 1; W.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR && F ? F.blastDmg : 0 };
     if (g.inst && typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(g.inst, F, U());
-    num(g, 'Boom', 'ouch'); g.hp = 0; die(g); if (inR && F && W.ko <= 0) { const o = Combat.fightHurt(me(), F.blastDmg); num(null, '-' + F.blastDmg, 'ouch'); if (o.dead) ko(); } }
+    num(g, 'Boom', 'ouch'); g.hp = 0; die(g); if (inR && F && W.dying <= 0) { const o = Combat.fightHurt(me(), F.blastDmg); num(null, '-' + F.blastDmg, 'ouch'); if (o.dead) herDeath(); } }
   function strike(g) { const q = rel(g); if (!q || g.dead > 0 || q.d > D().REACH_M + D().KEEP_REACH_M) return null; const C = g.C, r = Combat.rollDamage(Combat.playerStats(), { def: C.def, swing: ++W.n }), fr = (typeof MobFx !== 'undefined' && MobFx.fuseHit) ? MobFx.fuseHit(g, C, r.dmg) : (g.hp = Math.max(0, g.hp - r.dmg), { died: g.hp <= 0, started: false });
     if ((r.hit || r.dmg > 0) && typeof Sfx !== 'undefined') Sfx.hit({ crit: !!r.heavy }); if (r.dmg > 0) Combat.fightDealt(me(), r.dmg); num(g, String(r.dmg), 'dmg' + (r.heavy ? ' crit' : '') + (r.dmg > 0 ? '' : ' miss')); /* (t772u: the red number on its badge) */ g.hunt = true;
     if (fr.started) num(g, 'Fuse lit', 'info');
     if (fr.died) die(g);
     else if (r.dmg > 0) { if (g.inst && typeof MobFx !== 'undefined' && MobFx.hit(g.inst)) { g.once = MOB_FX.FLINCH.inS + MOB_FX.FLINCH.outS; g.anim = 'hit'; } else once(g, 'hit'); } return r; }
-  function bite(g) { const q = rel(g); if (!q || W.ko > 0 || g.dead > 0 || q.d > g.C.atkReach + 0.35) return null; const r = Combat.creatureAttack(g.C, Combat.playerStats()); if (r.parried) num(null, 'Parry', 'info'); else if (r.dmg > 0) { const o = Combat.fightHurt(me(), r.dmg); num(null, '-' + Math.round(r.dmg), 'ouch'); if (o.dead) ko(); } else num(null, 'Miss', 'miss'); return r; }
-  function ko() { W.ko = D().KO_CALM_S; disengage(); for (const g of W.list) { g.hunt = false; g.wp = null; } if (typeof toast === 'function') toast('💫 Knocked out - the golems lose interest. Back on your feet in a moment.'); }
+  function bite(g) { const q = rel(g); if (!q || W.dying > 0 || g.dead > 0 || q.d > g.C.atkReach + 0.35) return null; const r = Combat.creatureAttack(g.C, Combat.playerStats()); if (r.parried) num(null, 'Parry', 'info'); else if (r.dmg > 0) { const o = Combat.fightHurt(me(), r.dmg); num(null, '-' + Math.round(r.dmg), 'ouch'); if (o.dead) herDeath(); } else num(null, 'Miss', 'miss'); return r; }
+  // (Dominic, 2 Dec 2026: 'The KO'd for the character is stupid. The character should die and start back at their ledge requiring them to run back to where they were in
+  // combat.') at 0 HP she DIES: she crumbles to ash where she fell (the arena's GD-22 dissolve, CharView.deathStart), every golem calms down, then she re-forms at her
+  // Ledge door at full HP (no penalty) and has to run back on foot. Creatures and Tether Beasts keep passing out. W.back = where she fell (the spot to run back to).
+  function herDeath() { if (W.dying > 0) return; const h = here(), T = D(); W.dying = T.DEATH_S; W.deaths++; W.back = h ? { x: h[0], y: h[1], idle: !!(typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main()) } : null; W.deathLog = { at: h ? [Math.round(h[0]), Math.round(h[1])] : null }; disengage(); for (const g of W.list) { g.hunt = false; g.wp = null; }
+    const G = CharView.st.gnd; if (G) { G.goal = null; G.path = null; G.mv = 0; } if (Explore.markOff) Explore.markOff(); if (CharView.deathStart) CharView.deathStart(); num(null, 'You died', 'ouch'); }
+  // the dissolve is over: she is put back on the map at her Ledge door, full HP, facing out, and re-forms there (CharView.deathReform); nothing is lost
+  function herRespawn() { W.dying = 0; W.F = Combat.newFight(Combat.playerStats()); if (Explore.respawnAtLedge) Explore.respawnAtLedge(); if (CharView.deathReform) CharView.deathReform(); W.respawned = (W.respawned || 0) + 1;
+    if (typeof toast === 'function') toast('Back at your Ledge. Run back to where you fell.'); }
   // her side each frame: run to striking range (STAND_M off its surface), square up, one swing every ATTACK_INTERVAL_S, the roll at STRIKE_AT_S into it
   function herTick(dt) { const T = D(), g = W.tgt, G = CharView.st.gnd; if (W.strike > 0) { W.strike -= dt; if (W.strike <= 0) { W.strike = 0; if (g) strike(g); } } if (W.swT > 0) W.swT -= dt; if (!W.eng || !g || !G) return; if (g.dead > 0 || (!g.inst && g.d > D().DESPAWN_M)) return disengage(); if (!g.inst) return; /* (t772u: a tapped stand-in is built next frame) */ const q = rel(g); if (!q) return;
     // (t719u) hysteresis: chasing, she stops at STAND_M + STOP_SLACK_M; stopped (or mid-strike), she only sets off again past REACH_M + CHASE_SLACK_M
@@ -184,7 +191,7 @@ const WorldGolems = (() => {
     if (g.dead > 0) { g.dead -= dt; const t0 = (C.respawnS || 6) - g.dead; if (g.inst && g.inst.fx && g.inst.fx.dead >= 0) { if (t0 >= MobFx.popS()) g.sink = 0.6; } /* (t772u: gone once it pops) */ else if (t0 > (C.deathHitAt || 1) + 0.8) g.sink = Math.min(1, (t0 - (C.deathHitAt || 1) - 0.8) / 1.2) * 0.6; if (g.dead <= 0) respawn(g); return; }
     if (g.once > 0) { g.once -= dt; if (g.bite > 0 && (g.bite -= dt) <= 0) { g.bite = 0; bite(g); } if (g.once > 0) return; g.anim = null; }
     const sp = (C.walkSpd || 0.45) * U() * dt; let walking = false;
-    if (g.hunt && W.ko <= 0) { const q = rel(g); if (!q || q.d > (C.leashR || 5)) { g.hunt = false; } else { const slack = g.anim === 'walk' ? 0 : ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.MOB_START_SLACK_M) || 0);
+    if (g.hunt && W.dying <= 0) { const q = rel(g); if (!q || q.d > (C.leashR || 5)) { g.hunt = false; } else { const slack = g.anim === 'walk' ? 0 : ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.MOB_START_SLACK_M) || 0);
         if (q.d > C.atkReach + slack) { const h = here(), so = (C.atkReach * 0.9 + (C.bodyR || 0)) * U(), L = q.cd * U(); walking = step(g, h[0] + q.dx / L * so, h[1] + q.dy / L * so, sp, 2); }
         else { g.face = Math.atan2(-q.dx, -q.dy); if ((g.atkT -= dt) <= 0) { g.atkT = C.atkS; once(g, 'attack'); g.bite = C.atkHitAt; return; } } } }
     if (!g.hunt && W.eng && W.tgt === g) { g.wp = null; const q = rel(g); if (q) { const fa = Math.atan2(-q.dx, -q.dy), df = Math.atan2(Math.sin(fa - g.face), Math.cos(fa - g.face)); g.face += df * (1 - Math.exp(-dt * T.MOB_TURN_K)); } } /* (t719u) targeted: it holds still and turns to face her - its wander no longer drags her run about */
@@ -193,7 +200,7 @@ const WorldGolems = (() => {
     loop(g, walking ? 'walk' : 'idle'); }
   // ---- per frame (Explore.tick): cheap distance pass over the 600, build / release, mixers + AI for the near ones only, then the far stand-ins
   function tick(dt) { if (!Explore.on || typeof M3 === 'undefined' || !M3.scene) return; const L = init(), h = here(); if (!h) return; const T = D(), u = WS(), st = W.stats; dt = Math.min(dt, 0.1);
-    if (W.ko > 0 && (W.ko -= dt) <= 0) { W.ko = 0; W.F = Combat.newFight(Combat.playerStats()); }
+    if (W.dying > 0) { W.dying -= dt; const G = CharView.st.gnd; if (G) { G.goal = null; G.path = null; G.mv = 0; } if (W.dying <= 0) herRespawn(); } /* (dead: she crumbles, taps do nothing, then the Ledge) */ else if (W.back && Math.hypot(W.back.x - h[0], W.back.y - h[1]) / u < D().BACK_DONE_M) W.back = null; /* (back where she fell: the run is over) */
     else if (W.F && !L.some((g) => g.hunt) && W.F.hp < W.F.max) W.F.hp = Math.min(W.F.max, W.F.hp + Combat.REGEN * W.F.max * dt); // (out of the fight: the 2% / s regen)
     fixSpawns(); for (const g of L) { g.d = Math.hypot(g.x - h[0], g.y - h[1]) / u; if (g.d < T.LOAD_M) tplFor(g.kind); if (g.d < T.LOD_LOAD_M) lodFor(g.kind); }
     // (t718s2692) the full ones: the MAX_LIVE nearest of (built and within DESPAWN_M) + (within SPAWN_M), a built one ranked KEEP_BIAS_M nearer (no swap churn between two
@@ -218,8 +225,8 @@ const WorldGolems = (() => {
   // (t720u / t722u) no info box over the map any more: the fight shows on overhead health bars (src/creatures/healthbars.js, HEALTH_BARS) - hers and every
   // golem in the fight - only while a fight is on (a golem hunting her, or her target once she has swung at it), gone HEALTH_BARS.FADE_AFTER_S after it ends
   function bars(dt) { if (typeof HealthBars === 'undefined' || !M3.camera) return; const R = typeof M3.renderer === 'function' ? M3.renderer() : M3.renderer, rig = CharView.rig, F = me(), items = [];
-    if (rig) items.push({ key: 'me', me: true, name: 'You', level: Combat.playerStats().level, dist: 0, hp: F.hp, max: F.max, shield: F.shield, root: rig.root, head: rig.barHead || (rig.B && rig.B.head) }); /* (t740u) Art's head bone once his body is on */
-    for (const g of W.list || []) if (g.inst) { if (g.inst.hbHead === undefined) g.inst.hbHead = HealthBars.headOf(g.inst.root); items.push({ key: g.id, name: g.C.name, level: g.C.level, dist: g.d, hp: g.hp, max: g.C.hp, root: g.inst.root, head: g.inst.hbHead, fighting: W.ko <= 0 && g.dead <= 0 && (g.hunt || (W.eng && W.tgt === g && W.fought)) }); }
+    if (rig && W.dying <= 0) items.push({ key: 'me', me: true, name: 'You', level: Combat.playerStats().level, dist: 0, hp: F.hp, max: F.max, shield: F.shield, root: rig.root, head: rig.barHead || (rig.B && rig.B.head) }); /* (t740u) Art's head bone once his body is on */
+    for (const g of W.list || []) if (g.inst) { if (g.inst.hbHead === undefined) g.inst.hbHead = HealthBars.headOf(g.inst.root); items.push({ key: g.id, name: g.C.name, level: g.C.level, dist: g.d, hp: g.hp, max: g.C.hp, root: g.inst.root, head: g.inst.hbHead, fighting: W.dying <= 0 && g.dead <= 0 && (g.hunt || (W.eng && W.tgt === g && W.fought)) }); }
     // (t877u) a stand-in inside the name plates' range keeps its plate (the same key: the same plate, no blink when it swaps): pinned over an invisible copy of its
     // stand-in mesh (HealthBars measures the top from it), placed where farTick draws it
     const used = new Set(), NR = (typeof HEALTH_BARS !== 'undefined' && HEALTH_BARS.NAME_R_M) || 0;
@@ -239,5 +246,5 @@ const WorldGolems = (() => {
     Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
     Explore.tap = (sx, sy, ...r) => { if (Explore.on) { const g = hit(sx, sy); if (g) { engage(g); return 'golem'; } if (W.eng) disengage(); /* (tapping elsewhere walks her off: her attacks stop; a hunting golem keeps on inside its leash) */ } return tp0(sx, sy, ...r); };
     Explore.exit = (...a) => { const r = x0(...a); hideAll(); return r; }; }
-  return { W, init, tick, slopeDeg, canStand, nodeDist, inZone, fixSpawns, lodFor, engage, disengage, strike, bite, hit, rel, tplFor, get list() { return init(); }, get stats() { return W.stats; } };
+  return { W, init, tick, herDeath, herRespawn, slopeDeg, canStand, nodeDist, inZone, fixSpawns, lodFor, engage, disengage, strike, bite, hit, rel, tplFor, get list() { return init(); }, get stats() { return W.stats; } };
 })();
