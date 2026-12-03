@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(!boot.hudOn, 'the Idle button is not shown during boot / while the loading screen may still be up');
 
     await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} if (typeof setTab === 'function') setTab('city'); });
-    await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 200000 }).catch(() => {});
+    await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 200000 }).catch(() => {}); await p.waitForFunction(() => { const bt = document.getElementById('hdBoot'); return !(bt && bt.classList.contains('on')); }, null, { timeout: 240000 }).catch(() => {}); /* (the boot screen is gone: playHudOk waits for it) */
     await p.waitForTimeout(600);
 
     const shown = () => p.evaluate(() => {

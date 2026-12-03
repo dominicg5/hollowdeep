@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='b941fdcf';
+<script>window.HD_BUILD='f665b71a';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build b941fdcf</div>
-<script src="assets/vendor/three.min.js?v=b941fdcf"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f665b71a</div>
+<script src="assets/vendor/three.min.js?v=f665b71a"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -13157,7 +13157,8 @@ const LumenCircle = (() => {
     return { x, y: y + C.SIGIL.mapY * WS, z }; }
   function anchorFor(task) { const d = drillOf(task); if (d && !taskAt[task]) setTaskAnchor(task, () => drillWorld(d.id)); }
   // link a slot to a drill (activates it); the drill leaves any other slot it was on
-  function link(id, drillId) { if (!BY[id] || locked(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
+  const gated = (id) => typeof IdleSlots !== 'undefined' && !IdleSlots.open(id); // (Dominic 2 Dec) ring slots open with Combat level (src/idle_combat.js IDLE_SLOTS)
+  function link(id, drillId) { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); /* (the se cap comes off at its Combat level) */ if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
     for (const k in T.task) if (k !== id && T.task[k] === task) { delete T.task[k]; delete T.active[k]; fire(k); }
     anchorFor(task); setTask(id, task); setActive(id, true); return true; }
   function unlink(id) { if (!BY[id]) return false; setActive(id, false); setTask(id, null); return true; }
@@ -13170,7 +13171,7 @@ const LumenCircle = (() => {
   // ---- the picker (tap a slot in the room): the tethered field drills, Link / Move here / Unlink ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function drillLine(d) { let st2 = d.on ? 'Running' : 'Idle'; try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); if (d.on) st2 += ' \u00b7 ' + (Math.round(f.oreH * 10) / 10).toFixed(1) + ' ore/h'; } } catch (e) {} return st2; }
-  function openPicker(id) { if (!BY[id]) return false; if (locked(id)) { if (typeof toast === 'function') toast(C.TEXT.locked); return false; } if (typeof openModal !== 'function') return false; sync(true);
+  function openPicker(id) { if (!BY[id]) return false; if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); if (locked(id)) { if (typeof toast === 'function') toast(C.TEXT.locked); return false; } if (gated(id)) { if (typeof toast === 'function') toast('🔒 ' + IdleSlots.label(id)); return false; } if (typeof openModal !== 'function') return false; sync(true);
     const X = C.TEXT, T = st(), cur = linkOf(id), L = linkable(), slotOf = (did) => Object.keys(T.task).find((k) => T.task[k] === C.LINK.PREFIX + did);
     const rows = L.map((d) => { const on = d.id === cur, other = !on && slotOf(d.id), btn = on ? `<button class="btn ghost sm" data-lc="unlink">${X.unlink}</button>` : `<button class="btn sm" data-lc="link" data-id="${esc(d.id)}">${other ? X.move : X.link}</button>`;
       return `<div class="switch" data-lc-row="${esc(d.id)}"><div><b>${esc(d.name || d.id)}</b><div class="dim">${esc(drillLine(d))}${other ? ' \u00b7 ' + esc(X.elsewhere.replace('{slot}', C.NAMES[other] || other)) : ''}${on ? ' \u00b7 ' + esc(X.linked) + ' this slot' : ''}</div></div>${btn}</div>`; }).join('');
@@ -13204,7 +13205,67 @@ const LumenCircle = (() => {
   window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; clearMapSigils(); });
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
-  return { CFG: C, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
+  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
+})();
+/* ---------- (Dominic via Art, 2 Dec 2026: "the concept art for idle mining and combat with a character", lockin_halo_v1) the lock-in halo.
+   A wide, flat, glowing rune ring floats over her head while she is LOCKED IN - mining (standing at an ore node / a cliff vein, striking) or in combat (engaged
+   with a creature: the map's golems and wild creatures, the playground arena) - and fades in and out. Looks and placement only: it is the drill's halo recipe
+   (src/field_drill.js haloMat: teal 0x3ff0e4, normal blend, soft mist across the band, bright inner / outer rims, rune glyphs, sparkles, the same slow pulse and spin)
+   re-proportioned to a thin band with a wispy glow round it, in two flat planes: the glyph ring and a counter-turning additive mist. No lights, two small meshes,
+   two cached canvas textures. It is a child of her rig root, so it takes her map scale and never touches her body. CharView.isLockedIn decides WHEN (t894u: only idle combat / idle mining, via gearNow().lock). ---------- */
+const LockInHalo = (() => {
+  const CFG = {
+    ON: true,
+    COL: 0x3ff0e4,   // the drill halo's teal (DRILL_CFG.HALO.col)
+    R: 0.95,         // outer radius of the glow, metres at her own scale (the ring itself ~0.76 of it: ~1.45 m across, wider than her shoulders)
+    Y: 1.9,          // plane height above her feet, metres at her own scale (her head centre is ~1.39 m, helmet top ~1.55): the ring floats above the helmet - the high-tilt camera's front arc clears it
+    BOB: 0.015, BOB_HZ: 0.5,
+    IN_S: 0.45, OUT_S: 0.6,       // fade time constants (s): eased, no pop
+    SPIN: 0.2, SPIN_FIGHT: 0.34,  // rad/s (drill: 0.22)
+    PULSE: 0.14, PULSE_HZ: 0.55,  // the drill halo's pulse
+    OP: 1.0, MIST_OP: 0.7, GLYPHS: 18, N: 512,
+    RENDER_ORDER: 6
+  };
+  const TAU = Math.PI * 2; let TEX = null, GEO = null;
+  function prng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function canvasTex(N, f) { const c = document.createElement('canvas'); c.width = c.height = N; f(c.getContext('2d'), N); const t = new THREE.CanvasTexture(c); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; t.generateMipmaps = true; return t; }
+  function glyph(x, rnd, s) { x.beginPath(); const n = 2 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { const a = [rnd() - 0.5, rnd() - 0.5], b = [rnd() - 0.5, rnd() - 0.5]; x.moveTo(a[0] * s * 0.6, a[1] * s * 1.5); if (rnd() < 0.3) x.arc(0, 0, s * 0.28, rnd() * TAU, rnd() * TAU + 2); else x.lineTo(b[0] * s * 0.6, b[1] * s * 1.5); } x.stroke(); }
+  // texture radius = 1 (the geometry's outer radius). Rims at 0.80 (outer) and 0.58 (inner), the glyphs between them, mist and a few wisps round it.
+  function textures() { if (TEX) return TEX; const N = CFG.N, RO = 0.8, RI = 0.58;
+    const ring = canvasTex(N, (x, w) => { const c = w / 2, R = w / 2 * 0.985, rnd = prng(11); x.translate(c, c);
+      const band = (r0, r1, a) => { const g = x.createRadialGradient(0, 0, r0 * R, 0, 0, r1 * R); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r1 * R, 0, TAU); x.arc(0, 0, r0 * R, 0, TAU, true); x.fill(); };
+      band(RI - 0.1, 0.99, 0.5); band(RI - 0.02, RI + 0.1, 0.4); band(RO - 0.1, RO + 0.04, 0.4); // soft mist over the band and out past the outer rim, brighter at the rims (the drill's)
+      for (let i = 0; i < 60; i++) { const a = rnd() * TAU, r = (RI + (RO - RI) * rnd()) * R, s = 5 + rnd() * 14; const g = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, s); g.addColorStop(0, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(Math.cos(a) * r - s, Math.sin(a) * r - s, s * 2, s * 2); }
+      x.strokeStyle = 'rgba(255,255,255,0.95)'; x.shadowColor = 'rgba(255,255,255,0.9)'; x.shadowBlur = 14; x.lineCap = 'round'; x.lineJoin = 'round';
+      for (const [rr, lw] of [[RO, 5.0], [RI, 5.0], [RO - 0.02, 1.8], [RI + 0.02, 1.8]]) { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, rr * R, 0, TAU); x.stroke(); } // the two bright rims, each with a thin inner line
+      const rr = (RI + RO) / 2 * R, n = CFG.GLYPHS; x.lineWidth = 3.4; for (let i = 0; i < n; i++) { x.save(); x.rotate(i / n * TAU); x.translate(rr, 0); x.rotate(Math.PI / 2); glyph(x, rnd, (RO - RI - 0.07) * R * 0.95); x.restore(); } // the runes, upright round the band
+      // the wisps: thin electric tendrils that creep out of the outer rim and a few that hang inside it
+      x.shadowBlur = 10; x.lineWidth = 1.6; for (let i = 0; i < 26; i++) { const a0 = rnd() * TAU, len = 0.05 + rnd() * 0.14, out = rnd() < 0.8, rb = (out ? RO + 0.01 : RI - 0.01) * R, dir = out ? 1 : -1, hh = (0.05 + rnd() * 0.13) * R; x.globalAlpha = 0.35 + rnd() * 0.5; x.beginPath(); let a = a0, r = rb; x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        for (let k = 1; k <= 6; k++) { a = a0 + len * k / 6 * (rnd() < 0.5 ? 1 : 1); r = rb + dir * hh * Math.sin(Math.PI * k / 6) * (0.4 + rnd() * 0.8); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); } x.globalAlpha = 1; x.shadowBlur = 0;
+      for (let i = 0; i < 110; i++) { const a = rnd() * TAU, r = (RI - 0.06 + (0.99 - RI + 0.06) * rnd()) * R; x.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 0.7 + rnd() * 1.5, 0, TAU); x.fill(); } }); // sparkles
+    const mist = canvasTex(N / 2, (x, w) => { const c = w / 2, R = w / 2 * 0.985, rnd = prng(23); x.translate(c, c);
+      const g = x.createRadialGradient(0, 0, 0.42 * R, 0, 0, R); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, 'rgba(255,255,255,0.55)'); g.addColorStop(0.62, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill();
+      for (let i = 0; i < 40; i++) { const a = rnd() * TAU, r = (0.5 + 0.4 * rnd()) * R, s = 8 + rnd() * 22; const q = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, s); q.addColorStop(0, 'rgba(255,255,255,0.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(Math.cos(a) * r - s, Math.sin(a) * r - s, s * 2, s * 2); } });
+    return (TEX = { ring, mist }); }
+  const enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  function build() { const T = textures(); GEO = GEO || new THREE.RingGeometry(0.3, 1, 64, 1).rotateX(-Math.PI / 2); // 'flat' ring: uv = position / outer radius, so the textures stay centred
+    const mk = (map, add) => new THREE.MeshBasicMaterial({ map, color: CFG.COL, transparent: true, opacity: 0, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    const g = new THREE.Group(); g.name = 'lockInHalo'; g.visible = false; g.renderOrder = CFG.RENDER_ORDER;
+    const ring = new THREE.Mesh(GEO, mk(T.ring, false)), mist = new THREE.Mesh(GEO, mk(T.mist, true)); ring.name = 'ring'; mist.name = 'mist'; mist.scale.set(1.12, 1, 1.12); mist.position.y = -0.01; ring.renderOrder = CFG.RENDER_ORDER + 1; mist.renderOrder = CFG.RENDER_ORDER;
+    for (const m of [ring, mist]) { m.userData.noTone = true; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; g.add(m); }
+    g.userData = { ring, mist, a: 0, t: 0, spin: CFG.SPIN, noTone: true, lin: null }; g.scale.setScalar(CFG.R); return g; }
+  // rig = the rig ({ root }); lock = null | 'mine' | 'fight' (CharView.isLockedIn: only while S.idle.main is an idle combat she's engaged in, or idle mining she's actually doing); linear = she is drawn in the map's overlay pass (linear output, no tone mapping)
+  function tick(rig, lock, dt, linear) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
+    if (!g) { if (!want) return null; g = rig.halo = build(); } if (g.parent !== rig.root) rig.root.add(g);
+    const u = g.userData; u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
+    if (!u.a) { if (g.visible) g.visible = false; return g; } g.visible = true;
+    if (u.lin !== !!linear) { u.lin = !!linear; const c = new THREE.Color(CFG.COL); if (linear) c.setRGB(enc(c.r), enc(c.g), enc(c.b)); /* (the overlay pass writes linear: pre-encode so it reads as the drill halo does) */ u.ring.material.color.copy(c); u.mist.material.color.copy(c); }
+    const e = u.a * u.a * (3 - 2 * u.a), pu = 1 - CFG.PULSE * 0.5 + CFG.PULSE * 0.5 * Math.sin(u.t * TAU * CFG.PULSE_HZ);
+    u.spin += ((lock === 'fight' ? CFG.SPIN_FIGHT : CFG.SPIN) - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
+    u.ring.material.opacity = CFG.OP * e * pu; u.mist.material.opacity = CFG.MIST_OP * e * (0.8 + 0.2 * Math.sin(u.t * TAU * CFG.PULSE_HZ * 0.7 + 1.3));
+    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e)); return g; }
+  function stats(rig) { const g = rig && rig.halo; if (!g) return { built: false }; let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); rig.root.updateMatrixWorld(true); const sy = rig.root.scale.y || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc; /* (head centre height in her root's own metres) */ return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: g.position.y }; }
+  return { CFG, tick, stats, build };
 })();
 /* ============================================================
    CHARACTER TAB: the player's delver on a warm little stage.
@@ -14910,6 +14971,7 @@ const CharView = (() => {
       const Q = an.eq, wantT = gearNow().tool; if (!Q.seq && Q.held !== wantT) { if (Q.held === 'pick') Q.held = 'none'; /* (t791u) no back loop: the pickaxe leaves / comes into her hands at once, no reach over the shoulder */ if (Q.held !== wantT) { if (wantT === 'pick' && Q.held === 'none') Q.held = 'pick'; else { Q.seq = Q.held === 'climb' ? 'climbStow' : 'climbDraw'; Q.t = 0; } } }
       if (Q.seq) { Q.t += dt / SEQ_T[Q.seq]; if (Q.t >= 1) { const dn = Q.seq; Q.seq = null; Q.t = 0; Q.held = /Stow$/.test(dn) ? 'none' : dn === 'pickDraw' ? 'pick' : 'climb'; if (Q.held === 'none' && wantT !== 'none') { if (wantT === 'pick') Q.held = 'pick'; else Q.seq = 'climbDraw'; } } }
       st.toolPh = Q.seq ? 1.1 : Q.held === 'climb' ? TOOL_T : 0; st.toolSeq = Q.seq; f.eq = { held: Q.held, seq: Q.seq, t: Q.t }; }
+    if (typeof LockInHalo !== 'undefined') LockInHalo.tick(c, gearNow().lock, dt, st.explore); // (the lock-in halo above her head: fades in while mining / fighting, out otherwise)
     // Playground: at the wall foot she draws the climbing picks, then mounts (a wall tap, or walking into the wall)
     if (st.gnd && !st.gnd.home && !an.eq.seq && an.eq.held === 'climb') { if (st.pg && st.pg.ph === 'draw') { st.gnd.face = 0; st.pg.ph = 'climb'; mount(); st.climbDir = 'stop'; } else if (st.wantClimb) mount(); }
     const ready = (k) => !an.eq.seq && an.eq.held === k, switching = !ready(st.play ? an.eq.held : st.tool) && !an.tv; if (switching && an.fid) { an.fid = null; st.fidget = null; an.next = t + 3; }
@@ -15584,7 +15646,18 @@ const CharView = (() => {
     const base = an.tv && an.tv.free ? 'none' : st.play ? (st.gnd && st.gnd.mine ? 'pick' : st.gnd && !st.wantClimb && !(st.pg && st.pg.ph === 'draw') ? st.tool : 'climb') : st.tool;
     const pk = !any && eqPickOn(), tool = base === 'climb' ? 'climb' : pk && !(an.tv && an.tv.free) ? 'pick' : 'none'; /* (the Tether's rappel / ascend wants her hands free: an equipped pickaxe does not pull them back out) */ /* (t791u) the pickaxe is in her hands exactly while it is equipped (Equip.pickOn): standing (two-hand ready hold), running (one hand, on her shoulder: PICK_CARRY), mining (two-hand staggered grip); never on her back */
     const still = st.gnd ? (st.gnd.mv || 0) < 0.15 : st.anim === 'idle', swIdle = hold && !SWG.at && still; // (GD-23: swords out, standing, no swing playing)
-    return { any, eff, hold, tool, run: !!SWG.run, sheathed: false, swIdle, tw: toolStowed(), toolAct, pick: pk, pickRun: tool === 'pick' && !!SWG.run }; }
+    return { any, eff, hold, tool, run: !!SWG.run, sheathed: false, swIdle, tw: toolStowed(), toolAct, pick: pk, pickRun: tool === 'pick' && !!SWG.run, lock: isLockedIn() }; }
+  // (Dominic via Art, 2 Dec, lockin_halo_v1) LOCKED IN: 'mine' = she stands at an ore node / cliff vein with the pickaxe going (the map's Explore.mineStart and the Ledge cliff set gnd.mine, and clear it when she walks off; the Character view's Mine pose is a preview, not a lock);
+  // 'fight' = engaged with a creature (the map's WorldGolems.W.eng - golems and wild creatures, run-up included - or the playground arena's PGA.eng; knocked out / target dead = not locked) - the lock-in halo (src/lockin_halo.js) shows while this is set
+  function isLockedIn() { /* (Dominic t894u: the halo is ONLY for an activity she is doing in idle mode - never a manual fight or a manual mine. The one helper the lock-in halo asks.
+     hd-idle's S.idle = { v, main, last }; main is null | { mode: 'combat' | 'mining', target, state, kind, ... }. IdleCombat.main() / lockedIn() expose the same object when that module is loaded.
+     'combat' shows the halo only with a live target AND she is engaged (WorldGolems.W.eng, or state 'fighting'). 'mining' / 'mine' only while she is actually striking a node. Walking / resting / paused / a manual engage or mine do not count.) */
+    const IM = (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main()) || (typeof S !== 'undefined' && S && S.idle && S.idle.main) || null;
+    if (!IM || !IM.mode) return null;
+    if (IM.mode === 'combat') { if (IM.target == null) return null; if (IM.state === 'fighting') return 'fight';
+      const W = typeof WorldGolems !== 'undefined' && WorldGolems.W; if (W && W.eng && W.tgt && !(W.tgt.dead > 0) && !(W.ko > 0) && (W.tgt.id === IM.target || IM.kind && W.tgt.kind === IM.kind)) return 'fight'; return null; }
+    if (IM.mode === 'mining' || IM.mode === 'mine') { const G = st.gnd; if (G && G.mine && !G.goal && (!st.explore || (typeof Explore !== 'undefined' && Explore.ORE && Explore.ORE.mining))) return 'mine'; return null; }
+    return null; }
   const eqPickOn = () => typeof Equip === 'undefined' || Equip.pickOn();
   // the run just ended (or began): re-read the live gear so nothing put away meanwhile comes back - a sword cleared from the save stays off her, the pickaxe mesh is
   // whatever S.pickGrade says now (the Stickaxe after an unequip), unless the Character view's Try gear preview is showing one on purpose
@@ -16276,7 +16349,7 @@ const CharView = (() => {
      tab's solo rig shares these shaders - with NEU on it was lit by the map camera's view-space rig (and its colour checks compared the map against that) */
   function neuPass(b) { NEU.pass.value = b ? 1 : 0; }
   function mapNeutral(on) { NEU.on.value = on ? 1 : 0; if (on) neuTick(); return NEU.on.value; }
-  function exTone(root, on) { if (!on) EXG.value = 1; NEU.on.value = on && (typeof MAP_CHAR_LOOK === 'undefined' || MAP_CHAR_LOOK.NEUTRAL !== false) ? 1 : 0; root.traverse((o) => { if (!o.isMesh) return; if (on) { if (o.userData.rs0 === undefined) o.userData.rs0 = o.receiveShadow; o.receiveShadow = false; for (const m of [].concat(o.material)) { exGain(m); if (m.toneMapped) { m.toneMapped = false; m.userData.tm0 = 1; m.needsUpdate = true; } } }
+  function exTone(root, on) { if (!on) EXG.value = 1; NEU.on.value = on && (typeof MAP_CHAR_LOOK === 'undefined' || MAP_CHAR_LOOK.NEUTRAL !== false) ? 1 : 0; root.traverse((o) => { if (!o.isMesh || o.userData.noTone) return; if (on) { if (o.userData.rs0 === undefined) o.userData.rs0 = o.receiveShadow; o.receiveShadow = false; for (const m of [].concat(o.material)) { exGain(m); if (m.toneMapped) { m.toneMapped = false; m.userData.tm0 = 1; m.needsUpdate = true; } } }
       else { if (o.userData.rs0 !== undefined) o.receiveShadow = o.userData.rs0; for (const m of [].concat(o.material)) if (m.userData.tm0) { m.toneMapped = true; m.userData.tm0 = 0; m.needsUpdate = true; } } }); }
 function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return null; setChar(S.charSex === 'f' ? 'f' : 'm'); if (st.tree) treeMode(false); if (st.home) homeMode(false); if (st.ledge) ledgeMode(false); stop(); st.explore = true; st.play = false; st.pg = null; pgMark(null); st.anim = 'idle'; st.yaw = 0; st.yawV = 0; st.tool = 'none'; an.eq = { held: 'none', seq: null, t: 0 }; an.cl = null; an.tv = null; an.act = null;
     par.add(rig.root); rig.root.scale.setScalar(EXK); /* on the map she stands ~0.13 m under the top of her Ledge door set (1.91 m vs 2.04 m) */ exTone(rig.root, true); // the map's km-scale shadow map would stripe her (acne); the map's ACES grade would wash her out, so she keeps her own colours
@@ -17534,7 +17607,7 @@ function trProfile(y) { const R = TR.R, b = R * (1 + 0.06 * Math.sin(Math.PI * M
     const G = st.gnd; if (!G) return false; let x = q.x, z = q.z; const L = Math.hypot(x, z); if (L > TR.RW) { x *= TR.RW / L; z *= TR.RW / L; } navTo(G, x, z, () => { st.pg = null; }); pgMark({ x: G.goal.x, z: G.goal.z, y: trHeight(G.goal.x, G.goal.z) }); st.pg = { home: true, tree: true }; return true; }
   function treeScreen(p) { return homeScreen(p); }
   function treeGo(x, z) { const G = st.gnd; if (!G || !G.tree) return null; navTo(G, x, z, () => { st.pg = null; }); st.pg = { home: true, tree: true }; return G.goal; }
-  return { FURN_MOUTH, ANVIL_HIT, get work() { const J = wkJob(); return { on: !!J, kind: J ? J.kind : null, clip: J ? (J.kind === 'anvil' ? 'hammer' : 'reach') : null, u: J ? wkPhase(J) : 0, item: J ? J.done : WK.item, w: WK.w, n: WK.n, hip: WK.hip, imp: WK.imp, hammer: WK.ham ? { inHand: WK.ham.parent === (rig && rig.B.hdR), head: WK.ham.localToWorld(WK.ham.userData.head.clone()).toArray() } : null, pickInHand: !!(rig && rig.built.pick && rig.built.pick.parent === rig.B.hdR), tool: st.tool }; }, wkFrame, CLIMB_LOCK, climbFacFor, climbSpeeds, ONYX_TIER_HEX, LUMEN_TIER_HEX, get renderer() { return R; }, get solo() { return SOLO.on; }, get worldGnd() { return SOLO.on && SOLO.w ? SOLO.w.st.gnd : st.gnd; }, get worldRig() { return SOLO.on && SOLO.w ? SOLO.w.rig : rig; }, neuPass, mapNeutral, get neutral() { return NEU.on.value; }, pvSet, pvBack, swEquip, swAttack, meMode, gearRefresh, get carry() { const c = rig; return c ? +(c._carry || 0) : 0; }, PICK_CARRY, makeSword, SWINGS, swSheathe, pgaTab: () => { /* (t800u) the Attack Playground tab: the dev Character view with the arena open (her gear as it is; Try gear for swords) */ if (!SOLO.on || !rig || !scene) return false; pgaOpen(); if (PGA.on && !(SWG.R || SWG.L) && typeof toast === 'function') toast('⚔️ Pick a sword in Try gear to attack'); return !!PGA.on; }, pgaEnd: () => pgaClose(), pgaRespawnSoon: (t) => { if (PGA.dead > t) PGA.dead = t; return PGA.dead; } /* (tests: skip the hidden respawn wait) */, get pga() { const F = PGA.on ? pgaMe() : null, q = pgaRel(); return { on: PGA.on, status: PGA.status ? Object.assign({}, PGA.status) : null, fought: !!PGA.fought, ready: !!PGA.mob, hp: PGA.hp, max: pgaC().hp, def: pgaC().def, dead: PGA.dead, kills: PGA.kills, log: PGA.log.slice(), n: PGA.n, clips: PGA.mob ? PGA.mob.names : [], mob: PGA.mob ? PGA.mob.root : null,
+  return { FURN_MOUTH, ANVIL_HIT, isLockedIn, lockNow: isLockedIn, haloStats: () => (typeof LockInHalo !== 'undefined' ? LockInHalo.stats(rig) : null), get work() { const J = wkJob(); return { on: !!J, kind: J ? J.kind : null, clip: J ? (J.kind === 'anvil' ? 'hammer' : 'reach') : null, u: J ? wkPhase(J) : 0, item: J ? J.done : WK.item, w: WK.w, n: WK.n, hip: WK.hip, imp: WK.imp, hammer: WK.ham ? { inHand: WK.ham.parent === (rig && rig.B.hdR), head: WK.ham.localToWorld(WK.ham.userData.head.clone()).toArray() } : null, pickInHand: !!(rig && rig.built.pick && rig.built.pick.parent === rig.B.hdR), tool: st.tool }; }, wkFrame, CLIMB_LOCK, climbFacFor, climbSpeeds, ONYX_TIER_HEX, LUMEN_TIER_HEX, get renderer() { return R; }, get solo() { return SOLO.on; }, get worldGnd() { return SOLO.on && SOLO.w ? SOLO.w.st.gnd : st.gnd; }, get worldRig() { return SOLO.on && SOLO.w ? SOLO.w.rig : rig; }, neuPass, mapNeutral, get neutral() { return NEU.on.value; }, pvSet, pvBack, swEquip, swAttack, meMode, gearRefresh, get carry() { const c = rig; return c ? +(c._carry || 0) : 0; }, PICK_CARRY, makeSword, SWINGS, swSheathe, pgaTab: () => { /* (t800u) the Attack Playground tab: the dev Character view with the arena open (her gear as it is; Try gear for swords) */ if (!SOLO.on || !rig || !scene) return false; pgaOpen(); if (PGA.on && !(SWG.R || SWG.L) && typeof toast === 'function') toast('⚔️ Pick a sword in Try gear to attack'); return !!PGA.on; }, pgaEnd: () => pgaClose(), pgaRespawnSoon: (t) => { if (PGA.dead > t) PGA.dead = t; return PGA.dead; } /* (tests: skip the hidden respawn wait) */, get pga() { const F = PGA.on ? pgaMe() : null, q = pgaRel(); return { on: PGA.on, status: PGA.status ? Object.assign({}, PGA.status) : null, fought: !!PGA.fought, ready: !!PGA.mob, hp: PGA.hp, max: pgaC().hp, def: pgaC().def, dead: PGA.dead, kills: PGA.kills, log: PGA.log.slice(), n: PGA.n, clips: PGA.mob ? PGA.mob.names : [], mob: PGA.mob ? PGA.mob.root : null,
     arena: PGA.arena, R: PGA.R, me: F ? { hp: F.hp, max: F.max, shield: F.shield } : null, ko: PGA.ko, kos: PGA.kos, eng: PGA.eng, aggro: PGA.aggro, hunt: PGA.hunt, pick: PGA.pick || null, provoked: pgaC().aggro === 'provoked', ash: { on: ASHX.on, t: ASHX.t, u: ASHX.u, cut: ASHX.plane.constant, top: ASHX.top, bot: ASHX.bot, born: ASHX.born, n: ASHX.P ? ASHX.P.length : 0, fx: !!(ASHX.pts && ASHX.pts.parent), mats: ASHX.mats.size, hid: ASHX.hid.length, d: ashD() }, leash: pgaC().leashR, leashD: PGA.leashD, reach: pgaC().atkReach, interval: pgaInt(), clk: PGA.clk, tgt: PGA.tgt, blast: PGA.blastLog || null, blasts: PGA.blasts || 0, mobs: pgaSync().map((sl) => ({ id: sl.id, ready: !!sl.mob, bite: sl.bite, shots: sl.shots || 0, landed: sl.proj || 0, hits: sl.hits || 0, fuse: sl.fuse == null ? null : +sl.fuse.toFixed(2), fuseP: sl.fuseP == null ? null : +sl.fuseP.toFixed(2), lazy: !!sl.lazy, req: !!sl.req, cVis: sl.cVis, home: sl.home, hp: sl.hp, dead: sl.dead, hunt: sl.hunt, anim: sl.anim, x: sl.mob ? sl.mob.root.position.x : null, z: sl.mob ? sl.mob.root.position.z : null, y: sl.mob ? sl.mob.root.position.y : null, vis: sl.mob ? sl.mob.root.visible : null, fx: sl.mob && sl.mob.fx ? { dead: sl.mob.fx.dead, fl: sl.mob.fx.fl, air: +sl.mob.fx.air.toFixed(2) } : null, clips: sl.mob ? sl.mob.names : [], root: sl.mob ? sl.mob.root : null, inst: sl.mob || null })), swings: PGA.sl.map((e) => Object.assign({}, e)), anim: PGA.anim, bites: PGA.bites.slice(), rel: q ? { d: q.d, dot: q.dot } : null }; }, pgaOpen, pgaClose, pgaHit, pgaAttack, pgaPlace: (id, x, z, face, hold) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0) return false; const sl = L[i]; sl.home = [x, z]; sl.AT = [x, 0, z]; if (hold) sl.roam = 0.001; sl.wp = null; if (sl.mob) { sl.mob.root.position.set(x, 0, z); if (face != null) sl.mob.root.rotation.y = face; } if (PGA.si === i) for (const k of PGA_MF) PGA[k] = sl[k]; return true; } /* (arena28: tests / stills - move a creature's spawn; hold = it stays put) */, pgaEngage: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; if (i !== PGA.tgt) { PGA.cur = null; PGA.inR = false; PGA.fought = false; if (SWG.at) SWG.at.lock = null; } PGA.tgt = i; pgaUse(i); PGA.eng = true; swDrawFight(); pgaHud(); return true; } /* (arena28 tests: as a tap on it) */, pgaGap: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id), G = st.gnd; if (i < 0 || !L[i].mob || !G) return null; return +pgaFD(Creatures.get(id), L[i].mob, G.x, G.z).toFixed(3); } /* (arena28 tests: her distance to its body surface) */, pgaDamage: (id, n) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return null; pgaUse(i); const m = PGA.mob, fr = (typeof MobFx !== 'undefined' && MobFx.fuseHit) ? MobFx.fuseHit(PGA, pgaC(), n) : (PGA.hp = Math.max(0, PGA.hp - n), { died: PGA.hp <= 0, started: false }); if (fr.started) pgaNum('Fuse lit', 'info', true); if (fr.died) pgaDie(m); else if (n > 0 && typeof MobFx !== 'undefined') MobFx.hit(m); pgaSync(); return PGA.hp; } /* (arena28 / t886u: tests - n HP off a creature as a sword hit would; a fuse creature's killing blow lights the fuse instead) */, pgaProvoke: (id) => { const L = pgaSync(), i = L.findIndex((q) => q.id === id); if (i < 0 || !L[i].mob) return false; L[i].hunt = true; L[i].atkT = 0; if (PGA.si === i) { PGA.hunt = true; PGA.atkT = 0; } return true; } /* (arena28: tests - it turns on her as if she had hit it) */, pgaLoadAll: () => { (PGA.mobs || []).forEach((sl, i) => pgaLoadSlot(i)); return (PGA.mobs || []).length; } /* (arena28: tests / stills - every zone now) */, pgaTap, pgaWalk, pgaHurt, pgaBite,
     pgaScreen(x, z, y) { if (!cam || !canvas || !PGA.arena) return null; const p = V(x, y || 0, z).applyAxisAngle(V(0, 1, 0), st.yaw).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, get sw() { const gn = gearNow(); return { R: SWG.R, L: SWG.L, w: SWG.w, ip: SWG.ip, tw: gn.tw, want: gn.tool, toolAct: gn.toolAct, idle: gearNow().swIdle, pose: Object.assign({}, SW_POSE), n: SWG.n, sh: !!SWG.sh, run: !!SWG.run, act: !!SWG.act, eff: swEff(), held: an.eq ? an.eq.held : null, seq: an.eq ? an.eq.seq : null, at: SWG.at ? Object.assign({}, SWG.at) : null }; }, get pv() { return { g: PV.g, t: PV.t }; }, makePickaxe, onyxTint, flowLog, flowRate, EXK, CLIMB_EX, DOOR_LANE, makeLedgeDoor: () => makeDoor(), makeLedgeDoorSet: () => { const g = makeDoorSet(); XD.doors.push(g); syncDoorSet(g); return g; }, mapDoorPanel, syncDoors, mapDoorTick, setMapDoorSurf: (f) => { XD.surf = f; }, setMapDoorDest: (f) => { XD.dest = f; }, get mapDoorEnds() { const o = {}; for (const d of XD.doors) { const dr = d.userData.ports ? d : d.children.find((c) => c.userData && c.userData.ports); if (dr && dr.userData.ends) Object.assign(o, dr.userData.ends); } return o; }, get mapDoorOn() { return XD.on; }, get mapDoorBox() { return XD.box; }, IA, iaGo, orbPicker, tetherOrb, tetherOrbClose, tetherSwap, exploreOn, exploreOff, exploreStep, exploreCam, get rig() { return rig; }, get cam() { return cam; }, camPose, freeCam, CAM_FOLLOW,  trInside, trProfile, trWallR, get TR_DZ() { return TR_DZ; }, homeInside, LP, ledgeTap, ledgeScreen, lpF2W, lpW2F, lpMineSpot, orbStrands, orbRefresh, TR, trHeight, treeMode, treeTap, treeGo, treeScreen, globeWeave, globeRoute, openVault, homeVaultNear, vaultState, SMITH, HMP, mainLinePts, HM, homeMode, setHomeMode, openDoor, enterLedge, doorMenu, twinOf, setStrand, setLine, setHomeStrand, refreshPorts, ROOM_BRAIDS, goOutside, plugPort, unplugPort, unlockPort, homeTap, homeScreen, homeState, setGait, GAIT, navPlan, navTo, pathLen, segClear, wallBase, get FIELD_OBS() { return FIELD_OBS; }, get DMAX() { return DMAX; }, GW, pgGo, pgPick, pgScreen, get pgMarker() { return PGM; }, show, hide, st, LG, ORES, LGRADES, DTIERS, mapDrill, mapDrillTick, makeDrillStand, makeDrillBit, swapDrillBit, setDrillPose, setDrillAngle, drillSockLocal, drillPortWorld, drillPlugLeave, plugLoop, drillAim, drillTipOffset, drillPortUp, countTris, DRILL_ANG, BIT_SPARK, STAND_LOOK, CV_HOOK, PORTS, setOre, setDrillGrade, setLineGrade, setXfer, get ledge() { return LEDGE; }, CLIMB_T: 4 * CL.TS, get rig() { return rig; }, setPick, setTether, setAnim, setTool, setClimb, setClimbDir, tetherAct, CGRADES, makeClimbPick, TGRADES, makeTether, showcase, showcaseTether, showcaseClimb, GRADES, makePickaxe, setYaw: (y) => { st.yaw = y; st.yawV = 0; }, fidget: (k) => { an.fid = k; an.ft = 0; st.fidget = k; an.next = clk + 999; }, advance: (sec, n = 1) => { for (let i = 0; i < n; i++) renderAt(sec); }, sim: (sec, n = 1) => { st.noRender = true; try { for (let i = 0; i < n; i++) renderAt(sec); } finally { st.noRender = false; } } /* tests: step time without drawing (no GPU backlog) */, an };
 })();
@@ -18588,7 +18661,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     for (const d of D.list) { const burn = d.tier ? fuelBurn(d.tier) : 0, rate = (!d.tier || drillSoft(d)) ? 0 : drillRate(d);
       const own = (d.tier && DRILL_FUEL.SELF_FUEL_ORES.includes(d.type)) ? Math.min(burn, rate * DRILL_FUEL.SELF_BURN_MAX) : 0;
       const coalH = Math.max(0, burn - own), oreH = Math.max(0, rate - own);
-      if (!d.tier || drillSoft(d) || (oreH <= 0 && coalH <= 0)) { d.on = false; continue; }
+      if (d.off || !d.tier || drillSoft(d) || (oreH <= 0 && coalH <= 0)) { d.on = false; continue; } /* (t888u) d.off: paused from the Idle Menu */
       const h = dt / 3600e3, need = coalH * h, have = vaultCoal();
       if (need > 0 && have <= 0) { d.on = false; continue; }
       const runH = need > 0 ? Math.min(h, have / coalH) : h; if (need > 0) takeVaultCoal(coalH * runH);
@@ -18634,7 +18707,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   function standName(d) { const id = (typeof Craft !== 'undefined' && Craft.STAND_ID) || 'stand:drill'; return (typeof Craft !== 'undefined' && Craft.ITEMS[id] && (Craft.ITEMS[id].short || Craft.ITEMS[id].name)) || 'Drill Stand'; }
   function drillAngDeg(d) { return Math.round(((d.pitch != null ? d.pitch : (d.camp ? 0 : CharView.DRILL_ANG.pitchDef)) / Math.PI) * 180); }
   function drillSoft(d) { const b = bitOf(d.tier); return !!(d.tier && b && b.min < (ORE_MIN[d.type] || 0)); }
-  function drillStatusText(d) { const soft = drillSoft(d); if (!d.tier) return 'No bit'; if (soft) return 'Bit too soft for this ore'; if (!d.on && fuelBurn(d.tier) > 0 && vaultCoal() <= 0) return 'Out of coal'; if (!d.on) return 'Idle';
+  function drillStatusText(d) { const soft = drillSoft(d); if (d.off) return 'Paused'; if (!d.tier) return 'No bit'; if (soft) return 'Bit too soft for this ore'; if (!d.on && fuelBurn(d.tier) > 0 && vaultCoal() <= 0) return 'Out of coal'; if (!d.on) return 'Idle';
     const flow = drillFlow(d); if (flow.wired && d.hop >= DRILL.HOP && flow.hopH === 0 && flow.caps && flow.oreH === flow.caps.pull && !flow.best) return 'Running · strand rate'; if (flow.starved) return 'Running · ' + flow.pct + '%'; return 'Running'; }
   function drillStatusIco(d) { return d.on ? 'stat_status_running' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'stat_status_stalled' : 'stat_status_off'; }
   function hopIco(d) { return d.hop <= 0 ? 'stat_hopper_empty' : d.hop >= DRILL.HOP * 0.8 ? 'stat_hopper_full' : 'stat_hopper_half'; }
@@ -18894,7 +18967,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // needs at least one field drill placed.
   const drillStat = (d) => (d.on ? 'run' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'coal' : 'idle');
   function overlayOpen() { const r = document.documentElement, m = document.getElementById('modal');
-    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
+    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
   function onCityMap() { return (typeof ui === 'undefined' || ui.tab === 'city') && (typeof CityMap === 'undefined' || !CityMap.mapView || CityMap.mapView().mode !== 'dev'); }
   function hudBooted() { return typeof M3 !== 'undefined' && M3.st && !!M3.st.ok; }
   function hudLoading() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
@@ -18913,7 +18986,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const n = show && typeof MillUI !== 'undefined' ? MillUI.rackCount() : 0, sig = show ? 'on|' + n : 'off';
     h.classList.toggle('on', show); if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) { h.innerHTML = ''; return; }
     const t = `Tether Mill: ${jobs} ${jobs === 1 ? 'job' : 'jobs'} rolling${n ? ', ' + n + ' ready' : ''}`; h.innerHTML = `<button class="mh" title="${t}" aria-label="${t}">${n ? `<span class="n">${n > 99 ? '99+' : n}</span>` : ''}</button>`; }
-  function drillHud() { drillHud0(); millHud(); }
+  function drillHud() { if (typeof IdleMenu !== 'undefined') { try { IdleMenu.hud(playHudOk()); } catch (e) { console.error(e); } const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
   function drillHud0() { let h = document.getElementById('drillHud'); const D = drillState(), L = D ? fieldDrills(D) : [], show = playHudOk() && L.length > 0;
     if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'drillHud'; h.setAttribute('aria-label', 'Your drills'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       h.addEventListener('click', (e) => { if (!e.target.closest('button.dh')) return; drillPanel(true); }); }
@@ -20584,6 +20657,354 @@ const HomeMove = (() => {
   /* on load: the apron goes back under a moved house once the models are in */
   { const iv = setInterval(() => { if (typeof M3 === 'undefined' || M3.models !== 'ready' || !M3.scene) return; clearInterval(iv); if (typeof S !== 'undefined' && S && S.homeAt) apron(); }, 1000); }
   return { check, WHY, footR, loopD, depart, arrive, apron, clearPlot, refreshAll, get apronMesh() { return ST.apron; } };
+})();
+/* ---------- (Dominic t888u) IDLE COMBAT: her main idle activity, tethered through the Lumen Circle's centre slot.
+   Pick a creature kind from the Idle Menu (src/idle_menu.js): she walks to the nearest one, fights it with the map's own combat (WorldGolems.engage:
+   pathing, swings, rolls, coins, XP, KO), then re-targets the next nearest of that kind. Offline, the same fight is worked out with maths (rate()).
+   THE HOOK (lock-in halo, hd-lockin): S.idle.main is non-null while she is locked in. IdleCombat.main() -> that object; IdleCombat.lockedIn() -> 'combat' | null;
+   window event 'hd:idle' { detail: { main } } on start / stop / every state change. Spec: hd-notes/idle/SPEC.md. Every number is in IDLE_CFG. ---------- */
+const IDLE_CFG = {
+  V: 1,
+  SLOT: 'c',              // the Lumen Circle slot she tethers to for her own idling (its centre)
+  TASK: 'idle:combat:',   // LumenCircle task id prefix + creature kind
+  LIST_M: 300,            // the enemy list shows kinds with one alive within this many metres of her
+  LIST_MAX: 10,           // at most this many kinds in the list
+  CHAIN_M: 60,            // after a kill she re-targets the nearest of the kind within this of her
+  ENGAGE_M: 180,          // a target closer than this is engaged at once (existing chase); farther she walks first (under WORLD_GOLEMS.DESPAWN_M 200)
+  REPATH_S: 2.5,          // a long walk to a far target is re-planned at most this often
+  LOW_HP: 0.35,           // after a kill, under this share of her HP she rests ...
+  REST_TO: 0.9,           // ... until back to this share (2 %/s out-of-combat regen)
+  KO_STOP: 2,             // knocked out this many times in a row on the same kind -> idle combat stops ("too strong")
+  WALK_M: 20,             // offline: default metres walked between kills (replaced by the measured spawn spacing at selection)
+  WALK_MIN_M: 6,          // ... measured spacing clamped to [WALK_MIN_M, CHAIN_M]
+  SETTLE_S: 1,            // offline: seconds per kill spent turning / squaring up besides the walk
+  SAFE_K: 0.8,            // offline: a fight that costs her this share of her max HP or more counts as a loss (0 / h)
+  OFFLINE_EFF: 1,         // offline kills/h multiplier (1 = the same as playing)
+  HEAVY_K: 1.1,           // Heavy blow node: x1.5 every 5th swing = x1.1 on average
+  TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '💫 Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
+    tapStop: 'You took over', noSword: '🗡️ Needs a sword', away: 'While you were away' },
+};
+// (Dominic, 2 Dec 2026) Idle Menu tether slots unlock with COMBAT level: the centre slot from the start, then one ring slot every 10 Combat levels.
+// OWNER: Dominic's own device skips the gate. There are no accounts (the save lives in the browser), so his device is marked once by opening the game with
+// ?owner=<code>: the code's SHA-256 must equal OWNER_HASH (the code itself is never in the source or a chat: hd-notes/idle/OWNER_CODE.txt); the hash is then
+// kept in localStorage OWNER_KEY. ?owner=off clears it. Anyone editing their own localStorage in dev tools could copy it, as they could edit their save.
+const IDLE_SLOTS = {
+  UNLOCK_LV: { c: 0, n: 10, ne: 20, e: 30, se: 40, s: 50, sw: 60, w: 70, nw: 80 }, // Combat level that opens each Lumen Circle slot (clockwise from the far wall)
+  LABEL: 'Combat Lv {n}',  // the short label a locked slot shows (Art's menu reads IdleSlots.label(id))
+  OWNER_KEY: 'hollowdeep.owner', OWNER_PARAM: 'owner',
+  OWNER_HASH: '8128a02c03b72acbd31833a7358d2b370267b4e6547ad4d4edd106a48bf00155',
+};
+const IdleSlots = (() => {
+  const T = IDLE_SLOTS;
+  const owner = () => { try { return localStorage.getItem(T.OWNER_KEY) === T.OWNER_HASH; } catch (e) { return false; } };
+  const lv = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
+  const need = (id) => (T.UNLOCK_LV[id] != null ? T.UNLOCK_LV[id] : Infinity);
+  const open = (id) => id === 'c' || owner() || lv() >= need(id);
+  const label = (id) => (open(id) ? '' : T.LABEL.replace('{n}', need(id)));
+  const next = () => { const L = Object.keys(T.UNLOCK_LV).filter((k) => !open(k)).sort((a, b) => need(a) - need(b)); return L.length ? { id: L[0], lv: need(L[0]) } : null; };
+  // the room's brass cap (se) comes off once its level gate is met
+  function sync() { if (typeof LumenCircle === 'undefined') return; for (const s of LumenCircle.slots()) if (LUMEN_CIRCLE_CFG.SLOTS.find((q) => q.id === s.id && q.locked) && s.locked && open(s.id)) LumenCircle.unlock(s.id); }
+  async function hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  async function claim(code) { if (code === 'off') { try { localStorage.removeItem(T.OWNER_KEY); } catch (e) {} return false; } if (!code || !(typeof crypto !== 'undefined' && crypto.subtle)) return false;
+    const h = await hex(String(code)); if (h !== T.OWNER_HASH) return false; try { localStorage.setItem(T.OWNER_KEY, h); } catch (e) { return false; } sync(); return true; }
+  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); }); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) {}
+  return { CFG: T, open, label, need, next, owner, claim, sync };
+})();
+const IdleCombat = (() => {
+  const C = IDLE_CFG, R = { lastKills: 0, koWas: false, ko: 0, walkT: 0, tgt: null, credited: null, restOn: false };
+  const has = () => typeof S !== 'undefined' && !!S;
+  function st() { if (!has()) return { v: C.V, main: null, last: null }; if (!S.idle || typeof S.idle !== 'object') S.idle = { v: C.V, main: null, last: null }; return S.idle; }
+  const main = () => (has() && S.idle && S.idle.main) || null;
+  const lockedIn = () => { const m = main(); return m ? m.mode : null; };
+  function fire() { try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: main() } })); } catch (e) {} }
+  const say = (t, m) => { if (typeof toast === 'function') toast(t.replace('{name}', (m && m.name) || 'creature')); };
+  const WS = () => (typeof Explore !== 'undefined' && Explore.WS) || 6.35;
+  const list = () => (typeof WorldGolems !== 'undefined' ? WorldGolems.list : []) || [];
+  const W = () => WorldGolems.W;
+  function here() { return typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; }
+  const distM = (g, h) => Math.hypot(g.x - h[0], g.y - h[1]) / WS();
+  const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30 });
+  const runSpeed = () => { try { return (typeof Explore !== 'undefined' && Explore.runSpeed && Explore.runSpeed()) || 4.4; } catch (e) { return 4.4; } };
+  const atkInt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.ATTACK_INTERVAL_S) || 3, strikeAt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.STRIKE_AT_S) || 0.45;
+  const hasSword = () => has() && !!(S.swordR || S.swordL);
+
+  // ---- the maths (offline, and the XP/h shown in the menu) ----
+  function rate(row, opt) { opt = opt || {}; if (!opt.stats && !opt.anySword && !hasSword()) return { ok: false, why: 'nosword', killsH: 0, xpH: 0, coinsH: 0 }; const P = opt.stats || Combat.playerStats(), str = Math.max(0, Math.round(P.str || 0));
+    const p = Combat.hitChance(P.acc, row.def), E = (p * str + (1 - p) * str / 2) * (P.heavyBlow ? C.HEAVY_K : 1);
+    if (!(E > 0)) return { ok: false, why: 'nodmg', killsH: 0, xpH: 0, coinsH: 0 };
+    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
+    const maxHP = P.hp || 10, regen = (P.regen || Combat.REGEN) * maxHP;
+    if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
+    const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR = Math.max(0, Dk - regen * tW) / regen, t = tF + tW + tR;
+    let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
+    const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
+    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
+
+  // ---- the enemy list: kinds near her, nearest first ----
+  function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
+      const b = by[g.kind] || (by[g.kind] = { kind: g.kind, name: g.C.name || g.kind, level: g.C.level || 1, near: Infinity, alive: 0, n: 0, g: null, row: rowOf(g.C) }); b.n++; if (g.dead > 0) continue; b.alive++; if (d < b.near) { b.near = d; b.g = g; } }
+    return Object.values(by).filter((b) => b.alive > 0).sort((a, b) => a.near - b.near).slice(0, C.LIST_MAX).map((b) => Object.assign(b, { nearM: Math.round(b.near), est: rate(b.row, { walkM: spacing(b.kind, b.g), nKind: count(b.kind, b.g) }) })); }
+  function kin(kind, at, r) { return list().filter((g) => g.kind === kind && Math.hypot(g.x - at.x, g.y - at.y) / WS() <= r); }
+  function count(kind, g) { return g ? kin(kind, g, C.CHAIN_M).length : 0; }
+  function spacing(kind, g) { if (!g) return C.WALK_M; const L = kin(kind, { x: g.sx != null ? g.sx : g.x, y: g.sy != null ? g.sy : g.y }, C.CHAIN_M); if (L.length < 2) return C.CHAIN_M;
+    const d = L.map((a) => Math.min(...L.filter((b) => b !== a).map((b) => Math.hypot((a.sx ?? a.x) - (b.sx ?? b.x), (a.sy ?? a.y) - (b.sy ?? b.y)) / WS()))).sort((a, b) => a - b); return d[d.length >> 1]; }
+
+  // ---- start / stop ----
+  function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
+    T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), kills: 0, xp: 0, coins: 0 };
+    R.lastKills = W().kills; R.ko = 0; R.koWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
+    if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
+    if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
+  function stop(why) { const m = main(); if (!m) return false; st().main = null; R.tgt = null; R.restOn = false;
+    if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot(C.SLOT); if (s && s.task && String(s.task).indexOf(C.TASK) === 0) { LumenCircle.setActive(C.SLOT, false); LumenCircle.setTask(C.SLOT, null); } }
+    if (typeof WorldGolems !== 'undefined' && W().eng) WorldGolems.disengage(); const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G && why !== 'tap') { G.path = null; G.goal = null; }
+    if (why === 'strong') say(C.TEXT.strong, m); else if (why === 'none') say(C.TEXT.none, m); else if (why === 'tap') say(C.TEXT.tapStop, m); else if (why !== 'quiet') say(C.TEXT.stop, m);
+    if (typeof save === 'function') save(); fire(); return true; }
+  function setState(m, s, tgt) { const t = tgt === undefined ? m.target : tgt; if (m.state === s && m.target === t) return; m.state = s; m.target = t; fire(); }
+
+  // send her at g: engage (existing chase) when close enough, otherwise walk toward it first
+  function go(g) { const m = main(), h = here(); if (!m || !g || !h) return; R.tgt = g; const d = distM(g, h);
+    if (d <= C.ENGAGE_M && WorldGolems.engage(g)) { setState(m, 'walking', g.id); return; }
+    if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(g.x, g.y, null, { noMark: true }); } finally { R.ours = false; } } setState(m, 'walking', g.id); }
+  function pick(m, h, r) { let best = null, bd = Infinity; for (const g of list()) { if (g.kind !== m.kind || g.dead > 0) continue; const d = distM(g, h); if (d <= r && d < bd) { bd = d; best = g; } } return best; }
+  function anyLeft(m, h, r) { return list().some((g) => g.kind === m.kind && distM(g, h) <= r); }
+
+  // ---- each map frame (after WorldGolems.tick) ----
+  function tick(dt) { const m = main(); if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
+    if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
+    const w = W();
+    if (w.kills !== R.lastKills) { const n = w.kills - R.lastKills; R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { m.kills += n; m.xp += g.C.xp || 0; const lg = typeof CoinDrops !== 'undefined' ? CoinDrops.state('map').log : []; const c = lg.length ? lg[lg.length - 1].n : 0; m.coins += c; R.ko = 0; R.tgt = null; } }
+    if (w.ko > 0) { if (!R.koWas) { R.koWas = true; R.ko++; if (R.ko >= C.KO_STOP) return stop('strong'); } return setState(m, 'ko', null); } R.koWas = false;
+    if (w.eng && w.tgt) { if (w.tgt.kind !== m.kind) return; R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); }
+    const F = w.F; if (F && (R.restOn || F.hp < C.LOW_HP * F.max)) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); }
+    // a far target she is walking to: engage once in range, keep walking otherwise
+    if (R.tgt && R.tgt.dead <= 0 && R.tgt.kind === m.kind) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); } else return go(R.tgt); }
+    const g = pick(m, h, C.CHAIN_M); if (g) return go(g);
+    if (anyLeft(m, h, C.CHAIN_M)) return setState(m, 'waiting', null);
+    // none near her: if she is away from the anchor (reload / walked off), head back there; else stop
+    const back = pick(m, [m.anchor.x, m.anchor.y], C.LIST_M); if (back && distM(back, h) <= C.LIST_M) return go(back);
+    if (!anyLeft(m, [m.anchor.x, m.anchor.y], C.LIST_M)) return stop('none'); return setState(m, 'waiting', null); }
+
+  // ---- offline: settle real time away for the active idle combat ----
+  function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const capH = (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || 72, ms = Math.min(realMs, capH * 3600e3), h = ms / 3600e3;
+    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
+    for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
+    let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
+    m.kills += kills; m.xp += xp; m.coins += got;
+    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
+    if (typeof save === 'function') save(); try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {} return L; }
+  // the away hook: the game's own away path (init() on load, tick() after a long hidden tab) -> awayReturn(sum); sum.cappedFrom is GAME ms (x speed())
+  if (typeof awayReturn === 'function' && !awayReturn._idle) { const a0 = awayReturn; awayReturn = function (sum) { const r = a0.apply(this, arguments); try { const sp = typeof speed === 'function' ? speed() : 1; settle(((sum && (sum.cappedFrom || sum.gameMs)) || 0) / sp); } catch (e) { console.error(e); } return r; }; awayReturn._idle = true; }
+  // the map frame + a player tap overrides idle combat
+  if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
+    Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
+    Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
+  return { CFG: C, hasSword, main, lockedIn, start, stop, nearby, rate, settle, tick, st, get R() { return R; } };
+})();
+/* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
+   (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
+   once its Combat level is reached (IDLE_SLOTS in src/idle_combat.js). The look is Art's v2 (/workspace/mia/ui/idle_menu_v2): sprites exported from Art's own kit
+   into assets/ui/idle/ (plate, sockets in every state, badges, glyphs, HUD button), creature icons baked from the in-game models (assets/ui/creatures/,
+   tools/bake_creature_icons.js), ore icons from the game's items. Short labels only. Every size / text / path is in IDLE_MENU; every style in IDLE_MENU_CSS.
+   IdleMenu.hud(show) - the HUD button (called from Explore.drillHud with playHudOk()); IdleMenu.open() / close() / select(slotId) / view('list'). ---------- */
+const IDLE_MENU = {
+  ART: 'assets/ui/idle/',                                  // Art's v2 sprites (3x webp)
+  CREATURE_ICON: 'assets/ui/creatures/{id}.webp',          // baked from the real model (tools/bake_creature_icons.js); the creature's data icon if missing
+  ORE_ICON: 'assets/ui/items/ore__{id}.png',
+  STAGE: { w: 390, h: 844 },                               // Art's frame (pt = CSS px); scaled down to fit smaller screens
+  SHEET: { x: 8, y: 44, w: 374, h: 768 },
+  CIRCLE: { d: 316, plate: 340, R: 113, top: 60 },         // plate diameter, its sprite, socket ring radius, top inside the sheet
+  SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
+  REFRESH_MS: 1000,
+  LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', ko: '#7a2a2a', paused: '#6a6a66' },
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', ko: 'stalled', paused: 'paused' }, // centre socket per state
+  SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
+  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
+    stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
+    link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
+    start: 'Start', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', ko: 'KO', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+};
+const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
+#idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
+html:has(#skillTree.on) #idleHud{display:none!important}
+#idleHud .ih{position:relative;display:block;width:64px;height:64px;border:0;padding:0;margin:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleHud .ih::before{content:'';position:absolute;left:-7px;top:-7px;width:78px;height:78px;background:url(${A}hud_idle.webp) center/78px 78px no-repeat;pointer-events:none}
+#idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
+#idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
+#idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
+#idleMenu .imStage{position:absolute;left:50%;top:0;width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+#idleMenu .imSheet{position:absolute;left:${Q.SHEET.x}px;top:${Q.SHEET.y}px;width:${Q.SHEET.w}px;height:${Q.SHEET.h}px;box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6);color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
+#idleMenu .imLeather{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}
+#idleMenu .imLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
+#idleMenu .imHead{position:absolute;left:12px;top:12px;right:8px;height:40px;display:flex;align-items:center}
+#idleMenu .imHead h2{margin:0 0 0 6px;font:27px/1 ${BREE};color:#2b1a10}#idleMenu .imHead .g{width:24px;height:24px}
+#idleMenu .imX{position:absolute;right:0;top:1px;width:38px;height:38px;border:0;padding:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat;cursor:pointer}#idleMenu .imX:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
+#idleMenu .imCircle{position:absolute;left:${(Q.SHEET.w - 16 - C.d) / 2}px;top:${C.top}px;width:${C.d}px;height:${C.d}px}
+#idleMenu .imPlate{position:absolute;left:${(C.d - C.plate) / 2}px;top:${(C.d - C.plate) / 2}px;width:${C.plate}px;height:${C.plate}px;pointer-events:none}
+#idleMenu .imGlow{position:absolute;left:${C.d / 2 - 60}px;top:${C.d / 2 - 60}px;width:120px;height:120px;pointer-events:none}
+#idleMenu .imRune{position:absolute;left:${C.d / 2 - 10}px;top:${C.d / 2 - C.R * 0.98}px;width:20px;height:${C.R * 0.98}px;transform-origin:50% 100%;background:url(${A}rune.webp) center/100% 100% no-repeat;pointer-events:none}
+#idleMenu .imSlot{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleMenu .imSlot>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#idleMenu .imSlot .art{width:${Q.SLOT_ART}px;height:${Q.SLOT_ART}px}#idleMenu .imSlot.c .art{width:${Q.CENTRE_ART}px;height:${Q.CENTRE_ART}px}
+#idleMenu .imSlot .ore{width:${Q.ORE}px;height:${Q.ORE}px}#idleMenu .imSlot.paused .ore{filter:grayscale(.75);opacity:.75}
+#idleMenu .imSlot .por{width:${Q.PORTRAIT}px;height:${Q.PORTRAIT}px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);object-fit:contain}
+#idleMenu .imSlot.ko .por,#idleMenu .imSlot.idlepaused .por{filter:grayscale(.8) brightness(.8)}
+#idleMenu .imSlot .emo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;pointer-events:none}
+#idleMenu .imSlot .bdg{position:absolute;width:18px;height:18px;left:calc(50% + ${Q.SLOT * Q.BADGE_OFF}px - 9px);top:calc(50% - ${Q.SLOT * Q.BADGE_OFF}px - 9px);pointer-events:none}
+#idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
+#idleMenu .imSlot .lab{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+#idleMenu .imSlot.c .lab{top:calc(100% + 2px)}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
+#idleMenu .imSlot.next:not(.sel)::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
+#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column}
+#idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
+#idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
+#idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
+#idleMenu .imSub{font:700 12px ${BODY};color:#5f4a33;margin:6px 0 4px}
+#idleMenu .lv,#idleAway .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
+#idleMenu .imChips,#idleAway .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#idleMenu .chip,#idleAway .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
+#idleMenu .chip img,#idleAway .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad,#idleAway .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
+#idleMenu .imState{display:flex;align-items:center;gap:6px;font:700 14px ${BODY};margin:0 0 4px}#idleMenu .imState img{width:20px;height:20px}
+#idleMenu .imBtns{display:flex;gap:12px;margin-top:auto;padding-top:8px}
+#idleMenu button.imB,#idleAway button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+#idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
+#idleMenu button.imB.sm{height:28px;padding:0 10px;border-radius:9px;font-size:13px}#idleMenu button.imB.row{height:32px;padding:0 12px;font-size:13.5px;flex:none}
+#idleMenu .imList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#idleMenu .imRow{position:relative;display:flex;align-items:center;gap:10px;min-height:50px;padding:4px 2px;border-bottom:1px solid rgba(122,90,46,.3)}
+#idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
+#idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
+#idleMenu .imRow .txt{flex:1;min-width:0}#idleMenu .imRow .nm{font:15px/1.25 ${BREE};color:#2b1a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .nm .lv{margin-left:4px}
+#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}
+#idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
+#idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
+#idleMenu .imEmpty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5f4a33;font:13.5px ${BODY}}#idleMenu .imEmpty img{width:30px;height:30px;opacity:.75}
+#idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#idleMenu .tile{height:34px;border-radius:8px;border:1px solid #b9996a;background:#fff8ea;display:flex;align-items:center;justify-content:center;font:15px ${BREE};color:#2b1a10}
+#idleMenu .tile.running{background:#d4efe5;border-color:#7fae9f}#idleMenu .tile.stalled{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}#idleMenu .tile.paused{background:#e3dfd2;border-color:#a9a28f;color:#6a6a66}
+#idleMenu .imLock{display:flex;align-items:center;gap:8px;font:17px ${BREE};margin:4px 0 10px}#idleMenu .imLock img{width:28px;height:28px}
+#idleMenu .imLadder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+#idleMenu .rung{position:relative;height:46px;border-radius:8px;border:1px solid #a9a28f;background:#e3dfd2;color:#8a8478;display:flex;align-items:center;justify-content:center;font:16px ${BREE}}
+#idleMenu .rung i{position:absolute;left:7px;top:4px;font:700 10px ${BODY};font-style:normal}#idleMenu .rung b{position:absolute;right:6px;top:3px;font:700 11px ${BODY};color:#2c7f74}#idleMenu .rung img{position:absolute;right:4px;top:3px;width:15px;height:15px;opacity:.6}
+#idleMenu .rung.open{background:#d4efe5;border-color:#7fae9f;color:#245a50}#idleMenu .rung.next{background:#ffeec0;border:2px solid #e0a82e;color:#5a3c16}#idleMenu .rung.next img{opacity:.9}
+#idleMenu .imFoot{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between}#idleMenu .imFoot .imB{height:40px}#idleMenu .imFoot .ghost{width:112px}#idleMenu .imFoot .imB:not(.ghost){width:108px}
+#idleAway{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:72;width:min(327px,90vw);box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:12px 12px 12px 14px;color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
+#idleAway h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:18px ${BREE}}#idleAway h3 img{width:20px;height:20px}
+#idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
+`; })();
+const IdleMenu = (() => {
+  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '' };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
+  const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+  const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
+  const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
+  const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS; document.head.appendChild(s); }
+  const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
+  const GATE = () => (typeof IdleSlots !== 'undefined' ? IdleSlots : null);
+  const drills = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
+  const drillById = (id) => drills().find((d) => d.id === id) || null;
+  const stop = (e) => e.stopPropagation();
+  const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
+  const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || cap(t) || '—'; };
+  const slotName = (id) => (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES[id]) || id;
+  const lvl = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
+  // a creature's real icon (baked from its in-game model); its data icon (emoji) if the file is missing
+  const emoji = (kind) => { const C = typeof Creatures !== 'undefined' && Creatures.get && Creatures.get(kind); return (C && C.icon) || '⚔️'; };
+  const creatureImg = (kind, cls) => `<img class="${cls}" src="${Q.CREATURE_ICON.replace('{id}', encodeURIComponent(kind))}" alt="" draggable="false" onerror="this.outerHTML='<span class=&quot;emo&quot;>${esc(emoji(kind))}</span>'">`;
+  const oreImg = (t, cls) => `<img class="${cls}" src="${Q.ORE_ICON.replace('{id}', encodeURIComponent(t || 'tin'))}" alt="" draggable="false">`;
+  // ---- the HUD button (where the Drills button was): idle / drills running (lit + count) / idling (swords badge) ----
+  function hud(show) { css(); /* (under the boot screen, which covers it, as the other HUD buttons) */ let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
+      for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
+    M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = drills().filter((d) => d.on).length, sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
+    if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
+    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? ' act' : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${!m && nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
+  // ---- the overlay ----
+  function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
+    for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
+    d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
+  function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
+  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
+  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; clearInterval(M.tm); refreshHud(); }
+  const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
+  function select(id) { M.sel = id; M.view = ''; M.sig = ''; render(); }
+  function view(v) { M.view = v; M.sig = ''; render(); }
+  // ---- the circle ----
+  function nextLocked() { const G = GATE(); const n = G && G.next ? G.next() : null; return n ? n.id : null; }
+  function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
+    if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
+    const art = Q.STATE_ART[m.state] || 'running';
+    return { cls: 'c on' + (m.state === 'ko' ? ' ko' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
+  function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
+    if (G && !G.open(s.id)) return { cls: 'lock' + (nxt === s.id ? ' next' : ''), st: 'locked', lv: G.need(s.id), inner: img('sock_locked' + sel, 'art'), lab: G.label(s.id) }; /* (the label hook: data-lock-lv + IdleSlots.label) */
+    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
+    const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
+    return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
+  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], C = Q.CIRCLE, c = C.d / 2, nxt = nextLocked(), m = IdleCombat.main();
+    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, a = (s.angle || 0) * Math.PI / 180;
+      const x = s.id === 'c' ? c : c + Math.sin(a) * C.R, y = s.id === 'c' ? c : c - Math.cos(a) * C.R;
+      return { s, i, a: s.angle || 0, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
+    const runes = parts.filter((q) => q.s.id !== 'c' && q.i.st === 'running').map((q) => `<i class="imRune" style="transform:rotate(${q.a}deg)"></i>`).join('');
+    const glow = m && Q.STATE_ART[m.state] === 'running' ? img('centre_glow', 'imGlow') : '';
+    return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + `</div>`; }
+  // ---- the panel ----
+  const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
+  const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
+  function centreHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
+    if (M.view === 'list') { const L = IdleCombat.nearby();
+      return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+        return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
+          + `<div class="dl">${T.nearby.replace('{n}', b.alive)} · ${ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
+          + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
+        : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
+    if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
+      return `<div class="imT">${T.centre} · ${T.tether}</div>` + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
+        + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
+    const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
+    return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
+      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
+      + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
+  function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
+    const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
+  function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
+    return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
+      return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
+  function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
+    if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
+    const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
+    if (cur && M.view !== 'link') { const x = drillLine(cur);
+      return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div><div class="imTiles"><div class="tile">${esc(x.ore)}</div><div class="tile">${esc(x.bit)}</div><div class="tile">${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</div><div class="tile ${x.k}">${esc(x.st)}</div></div>`
+        + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`; }
+    const head = `<div class="imTR"><div class="imT">${esc(name)} · ${cur ? T.changeDrill : T.empty}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
+    if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
+    return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
+      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
+  function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
+    const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
+    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
+  function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
+    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
+    if (a === 'close') return close(); if (a === 'drills') { close(); if (Explore.drillPanel) Explore.drillPanel(true); return; }
+    if (a === 'list') return view('list'); if (a === 'back') return view('');
+    if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
+    if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return render(); }
+    if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
+    if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
+    if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
+  // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
+  function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+      c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
+        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+        + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
+  window.addEventListener('hd:idleaway', (e) => away(e.detail));
+  window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
+  return { hud, open, close, select, view, render, get st() { return M; } };
 })();
 </script>
 </body></html>

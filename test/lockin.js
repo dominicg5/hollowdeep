@@ -43,7 +43,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(O0.lock === null && O0.s.alpha === 0 && !O0.s.visible && O0.mono && O0.maxStep < 0.12, 'leaving idle combat (S.idle.main cleared): the halo fades OUT smoothly and is hidden at 0 ' + JSON.stringify(O0));
 
   // idle combat with a target but not yet engaged (walking) does not show the halo
-  const W0 = await p.evaluate(() => { const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'); WorldGolems.disengage(); S.idle = { v: 1, main: { mode: 'combat', kind: g.kind, target: g.id, state: 'walking' }, last: null }; for (let i = 0; i < 30; i++) Explore.tick(1 / 30); return { lock: CharView.isLockedIn(), eng: WorldGolems.W.eng, s: CharView.haloStats() }; });
+  const W0 = await p.evaluate(() => { const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'); WorldGolems.disengage(); S.idle = { v: 1, main: { mode: 'combat', kind: g.kind, target: g.id, state: 'walking' }, last: null }; /* (no ticks: with the real IdleCombat in the build, a tick would engage the nearby target at once; this checks the walking state alone) */ return { lock: CharView.isLockedIn(), eng: WorldGolems.W.eng, s: CharView.haloStats() }; });
   ok(W0.lock === null && !W0.eng && (!W0.s || !W0.s.visible || W0.s.alpha === 0), 'idle combat walking (main + target, not engaged): no halo yet ' + JSON.stringify(W0));
 
   // idle mining: stub mode 'mining' (reserved in hd-idle) and put her on a node
