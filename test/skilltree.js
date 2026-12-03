@@ -1,8 +1,8 @@
-// The Skill Tree (t626u, Dominic via Art): the unopened back door in the Ledge house is gone - an open arched walkway leads through a corridor into a much
-// larger room, "The Skill Tree", where a lumenite tree with red (Combat) / blue (Production) / yellow (Tether Beasts) glowing crystal branches hovers over
-// a dais, with a braided red / blue / yellow tether from under it to the Tether Orb. Tapping the tree walks her there (pathing through the walkway) and opens
-// the Skill Tree screen (Art's mocks minus the combat stats panel and the Combat level badge): Combat opens, Production and Tether Beasts are locked and blank;
-// points are spent / refunded through the combat module (src/combat.js) with its costs and prerequisites. Geometry and DOM checks only, no renders.
+// The Skill Tree (t626u, Dominic via Art; tree-v10): the unopened back door in the Ledge house is gone - an open arched walkway leads through a corridor into a much
+// larger room, "The Skill Tree", where Fal's talent_tree_v10 GLB (59,350 tris, rune ring base, cyan crystals) stands planted on the flagstones, front facing the walkway.
+// Tapping the tree walks her there (pathing through the walkway) and opens the Skill Tree screen (Art's mocks minus the combat stats panel and the Combat level badge):
+// Combat opens, Production and Tether Beasts are locked and blank; points are spent / refunded through the combat module (src/combat.js).
+// Geometry and DOM checks only, no renders.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -13,6 +13,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 200000 }).catch(() => {});
   const r = await p.evaluate(async () => { const V = CharView, st = V.st, HM = V.HM, o = {}, sim = (n) => V.sim(1 / 30, n);
     try { closeModalQuiet(); } catch (e) {} document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; sim(30); if (HM.mode !== 'in') V.setHomeMode('in'); sim(20);
+    await new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { if (HM.sk && HM.sk.art && HM.sk.art.userData.ready) return res(); if (HM.sk && HM.sk.art && HM.sk.art.userData.err) return rej(new Error(HM.sk.art.userData.err)); if (performance.now() - t0 > 45000) return rej(new Error('skill tree glb did not load')); setTimeout(tick, 40); }; tick(); });
+    sim(4);
     const G = () => st.gnd, K = HM.sk; let iaRing = null; const devP = Combat.DEV_POINTS; Combat.DEV_POINTS = 0; /* (t638u's dev grant off: these checks count 1 point per level) */
     // the room: built, visible inside, solid walls, the door gone
     o.room = { ok: !!K, vis: K && K.g.visible, walls: K && ['front', 'back', 'left', 'right', 'ceil'].every((k) => K.walls[k] && K.walls[k].isObject3D), branches: K && Object.keys(HM.skBranch || {}).join(), braid: K && K.braid.children.filter((m) => m.isMesh).length, br: !!CharView.ROOM_BRAIDS };
@@ -22,27 +24,29 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // open walkway: a ray through the arch at waist height hits nothing of the house's back wall, a ray beside it does
     { const ray = new THREE.Raycaster(), hit = (x) => { ray.set(new THREE.Vector3(x, 1.0, HM.BZ + 0.6), new THREE.Vector3(0, 0, -1)); ray.far = 0.75; return ray.intersectObject(HM.walls.back, true).length > 0; };
       o.arch = { through: hit(-2.72), beside: hit(-1.0) }; }
-    // the tree hovers and bobs, the braid starts under it and ends at the Tether Orb's globe table
+    // the tree is planted on the floor (no hover / bob); the (undrawn) braid path still starts under it and ends at the Tether Orb's globe table
     { const y0 = K.F.position.y; sim(20); const y1 = K.F.position.y; const P = HM.skBraidPts, a = P[0], z = P[P.length - 1], t = V.HMP.table;
       o.tree = { hover: +y0.toFixed(3), bob: +Math.abs(y1 - y0).toFixed(3), braid0: Math.hypot(a.x - K.T.position.x, a.z - K.T.position.z), braidEnd: +Math.hypot(z.x - t.x, z.z - t.z).toFixed(2), endY: z.y }; }
-    // t628u-t636u: the tree reworked - the Lumenite sword's crystal material, no bottom crystal, no dais, no glow ring, cold fog, a slow spin + drift; the braid stays joined
-    { const F = K.F, T = K.T, W = (o) => o.getWorldPosition(new THREE.Vector3()), t0 = HM.t, a0 = F.rotation.y; const SN = ['combat', 'beasts', 'production'], strandsM = SN.map((k) => F.getObjectByName('skStrand:' + k)), trunk = strandsM[0];
-      const knot = () => { F.updateMatrixWorld(true); return F.localToWorld(new THREE.Vector3(0, V.HM.skRootY, 0)); }, strand0 = () => { const c = new THREE.Vector3(); let n = 0; for (const m of K.braid.children) { if (!m.isMesh) continue; const P = m.geometry.attributes.position; for (let v = 0; v < 5; v++) { c.add(new THREE.Vector3(P.getX(v), P.getY(v), P.getZ(v))); n++; } } return c.multiplyScalar(1 / n); }; /* (the three strands' first rings: the big tether's centre where it starts) */
-      let maxD = 0, minK = 9, maxGap = 0; const fogOp = []; for (let i = 0; i < 40; i++) { sim(15); maxD = Math.max(maxD, Math.hypot(F.position.x, F.position.z)); const kp = knot(); minK = Math.min(minK, kp.y); maxGap = Math.max(maxGap, kp.distanceTo(strand0())); fogOp.push(K.fog.filter((f) => f.sp.material.opacity > 0.05).length); }
-      const dt = HM.t - t0; let da = F.rotation.y - a0; while (da < 0) da += Math.PI * 2;
+    // tree-v10: Fal's static GLB, planted, front = +Z, rune ring is on the model, no game-drawn dais / halo ring, cold fog stays, no spin / drift
+    { const F = K.F, T = K.T, t0 = HM.t, a0 = F.rotation.y;
+      let maxD = 0; const fogOp = []; for (let i = 0; i < 40; i++) { sim(15); maxD = Math.max(maxD, Math.hypot(F.position.x, F.position.z)); fogOp.push(K.fog.filter((f) => f.sp.material.opacity > 0.05).length); }
+      const dt = Math.max(1e-6, HM.t - t0); let da = F.rotation.y - a0; while (da < 0) da += Math.PI * 2;
       const big = []; T.traverse((m) => { if (m.isMesh && /Cylinder|Torus/.test(m.geometry.type) && m.geometry.parameters && ((m.geometry.parameters.radiusTop || 0) > 0.9 || (m.geometry.parameters.radius || 0) > 0.9)) big.push(m.geometry.type); });
-      let lowShard = false; F.updateMatrixWorld(true); F.traverse((m) => { if (!m.isMesh || m.geometry.type !== 'OctahedronGeometry' || m.name === 'skRootTip') return; const q = F.worldToLocal(W(m)); if (q.y < 0 && Math.hypot(q.x, q.z) < 0.2) lowShard = true; }); /* (root tips splay out; nothing sits under the centre) */
-      const crys3 = strandsM.map((m) => !!m && m.material.customProgramCacheKey() === 'swordCrys' && m.material.transparent && m.material.opacity < 1), Cw = HM.skCrown || {};
-      const I2 = V.IA.list.find((x) => x.key === 'stree'); iaRing = I2 && I2.ringM.visible;
-      o.tree2 = { wood: !!(K.art && K.art.getObjectByName('trunkRootsLimbs')), nCrowns: K.art && K.art.userData.nCrowns, crys3, crown: Cw.combat && [Cw.combat.x, Cw.beasts.x, Cw.beasts.y, Cw.production.x, Math.max(Cw.combat.y, Cw.production.y)], mat: trunk && trunk.material.customProgramCacheKey && trunk.material.customProgramCacheKey(), op: trunk && trunk.material.opacity, tr: trunk && trunk.material.transparent, big, lowShard, ring: iaRing, fog: K.fog.length, fogOn: Math.min(...fogOp),
-        spin: +(da / dt * 60 / (Math.PI * 2)).toFixed(3), drift: +maxD.toFixed(3), knotY: +minK.toFixed(3), gap: +maxGap.toFixed(3), obs: HM.obs.find((q) => Math.abs(q.x - T.position.x) < 1e-6 && Math.abs(q.z - T.position.z) < 1e-6) }; }
-    // t637u: the tree grows with spent points - the whole tree with all points spent (of 300), each branch with its own; eased; the knot stays on the tether at every size
-    { const sk0 = JSON.parse(JSON.stringify(S.skill || {})), sc = () => { /* (crown_v3: Art's createCrystalTree - 9 crowns in 3 sets; setPoints grows each set's crystals, read off the instance matrices) */ const A = K.art.userData, M4 = new THREE.Matrix4(), p = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3();
-        const sum = (set) => { let t = 0; set.traverse((m) => { if (m.isInstancedMesh) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M4); M4.decompose(p, q4, s3); t += s3.y; } }); return +t.toFixed(3); };
-        return [+K.GR.scale.x.toFixed(3), A.nCrowns, ...['combat', 'production', 'beasts'].map((k) => +A.sets[k].userData.pointsFraction.toFixed(3)), ...['combat', 'production', 'beasts'].map((k) => sum(A.sets[k]))]; };
-      const gap = () => { K.F.updateMatrixWorld(true); const kp = K.F.localToWorld(new THREE.Vector3(0, HM.skRootY, 0)), c = new THREE.Vector3(); let n = 0; for (const m of K.braid.children) { if (!m.isMesh) continue; const P = m.geometry.attributes.position; for (let v = 0; v < 5; v++) { c.add(new THREE.Vector3(P.getX(v), P.getY(v), P.getZ(v))); n++; } } return +kp.distanceTo(c.multiplyScalar(1 / n)).toFixed(3); };
-      S.skill = {}; sim(90); const g0 = sc(), gap0 = gap(); S.skill = {}; for (const n of Combat.NODES) if (n.branch === 'combat') S.skill[n.id] = n.max; sim(2); const gMid = sc(); sim(120); const g1 = sc(), gap1 = gap();
-      S.skill = sk0; sim(90); o.grow = { g0, gMid, g1, gap0, gap1, spent: Combat.branchSpent('combat', { skill: Object.fromEntries(Combat.NODES.filter((n) => n.branch === 'combat').map((n) => [n.id, n.max])) }) }; }
+      const mesh = K.art && K.art.userData.mesh, bb = new THREE.Box3(); K.art.updateMatrixWorld(true); bb.setFromObject(K.art);
+      const front = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()));
+      const I2 = V.IA.list.find((x) => x.key === 'stree'); iaRing = I2 && I2.ringM && I2.ringM.visible;
+      o.tree2 = { name: K.art && K.art.name, mesh: !!mesh, tris: K.art && K.art.userData.nTris, mat: mesh && mesh.material && mesh.material.type, map: !!(mesh && mesh.material && mesh.material.map),
+        ymin: +bb.min.y.toFixed(3), ymax: +bb.max.y.toFixed(3),
+        xzR: +Math.max(Math.abs(bb.min.x - T.position.x), Math.abs(bb.max.x - T.position.x), Math.abs(bb.min.z - T.position.z), Math.abs(bb.max.z - T.position.z)).toFixed(3),
+        frontZ: +front.z.toFixed(3), big, ring: iaRing, fog: K.fog.length, fogOn: Math.min(...fogOp),
+        spin: +(da / dt * 60 / (Math.PI * 2)).toFixed(3), drift: +maxD.toFixed(3),
+        obs: HM.obs.find((q) => Math.abs(q.x - T.position.x) < 1e-6 && Math.abs(q.z - T.position.z) < 1e-6) }; }
+    // setPoints still records branch fractions for the hook, but the static mesh does not change size
+    { const sk0 = JSON.parse(JSON.stringify(S.skill || {})), box = () => { const b = new THREE.Box3(); K.art.updateMatrixWorld(true); b.setFromObject(K.art); return [+b.min.y.toFixed(3), +b.max.y.toFixed(3), +(b.max.x - b.min.x).toFixed(3)]; };
+      S.skill = {}; sim(90); const g0 = box(), pts0 = Object.assign({}, K.art.userData.points);
+      S.skill = {}; for (const n of Combat.NODES) if (n.branch === 'combat') S.skill[n.id] = n.max; sim(2); const gMid = box(), ptsMid = Object.assign({}, K.art.userData.points);
+      sim(120); const g1 = box(), pts1 = Object.assign({}, K.art.userData.points);
+      S.skill = sk0; sim(90); o.grow = { g0, gMid, g1, pts0, ptsMid, pts1, spent: Combat.branchSpent('combat', { skill: Object.fromEntries(Combat.NODES.filter((n) => n.branch === 'combat').map((n) => [n.id, n.max])) }) }; }
     // the braid climbs the Tether Orb's table round its rim (never through it); no plaque; the corridor's vault arches up; no floating labels over the stations
     { const P = HM.skBraidPts, t = V.HMP.table, mid = P.filter((q) => q.y > 0.5 && q.y < 0.645 && Math.hypot(q.x - t.x, q.z - t.z) < 1.2), vb = new THREE.Box3().setFromObject(K.walls.corr[2]);
       o.misc = { rim: mid.map((q) => +Math.hypot(q.x - t.x, q.z - t.z).toFixed(2)), plaque: !!HM.skPlaque, vault: [+vb.min.y.toFixed(2), +(2.05 - 0.5).toFixed(2)] }; }
@@ -99,20 +103,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r.room.ok && r.room.vis && r.room.walls && r.room.branches === 'combat,production,beasts' && r.room.braid === (r.room.br ? 3 : 0), `the Skill Tree room: built, shown inside, 4 walls + ceiling, red / blue / yellow branches, ${r.room.br ? 'a 3-strand braid' : 'no braided tether (vault v2, ROOM_BRAIDS off)'} ${JSON.stringify(r.room)}`);
     ok(r.size.w > r.size.house[0] && r.size.d > r.size.house[1], `much larger than the house ${JSON.stringify(r.size)}`);
     ok(!r.door.obs && !r.arch.through && r.arch.beside, `the old door is gone: an open walkway through the back wall ${JSON.stringify([r.door, r.arch])}`);
-    ok(r.tree.hover > 0.4 && r.tree.bob > 0.005 && r.tree.braid0 < 0.05 && r.tree.braidEnd < 0.2 && r.tree.endY > 0.7, `the tree hovers and bobs; the braid runs from under it to the Tether Orb ${JSON.stringify(r.tree)}`);
-    { const q = r.tree2; ok(q.wood && q.nCrowns === 9, `crown_v3: Art's braided red / blue / yellow trunk, limbs and claw roots are one crystal wood mesh (the old skStrand meshes are gone), 9 crowns ${JSON.stringify([q.wood, q.nCrowns])}`);
-      ok(q.crown && q.crown[0] < -0.7 && q.crown[3] > 0.7 && Math.abs(q.crown[1]) < 0.2 && q.crown[2] > q.crown[4] + 0.4, `Art's layout (rest pose, seen from the walkway): red Combat crown left, yellow Tether Beasts the centre leader, blue Production right ${JSON.stringify(q.crown)}`);
-      ok(!q.big.length && !q.lowShard && !q.ring, `no stone dais, no glow ring, no crystal under the trunk ${JSON.stringify([q.big, q.lowShard, q.ring])}`);
+    ok(r.tree.hover === 0 && r.tree.bob === 0 && r.tree.braid0 < 0.25 && r.tree.braidEnd < 0.2 && r.tree.endY > 0.7, `the tree is planted (no hover or bob); the braid path still runs from under it to the Tether Orb ${JSON.stringify(r.tree)}`);
+    { const q = r.tree2; ok(q.name === 'talentTreeV10' && q.mesh && q.tris === 59350 && q.mat === 'MeshBasicMaterial' && q.map, `tree-v10: Fal's 59,350-tri mesh, MeshBasic (albedo as made), ${JSON.stringify([q.name, q.mesh, q.tris, q.mat, q.map])}`);
+      ok(q.ymin >= 0 && q.ymin <= 0.02 && q.ymax >= 3.95 && q.ymax <= 4.05 && q.xzR >= 1.8 && q.xzR <= 2.05 && q.frontZ > 0.98, `planted 4 m tall, rune ring on the floor, front facing the walkway (+Z) ${JSON.stringify([q.ymin, q.ymax, q.xzR, q.frontZ])}`);
+      ok(!q.big.length && !q.ring, `no game-drawn dais or halo ring (the rune ring is on the model); the Skill Tree tap ring stays hidden ${JSON.stringify([q.big, q.ring])}`);
       ok(q.fog >= 12 && q.fogOn >= 6, `cold fog: ${q.fog} sprites, at least ${q.fogOn} showing at any time`);
-      ok(q.spin > 60 / 90 - 0.01 && q.spin < 60 / 60 + 0.01, `a slow full turn: ${q.spin} turns / min (one per 60-90 s)`);
-      ok(q.drift > 0.05 && q.drift <= 0.41, `a gentle drift within 0.4 m of the centre (max ${q.drift} m)`);
-      ok((r.room.br ? q.gap < 0.05 : true) && q.knotY > 0.05, `the root braid's knot stays on the tether while it spins, bobs and drifts (max gap ${q.gap} m, knot >= ${q.knotY} m up)`);
-      ok(q.obs && q.obs.r >= 0.85, 'she still walks round the roots (obstacle r ' + (q.obs && q.obs.r) + ')'); }
+      ok(q.spin === 0 && q.drift === 0, `no spin or drift (front stays facing the walkway) ${JSON.stringify([q.spin, q.drift])}`);
+      ok(q.obs && q.obs.r >= 2.0, 'she walks around the rune ring (obstacle r ' + (q.obs && q.obs.r) + ')'); }
     ok(r.misc.rim.length >= 1 && r.misc.rim.every((d) => d >= 0.5) && !r.misc.plaque && r.misc.vault[0] >= r.misc.vault[1] - 0.01, `the braid goes round the table's rim, not through it; no plaque; the corridor vault arches up ${JSON.stringify(r.misc)}`);
-    { const q = r.grow; ok(q.g0[0] === 1 && q.g1[0] === 1 && q.g0[1] === 9 && q.g0[2] === 0 && q.g0[3] === 0 && q.g0[4] === 0 && q.g1[2] === 1 && q.g1[3] === 0 && q.g1[4] === 0 && q.g0[5] > 0 && q.g1[5] > q.g0[5] * 1.05 && q.g1[6] === q.g0[6] && q.g1[7] === q.g0[7],
-      `crown_v3: Art's tree has 9 crowns (3 per branch); maxed Combat (${q.spent} points) drives setPoints and grows the red crowns' crystals (${q.g0[5]} -> ${q.g1[5]}), Production / Tether Beasts unchanged (${q.g1[6]}, ${q.g1[7]}); the trunk stays full size (${q.g0[0]} / ${q.g1[0]}) ${JSON.stringify([q.g0, q.g1])}`);
-      ok(q.gMid[2] > 0.01 && q.gMid[2] < 0.99, `the growth eases in (Combat points fraction ${q.gMid[2]} two frames after spending)`);
-      ok(r.room.br ? q.gap0 < 0.05 && q.gap1 < 0.05 : true, `the root knot stays on the tether at sapling and full size (gaps ${q.gap0}, ${q.gap1} m)`); }
+    { const q = r.grow; ok(JSON.stringify(q.g0) === JSON.stringify(q.g1) && JSON.stringify(q.g0) === JSON.stringify(q.gMid), `tree-v10 is a static mesh: spent Combat points do not change its size ${JSON.stringify([q.g0, q.gMid, q.g1])}`);
+      ok(q.pts0 && q.pts0.combat === 0 && q.pts1 && q.pts1.combat === 1 && q.pts1.production === 0 && q.pts1.beasts === 0, `setPoints still records branch fractions (maxed Combat ${q.spent} points -> 1; Production / Tether Beasts stay 0) ${JSON.stringify([q.pts0, q.ptsMid, q.pts1])}`);
+      ok(q.ptsMid && q.ptsMid.combat > 0.01 && q.ptsMid.combat < 0.99, `the hook eases in (Combat points fraction ${q.ptsMid && q.ptsMid.combat} two frames after spending)`); }
     ok(r.walk.opened === 'stree' && r.walk.ui && r.walk.off === 0 && r.walk.corr > 0 && r.walk.minR > 1.0 && r.walk.labs === 0, `tap the tree from the front door: she walks through the walkway (always on the floor, not into the dais) and the Skill Tree opens; no floating labels on the way (the front door's 'Go outside' too, t644u) ${JSON.stringify(r.walk)}`);
     ok(r.taps.every((t) => t.plan && t.bad === 0), `paths between the house and the room's corners stay on the floor ${JSON.stringify(r.taps)}`);
     ok(r.floorTap.hit && !r.floorTap.pend && r.floorTap.off2 === 0 && Math.hypot(r.floorTap.at[0] + 6, r.floorTap.at[1] + 10.5) < 0.3, `a floor tap inside the room walks her there ${JSON.stringify(r.floorTap)}`);

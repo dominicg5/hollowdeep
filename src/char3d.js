@@ -3083,7 +3083,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   // frame: door in the front wall plane z = HM.FZ, interior x in [-HM.W/2, HM.W/2], z in [HM.BZ, HM.FZ]; exterior ledge shelf in front (z > HM.FZ)
   /* t626u (Dominic): the Skill Tree room behind the Ledge house - the old unopened back door is gone; an open arched walkway (AX centre, AW wide, AH high)
      runs through the back wall and a short corridor into a much larger room (X0..X1, Z0..Z1, RH high) where the lumenite Skill Tree hovers on its dais (tx, tz) */
-  const SKR = { AX: -2.72, AW: 1.0, AH: 2.05, CZ0: -2.94, CZ1: -3.9, X0: -8.0, X1: 3.2, Z0: -12.9, Z1: -4.04, RH: 5.0, tx: -2.5, tz: -8.7, obsR: 0.9, drift: 0.4, yK: -0.45 }; /* (t636u: no dais - the tree hovers over the room's own stone floor; obsR covers its roots + drift; yK = the root knot under the trunk, tree-local) */
+  const SK_TREE = { url: 'assets/models/talent_tree_v10.glb', height: 4.0, ymin: -0.48916804790496826, ymax: 0.4895388185977936, xzR: 0.4697098433971405 }; /* (tree-v10) Fal's talent_tree_v10 raw GLB: Y-up, front = +Z, 59,350 tris, 2048 JPEG albedo, no PBR; height 4.0 m matches the old code tree / v4 */
+  SK_TREE.scale = SK_TREE.height / (SK_TREE.ymax - SK_TREE.ymin);
+  const SKR = { AX: -2.72, AW: 1.0, AH: 2.05, CZ0: -2.94, CZ1: -3.9, X0: -8.0, X1: 3.2, Z0: -12.9, Z1: -4.04, RH: 5.0, tx: -2.5, tz: -8.7, obsR: +(SK_TREE.xzR * SK_TREE.scale + 0.12).toFixed(2), drift: 0.4, yK: -0.45 }; /* (t636u: no dais; tree-v10 is planted on the flagstones - drift / yK unused; obsR covers the model's rune ring) */
   /* (30 Nov 2026, Dominic via Art) the Lumen Circle room behind the Skill Tree room: the same arch + walkway on the same centre line (SKR.AX), numbers in LUMEN_CIRCLE_CFG (src/lumen_circle.js) */
   function lumenLayout() { const C = LUMEN_CIRCLE_CFG, R = C.ROOM, AX = SKR.AX, CZ0 = SKR.Z0 - R.WALL, CZ1 = CZ0 - R.CL, Z1 = CZ1 - R.WALL, Z0 = Z1 - R.D; return { AX, AW: SKR.AW, AH: SKR.AH, CZ0, CZ1, Z1, Z0, X0: AX - R.W / 2, X1: AX + R.W / 2, RH: R.RH, cx: AX, cz: Z1 - C.CIRCLE.CZ }; }
   const LR = lumenLayout();
@@ -3558,7 +3560,39 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
      leaves a lumenite clasp under the tree, runs out along the floor, through the walkway, across the house and up the table leg to the Tether Orb.
      Walls and floor are solid to her (homeWalker's inb + an obstacle round the tree's roots); tapping the tree walks her to it and opens the Skill Tree screen.
      iPhone-light: unlit / toon materials, glow sprites, one soft point light. ---------- */
-  function makeSkillRoom() { const g = new THREE.Group(); g.name = 'skillRoom'; const R = SKR, r = prng(626), H = R.RH, W = R.X1 - R.X0, D = R.Z1 - R.Z0, xc = (R.X0 + R.X1) / 2, zc = (R.Z0 + R.Z1) / 2;
+  // (tree-v10) Fal's static talent tree: fetch + parse the GLB once, MeshBasic so the baked albedo (and colours) stay as Fal made them - no toon, no PBR, no extra tint.
+  const SK_TREE_LOAD = { p: null, geo: null, tex: null, err: null };
+  function skTreeAcc(gl, bin, i) { const a = gl.accessors[i], bv = gl.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], es = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }[a.componentType], T = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.componentType], off = (bv.byteOffset || 0) + (a.byteOffset || 0);
+    return new T(bin.buffer, bin.byteOffset + off, a.count * n); }
+  function skTreeParse(ab) { const dv = new DataView(ab); let o = 12, gl = null, bin = null;
+    while (o < ab.byteLength) { const len = dv.getUint32(o, true), type = dv.getUint32(o + 4, true); if (type === 0x4e4f534a) gl = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, o + 8, len))); else if (type === 0x004e4942) bin = new Uint8Array(ab, o + 8, len); o += 8 + len; }
+    if (!gl || !bin) throw new Error('skill tree: bad glb');
+    const prim = gl.meshes[0].primitives[0], A = prim.attributes, geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(skTreeAcc(gl, bin, A.POSITION), 3));
+    if (A.NORMAL != null) geo.setAttribute('normal', new THREE.BufferAttribute(skTreeAcc(gl, bin, A.NORMAL), 3));
+    if (A.TEXCOORD_0 != null) geo.setAttribute('uv', new THREE.BufferAttribute(skTreeAcc(gl, bin, A.TEXCOORD_0), 2));
+    if (prim.indices != null) geo.setIndex(new THREE.BufferAttribute(skTreeAcc(gl, bin, prim.indices), 1));
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const im = (gl.images || [])[0], bv = im && gl.bufferViews[im.bufferView], bytes = bv ? new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength) : null;
+    return { geo, mime: (im && im.mimeType) || 'image/jpeg', bytes, tris: (prim.indices != null ? gl.accessors[prim.indices].count : geo.attributes.position.count) / 3 }; }
+  function skTreeFetch() { if (SK_TREE_LOAD.p) return SK_TREE_LOAD.p;
+    SK_TREE_LOAD.p = fetch(SK_TREE.url).then((r) => { if (!r.ok) throw new Error('skill tree ' + r.status); return r.arrayBuffer(); }).then((ab) => new Promise((resolve, reject) => {
+      const q = skTreeParse(ab); SK_TREE_LOAD.geo = q.geo; SK_TREE_LOAD.tris = q.tris;
+      if (!q.bytes) { SK_TREE_LOAD.tex = null; resolve(q); return; }
+      const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding; T.generateMipmaps = true; T.minFilter = THREE.LinearMipmapLinearFilter; T.magFilter = THREE.LinearFilter; T.anisotropy = 4;
+      const url = URL.createObjectURL(new Blob([q.bytes], { type: q.mime })), I = new Image();
+      I.onerror = () => { URL.revokeObjectURL(url); reject(new Error('skill tree texture')); };
+      I.onload = () => { T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); SK_TREE_LOAD.tex = T; resolve(q); };
+      I.src = url; })).catch((e) => { SK_TREE_LOAD.err = String(e); SK_TREE_LOAD.p = null; throw e; });
+    return SK_TREE_LOAD.p; }
+  function skTreeMesh() { const geo = SK_TREE_LOAD.geo, tex = SK_TREE_LOAD.tex, mat = new THREE.MeshBasicMaterial({ map: tex || null, color: 0xffffff }); mat.name = 'talentTreeV10';
+    const m = new THREE.Mesh(geo, mat); m.name = 'talentTreeV10'; m.castShadow = true; m.receiveShadow = false; m.frustumCulled = true; return m; }
+  function skTreePlant(art) { const S = SK_TREE.scale, m = skTreeMesh(); m.scale.setScalar(S); m.position.y = -SK_TREE.ymin * S + 0.002; /* 2 mm off the flagstones so the ring disc doesn't z-fight */ art.add(m);
+    art.userData.mesh = m; art.userData.ready = true; art.userData.nTris = SK_TREE_LOAD.tris; art.updateMatrixWorld(true); }
+  function skTreeLoad(art) { skTreeFetch().then(() => { if (art.userData.ready) return; skTreePlant(art); }).catch((e) => { art.userData.err = String(e); }); }
+  if (typeof fetch !== 'undefined') skTreeFetch().catch(() => {});
+
+    function makeSkillRoom() { const g = new THREE.Group(); g.name = 'skillRoom'; const R = SKR, r = prng(626), H = R.RH, W = R.X1 - R.X0, D = R.Z1 - R.Z0, xc = (R.X0 + R.X1) / 2, zc = (R.Z0 + R.Z1) / 2;
     const stM = (seed, rx, ry, base) => { const t = stoneTex(seed, base, 30); t.repeat.set(rx, ry); return toon(0xffffff, t); }, beam = toon(0x5a3820), beamD = toon(0x462b18), walls = {};
     const wallM = stM(91, W / 2.2, H / 2.2, [104, 100, 96]), sideM = stM(92, D / 2.2, H / 2.2, [104, 100, 96]);
     // floor (room + corridor), flagstones
@@ -3585,32 +3619,30 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     { const add = (k, m) => { (walls[k + 'X'] = walls[k + 'X'] || []).push(m); }; for (let x = R.X0 + 1.4; x < R.X1 - 0.6; x += 2.4) { if (Math.abs(x - R.AX) > 1.0) add('front', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z1 - 0.1])); if (Math.abs(x - LR.AX) > 1.0) add('back', part(g, rbox(0.24, H, 0.2, 0.03), beam, [x, H / 2, R.Z0 + 0.1])); }
       for (let z = R.Z1 - 1.5; z > R.Z0 + 0.6; z -= 2.4) { add('left', part(g, rbox(0.2, H, 0.24, 0.03), beam, [R.X0 + 0.1, H / 2, z])); add('right', part(g, rbox(0.2, H, 0.24, 0.03), beam, [R.X1 - 0.1, H / 2, z])); }
       add('back', part(g, rbox(W, 0.2, 0.2, 0.03), beamD, [xc, H - 0.1, R.Z0 + 0.1])); add('left', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X0 + 0.1, H - 0.1, zc])); add('right', part(g, rbox(0.2, 0.2, D, 0.03), beamD, [R.X1 - 0.1, H - 0.1, zc])); }
-    // (t635u / t636u: no stone dais and no glow ring - the tree hovers over the room's flagstones in a pool of cold fog)
+    // (t635u / t636u: no stone dais and no game-drawn glow ring; tree-v10 stands on the room's flagstones in a pool of cold fog)
     const T = new THREE.Group(); T.position.set(R.tx, 0, R.tz); g.add(T);
-    // (crown_v3, Dominic t486s1972: "Send the fuller tree to dev to drop into the game"; t488u: stagger branches 360°)
-    // Art's createCrystalTree is the 9 crowns, braided limbs and trunk. Our claw roots are built into that same wood mesh
-    // (includeRoots: 'claws') because they hug the base better than Art's stand-in flares. Our tether, fog and room stay.
-    const F = new THREE.Group(); F.position.y = 0.55; T.add(F);
-    const GR = new THREE.Group(); GR.position.y = R.yK; F.add(GR); const GT = new THREE.Group(); GT.position.y = -R.yK; GR.add(GT);
-    const crysTx = HM.skTx || (HM.skTx = { c: cv(128, 128, (x, w, h) => { const q = prng(628); x.fillStyle = '#bfefff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { x.fillStyle = q() < 0.5 ? `rgba(255,255,255,${0.15 + q() * 0.3})` : `rgba(120,200,235,${0.1 + q() * 0.25})`; x.fillRect(q() * w, q() * h, 2 + q() * 5, 10 + q() * 40); } }),
-      n: cv(4, 4, (x, w, h) => { x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, w, h); }) });
-    crysTx.c.wrapS = crysTx.c.wrapT = THREE.RepeatWrapping;
-    const crys = (tint, em) => { const M = new THREE.Matrix3().set(tint[0], 0, 0, 0, tint[1], 0, 0, 0, tint[2]); return swCrys(crysTx, { M, off: V(0, 0, 0), em: new THREE.Color(em) }); };
-    const crysTube = (tint, em, op) => { const m = crys(tint, em); m.flatShading = true; m.specular = new THREE.Color(0x262c34); m.shininess = 26; m.opacity = op; m.userData.U.uEm.value.multiplyScalar(1.55); m.userData.U.uGl.value = 1.65; m.customProgramCacheKey = () => 'swordCrysTube'; return m; };
+    // Fal's talent_tree_v10 GLB (SK_TREE): planted, front (+Z) facing the walkway / camera. The model already includes its rune ring base, so the game draws no second ring.
+    // Texture and colours are used as Fal made them (MeshBasic, sRGB albedo). Our fog, room and (off) braid path stay; hover / drift / spin and the procedural crystalCrown tree are gone.
+    const F = new THREE.Group(); T.add(F); /* planted - F stays as the tree's still frame */
+    const GR = F; /* skillGrowTick still mentions GR; the trunk is always full size and the new mesh has no per-branch growth */
     const glow = (par, p, col, sz) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(col, col.replace(/[\d.]+\)$/, '0)')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.position.copy(p); sp.scale.setScalar(sz); sp.renderOrder = 4; par.add(sp); return sp; };
-    const YE = R.yK, hash01 = (ring, side) => { let n = (Math.imul(ring, 374761393) + Math.imul(side, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n >>> 0) % 100000) / 100000; };
+    const hash01 = (ring, side) => { let n = (Math.imul(ring, 374761393) + Math.imul(side, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n >>> 0) % 100000) / 100000; };
     const BR = [
       ['combat', 0xd42a22, 0xb02010, [1.3, 0.30, 0.20], 'rgba(212,42,34,0.8)'],
       ['production', 0x2f86f0, 0x0c3c9c, [0.20, 0.84, 1.25], 'rgba(47,134,240,0.8)'],
       ['beasts', 0xf3b52a, 0xa86400, [1.3, 0.78, 0.26], 'rgba(243,181,42,0.8)']];
     const glows = [], mats = [], grow = {}; HM.skBranch = {}; HM.skCrown = {}; HM.skBush = {}; const MAT = {};
+    // tether-strand materials stay for the (ROOM_BRAIDS-off) path kept for tests
+    const crysTx = HM.skTx || (HM.skTx = { c: cv(128, 128, (x, w, h) => { const q = prng(628); x.fillStyle = '#bfefff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { x.fillStyle = q() < 0.5 ? `rgba(255,255,255,${0.15 + q() * 0.3})` : `rgba(120,200,235,${0.1 + q() * 0.25})`; x.fillRect(q() * w, q() * h, 2 + q() * 5, 10 + q() * 40); } }),
+      n: cv(4, 4, (x, w, h) => { x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, w, h); }) });
+    crysTx.c.wrapS = crysTx.c.wrapT = THREE.RepeatWrapping;
+    const crys = (tint, em) => { const M = new THREE.Matrix3().set(tint[0], 0, 0, 0, tint[1], 0, 0, 0, tint[2]); return swCrys(crysTx, { M, off: V(0, 0, 0), em: new THREE.Color(em) }); };
+    const crysTube = (tint, em, op) => { const m = crys(tint, em); m.flatShading = true; m.specular = new THREE.Color(0x262c34); m.shininess = 26; m.opacity = op; m.userData.U.uEm.value.multiplyScalar(1.55); m.userData.U.uGl.value = 1.65; m.customProgramCacheKey = () => 'swordCrysTube'; return m; };
     for (const [k, col, em, tint, rgba] of BR) { const mTether = crysTube(tint, em, 0.92); MAT[k + 'Tether'] = mTether; mats.push([mTether, new THREE.Color(col)]); }
-    const art = CrystalCrown.createCrystalTree({ includeTrunk: true, includeRoots: 'claws', halo: true, glow: true, points: { combat: 0, production: 0, beasts: 0 } });
-    art.name = 'crystalTree'; GT.add(art); CrystalCrown.setBloom(art, true);
-    for (const k of ['combat', 'production', 'beasts']) { const set = art.userData.sets[k], C = V(...art.userData.layout[k].C);
-      HM.skBush[k] = set; HM.skBranch[k] = set; HM.skCrown[k] = C; grow[k] = { s: -1, set, C: C.clone() }; }
-    glow(F, V(0, YE - 0.05, 0), 'rgba(255,240,220,0.45)', 0.75); // soft glow at the trunk / tether seam
-    HM.skRootY = YE;
+    const art = new THREE.Group(); art.name = 'talentTreeV10'; art.userData = { ready: false, setPoints: (pts) => { art.userData.points = pts || {}; }, points: { combat: 0, production: 0, beasts: 0 }, mesh: null, nTris: 0 };
+    F.add(art); skTreeLoad(art);
+    for (const k of ['combat', 'production', 'beasts']) { HM.skBush[k] = []; HM.skBranch[k] = HM.skBush[k]; HM.skCrown[k] = V(0, 0, 0); grow[k] = { s: -1 }; }
+    HM.skRootY = 0.2;
     // cold fog (t635u): dense, low and rolling - sprites rise off the trunk, sink and roll out along the floor, pooling round the base (cheap: ~18 sprites, one texture)
     const fogTx = cv(128, 128, (x, w, h) => { const q = prng(635); for (let i = 0; i < 26; i++) { const cx = 64 + (q() - 0.5) * 60, cy = 64 + (q() - 0.5) * 36, rr = 18 + q() * 30, gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, 'rgba(214,232,242,0.22)'); gr.addColorStop(1, 'rgba(214,232,242,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); } });
     fogTx.wrapS = fogTx.wrapT = THREE.ClampToEdgeWrapping; const fog = [];
@@ -3656,8 +3688,8 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const pts = {}; for (const b in K.grow) { const q = K.grow[b], f = g.br[b] || 0; q.s = q.s < 0 ? f : q.s + (f - q.s) * k; pts[b] = q.s; }
     if (K.art && K.art.userData.setPoints) K.art.userData.setPoints(pts); }
 
-  function skillRoomTick() { if (HM.lr && HM.lr.g.visible) LumenCircle.tickRoom(HM.t || 0); const K = HM.sk; if (!K || !K.g.visible) return; const t = HM.t || 0; skillGrowTick(K, t); const R = SKR, dx = R.drift * (0.62 * Math.sin(t * 0.071 + 1.3) + 0.38 * Math.sin(t * 0.163 + 4.1)), dz = R.drift * (0.62 * Math.sin(t * 0.057 + 2.2) + 0.38 * Math.sin(t * 0.137 + 0.4)), dy = (1 + Math.sin(t * 1.25)) * 0.035; /* (bobs up from its rest height only, so the big tether start never dips into the floor) */
-    /* (t636u: a slow wandering drift, smooth sums of sines, <= SKR.drift from the centre) */ K.F.position.set(dx, 0.55 + dy, dz); K.F.rotation.y = (t * SK_SPIN) % TAU; /* (t634u: one full turn every 75 s, about the axis through the root knot, so the tether never tears) */
+  function skillRoomTick() { if (HM.lr && HM.lr.g.visible) LumenCircle.tickRoom(HM.t || 0); const K = HM.sk; if (!K || !K.g.visible) return; const t = HM.t || 0; skillGrowTick(K, t); const dx = 0, dz = 0, dy = 0; /* (tree-v10 is planted: no drift, bob or spin, so the front stays facing the walkway and the rune ring stays on the floor) */
+    K.F.position.set(0, 0, 0); K.F.rotation.y = 0;
     for (const D of K.DEF) { const A = D.P.array, B = D.base; for (let j = 0; j < D.idx.length; j++) { const v = D.idx[j] * 3, w = D.w[j]; A[v] = B[v] + dx * w; A[v + 1] = B[v + 1] + dy * w; A[v + 2] = B[v + 2] + dz * w; } D.P.needsUpdate = true; }
     for (const f of K.fog) { const u = (t * f.sp0 + f.ph) % 1, rr = 0.25 + f.far * Math.sqrt(u), a = f.a + u * 0.8; f.sp.position.set(dx * (1 - u) + Math.cos(a) * rr, lerp(0.95, 0.16, ss(0, 0.45, u)) + 0.05 * Math.sin(t * 0.4 + f.a), dz * (1 - u) + Math.sin(a) * rr);
       const sc = lerp(0.7, 2.6, Math.sqrt(u)); f.sp.scale.set(sc * 1.5, sc * 0.75, 1); f.sp.material.opacity = 0.55 * Math.sin(Math.PI * u) ** 0.8; f.sp.material.rotation = f.rot * t; }
@@ -3976,7 +4008,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     // t626u: the Skill Tree - tap the tree (or its label) to walk up to it and open the Skill Tree screen
     // (Dominic, 30 Nov 2026) the Lumen Circle's slots: tap one to walk up to it and pick a tethered field drill to link (activate) it to; the capped slot just says it's locked
     if (HM.lr) { const L = HM.lr.L; for (const s of LumenCircle.slots()) { const x = L.cx + s.local.x, z = L.cz + s.local.z, sz = z + s.r + 0.42; iaAdd(HM.lr.g, 'lc:' + s.id, sm({ text: LUMEN_CIRCLE_CFG.NAMES[s.id] || s.id, obj: HM.lr.slots[s.id].g, at: V(x, 1.6, z), near: 0.9, spot: { x, z: sz }, face: Math.PI, ring: { x, y: 0.05, z, r: s.r + 0.08 }, open: () => LumenCircle.openPicker(s.id) })); } }
-    if (HM.sk) iaAdd(HM.sk.g, 'stree', sm({ text: 'Skill Tree', obj: HM.sk.T, at: V(SKR.tx, 4.1, SKR.tz), sc: 1.3, near: 2.4, spot: { x: SKR.tx, z: SKR.tz + SKR.obsR + 0.65 }, face: Math.PI, noRing: true, ring: { x: SKR.tx, y: 0.02, z: SKR.tz, r: 0.5 }, open: () => (typeof SkillTree !== 'undefined' ? SkillTree.open() : null) }));
+    if (HM.sk) iaAdd(HM.sk.g, 'stree', sm({ text: 'Skill Tree', obj: HM.sk.T, at: V(SKR.tx, 4.1, SKR.tz), sc: 1.3, near: SKR.obsR + 1.4, spot: { x: SKR.tx, z: SKR.tz + SKR.obsR + 0.65 }, face: Math.PI, noRing: true, ring: { x: SKR.tx, y: 0.02, z: SKR.tz, r: 0.5 }, open: () => (typeof SkillTree !== 'undefined' ? SkillTree.open() : null) })); /* (tree-v10: noRing stays - the model's own rune ring is the ring; near grows with obsR so the prompt still shows when she arrives outside the ring) */
     const dh = new THREE.Mesh(new THREE.BoxGeometry(HM.dw, HM.dh, 0.12), new THREE.MeshBasicMaterial({ visible: false })); dh.position.set(HM.dx, HM.dh / 2, HM.FZ - 0.08); R.add(dh); HM.doorHit = dh;
     iaAdd(R, 'door', sm({ text: 'Go outside', /* (t644u: no pop-up label - tap the door) */ obj: dh, at: V(HM.dx, HM.dh + 0.35, HM.FZ - 0.15), spot: { x: HM.dx, z: HM.FZ - 0.75 }, face: 0, ring: { x: HM.dx, z: HM.FZ - 0.3, r: 0.45 }, open: () => goOutside() })); }
   function iaTree() { if (IA.tree) return; IA.tree = true; const g = TR.g, sc = 2.6, tr = (o) => Object.assign(o, { scene: 'tree', near: 5.5, sc: 2.8 });
