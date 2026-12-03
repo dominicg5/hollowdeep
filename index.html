@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='e3e7445f';
+<script>window.HD_BUILD='516a9069';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e3e7445f</div>
-<script src="assets/vendor/three.min.js?v=e3e7445f"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 516a9069</div>
+<script src="assets/vendor/three.min.js?v=516a9069"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -19781,7 +19781,9 @@ const WorldGolems = (() => {
     g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; if (typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
     if (C.xp > 0 && Combat.addXp) { Combat.addXp(C.xp); beastKill(g); if (typeof save === 'function') save(); num(g, '+' + C.xp + ' XP', 'info'); } else beastKill(g); }
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
-  function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } }
+  function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } threadKill(g); }
+  // (Thread + Braid drops, src/threads/drops.js) every map kill: the Thread roll (4 % active / 1 % idle, bosses 5 % / 1.25 % + a Braid roll), at the creature's own level
+  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } }
   // (t886u) the popbug's blast on the map: same death as a kill (coins, XP), plus blastDmg if she is within blastR m (centre to centre, as in the arena)
   function blastOff(g) { const C = g.C, F = C.fuse, q = rel(g), d = q ? q.cd : 1e9, inR = !!(F && d <= F.blastR); W.blasts = (W.blasts || 0) + 1; W.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR && F ? F.blastDmg : 0 };
     if (g.inst && typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(g.inst, F, U());
@@ -21027,8 +21029,9 @@ const IdleCombat = (() => {
     for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
     let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
     let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0 }); } catch (e) { console.error(e); } // (Tether Beasts) beast XP + captures for the kills while away
+    let th = null; if (kills > 0 && typeof ThreadDrops !== 'undefined') try { th = ThreadDrops.settle({ id: m.kind, kills, level: m.row.level }); } catch (e) { console.error(e); } // (Thread + Braid drops) the idle rolls for the kills while away, settled statistically
     m.kills += kills; m.xp += xp; m.coins += got;
-    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
+    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, threads: th ? { drops: th.drops, threads: th.threads, braids: th.braids } : null, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
     if (typeof save === 'function') save(); try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {} return L; }
   // the away hook: the game's own away path (init() on load, tick() after a long hidden tab) -> awayReturn(sum); sum.cappedFrom is GAME ms (x speed())
   if (typeof awayReturn === 'function' && !awayReturn._idle) { const a0 = awayReturn; awayReturn = function (sum) { const r = a0.apply(this, arguments); try { const sp = typeof speed === 'function' ? speed() : 1; settle(((sum && (sum.cappedFrom || sum.gameMs)) || 0) / sp); } catch (e) { console.error(e); } return r; }; awayReturn._idle = true; }
@@ -22039,6 +22042,181 @@ const ThreadUI = (() => {
       : `<div class="imEmpty"><span>${esc(x.none)}</span></div>`;
     return head + chips + list; }
   return { CSS, circle, rows, picker };
+})();
+/* ---------- THREAD + BRAID DROPS, data (Dominic via Art, 3 Dec 2026: drop_table_v1 approved, "Push to game dev"). Every number for drops is here; the rules are src/threads/drops.js.
+   Source: /workspace/mia/design/threads/drop_table_v1.md, numbers from drop_table_model.py through tools/gen_thread_drops.py (run it with --check to verify this file against the model).
+   Drops only: the Threads' effects are still NOT applied. ---------- */
+// >>> THREAD_DROPS (generated by tools/gen_thread_drops.py from drop_table_model.py / drop_table_v1.md: do not edit by hand)
+const THREAD_DROPS = {
+  V: 1,
+  // (Dominic 3 Dec 2026: "Okay that makes sense. Push to game dev.") chance a kill drops a Thread (any tier), by where the kill happened: active = a map kill with idle combat off,
+  // idle = IdleCombat.main() was set when it died, and the offline settle (the same 4:1 ratio as the beast capture). Bosses drop a better Thread and, separately, a Braid.
+  RATE: { regular: { active: 0.04, idle: 0.01 }, boss: { active: 0.05, idle: 0.0125 } },
+  BRAID: { active: 0.005, idle: 0.0012 },            // per boss kill, never guaranteed, no pity; picks one of the boss's two Braids 50 / 50
+  NAMES: { c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Epic' }, TIERS: ['c', 'u', 'r', 'e'],
+  // tier split inside a drop, by the creature's level band (a level above the last band counts as the last band)
+  BANDS: [
+    { id: 'A', from: 1, to: 7, split: { c: 0.86, u: 0.14, r: 0, e: 0 } },
+    { id: 'B', from: 8, to: 14, split: { c: 0.768, u: 0.22, r: 0.012, e: 0 } },
+    { id: 'C', from: 15, to: 21, split: { c: 0.657, u: 0.31, r: 0.025, e: 0.008 } },
+    { id: 'D', from: 22, to: 35, split: { c: 0.615, u: 0.338, r: 0.035, e: 0.012 } },
+  ],
+  BOSS_SPLIT: { c: 0, u: 0.62, r: 0.3, e: 0.08 },
+  OPEN: { c: 1, u: 1, r: 8, e: 15 },        // the lowest creature level that can roll the tier (no open Thread in the tier: the drop falls one tier down)
+  MULT: [8, 5, 3],                       // weight of a creature's 1st / 2nd / 3rd favourite
+  QTY: {                                  // copies per drop: [[copies, chance], ...]
+    c: [[1, 0.8], [2, 0.15], [3, 0.05]],
+    u: [[1, 0.9], [2, 0.1]],
+    r: [[1, 1]],
+    e: [[1, 1]],
+  },
+  // tier of every Thread (the order is the pool order)
+  TIER: { strength: 'c', accuracy: 'c', vigor: 'c', warding: 'c', bounty: 'c', insight: 'c', pick: 'c', study: 'c', tin: 'c', recovery: 'u', mending: 'u', stride: 'u', vein: 'u', copper: 'u', coal: 'u', foreman: 'u', surplus: 'u', stirring: 'u', leeching: 'r', parry: 'r', bulwark: 'r', kindling: 'r', iron: 'r', gold: 'r', call: 'r', persistence: 'r', torque: 'e', tempering: 'e', endurance: 'e', kinship: 'e' },
+  // still-proposed Threads (Stride, Kindling, Iron, Gold): left out of every pool while OPTIONAL_ON is false; the pool shrinks and renormalises, tier odds never change
+  OPTIONAL: ['stride', 'kindling', 'iron', 'gold'], OPTIONAL_ON: false,
+  // regular creatures: level (the spawn plan) and 2-3 favourites in weight order (x8 / x5 / x3)
+  CREATURES: {
+    lumen_mushroom: { lv: 1, favs: ['study', 'pick', 'vigor'] },
+    popbug: { lv: 2, favs: ['warding', 'strength', 'pick'] },
+    reed_crab: { lv: 3, favs: ['warding', 'bounty', 'recovery'] },
+    skyfin: { lv: 4, favs: ['accuracy', 'insight', 'stirring'] },
+    pebblepuff: { lv: 4, favs: ['tin', 'pick', 'warding'] },
+    tin_golem: { lv: 5, favs: ['tin', 'foreman', 'strength'] },
+    stonehide_hog: { lv: 5, favs: ['tin', 'surplus', 'vigor'] },
+    coaldigger_badger: { lv: 6, favs: ['tin', 'vein', 'surplus'] },
+    kelpie_yearling: { lv: 7, favs: ['recovery', 'mending', 'insight'] },
+    galehare: { lv: 8, favs: ['insight', 'parry', 'stride'] },
+    stalk_lurker: { lv: 9, favs: ['strength', 'leeching', 'pick'] },
+    skytalon_hawk: { lv: 10, favs: ['vein', 'accuracy', 'call'] },
+    sunarm_gibbon: { lv: 10, favs: ['surplus', 'bounty', 'stirring'] },
+    lantern_angler: { lv: 11, favs: ['insight', 'persistence', 'recovery'] },
+    glassback_dragonfly: { lv: 12, favs: ['accuracy', 'insight', 'parry'] },
+    umbra_tarantula: { lv: 13, favs: ['leeching', 'strength', 'mending'] },
+    copper_golem: { lv: 13, favs: ['copper', 'foreman', 'warding'] },
+    mossmaw_toad: { lv: 14, favs: ['recovery', 'bounty', 'surplus'] },
+    sunspot_leopard: { lv: 14, favs: ['call', 'strength', 'bounty'] },
+    lodestone_horse: { lv: 15, favs: ['copper', 'stirring', 'kinship'] },
+    goldgrain_griffin: { lv: 16, favs: ['bounty', 'gold', 'accuracy'] },
+    ringmaw_centipede: { lv: 16, favs: ['strength', 'vigor', 'stirring'] },
+    mossglider_ray: { lv: 17, favs: ['insight', 'stride', 'mending'] },
+    stonegaze_basilisk: { lv: 17, favs: ['warding', 'persistence', 'strength'] },
+    mooring_leech: { lv: 18, favs: ['leeching', 'persistence', 'insight'] },
+    slatescale_pangolin: { lv: 18, favs: ['warding', 'bulwark', 'vigor'] },
+    ledge_lynx: { lv: 19, favs: ['strength', 'call', 'parry'] },
+    cinderslug: { lv: 19, favs: ['endurance', 'warding', 'mending'] },
+    rustjaw_hyena: { lv: 20, favs: ['strength', 'kindling', 'kinship'] },
+    coal_golem: { lv: 20, favs: ['coal', 'torque', 'kindling'] },
+    firedamp_tick: { lv: 21, favs: ['coal', 'kindling', 'tempering'] },
+    cinder_wisp: { lv: 22, favs: ['mending', 'kindling', 'torque'] },
+    glass_scorpion: { lv: 22, favs: ['accuracy', 'tempering', 'strength'] },
+    lumenjaw_croc: { lv: 23, favs: ['strength', 'leeching', 'bounty'] },
+    stubwing_drake: { lv: 24, favs: ['strength', 'torque', 'iron'] },
+    obsidian_jackal: { lv: 26, favs: ['parry', 'endurance', 'iron'] },
+    cinder_glyptodon: { lv: 28, favs: ['bulwark', 'vigor', 'torque'] },
+    ember_bulette: { lv: 30, favs: ['strength', 'kinship', 'tempering'] },
+  },
+  // bosses: level, the Thread pool with its own weights, and the two Braids
+  BOSSES: {
+    heartwood_kirin: { lv: 15, pool: [['recovery', 8], ['mending', 5], ['call', 8], ['persistence', 5], ['kinship', 8]], braids: ['lifebloom', 'beastcaller'] },
+    gleamhorn_unicorn: { lv: 25, pool: [['vein', 8], ['coal', 5], ['parry', 8], ['gold', 5], ['tempering', 8]], braids: ['warlord', 'prospector'] },
+    caldera_snail: { lv: 35, pool: [['mending', 8], ['foreman', 5], ['bulwark', 8], ['kindling', 5], ['torque', 8], ['endurance', 5]], braids: ['ironbark', 'deepdriller'] },
+  },
+  TEXT: { thread: '{tier}Thread of {name}{qty}', braid: '{name}', drop: 'Dropped: {list}', away: 'While away: {list}', rare: { r: 'Rare ', e: 'Epic ' } },
+};
+// <<< THREAD_DROPS
+/* ---------- THREAD + BRAID DROPS (Dominic via Art, 3 Dec 2026: drop_table_v1 approved). A kill can drop a Thread (4 % active / 1 % idle, bosses 5 % / 1.25 %) and a boss kill can
+   also drop a Braid (0.5 % / 0.12 %, never guaranteed, no pity). Numbers: THREAD_DROPS (src/threads/drops_data.js, generated from Mia's drop_table_model.py). Drops only: the
+   Threads' effects are still NOT applied. Nothing raises the odds (Fortune and the Lure nodes do not touch Thread drops).
+   One drop: roll the kill (active / idle) -> the tier from the creature's level band (Rare opens at Lv 8, Epic at Lv 15; boss split U 62 / R 30 / E 8) -> the Thread inside the tier by
+   weight (Common / Uncommon: every Thread of the tier weighs 1, the creature's 2-3 favourites x8 / x5 / x3; Rare / Epic: only its favourites) -> the copies (Common x1-3, Uncommon x1-2,
+   Rare / Epic x1). A tier with no open Thread for this creature falls one tier down. The optional Threads (Stride, Kindling, Iron, Gold) stay out of every pool.
+   Hooks: WorldGolems.die -> onKill (every map kill), IdleCombat.settle -> settle (offline: a few binomial rolls for the whole batch, not a loop over the kills).
+   Grants into ThreadKit.add (the bag the equip flow and the picker read); the toast is the global toast(), the same as the beast Knots toast.
+   Events: window 'hd:threaddrop' { source: 'active' | 'idle', offline, creature, threads: [{ id, n, tier }], braids: [id] }.
+   Public API (window.ThreadDrops):
+     dist(id, level) -> { threadId: p }                chance each Thread is THE one picked, given a drop (the model's dist())
+     perKill(id, source, level) -> { any, threads: {id: p}, braids: {id: p} }   chance per kill (Thread copies not counted)
+     pick(id, level, def?) -> { id, tier, n } | null   one drop's Thread (no kill roll, nothing granted); def = a custom creature (tests)
+     rollKill(id, source, level) -> { thread, braid }  one kill's roll, nothing granted
+     onKill({ id, level, source }) -> result           roll + grant + toast (the map kill hook); source defaults to active / idle by IdleCombat.main()
+     bulk(id, kills, source, level) -> result          n kills settled statistically (binomial per tier / Thread), nothing granted
+     settle({ id, kills, level }) -> result            bulk as idle + grant + one toast (the offline hook)
+     band(level) tierSplit(level) setRng(fn|null) seeded(seed) setOptional(bool) isBoss(id) ids() ---------- */
+const ThreadDrops = (() => {
+  const D = THREAD_DROPS, TI = D.TIERS;
+  let rng = Math.random, optOn = !!D.OPTIONAL_ON;
+  const has = () => typeof ThreadKit !== 'undefined' && typeof S !== 'undefined' && !!S;
+  const isBoss = (id) => !!D.BOSSES[id];
+  const def_ = (id) => D.BOSSES[id] || D.CREATURES[id] || null;
+  const allowed = (t) => optOn || D.OPTIONAL.indexOf(t) < 0;
+  const mode = () => (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main() ? 'idle' : 'active');
+  const bandOf = (lv) => { const B = D.BANDS; lv = Math.floor(+lv) || 1; for (const b of B) if (lv <= b.to) return b; return B[B.length - 1]; };
+  const lvOf = (id, lv, def) => (lv > 0 ? lv : def && def.lv ? def.lv : 1);
+
+  // ---- the pool for one tier, and the plan for one creature at one level (cached) ----
+  function tierPool(def, tier, boss) { const out = [];
+    if (boss) { for (const [t, w] of def.pool) if (D.TIER[t] === tier && allowed(t)) out.push([t, w]); return out; }
+    const fav = {}; def.favs.forEach((t, i) => { fav[t] = D.MULT[i]; });
+    if (tier === 'c' || tier === 'u') { for (const t in D.TIER) if (D.TIER[t] === tier && allowed(t)) out.push([t, fav[t] || 1]); return out; }
+    def.favs.forEach((t, i) => { if (D.TIER[t] === tier && allowed(t)) out.push([t, D.MULT[i]]); }); return out; }
+  const cache = new Map(); let wcache = new WeakMap();
+  function plan(id, lv, def) { const boss = def ? !!def.pool : isBoss(id); def = def || def_(id); if (!def) return null; lv = lvOf(id, lv, def);
+    const reg = def === D.BOSSES[id] || def === D.CREATURES[id], key = reg ? id + '@' + lv : '@' + lv, C = reg ? cache : (wcache.get(def) || wcache.set(def, new Map()).get(def)); if (C.has(key)) return C.get(key);
+    const split = boss ? D.BOSS_SPLIT : bandOf(lv).split, acc = {};
+    TI.forEach((tier, ti) => { const p = split[tier]; if (!(p > 0)) return; let k = ti, pl;
+      for (;;) { const tk = TI[k]; pl = boss || lv >= D.OPEN[tk] ? tierPool(def, tk, boss) : []; if (pl.length || k === 0) break; k--; }
+      if (!pl.length) return; const e = acc[k] || (acc[k] = { tier: TI[k], p: 0, pool: pl, total: pl.reduce((a, q) => a + q[1], 0) }); e.p += p; });
+    const steps = Object.keys(acc).map(Number).sort((a, b) => a - b).map((k) => acc[k]); const P = { boss, lv, steps, sum: steps.reduce((a, s) => a + s.p, 0) };
+    C.set(key, P); return P; }
+  function dist(id, level) { const P = plan(id, level), out = {}; if (!P) return out;
+    for (const s of P.steps) for (const [t, w] of s.pool) out[t] = (out[t] || 0) + s.p * w / s.total; return out; }
+  const tierSplit = (level) => Object.assign({}, bandOf(level).split);
+
+  // ---- one drop ----
+  function copies(tier) { const q = D.QTY[tier]; let u = rng(); for (const [n, p] of q) { if ((u -= p) < 0) return n; } return q[q.length - 1][0]; }
+  function pickIn(pool, total) { let u = rng() * total; for (const [t, w] of pool) { if ((u -= w) < 0) return t; } return pool[pool.length - 1][0]; }
+  function pick(id, level, def) { const P = plan(id, level, def); if (!P || !P.steps.length) return null; let u = rng() * P.sum, s = P.steps[P.steps.length - 1];
+    for (const q of P.steps) { if ((u -= q.p) < 0) { s = q; break; } } const t = pickIn(s.pool, s.total); return { id: t, tier: s.tier, n: copies(s.tier) }; }
+  const rate = (boss, source) => D.RATE[boss ? 'boss' : 'regular'][source === 'idle' ? 'idle' : 'active'];
+  function rollKill(id, source, level) { const def = def_(id); if (!def) return { thread: null, braid: null }; const boss = isBoss(id); source = source === 'idle' ? 'idle' : 'active';
+    let braid = null; if (boss && rng() < D.BRAID[source]) braid = def.braids[rng() < 0.5 ? 0 : 1];   // the Braid roll and the Thread roll are separate, so a kill can give both
+    const thread = rng() < rate(boss, source) ? pick(id, level) : null; return { thread, braid }; }
+  function perKill(id, source, level) { const def = def_(id), o = { any: 0, threads: {}, braids: {} }; if (!def) return o; const boss = isBoss(id), p = rate(boss, source); o.any = p;
+    const d = dist(id, level); for (const t in d) o.threads[t] = p * d[t]; if (boss) for (const b of def.braids) o.braids[b] = D.BRAID[source === 'idle' ? 'idle' : 'active'] / 2; return o; }
+
+  // ---- n kills at once: the exact binomial by geometric skipping (cost ~ the number of drops, never the number of kills) ----
+  function binom(n, p) { if (!(n > 0) || !(p > 0)) return 0; if (p >= 1) return n; const flip = p > 0.5, q = flip ? 1 - p : p, lq = Math.log1p(-q); let x = 0, i = -1;
+    for (;;) { i += Math.floor(Math.log(1 - rng()) / lq) + 1; if (i >= n) break; x++; } return flip ? n - x : x; }
+  // split n draws over weights (sequential conditional binomials = one multinomial)
+  function split(n, ws) { const out = []; let rem = n, w = ws.reduce((a, b) => a + b, 0); ws.forEach((x, i) => { const c = i === ws.length - 1 ? rem : binom(rem, w > 0 ? Math.min(1, x / w) : 0); out.push(c); rem -= c; w -= x; }); return out; }
+  function bulk(id, kills, source, level) { const def = def_(id), res = { id, kills: Math.max(0, Math.floor(+kills || 0)), source: source === 'idle' ? 'idle' : 'active', drops: 0, threads: {}, tiers: { c: 0, u: 0, r: 0, e: 0 }, braids: {} };
+    if (!def || !res.kills) return res; const boss = isBoss(id), n = binom(res.kills, rate(boss, res.source));
+    if (boss) { const nb = binom(res.kills, D.BRAID[res.source]); if (nb) { const a = binom(nb, 0.5); if (a) res.braids[def.braids[0]] = a; if (nb - a) res.braids[def.braids[1]] = nb - a; } }
+    const P = plan(id, level); if (!P || !P.steps.length || !n) return res; res.drops = n;
+    split(n, P.steps.map((s) => s.p)).forEach((cnt, si) => { const s = P.steps[si]; if (!cnt) return; res.tiers[s.tier] += cnt;
+      split(cnt, s.pool.map((q) => q[1])).forEach((c, ti) => { if (!c) return; const t = s.pool[ti][0]; let m = c; if (s.tier === 'c' || s.tier === 'u') { m = 0; for (let k = 0; k < c; k++) m += copies(s.tier); } res.threads[t] = (res.threads[t] || 0) + m; }); });
+    return res; }
+
+  // ---- grant + show ----
+  const T_ = () => D.TEXT, nm = (id) => { const it = typeof ThreadKit !== 'undefined' ? ThreadKit.item(id) : null; return it ? it.name : id; };
+  const say = (m) => { if (typeof toast === 'function') toast(m); };
+  const fire = (d) => { try { window.dispatchEvent(new CustomEvent('hd:threaddrop', { detail: d })); } catch (e) {} };
+  const label = (t) => T_().thread.replace('{tier}', T_().rare[t.tier] || '').replace('{name}', nm(t.id).replace(/^Thread of /, '')).replace('{qty}', t.n > 1 ? ' \u00d7' + t.n : '');
+  function onKill(k) { if (!has() || !k || !def_(k.id)) return null; const source = k.source || mode(), r = rollKill(k.id, source, k.level); if (!r.thread && !r.braid) return { source, thread: null, braid: null };
+    const threads = [], braids = []; if (r.thread) { ThreadKit.add(r.thread.id, r.thread.n); threads.push(r.thread); } if (r.braid) { ThreadKit.add(r.braid, 1); braids.push(r.braid); }
+    const list = threads.map((t) => '\ud83e\uddf5 ' + label(t)).concat(braids.map((b) => '\ud83e\uddf5 ' + nm(b))).join(', '); say(T_().drop.replace('{list}', list));
+    fire({ source, offline: false, creature: k.id, threads, braids }); return { source, thread: r.thread, braid: r.braid }; }
+  function settle(k) { if (!has() || !k || !def_(k.id)) return null; const b = bulk(k.id, k.kills, 'idle', k.level); const threads = [], braids = [];
+    for (const t in b.threads) { ThreadKit.add(t, b.threads[t]); threads.push({ id: t, n: b.threads[t], tier: D.TIER[t] }); } for (const q in b.braids) { ThreadKit.add(q, b.braids[q]); for (let i = 0; i < b.braids[q]; i++) braids.push(q); }
+    const nT = threads.reduce((a, t) => a + t.n, 0), part = [];
+    if (nT) part.push('\ud83e\uddf5 ' + nT + (nT === 1 ? ' Thread' : ' Threads')); if (braids.length) part.push('\ud83e\uddf5 ' + braids.length + (braids.length === 1 ? ' Braid' : ' Braids'));
+    if (part.length) say(T_().away.replace('{list}', part.join(', '))); if (part.length) fire({ source: 'idle', offline: true, creature: k.id, threads, braids });
+    return { kills: b.kills, drops: b.drops, tiers: b.tiers, threads, braids }; }
+
+  const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
+  const seeded = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const setOptional = (on) => { optOn = !!on; cache.clear(); wcache = new WeakMap(); };
+  return { CFG: D, band: (lv) => bandOf(lv).id, tierSplit, dist, perKill, pick, rollKill, onKill, bulk, settle, setRng, seeded, setOptional, isBoss, ids: () => Object.keys(D.CREATURES).concat(Object.keys(D.BOSSES)), plan };
 })();
 </script>
 </body></html>

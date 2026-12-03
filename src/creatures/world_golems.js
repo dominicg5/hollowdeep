@@ -148,7 +148,9 @@ const WorldGolems = (() => {
     g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; if (typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
     if (C.xp > 0 && Combat.addXp) { Combat.addXp(C.xp); beastKill(g); if (typeof save === 'function') save(); num(g, '+' + C.xp + ' XP', 'info'); } else beastKill(g); }
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
-  function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } }
+  function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } threadKill(g); }
+  // (Thread + Braid drops, src/threads/drops.js) every map kill: the Thread roll (4 % active / 1 % idle, bosses 5 % / 1.25 % + a Braid roll), at the creature's own level
+  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } }
   // (t886u) the popbug's blast on the map: same death as a kill (coins, XP), plus blastDmg if she is within blastR m (centre to centre, as in the arena)
   function blastOff(g) { const C = g.C, F = C.fuse, q = rel(g), d = q ? q.cd : 1e9, inR = !!(F && d <= F.blastR); W.blasts = (W.blasts || 0) + 1; W.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR && F ? F.blastDmg : 0 };
     if (g.inst && typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(g.inst, F, U());
