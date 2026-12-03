@@ -14,7 +14,7 @@ const IDLE_MENU = {
 const IDLE_MENU_CSS = `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
 html:has(#skillTree.on) #idleHud{display:none!important}
-#idleHud .ih{position:relative;width:58px;height:58px;border-radius:50%;border:2px solid #7fe3d6;background:radial-gradient(circle,#1d3b3c 0%,#0e1d22 70%);box-shadow:0 0 12px rgba(120,240,220,.55),0 3px 8px rgba(0,0,0,.4);color:#dffcf6;font:700 11px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
+#idleHud .ih{position:relative;width:64px;height:64px;border-radius:50%;border:2px solid #7fe3d6;background:radial-gradient(circle,#1d3b3c 0%,#0e1d22 70%);box-shadow:0 0 12px rgba(120,240,220,.55),0 3px 8px rgba(0,0,0,.4);color:#dffcf6;font:700 11px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
 #idleHud .ih i{font-style:normal;font-size:20px;line-height:1}#idleHud .ih.act{border-color:#ffd25a;box-shadow:0 0 16px rgba(255,210,90,.7)}
 #idleHud .ih .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#2fae5a;color:#fff;font:700 11px system-ui;line-height:18px;text-align:center}
 #idleMenu{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;background:rgba(4,8,12,.72);overflow-y:auto;padding:52px 0 24px}#idleMenu.on{display:flex}

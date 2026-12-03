@@ -1177,7 +1177,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const n = show && typeof MillUI !== 'undefined' ? MillUI.rackCount() : 0, sig = show ? 'on|' + n : 'off';
     h.classList.toggle('on', show); if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) { h.innerHTML = ''; return; }
     const t = `Tether Mill: ${jobs} ${jobs === 1 ? 'job' : 'jobs'} rolling${n ? ', ' + n + ' ready' : ''}`; h.innerHTML = `<button class="mh" title="${t}" aria-label="${t}">${n ? `<span class="n">${n > 99 ? '99+' : n}</span>` : ''}</button>`; }
-  function drillHud() { if (typeof IdleMenu !== 'undefined') { IdleMenu.hud(playHudOk()); const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
+  function drillHud() { if (typeof IdleMenu !== 'undefined') { try { IdleMenu.hud(playHudOk()); } catch (e) { console.error(e); } const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
   function drillHud0() { let h = document.getElementById('drillHud'); const D = drillState(), L = D ? fieldDrills(D) : [], show = playHudOk() && L.length > 0;
     if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'drillHud'; h.setAttribute('aria-label', 'Your drills'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       h.addEventListener('click', (e) => { if (!e.target.closest('button.dh')) return; drillPanel(true); }); }
