@@ -10,9 +10,9 @@
    Fires 'hd:threads' on window ({ detail: { slot, i, item } }). State: S.threadKit = { v, inv: { id: n }, eq: { slotId: [id|null, ...] } }.
    PLACEHOLDER: nothing drops Threads yet and no effect is applied; dev.grant() fills the bag for tests / screenshots. ---------- */
 const ThreadKit = (() => {
-  const C = THREADS_CFG, has = () => typeof S !== 'undefined' && !!S, ITEMS = {}, ORDER = [];
-  for (const [id, cat, name, eff] of C.THREADS) { const K = C.CATS[cat]; ITEMS[id] = { id, kind: 'thread', cat, cats: [cat], short: name, name: C.TEXT.of.replace('{name}', name), effect: eff, icon: C.ICON.replace('{id}', K.icon), col: K.col, strands: [K.strand] }; ORDER.push(id); }
-  for (const [id, name, parts, icon] of C.BRAIDS) { const cats = parts.map((p) => ITEMS[p].cat); ITEMS[id] = { id, kind: 'braid', cat: cats[0], cats, parts, short: name, name, effect: parts.map((p) => ITEMS[p].short.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), icon: C.ICON.replace('{id}', icon), col: C.CATS[cats[0]].col, strands: cats.map((c) => C.CATS[c].strand) }; ORDER.push(id); }
+  const C = THREADS_CFG, hexN = (h) => parseInt(String(h).slice(1), 16), has = () => typeof S !== 'undefined' && !!S, ITEMS = {}, ORDER = [];
+  for (const [id, cat, name, eff] of C.THREADS) { const K = C.CATS[cat]; ITEMS[id] = { id, kind: 'thread', cat, cats: [cat], short: name, name: C.TEXT.of.replace('{name}', name), effect: eff, icon: C.ICON.replace('{id}', K.icon), col: K.col, strands: [hexN(K.col)], glows: [hexN(K.glow)] }; ORDER.push(id); }
+  for (const [id, name, parts, icon] of C.BRAIDS) { const cats = parts.map((p) => ITEMS[p].cat); ITEMS[id] = { id, kind: 'braid', cat: cats[0], cats, parts, short: name, name, effect: parts.map((p) => ITEMS[p].short.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), icon: C.ICON.replace('{id}', icon), col: C.CATS[cats[0]].col, strands: cats.map((c) => hexN(C.CATS[c].col)), glows: cats.map((c) => hexN(C.CATS[c].glow)) }; ORDER.push(id); }
   function st() { const d = { v: C.V, inv: {}, eq: {} }; if (!has()) return d; const o = S.threadKit; if (!o || typeof o !== 'object') return (S.threadKit = d); if (!o.inv || typeof o.inv !== 'object') o.inv = {}; if (!o.eq || typeof o.eq !== 'object') o.eq = {}; return o; }
   const save_ = () => { if (typeof save === 'function') save(); };
   const fire = (detail) => { try { window.dispatchEvent(new CustomEvent('hd:threads', { detail })); } catch (e) {} };

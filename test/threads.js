@@ -60,7 +60,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     S.combat.xp = Math.ceil(Combat.xpTo(100)); K.dev.clear(); K.dev.grant(2); K.equip('c', 0, 'endurance'); K.equip('c', 1, 'strength'); K.equip('w', 0, 'warlord'); K.equip('s', 0, 'insight');
     try { closeModalQuiet(); } catch (e) {} document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; sim(30); if (HM.mode !== 'in') V.setHomeMode('in'); sim(30);
     const TS = ThreadStrands; o.room = TS.room(); const sg = LC.sigils().room, pt = LC.ports().slots; o.sig = { w: !!(sg.w && sg.w.visible), s: !!(sg.s && sg.s.visible), c: !!(sg.c && sg.c.visible), sw: !!(sg.sw && sg.sw.visible) }; o.lit = { w: pt.w.lit, s: pt.s.lit, sw: pt.sw.lit, motesW: Math.max(...pt.w.motes.map((m) => m.a)) };
-    const mesh = HM.lr.g.getObjectByName('threadStrands'); o.parent = !!mesh && mesh.parent === HM.lr.g; const P = mesh.geometry.attributes.position.array, mid = (14 * 4) * 3;
+    const mesh = HM.lr.g.getObjectByName('threadStrands'); o.parent = !!mesh && mesh.parent.parent === HM.lr.g; const P = mesh.geometry.attributes.position.array, mid = (14 * 4) * 3;
     const a = [P[mid], P[mid + 2]], b0 = [P[0], P[1], P[2]]; sim(15); const b = [P[mid], P[mid + 2]], b1 = [P[0], P[1], P[2]]; o.drift = +Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(4); o.pinned = +Math.hypot(b0[0] - b1[0], b0[1] - b1[1], b0[2] - b1[2]).toFixed(4);
     K.unequip('s', 0); sim(30); o.after = TS.room().n; o.sigS = !!(LC.sigils().room.s && LC.sigils().room.s.visible); o.litS = LC.ports().slots.s.lit; return o; });
   ok(R.room.n === 6 && R.room.visible && R.parent, 'room: 6 strands (centre 2 Threads, West Warlord\'s Braid x3, South 1) in the Lumen room ' + JSON.stringify(R.room));
@@ -70,8 +70,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // the lock-in halo over her: strands are children of the halo group, never of her body; they go with the halo
   const H = await p.evaluate(() => { const o = {}, rig = { root: new THREE.Group() }; for (let i = 0; i < 40; i++) LockInHalo.tick(rig, 'fight', 1 / 30, false); const g = rig.halo, m = g && g.getObjectByName('haloStrands');
-    o.on = ThreadStrands.halo(); o.child = !!(m && m.parent === g); for (let i = 0; i < 120; i++) LockInHalo.tick(rig, null, 1 / 30, false); o.off = { halo: g.visible, a: +g.userData.a.toFixed(3) };
-    const her = CharView.worldRig || null; let inBody = false; if (her && her.root) her.root.traverse((x) => { if (x.name === 'haloStrands' && !(x.parent && x.parent.name === 'lockInHalo')) inBody = true; }); o.inBody = inBody; return o; });
+    o.on = ThreadStrands.halo(); o.child = !!(m && m.parent.parent === g); for (let i = 0; i < 120; i++) LockInHalo.tick(rig, null, 1 / 30, false); o.off = { halo: g.visible, a: +g.userData.a.toFixed(3) };
+    const her = CharView.worldRig || null; let inBody = false; if (her && her.root) her.root.traverse((x) => { if (x.name === 'haloStrands' && !(x.parent && x.parent.parent && x.parent.parent.name === 'lockInHalo')) inBody = true; }); o.inBody = inBody; return o; });
   ok(H.on.n === 5 && H.on.visible && H.child && !H.inBody, 'halo: the 5 strands rise into the lock-in halo, as its own children (not her body) ' + JSON.stringify(H));
   ok(!H.off.halo, 'they leave with the halo when she is no longer locked in ' + JSON.stringify(H.off));
 
