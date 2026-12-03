@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='516a9069';
+<script>window.HD_BUILD='d3cdf236';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 516a9069</div>
-<script src="assets/vendor/three.min.js?v=516a9069"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build d3cdf236</div>
+<script src="assets/vendor/three.min.js?v=d3cdf236"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10796,12 +10796,7 @@ const SOP28_FX = {
     'spine.f03': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
     head: [[0, 0, 0, 0], [0.5, -15, 0, 0], [0.6, 22, 0, 0], [1.1, 0, 0, 0]] },
     root: [[0, 0, 0], [0.5, -0.18, 0.03], [0.6, 0.62, 0], [0.75, 0.3, 0], [1.1, 0, 0]] } },
-  ledge_lynx: { atk: { bones: { // (t839u) rises on its haunches, raises the right paw and swipes it across at the hit
-    chest: [[0, 0, 0, 0], [0.35, -12, 0, 8], [0.6, 6, 0, -6], [1.1, 0, 0, 0]],
-    'legF.R.01': [[0, 0, 0, 0], [0.3, -100, -25, 0], [0.5, -122, -40, 0], [0.6, -62, 45, 0], [0.8, -36, 22, 0], [1.1, 0, 0, 0]],
-    'legF.R.02': [[0, 0, 0, 0], [0.3, 45, 0, 0], [0.5, 62, 0, 0], [0.6, -5, 0, 0], [1.1, 0, 0, 0]],
-    head: [[0, 0, 0, 0], [0.5, -8, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
-    root: [[0, 0, 0], [0.5, -0.1, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  // ledge_lynx / sunspot_leopard: their paw-swipe attack is built from the CAT_SWIPE table (src/creatures/cat_swipe.js, t922u)
   gleamhorn_unicorn: { atk: { bones: { // (t841u) head and neck go down, horn pointing at her, and it lunges horn first at the hit
     chest: [[0, 0, 0, 0], [0.4, -6, 0, 0], [0.6, 10, 0, 0], [1.1, 0, 0, 0]],
     'neck.01': [[0, 0, 0, 0], [0.35, 28, 0, 0], [0.55, 40, 0, 0], [0.6, 36, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
@@ -10922,9 +10917,9 @@ for (const id in SOP28_FUSE) if (CREATURE_DATA[id]) CREATURE_DATA[id].fuse = SOP
 const SOP28_PROJ = { caldera_snail: { atkReach: 4.5, proj: { speed: 6.5, size: 0.16, haloK: 3.2, haloA: 0.5, glow: 1.0, launch: [0, 1.12, -0.02], arcM: 0.55, aimY: 0.95, hitR: 0.9, homing: 0.7, minS: 0.35, max: 3, trail: 9, trailS: 0.3, flashM: 1.1, flashS: 0.3, embers: 8, emberSpeed: 2.4, color: [0.93, 0.4, 0.09], lava: { minR: 190, rg: 1.25, gb: 1.4, rb: 120 } } } };
 for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) Object.assign(CREATURE_DATA[id], SOP28_PROJ[id]);
 const SOP28_WALK_X = { sunarm_gibbon: 2.75, goldgrain_griffin: 2.4, gleamhorn_unicorn: 2, coaldigger_badger: 2 };
-// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
+// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; t922u Dominic: the lynx 'way too big, cut his size down to half' = x5, the one number below - height, body radius, footprint, reach, walk speed, attack move, name-plate and shadow all follow it; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
 // creature's height, body radius, footprint, reach, walk speed and the metre values of its attack move. Only the lynx (10), leopard (7) and pangolin (6) are exact asks.
-const SOP28_SIZE = { ledge_lynx: 10, sunspot_leopard: 7, slatescale_pangolin: 6,
+const SOP28_SIZE = { ledge_lynx: 5, sunspot_leopard: 7, slatescale_pangolin: 6,
   lumenjaw_croc: 5, ember_bulette: 5, cinder_glyptodon: 5, stonegaze_basilisk: 4.5, ringmaw_centipede: 4, heartwood_kirin: 4, goldgrain_griffin: 4, kelpie_yearling: 4, gleamhorn_unicorn: 4, lodestone_horse: 3.5,
   umbra_tarantula: 3.5, glass_scorpion: 3.5, cinderslug: 3.5, rustjaw_hyena: 3, coaldigger_badger: 3, sunarm_gibbon: 3, mooring_leech: 3, obsidian_jackal: 2.5, caldera_snail: 2.5, mossglider_ray: 2.5,
   lantern_angler: 2.5, galehare: 2, firedamp_tick: 2, popbug: 2 };
@@ -11302,7 +11297,7 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
-    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x10, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
+    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x5, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
     // every other creature is the nearest free spot to its old ring position whose real footprint (SOP28_FOOT) and roam clear every other footprint (src arena28 layout)
     { id: 'popbug', at: [8.62, 0, 22.44], roam: 1.2, lazy: true },
     { id: 'kelpie_yearling', at: [24.96, 0, 6.69], roam: 1.6, lazy: true },
@@ -12689,6 +12684,52 @@ const MobFx = (() => {
     if (I) fuseTint(I, 0.5 + 0.5 * Math.sin(g.fuseP - Math.PI / 2), F); return g.fuse <= 0; }
   return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, fuseHit, fuseTick, fuseTint, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
 })();
+/* ---------- (t922u, Dominic 3 Dec: "any of cats needs to be swiping a paw as an attack") CAT_SWIPE: the melee attack of every cat is a paw swipe. A front paw lifts and cocks out to
+   its own side, rakes across in front of the chest and lands its hit as it passes the middle (the row's atkHitAt, 0.6 s into Art's 1.3 s Attack), follows through, and comes back
+   down. The head stays up and on her; the other three paws stay planted. It rides on MobFx's R.atk (bone turns + a root move in time to the hit): this file only builds those keys
+   from the CAT_SWIPE table below, so the cats' shared data (creatures/data.js) and the shared attack code (mob_fx.js) are untouched. Body and model art are not changed.
+   Cats (felines): ledge_lynx, sunspot_leopard. (Not cats: hyena, jackal. Hawk / griffin / kirin have their own moves.) Same rig on both: chest, neck.01/02, head, legF.L/R.01-03.
+   Bone turns are degrees about the model's frame (x pitch: negative = a hanging limb swings forward / up; y yaw: positive turns toward the model's left; z roll).
+   Table fields (degrees unless noted; a mirrored paw 'L' flips the yaw / roll signs):
+     paw: 'R' | 'L' the swiping paw; liftS: seconds the paw takes to rise and cock (it is cocked when the sweep starts); sweepS: duration of the sweep (its fastest moment is the hit);
+     holdS: follow-through hold after the sweep; backS: the return to standing; reach: shoulder pitch when swiping (about -80 = the paw out level in front of the chest);
+     cockPitch: shoulder pitch when cocked; yawOut / yawAcross: shoulder yaw cocked out to its own side -> at the end of the sweep (across, in front of the body);
+     elbow: forearm fold when cocked (it straightens through the hit); wrist: the paw's cock back (it flicks through at the hit);
+     chestPitch / chestRoll: the chest rises onto the standing paws while it lifts (roll = weight to the far side); thrustPitch: the chest + head drop into the hit; headUp: the head stays
+     up over it; leanM / lungeM: metres at size 1 the whole body eases back on the lift and forward on the hit (x the creature's size, like every metre value in the table). */
+const CAT_SWIPE = {
+  ledge_lynx:      { paw: 'R', liftS: 0.32, sweepS: 0.30, holdS: 0.07, backS: 0.36, reach: -72, cockPitch: -116, yawOut: -52, yawAcross: 58, elbow: 58, wrist: 30, chestPitch: -2, chestRoll: 2, thrustPitch: 7, headUp: 8, leanM: 0.02, lungeM: 0.03 },
+  sunspot_leopard: { paw: 'L', liftS: 0.34, sweepS: 0.30, holdS: 0.07, backS: 0.38, reach: -72, cockPitch: -114, yawOut: -50, yawAcross: 56, elbow: 56, wrist: 30, chestPitch: -2, chestRoll: 2, thrustPitch: 6, headUp: 7, leanM: 0.02, lungeM: 0.03 },
+};
+const CAT_SWIPE_STEP_S = 0.025, CAT_SWIPE_END_S = 1.3; // key spacing (MobFx eases key to key) and the Attack clip's length
+function catSwipeAtk(P, hit, size) {
+  const u = (x) => Math.max(0, Math.min(1, x)), e = (x) => x * x * (3 - 2 * x), m = P.paw === 'L' ? -1 : 1, F = 'legF.' + P.paw, r1 = (v) => +v.toFixed(1), r3 = (v) => +v.toFixed(3);
+  const t0 = hit - P.sweepS / 2 - P.liftS, tS = hit - P.sweepS / 2, tE = hit + P.sweepS / 2, tB = tE + P.holdS;           // lift starts, sweep starts, sweep ends, return starts
+  const B = { chest: [], 'neck.02': [], head: [], [F + '.01']: [], [F + '.02']: [], [F + '.03']: [] }, R = [];
+  for (let t = 0; t <= CAT_SWIPE_END_S + 1e-9; t += CAT_SWIPE_STEP_S) {
+    const lift = e(u((t - t0) / P.liftS)), sw = e(u((t - tS) / P.sweepS)), back = e(u((t - tB) / P.backS)), up = lift * (1 - back), hitK = Math.sin(Math.PI * u((t - tS) / P.sweepS)); // hitK: 0 -> 1 at the hit -> 0
+    const pitch = (P.cockPitch + (P.reach - P.cockPitch) * sw) * up, yaw = m * (P.yawOut * lift + (P.yawAcross - P.yawOut) * sw) * (1 - back);
+    const elbow = P.elbow * lift * (1 - 0.92 * sw) * (1 - back), wrist = P.wrist * lift * (1 - 1.8 * sw) * (1 - back);
+    const lean = lift * (1 - sw) * (1 - back), thrust = hitK * (1 - back) * (t > tS ? 1 : 0), tt = r3(t);
+    B[F + '.01'].push([tt, r1(pitch), r1(yaw), 0]); B[F + '.02'].push([tt, r1(elbow), 0, 0]); B[F + '.03'].push([tt, r1(wrist), 0, 0]);
+    B.chest.push([tt, r1(P.chestPitch * lean + P.thrustPitch * thrust), 0, r1(m * P.chestRoll * up * (1 - 0.6 * sw))]);
+    B['neck.02'].push([tt, r1(-P.headUp * 0.4 * up), 0, 0]); B.head.push([tt, r1(-P.headUp * up + P.thrustPitch * 0.5 * thrust), 0, r1(-m * P.chestRoll * 0.5 * up)]);
+    R.push([tt, r3(size * (-P.leanM * lean + P.lungeM * thrust)), r3(size * 0.012 * lean), r1(0), 0]);
+  }
+  return { bones: B, root: R };
+}
+// Art's Attack for the cats is a pounce (chest, neck, head and both front legs all dive at her), which would bury the paw under the head: the swipe replaces the clip's tracks
+// for the front end (the hips, hind legs and tail keep the clip), so the front end is posed by the swipe keys alone, from the rest pose each frame (nothing else writes those
+// bones during the attack, and MobFx turns them in place). Wrapped round MobFx.install, which runs once per instance; the clip objects are shared by every instance of a
+// template, so the tracks are stripped once.
+const CAT_SWIPE_STRIP = new Set(['chest', 'neck.01', 'neck.02', 'head', 'legF.L.01', 'legF.L.02', 'legF.L.03', 'legF.R.01', 'legF.R.02', 'legF.R.03']);
+if (typeof MobFx !== 'undefined' && !MobFx.catSwipe) { const install0 = MobFx.install; MobFx.catSwipe = true; MobFx.install = function (I) { const id = I && I.def && I.def.id, a = id && CAT_SWIPE[id] && I.clips && I.clips[(I.def.clips || {}).attack];
+    if (a && !a._catSwipe) { a._catSwipe = true; a.tracks = a.tracks.filter((t) => !CAT_SWIPE_STRIP.has(t.name.slice(0, t.name.lastIndexOf('.')))); }
+    const r = install0.apply(this, arguments);
+    if (a && I.mixer && I.bones) { const own = I.bones.filter((b) => CAT_SWIPE_STRIP.has(b.name)), up = I.mixer.update.bind(I.mixer);
+      I.mixer.update = (dt) => { if (I.fx && I.fx.cur === I.def.clips.attack) for (const b of own) { const r0 = I.rest && I.rest[b.name]; if (r0) b.quaternion.copy(r0); } return up(dt); }; /* (only while it attacks: the other states pose these bones as they always did) */ }
+    return r; }; }
+for (const id in CAT_SWIPE) { const row = MOB_FX.rows[id], C = CREATURE_DATA[id]; if (row && C) row.atk = catSwipeAtk(CAT_SWIPE[id], C.atkHitAt || 0.6, C.size || 1); }
 /* ===== NpcModels: Art's i23d bodies for the big NPCs (NPC_MODELS in src/creatures/data.js: Mosby the giant, Theus) (Dominic t580u).
    Each row is registered with Creatures.def (not a combat creature) and built with Creatures.make like the overworld golems (chalk toon + ink, _HD_GLOW glow,
    drawn by the map renderer: screenEnc). (t736u) They ARE the bodies: src/mosby.js and src/volcanic_forge.js drive them (no old rig underneath).

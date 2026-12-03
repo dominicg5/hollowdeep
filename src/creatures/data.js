@@ -339,12 +339,7 @@ const SOP28_FX = {
     'spine.f03': [[0, 0, 0, 0], [0.35, -22, 0, 0], [0.5, -28, 0, 0], [0.6, 18, 0, 0], [0.85, 6, 0, 0], [1.1, 0, 0, 0]],
     head: [[0, 0, 0, 0], [0.5, -15, 0, 0], [0.6, 22, 0, 0], [1.1, 0, 0, 0]] },
     root: [[0, 0, 0], [0.5, -0.18, 0.03], [0.6, 0.62, 0], [0.75, 0.3, 0], [1.1, 0, 0]] } },
-  ledge_lynx: { atk: { bones: { // (t839u) rises on its haunches, raises the right paw and swipes it across at the hit
-    chest: [[0, 0, 0, 0], [0.35, -12, 0, 8], [0.6, 6, 0, -6], [1.1, 0, 0, 0]],
-    'legF.R.01': [[0, 0, 0, 0], [0.3, -100, -25, 0], [0.5, -122, -40, 0], [0.6, -62, 45, 0], [0.8, -36, 22, 0], [1.1, 0, 0, 0]],
-    'legF.R.02': [[0, 0, 0, 0], [0.3, 45, 0, 0], [0.5, 62, 0, 0], [0.6, -5, 0, 0], [1.1, 0, 0, 0]],
-    head: [[0, 0, 0, 0], [0.5, -8, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
-    root: [[0, 0, 0], [0.5, -0.1, 0.02], [0.6, 0.12, 0], [1.1, 0, 0]] } },
+  // ledge_lynx / sunspot_leopard: their paw-swipe attack is built from the CAT_SWIPE table (src/creatures/cat_swipe.js, t922u)
   gleamhorn_unicorn: { atk: { bones: { // (t841u) head and neck go down, horn pointing at her, and it lunges horn first at the hit
     chest: [[0, 0, 0, 0], [0.4, -6, 0, 0], [0.6, 10, 0, 0], [1.1, 0, 0, 0]],
     'neck.01': [[0, 0, 0, 0], [0.35, 28, 0, 0], [0.55, 40, 0, 0], [0.6, 36, 0, 0], [0.85, 12, 0, 0], [1.1, 0, 0, 0]],
@@ -465,9 +460,9 @@ for (const id in SOP28_FUSE) if (CREATURE_DATA[id]) CREATURE_DATA[id].fuse = SOP
 const SOP28_PROJ = { caldera_snail: { atkReach: 4.5, proj: { speed: 6.5, size: 0.16, haloK: 3.2, haloA: 0.5, glow: 1.0, launch: [0, 1.12, -0.02], arcM: 0.55, aimY: 0.95, hitR: 0.9, homing: 0.7, minS: 0.35, max: 3, trail: 9, trailS: 0.3, flashM: 1.1, flashS: 0.3, embers: 8, emberSpeed: 2.4, color: [0.93, 0.4, 0.09], lava: { minR: 190, rg: 1.25, gb: 1.4, rb: 120 } } } };
 for (const id in SOP28_PROJ) if (CREATURE_DATA[id]) Object.assign(CREATURE_DATA[id], SOP28_PROJ[id]);
 const SOP28_WALK_X = { sunarm_gibbon: 2.75, goldgrain_griffin: 2.4, gleamhorn_unicorn: 2, coaldigger_badger: 2 };
-// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
+// (t840u lynx x10, t848u leopard x7, t854u pangolin x6; t922u Dominic: the lynx 'way too big, cut his size down to half' = x5, the one number below - height, body radius, footprint, reach, walk speed, attack move, name-plate and shadow all follow it; then 'most creatures 2-6x', Dominic: the bigger beasts toward 4-6x, the small critters about 2x): the multiplier on a
 // creature's height, body radius, footprint, reach, walk speed and the metre values of its attack move. Only the lynx (10), leopard (7) and pangolin (6) are exact asks.
-const SOP28_SIZE = { ledge_lynx: 10, sunspot_leopard: 7, slatescale_pangolin: 6,
+const SOP28_SIZE = { ledge_lynx: 5, sunspot_leopard: 7, slatescale_pangolin: 6,
   lumenjaw_croc: 5, ember_bulette: 5, cinder_glyptodon: 5, stonegaze_basilisk: 4.5, ringmaw_centipede: 4, heartwood_kirin: 4, goldgrain_griffin: 4, kelpie_yearling: 4, gleamhorn_unicorn: 4, lodestone_horse: 3.5,
   umbra_tarantula: 3.5, glass_scorpion: 3.5, cinderslug: 3.5, rustjaw_hyena: 3, coaldigger_badger: 3, sunarm_gibbon: 3, mooring_leech: 3, obsidian_jackal: 2.5, caldera_snail: 2.5, mossglider_ray: 2.5,
   lantern_angler: 2.5, galehare: 2, firedamp_tick: 2, popbug: 2 };
@@ -845,7 +840,7 @@ const PLAYGROUND_COMBAT = {
     { id: 'cinder_wisp', at: [2.28, 0, -4.89], roam: 1.0 },
     { id: 'stubwing_drake', at: [-2.28, 0, -4.89], roam: 1.0 },
     { id: 'stonehide_hog', at: [2.28, 0, 4.89], roam: 1.0 },
-    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x10, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
+    // (arena28) Art's batch, one each, on the arena floor, facing its middle. The three giants (lynx x5, leopard x7, pangolin x6) are fixed first (radial, inside the wall, 120 deg apart);
     // every other creature is the nearest free spot to its old ring position whose real footprint (SOP28_FOOT) and roam clear every other footprint (src arena28 layout)
     { id: 'popbug', at: [8.62, 0, 22.44], roam: 1.2, lazy: true },
     { id: 'kelpie_yearling', at: [24.96, 0, 6.69], roam: 1.6, lazy: true },
