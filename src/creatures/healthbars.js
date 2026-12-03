@@ -6,7 +6,8 @@
        a monster with fighting = true puts it (and her) in the fight; the bars show only while a fight is on and fade FADE_AFTER_S after it ends;
        names + badges show for the nearest NAME_MAX others within NAME_R_M metres (dist), hers only if ME_PLATE
      HealthBars.clear(scope)    drop a scope's bars at once (playground closed / map left)
-     HealthBars.state(scope)    what is on screen (tests) */
+     HealthBars.state(scope)    what is on screen (tests)
+     HealthBars.covered()       true when a full-screen overlay should hide world nameplates */
 const HealthBars = (() => {
   const D = () => HEALTH_BARS, S = {}, V = () => new THREE.Vector3();
   let css = false;
@@ -32,7 +33,7 @@ const HealthBars = (() => {
   // ---- a scope (one per host: 'pga', 'map'): its layer, its plates, the fight clock
   function scope(id, host) { let s = S[id]; if (s && s.host === host) return s; if (s) clear(id); style(); const L = document.createElement('div'); L.className = 'hbLayer'; L.dataset.scope = id;
     L.style.cssText = (host === document.body ? 'position:fixed;' : 'position:absolute;') + 'left:0;top:0;width:0;height:0;z-index:' + (host === document.body ? 60 : 4); host.appendChild(L);
-    return (S[id] = { host, L, bars: {}, members: new Set(), named: [], fight: false, t: 1e9, op: 0 }); }
+    return (S[id] = { host, L, bars: {}, members: new Set(), named: [], fight: false, t: 1e9, op: 0, cover: false }); }
   function plate(s, key, me) { let b = s.bars[key]; if (b) return b; const el = document.createElement('div'); el.className = 'hbPlate'; el.dataset.key = key;
     el.innerHTML = `<div class="hbRow"><span class="hbLv"></span><span class="hbName"></span></div><div class="hbBar ${me ? 'me' : 'mob'}"><div class="hbTrack"><i class="hbTrail"></i><i class="hbFill"></i></div><b></b></div>`; s.L.appendChild(el);
     const row = el.children[0], bar = el.children[1];
@@ -40,7 +41,15 @@ const HealthBars = (() => {
   function setW(e, u) { e.style.width = 'calc(' + (u * 100).toFixed(2) + '% - 2px)'; }
   const show = (e, on) => { e.style.display = on ? '' : 'none'; };
   function lvClass(lv, my) { const d = (lv || 1) - (my || 1); return d < 0 ? 'lower' : d === 0 ? 'even' : d < D().LV_MUCH_D ? 'higher' : 'much'; }
+  // world nameplates (the map scope, host = document.body) sit in a position:fixed layer at z-index 60,
+  // which is above the pull-out map (#exMap, z 20), the boot screen (#hdBoot, z 45), #modal (z 50) and
+  // #cityLoader (z 4 inside the city wrap). One check: hide the layer whenever the play field is covered
+  // (Explore.playHudOk, plus the boot screen which that gate used to miss), and show it again when clear.
+  function worldCovered() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
+    if (typeof Explore !== 'undefined' && typeof Explore.playHudOk === 'function') return !Explore.playHudOk();
+    return false; }
   function frame(id, o) { const T = D(), s = scope(id, o.host || document.body), dt = Math.min(o.dt || 0, 0.25), items = o.items || [];
+    const cover = s.host === document.body && worldCovered(); if (s.cover !== cover) { s.L.style.display = cover ? 'none' : ''; s.cover = cover; } if (cover) return { shown: false };
     // the fight clock: bars only in a fight, FADE_AFTER_S after it ends they fade over FADE_S
     const fighting = items.filter((q) => q.fighting && !q.me); if (fighting.length) { s.fight = true; s.t = 0; s.op = 1; for (const q of fighting) s.members.add(q.key); for (const q of items) if (q.me) s.members.add(q.key); }
     else { if (s.fight) { s.fight = false; s.t = 0; } if (s.members.size) { s.t += dt; s.op = s.t <= T.FADE_AFTER_S ? 1 : Math.max(0, 1 - (s.t - T.FADE_AFTER_S) / T.FADE_S); if (s.op <= 0) s.members.clear(); } }
@@ -70,7 +79,7 @@ const HealthBars = (() => {
     for (const k of Object.keys(s.bars)) if (!seen.has(k)) { s.bars[k].el.remove(); delete s.bars[k]; }
     return { shown: s.members.size > 0 || named.size > 0 }; }
   function clear(id) { const s = S[id]; if (!s) return; s.L.remove(); delete S[id]; }
-  function state(id) { const s = S[id]; if (!s) return { on: false, fight: false, shown: false, bars: [], named: [] }; return { on: true, fight: s.fight, t: +s.t.toFixed(2), op: +s.op.toFixed(2), shown: s.members.size > 0 && s.op > 0, members: [...s.members], named: s.named.slice(),
+  function state(id) { const s = S[id]; if (!s) return { on: false, cover: false, fight: false, shown: false, bars: [], named: [] }; return { on: true, cover: !!s.cover, fight: s.fight, t: +s.t.toFixed(2), op: +s.op.toFixed(2), shown: !s.cover && s.members.size > 0 && s.op > 0, members: [...s.members], named: s.named.slice(),
     bars: Object.entries(s.bars).map(([k, b]) => ({ key: k, me: b.me, bar: !!b.barOn, row: !!b.rowOn, hp: b.hp, max: b.max, txt: b.txt, name: b.name, lv: b.lvTxt, lvCls: b.lvCls, fill: +b.f.toFixed(3), trail: +b.trail.toFixed(3), hold: +b.hold.toFixed(2), low: b.bar.classList.contains('low'), vis: b.vis, w: b.w, x: Math.round(b.x), y: Math.round(b.y), gap: b.gap, op: b.barOn ? +s.op.toFixed(2) : 0, inDom: !!b.el.parentNode })) }; }
-  return { frame, clear, state, measure, headOf, lvClass };
+  return { frame, clear, state, covered: worldCovered, measure, headOf, lvClass };
 })();

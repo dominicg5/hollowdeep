@@ -1161,7 +1161,8 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
   function onCityMap() { return (typeof ui === 'undefined' || ui.tab === 'city') && (typeof CityMap === 'undefined' || !CityMap.mapView || CityMap.mapView().mode !== 'dev'); }
   function hudBooted() { return typeof M3 !== 'undefined' && M3.st && !!M3.st.ok; }
-  function hudLoading() { const L = document.getElementById('cityLoader'); if (L && !L.classList.contains('hidden')) return true;
+  function hudLoading() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
+    const L = document.getElementById('cityLoader'); if (L && !L.classList.contains('hidden')) return true;
     if (typeof AreaLoader !== 'undefined' && AreaLoader.st && AreaLoader.st.on) return true;
     const A = document.getElementById('areaLoader'); return !!(A && A.classList.contains('on') && !A.classList.contains('out')); }
   function playHudOk() { return hudBooted() && !hudLoading() && onCityMap() && !overlayOpen(); }
