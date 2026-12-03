@@ -49,7 +49,7 @@ const HealthBars = (() => {
     if (typeof Explore !== 'undefined' && typeof Explore.playHudOk === 'function') return !Explore.playHudOk();
     return false; }
   function frame(id, o) { const T = D(), s = scope(id, o.host || document.body), dt = Math.min(o.dt || 0, 0.25), items = o.items || [];
-    const cover = s.host === document.body && worldCovered(); if (s.cover !== cover) { s.L.style.display = cover ? 'none' : ''; s.cover = cover; } if (cover) return { shown: false };
+    const cover = s.host === document.body && worldCovered(); if (s.cover !== cover) { s.L.style.display = cover ? 'none' : ''; s.cover = cover; } // keep plates in sync while hidden so they reappear in the right place when the overlay closes
     // the fight clock: bars only in a fight, FADE_AFTER_S after it ends they fade over FADE_S
     const fighting = items.filter((q) => q.fighting && !q.me); if (fighting.length) { s.fight = true; s.t = 0; s.op = 1; for (const q of fighting) s.members.add(q.key); for (const q of items) if (q.me) s.members.add(q.key); }
     else { if (s.fight) { s.fight = false; s.t = 0; } if (s.members.size) { s.t += dt; s.op = s.t <= T.FADE_AFTER_S ? 1 : Math.max(0, 1 - (s.t - T.FADE_AFTER_S) / T.FADE_S); if (s.op <= 0) s.members.clear(); } }
