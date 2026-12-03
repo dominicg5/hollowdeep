@@ -5,8 +5,8 @@
    tray with Now / Next / Max, a cost stepper, Confirm and Refund), Reset asks first, and the Combat Lv strip / Idle slots strip open the Level unlocks sheet.
    Laid out on Art's 390 x 844 pt stage (scaled down to fit smaller screens), short labels only (SHORT replaces the long NODES text).
    Points and node rules are the combat module's (src/combat.js, global Combat: NODES / nodeState / pointsLeft / addPoint / removePoint / resetPaid): nothing is
-   computed here, so spent points and the dev grant (Combat.DEV_POINTS) carry over unchanged. Idle slots: IdleSlots (src/idle_combat.js, centre open + one ring slot
-   per 10 Combat levels, Dominic's device exempt) when it is in the build, else the same 1 + min(8, floor(level / 10)) rule from IDLE_SLOT_LV below.
+   computed here, so spent points and the dev grant (Combat.DEV_POINTS) carry over unchanged. Idle slots: IdleSlots (src/idle_combat.js) owns the rule
+   (centre open + one ring slot per 10 Combat levels, Dominic's device exempt).
    Pictures: assets/ui/skill_menu/ (tools/skill_menu_assets.py: the v10 painting with Art's new rune ring decal laid in, the teal medallions). ---------- */
 const SkillTree = (() => {
   const A = 'assets/ui/skill_tree_crystal/', M = 'assets/ui/skill_menu/';
@@ -30,14 +30,12 @@ const SkillTree = (() => {
   const SHORT = { strength: '+1 Strength / pt', vigor: '+3 HP / pt', haste: '+1% attack speed / pt', heavy_blow: 'Every 5th hit \u00d71.5', boss_slayer: '+2% boss damage / pt', lifesteal: 'Heal 1% of damage / pt',
     quick_mend: 'Regen 2% \u2192 4% HP/s', second_wind: 'Heal 20% under 25% HP', victory_breath: 'Heal 5% on a kill', ward: 'Start fights with a 10% shield', guard: '+2 Defense / pt', parry: '+1% chance to block / pt',
     fortune: '+2% coin drops / pt', beast_lure: '+1% beast drops / pt', boss_lure: '+0.5% boss beast / pt' };
-  // Idle slots: the Lumen Circle's centre + 8 ring slots (clockwise from the far wall); the Combat level that opens each. IdleSlots (src/idle_combat.js) owns the rule when it is in the build.
+  // Idle slots: the Lumen Circle's centre + 8 ring slots (clockwise from the far wall). IdleSlots (src/idle_combat.js) owns the unlock rule (= 1 + min(8, floor(Combat level / 10)) slots open; Dominic's device exempt).
   const SLOT_IDS = ['c', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'], SLOT_NAMES = ['Centre', 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const IDLE_SLOT_LV = { c: 0, n: 10, ne: 20, e: 30, se: 40, s: 50, sw: 60, w: 70, nw: 80 }; // (= 1 + min(8, floor(Combat level / 10)) slots open)
-  const IS = () => { try { return typeof IdleSlots !== 'undefined' ? IdleSlots : null; } catch (e) { return null; } };
-  const slotNeed = (id) => { const q = IS(); return q && q.need ? q.need(id) : IDLE_SLOT_LV[id]; };
-  const slotOpen = (id) => { const q = IS(); return q ? !!q.open(id) : id === 'c' || Combat.level() >= IDLE_SLOT_LV[id]; };
+  const slotNeed = (id) => IdleSlots.need(id);
+  const slotOpen = (id) => !!IdleSlots.open(id);
   const slotsOpenN = () => SLOT_IDS.filter(slotOpen).length;
-  const slotNext = () => { const id = SLOT_IDS.filter((k) => !slotOpen(k)).sort((a, b) => slotNeed(a) - slotNeed(b))[0]; return id ? { id, lv: slotNeed(id) } : null; };
+  const slotNext = () => IdleSlots.next();
 
   const U = { view: 'tree', sub: 'might', sel: null, k: 1, reset: false, soon: null, scroll: 0 };
   const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
