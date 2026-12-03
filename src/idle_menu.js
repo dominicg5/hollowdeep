@@ -50,9 +50,10 @@ const IdleMenu = (() => {
   const drills = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
   const drillById = (id) => drills().find((d) => d.id === id) || null;
   const stop = (e) => e.stopPropagation();
+  const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
   const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || (t ? t[0].toUpperCase() + t.slice(1) : '—'); };
   // ---- the HUD button (where the Drills button was) ----
-  function hud(show) { css(); let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
+  function hud(show) { css(); show = !!show && !bootOn(); let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
     M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = drills().filter((d) => d.on).length, sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
     if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
@@ -109,7 +110,7 @@ const IdleMenu = (() => {
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
   // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
-  function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (!(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+  function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       c.innerHTML = `<h3>⚔️ ${IDLE_CFG.TEXT.away}</h3><div class="imDim">${T.combat}: ${esc(L.name)} for ${dur(L.ms)}${L.cappedFrom > L.ms ? ' (capped)' : ''}</div>`
         + (L.reason ? `<div class="imDim">${L.reason === 'nosword' ? 'She had no sword in hand' : esc(L.name) + ' was too strong'}: nothing earned.</div>` : `<div class="imChips"><span>${fmt(L.kills)} kills</span><span>+${fmt(L.xp)} XP</span><span>+${fmt(L.coins)} coins</span></div>${L.lost > 0 ? `<div class="imDim">${fmt(L.lost)} coins didn't fit in the backpack.</div>` : ''}`)
         + `<button>OK</button>`; }; show(); }
