@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='2dc870d4';
+<script>window.HD_BUILD='065eaaa2';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -984,7 +984,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
   function latest() { return fetch(base + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && /^[0-9a-f]{8}$/.test(j.b) ? j.b : null; }).catch(function () { return null; }); }
   function tried(b) { try { return sessionStorage.getItem('hdReload') === b; } catch (e) { return true; } }
   function mark(b) { try { sessionStorage.setItem('hdReload', b); } catch (e) {} }
-  window.hdReloadTo = function (url) { try { if (typeof save === 'function') save(); } catch (e) {} /* free the GPU memory now rather than when iOS gets round to it */
+  window.hdReloadTo = function (url) { window.__hdLeaving = true; /* (t891u: the context losses below are ours - hdGLGuard stays quiet) */ try { if (typeof save === 'function') save(); } catch (e) {} /* free the GPU memory now rather than when iOS gets round to it */
     try { var cs = document.querySelectorAll('canvas'); for (var i = 0; i < cs.length; i++) { var c = cs[i], g = null; try { g = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {} var x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) {}
     setTimeout(function () { location.replace(url || location.href); }, 30); };
   var url = function (b) { return base + '?v=' + b + location.hash; };
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2dc870d4</div>
-<script src="assets/vendor/three.min.js?v=2dc870d4"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 065eaaa2</div>
+<script src="assets/vendor/three.min.js?v=065eaaa2"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1089,6 +1089,13 @@ const QUALITY = (() => { const P = { high: { name: 'high', dpr: 2, shadowMap: 20
 /* (t421u/t422u) iOS memory at boot: a texture painted once on a canvas keeps that full-size canvas in RAM after the GPU has its copy (2048^2 = 16 MB each).
    For textures that are never repainted, drop the canvas pixels as soon as three.js has uploaded them (the GPU copy is what's drawn). Not for live canvases. */
 const HD_MEM = { freedMB: 0 };
+/* (t891u) a lost WebGL context (iOS frees one under GPU memory pressure) leaves that view black for good here: a phone's terrain / tile vertex arrays are let go after
+   upload (hdFreeGeo), so three.js's own restore could not rebuild them. Save and reload instead (a fresh page, its GPU memory back), with a short note; a tab that
+   lost it while hidden reloads when it is shown again. */
+function hdGLGuard(cv, name) { if (!cv || cv.__hdGuard) return cv; cv.__hdGuard = true; let tm = 0; const go = () => { if (document.hidden) { document.addEventListener('visibilitychange', go, { once: true }); return; }
+    try { if (typeof toast === 'function') toast('Graphics memory ran out - reloading'); } catch (e) {} clearTimeout(tm); tm = setTimeout(() => { if (window.hdReloadTo) window.hdReloadTo(location.href); else { try { save(); } catch (e) {} location.reload(); } }, 1200); };
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); HD_MEM.lost = (HD_MEM.lost || 0) + 1; HD_MEM.lostIn = name; if (!HD_MEM.noReload && !window.__hdLeaving) go(); }, false);
+  cv.addEventListener('webglcontextrestored', () => { HD_MEM.restored = (HD_MEM.restored || 0) + 1; }, false); return cv; }
 function hdFreeAfterUpload(t) { if (!t || !t.isTexture) return t; const prev = t.onUpdate; t.onUpdate = function (tx) { if (prev) prev.call(this, tx); tx.onUpdate = prev || null; const im = tx.image;
   if (im && typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement && im.width > 1) { HD_MEM.freedMB += im.width * im.height * 4 / 1048576; im.width = im.height = 1; } }; return t; }
 /* (t577u) iOS memory: a static mesh nothing raycasts or reads back (terrain tiles, crevice walls, ore-field ground) keeps its vertex arrays in RAM after the GPU
@@ -9630,7 +9637,7 @@ diffuseColor *= sdc;
     if (st.ok || st.building) return st.ok; if (!supported() || window.NO3D || location.protocol === 'file:') { st.no3d = true; return false; } // file:// pages taint WebGL textures: use the 2D painter there (no3d: the boot screen stops waiting on the 3D steps)
     st.building = true; const prog = onProgress || (() => {});
     cv3 = document.createElement('canvas'); cv3.id = 'city3d'; wrap.insertBefore(cv3, wrap.firstChild);
-    renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
+    renderer = new THREE.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); if (typeof hdGLGuard === 'function') hdGLGuard(cv3, 'map'); /* (t891u: a lost context saves + reloads) */ // MSAA: tree cut-outs, roofs and ridgelines were stair-stepped (the 'pixelated' look)
     renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; renderer.shadowMap.enabled = true; renderer.shadowMap.type = QUALITY.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.info.autoReset = false; /* st.tris/calls count the shadow pass too */
     scene = new THREE.Scene(); scene.background = new THREE.Color(0xbcd3e6); scene.fog = new THREE.Fog(0xbcd3e6, 1e4, 4e4);
     camera = new THREE.PerspectiveCamera(FOV, 1, 20, 2e5);
@@ -11246,6 +11253,8 @@ const PLAYGROUND_COMBAT = {
   // (arena28) lazy rows load by zone: once she (or, zoomed out, the camera's view) is within LOAD_M of the row's spawn (+ every metre the camera is pulled back past
   // 7 m), at most FETCHES GLB fetches at a time, nearest first. Once loaded a creature stays for the visit (pgaClose frees them all)
   LAZY: { LOAD_M: 13, FETCHES: 2 },
+  // (t891u, iPhone tab crash) phones only: arena / wild creature images bigger than this are resampled to it as they decode (src/creatures/creatures.js texCap) - the same pixels at phone size
+  MOBILE_TEX_MAX: 1024,
   // (arena28, iPhone frame cost) lazy rows only: a creature outside the camera's view is hidden and its clips step every HIDDEN_EVERY frames (the dt adds up, so its
   // timing holds); one farther than FAR_M from the camera steps every FAR_EVERY frames. The fight logic (walking, bites) runs every frame regardless
   CULL: { HIDDEN_EVERY: 4, FAR_M: 16, FAR_EVERY: 2, PAD_M: 0.4 },
@@ -12346,16 +12355,24 @@ const Creatures = (() => {
     PEND.f++; let pf = true; const pd = () => { if (pf) { pf = false; PEND.f--; } };
     S.p = fetch(D.model).then((r) => { if (!r.ok) throw new Error(id + ' ' + r.status); return r.arrayBuffer(); }).then((ab) => { const dv = new DataView(ab); let o = 12;
       while (o < ab.byteLength) { const len = dv.getUint32(o, true), type = dv.getUint32(o + 4, true); if (type === 0x4e4f534a) S.gl = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, o + 8, len))); else if (type === 0x004e4942) S.bin = new Uint8Array(ab, o + 8, len); o += 8 + len; }
-      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S); S.err = null; pd(); return true; }).catch((e) => { pd(); S.err = String(e); S.p = null; throw e; }); return S.p; }
+      if (!S.gl || !S.bin) throw new Error(id + ': bad glb'); S.tex = texs(S, D); S.err = null; pd(); return true; }).catch((e) => { pd(); S.err = String(e); S.p = null; throw e; }); return S.p; }
   // (GD-33) the GLB's embedded images as textures (glTF: sRGB colour, no flip), decoded in the background - drawn as soon as each image arrives
-  function texs(S) { const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
+  function texs(S, D) { const cap = texCap(D); const g = S.gl; return (g.textures || []).map((t) => { const src = t.source != null ? t.source : t.extensions && t.extensions.EXT_texture_webp ? t.extensions.EXT_texture_webp.source : null, im = g.images && g.images[src], /* (t740u: EXT_texture_webp - the browser decodes the WebP) */ bv = im && g.bufferViews[im.bufferView]; if (!bv) return null; const T = new THREE.Texture(); T.flipY = false; T.encoding = THREE.sRGBEncoding;
       const sp = (g.samplers || [])[t.sampler] || {}; if (sp.wrapS) T.wrapS = sp.wrapS; if (sp.wrapT) T.wrapT = sp.wrapT; if (sp.magFilter) T.magFilter = sp.magFilter; if (sp.minFilter) T.minFilter = sp.minFilter;
       const by = new Uint8Array(S.bin.buffer, S.bin.byteOffset + (bv.byteOffset || 0), bv.byteLength), key = texKey(by, im.mimeType, T); if (TXC.has(key)) return TXC.get(key); TXC.set(key, T); T.userData.texKey = key;
-      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); PEND.i++; I.onerror = () => { PEND.i--; }; I.onload = () => { PEND.i--; T.image = I; T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
+      const url = URL.createObjectURL(new Blob([by], { type: im.mimeType || 'image/jpeg' })), I = new Image(); PEND.i++; I.onerror = () => { PEND.i--; }; I.onload = () => { PEND.i--; T.image = capImg(I, cap); T.needsUpdate = true; URL.revokeObjectURL(url); }; I.src = url; return T; }); }
   /* (t777, iPhone memory - GD-1 was an iPhone reload crash) one Texture per distinct embedded image: keyed by its bytes (FNV-1a over all of them + length + type) and
      sampler, so a far stand-in (Art's lod_far packs the full model's image bytes unchanged, same UVs) draws with the full model's own Texture - one decode, one GPU
      upload - whichever of the two loads first, and images repeated across GLBs (the plain 2048 emissive most of the new monsters carry) are uploaded once */
   const TXC = new Map();
+  /* (t891u, iPhone Safari tab crash in the Attack arena) on a phone (QUALITY mobile) an arena / wild creature's embedded image larger than PLAYGROUND_COMBAT.MOBILE_TEX_MAX
+     (1024) is resampled to it once, as it decodes: the old 2048 atlases cost ~22 MB of GPU memory each (with mips) and the arena context held ~326 MB of them on top of
+     the map's own copies. At phone size and the arena's camera the GPU already samples their 1024 (or smaller) mip level, so what is drawn is the same; the decoded
+     16 MB bitmap is not kept either (the 4 MB canvas is the texture's image). Her body (asIs player rows), Theus, NPCs and the skill tree are never touched; nor is desktop. */
+  function texCap(D) { try { if (!D || D.asIs || typeof QUALITY === 'undefined' || QUALITY.name !== 'mobile' || typeof PLAYGROUND_COMBAT === 'undefined') return 0; const mx = PLAYGROUND_COMBAT.MOBILE_TEX_MAX; if (!mx) return 0;
+      const kind = String(D.id || '').replace(/_lod$/, ''); return PLAYGROUND_COMBAT.CREATURES.some((r) => r.id === kind) ? mx : 0; } catch (e) { return 0; } }
+  function capImg(I, cap) { const w = I.naturalWidth || I.width, h = I.naturalHeight || I.height; if (!cap || !w || !h || (w <= cap && h <= cap)) return I;
+    try { const k = cap / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(I, 0, 0, c.width, c.height); c.userData = { capFrom: [w, h] }; return c; } catch (e) { return I; } }
   function texKey(by, mime, T) { let h = 0x811c9dc5; for (let i = 0; i < by.length; i++) { h ^= by[i]; h = Math.imul(h, 0x01000193); } return [mime, by.length, (h >>> 0).toString(16), T.wrapS, T.wrapT, T.magFilter, T.minFilter].join('|'); }
   // (colour check, Dominic t628u) glTF base colour and emissive images are sRGB (as Art's viewer's GLTFLoader reads them); they were left at three's Linear default,
   // so on the sRGB-output map they drew lighter than his viewer. Only colour maps go through here - any data map (normal, metal/roughness) stays Linear
@@ -12484,7 +12501,7 @@ const Creatures = (() => {
     cp.traverse((n) => { if (!n.isSkinnedMesh) return; const sm = sL.get(n), sk = sm.skeleton.clone(); sk.bones = sm.skeleton.bones.map((b) => cL.get(b)); n.bind(sk, sm.bindMatrix.clone()); });
     const root = new THREE.Group(); root.name = T.id; root.add(cp); const bones = T.bones.map((b) => cL.get(b)), mats = T.mats;
     return player({ id: T.id, def: T.def, root, model: cp, clips: T.clips, mats, names: T.names, stripped: T.stripped, rest: T.rest, bones, clone: true }); }
-  return { pending: () => PEND.f + PEND.i, texCache: () => TXC, get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
+  return { pending: () => PEND.f + PEND.i, texCache: () => TXC, texCap: (id) => texCap(get(id)), get, load, make, clone, def: (id, row) => (XD[id] = Object.assign({}, row, { id })), gl: (id) => (ST[id] && ST[id].gl) || null, ready: (id) => !!(ST[id] && ST[id].gl), error: (id) => (ST[id] && ST[id].err) || null, get ids() { return Object.keys(CREATURE_DATA); } };
 })();
 /* ---------- (t772u, Dominic 29 Nov) MobFx: a procedural layer on top of Art's creature clips. Every number is in MOB_FX (src/creatures/data.js).
    Creatures' player() calls MobFx.install(I) on every instance (playground and map): it wraps the mixer's update so after each clip pose this layer adds
@@ -12624,7 +12641,7 @@ const MobFx = (() => {
       o.acc += dt; if (o.acc >= P.trailS / P.trail) { o.acc = 0; o.hist.unshift(o.g.position.clone()); if (o.hist.length > P.trail) o.hist.pop(); }
       for (let k = 0; k < o.tr.length; k++) { const sp = o.tr[k], h = o.hist[k]; if (!h) { sp.visible = false; continue; } sp.visible = true; sp.position.copy(h); const f = 1 - (k + 1) / (o.tr.length + 1); sp.scale.setScalar(P.size * P.haloK * 0.9 * f); sp.material.opacity = P.haloA * f; }
       if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7 };
-        flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } } } }
+        flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } o.par = o.aim = o.onHit = null; /* (t891u: a pooled shot no longer holds the arena it last flew in - its creatures' vertex arrays - after the arena closes) */ } } }
   function kick() { if (blRaf) return; let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pjStep(dt);
       for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= (c.grav || 6) * dt; c.sp.position.addScaledVector(c.v, dt); const fl = c.y0 != null ? c.y0 : 0.02; if (c.sp.position.y < fl) c.sp.position.y = fl; }
         if (c.t >= c.life) { if (c.sp.parent) c.sp.parent.remove(c.sp); c.sp.material.dispose(); BL.splice(i, 1); } } blRaf = (BL.length || PJ.live.length) ? requestAnimationFrame(step) : 0; }; blRaf = requestAnimationFrame(step); }
@@ -15190,6 +15207,7 @@ const CharView = (() => {
   const SOLO_STAGE = { bg: 0xc9c6c0, hemi: [0xffffff, 0x77736c, 0.42], dir: [[0xfff6ea, 0.58, [1.4, 3.2, 2.6]], [0xf0f0f4, 0.16, [-2.2, 1.2, 1.4]], [0xffffff, 0.3, [-1.6, 2.2, -2.6]]] };
   function initGL() { wrap = document.getElementById('charWrap'); canvas = document.getElementById('charCanvas');
     try { R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); } catch (e) { st.ok = false; return false; }
+    if (typeof hdGLGuard === 'function') hdGLGuard(canvas, 'char'); /* (t891u: a lost context saves + reloads) */
     R.setPixelRatio(Math.min(QUALITY.dpr, window.devicePixelRatio || 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.outputEncoding = CHAR_STAGE.out === 'sRGB' ? THREE.sRGBEncoding : THREE.LinearEncoding;
     scene = new THREE.Scene(); scene.background = cv(8, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6e7cc'); gr.addColorStop(0.55, '#e9c99a'); gr.addColorStop(1, '#b9814f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     cam = new THREE.PerspectiveCamera(26, 1, 0.1, 160);
@@ -15357,7 +15375,13 @@ const CharView = (() => {
     const sc0 = scene, b0 = PGA.blobMob; PGA.mobs = pgaRows().map((r, i) => { const C = Creatures.get(r.id), at = r.at || [0.38, 0, 0.95], bl = i ? b0.clone() : b0; if (i) { bl.material = b0.material.clone(); PGA.arena.add(bl); } bl.scale.setScalar(Math.max(1, (C.bodyR || 0) / 0.3)); bl.visible = false;
       return { id: r.id, mob: null, hp: C.hp, dead: 0, hunt: false, bite: 0, atkT: 1, once: 0, anim: null, wp: null, wt: 1.5 + i, leashD: null, aggro: 0, blobMob: bl, AT: at.slice(), home: [at[0], at[2]], roam: r.roam || 0, sink: 0, blk: 0, lazy: !!r.lazy, req: false }; });
     PGA.si = -1; PGA.tgt = 0; pgaUse(0);
-    PGA.mobs.forEach((sl, i) => { if (!sl.lazy) pgaLoadSlot(i); }); /* (arena28: the lazy rows load by zone - pgaLazy) */ }
+    pgaFreeMapCopies(); PGA.mobs.forEach((sl, i) => { if (!sl.lazy) pgaLoadSlot(i); }); /* (arena28: the lazy rows load by zone - pgaLazy) */ }
+  /* (t891u, iPhone Safari tab crash in the arena) the 3D map's WebGL context stays alive (paused) under the Character stage, and every creature / her
+     texture both draw (one Texture per image, src/creatures/creatures.js TXC) was held twice - once per context (~75 MB measured, her three 2048 maps included).
+     Opening the arena lets the map's copies go: dispose() frees a texture's GPU copy in every renderer and the stage re-uploads only what it draws next frame; back on
+     the map, it re-uploads what it draws there. Nothing about any picture changes - only which context holds it. */
+  function pgaFreeMapCopies() { const MR = typeof M3 !== 'undefined' && M3.renderer; if (!MR || MR === R || typeof Creatures === 'undefined' || !Creatures.texCache) return 0; let n = 0;
+    for (const t of Creatures.texCache().values()) { let up = false; try { up = !!MR.properties.get(t).__webglTexture; } catch (e) {} if (up) { t.dispose(); n++; } } PGA.freedMap = n; return n; }
   // (arena28) fetch + build slot i's creature (once); lazy rows come here from pgaLazy as she nears them
   function pgaLoadSlot(i) { const sl = PGA.mobs && PGA.mobs[i], sc0 = scene; if (!sl || sl.req) return; sl.req = true; if (sl.lazy) PGA.fetching++; const done = () => { if (sl.lazy) PGA.fetching = Math.max(0, PGA.fetching - 1); };
     Creatures.load(sl.id).then(() => { done(); if (!PGA.on || !SOLO.on || scene !== sc0 || !PGA.arena || PGA.mobs[i] !== sl) return; const m = Creatures.make(sl.id, { screenEnc: CHAR_STAGE.out === 'sRGB' }); /* (colour check) the stage encodes sRGB now: no srgbOut of their own (it would encode twice) */ if (!m) return; m.root.position.set(...sl.AT); m.root.rotation.y = Math.atan2(-sl.AT[0], -sl.AT[2]); PGA.arena.add(m.root);
@@ -15375,6 +15399,7 @@ const CharView = (() => {
     while (PGA.fetching < Z.FETCHES) { let bi = -1, bd = 1e9; for (let i = 0; i < L.length; i++) { const sl = L[i]; if (!sl.lazy || sl.req) continue; const d = Math.hypot(sl.home[0] - G.x, sl.home[1] - G.z); if (d < R0 && d < bd) { bd = d; bi = i; } } if (bi < 0) break; pgaLoadSlot(bi); } }
   function pgaClose() { if (!PGA.on) return; PGA.on = false; ashClear(); if (typeof CoinDrops !== 'undefined') CoinDrops.clear('pga'); if (typeof HealthBars !== 'undefined') HealthBars.clear('pga'); for (const sl of pgaSync()) { const m = sl.mob; sl.mob = null; if (m) { m.mixer.stopAllAction(); if (m.root.parent) m.root.parent.remove(m.root); dropObj(m.root); for (const q of m.mats) q.dispose(); } } PGA.mob = null; PGA.mobs = null; PGA.si = -1; PGA.tgt = 0; PGA.id = (pgaRows()[0] || { id: 'lumen_mushroom' }).id;
     if (PGA.arena) { if (PGA.arena.parent) PGA.arena.parent.remove(PGA.arena); dropObj(PGA.arena); PGA.arena.traverse((o) => { for (const q of [].concat(o.material || [])) q.dispose(); }); PGA.arena = null; }
+    try { if (R && R.renderLists) R.renderLists.dispose(); } catch (e) {} /* (t891u) the stage's render list kept the last arena frame's items (every creature's geometry and its vertex arrays) until the stage drew again - let them go now */
     if (scene) { for (const o of scene.userData.floor || []) o.visible = true; if (PGA.bg0 !== undefined) scene.background = PGA.bg0; } PGA.bg0 = undefined; if (st.gnd && st.gnd.arena) { st.gnd.exLeanS = 0; st.gnd = PGA.gnd0 || null; } PGA.gnd0 = null; PGA.G = null; PGA.eng = false; PGA.F = null; PGA.ko = 0;
     if (PGA.dist0 != null) st.dist = PGA.dist0; if (PGA.tilt0 !== null) st.tilt = PGA.tilt0; PGA.dist0 = null; PGA.tilt0 = null; pgaHud(); const w = wrap || document.getElementById('charWrap'); if (w) w.querySelectorAll('.pgaNum').forEach((e) => e.remove()); }
   // a floating number over the mushroom (or over her: me = true)
