@@ -24,6 +24,32 @@ const IDLE_CFG = {
   TEXT: { start: '⚔️ Idle combat: {name}', stop: 'Idle combat stopped', strong: '💫 {name} is too strong - idle combat stopped', none: 'No {name} nearby - idle combat stopped',
     tapStop: 'Idle combat stopped (you took over)', noSword: '🗡️ Hold a sword to idle fight (Backpack → equip one)', away: 'While you were away' },
 };
+// (Dominic, 2 Dec 2026) Idle Menu tether slots unlock with COMBAT level: the centre slot from the start, then one ring slot every 10 Combat levels.
+// OWNER: Dominic's own device skips the gate. There are no accounts (the save lives in the browser), so his device is marked once by opening the game with
+// ?owner=<code>: the code's SHA-256 must equal OWNER_HASH (the code itself is never in the source or a chat: hd-notes/idle/OWNER_CODE.txt); the hash is then
+// kept in localStorage OWNER_KEY. ?owner=off clears it. Anyone editing their own localStorage in dev tools could copy it, as they could edit their save.
+const IDLE_SLOTS = {
+  UNLOCK_LV: { c: 0, n: 10, ne: 20, e: 30, se: 40, s: 50, sw: 60, w: 70, nw: 80 }, // Combat level that opens each Lumen Circle slot (clockwise from the far wall)
+  LABEL: 'Combat Lv {n}',  // the short label a locked slot shows (Art's menu reads IdleSlots.label(id))
+  OWNER_KEY: 'hollowdeep.owner', OWNER_PARAM: 'owner',
+  OWNER_HASH: '8128a02c03b72acbd31833a7358d2b370267b4e6547ad4d4edd106a48bf00155',
+};
+const IdleSlots = (() => {
+  const T = IDLE_SLOTS;
+  const owner = () => { try { return localStorage.getItem(T.OWNER_KEY) === T.OWNER_HASH; } catch (e) { return false; } };
+  const lv = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
+  const need = (id) => (T.UNLOCK_LV[id] != null ? T.UNLOCK_LV[id] : Infinity);
+  const open = (id) => id === 'c' || owner() || lv() >= need(id);
+  const label = (id) => (open(id) ? '' : T.LABEL.replace('{n}', need(id)));
+  const next = () => { const L = Object.keys(T.UNLOCK_LV).filter((k) => !open(k)).sort((a, b) => need(a) - need(b)); return L.length ? { id: L[0], lv: need(L[0]) } : null; };
+  // the room's brass cap (se) comes off once its level gate is met
+  function sync() { if (typeof LumenCircle === 'undefined') return; for (const s of LumenCircle.slots()) if (LUMEN_CIRCLE_CFG.SLOTS.find((q) => q.id === s.id && q.locked) && s.locked && open(s.id)) LumenCircle.unlock(s.id); }
+  async function hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  async function claim(code) { if (code === 'off') { try { localStorage.removeItem(T.OWNER_KEY); } catch (e) {} return false; } if (!code || !(typeof crypto !== 'undefined' && crypto.subtle)) return false;
+    const h = await hex(String(code)); if (h !== T.OWNER_HASH) return false; try { localStorage.setItem(T.OWNER_KEY, h); } catch (e) { return false; } sync(); return true; }
+  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); }); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) {}
+  return { CFG: T, open, label, need, next, owner, claim, sync };
+})();
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, koWas: false, ko: 0, walkT: 0, tgt: null, credited: null, restOn: false };
   const has = () => typeof S !== 'undefined' && !!S;

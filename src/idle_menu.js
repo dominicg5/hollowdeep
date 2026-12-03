@@ -7,7 +7,7 @@ const IDLE_MENU = {
   REFRESH_MS: 1000,                    // the open menu refreshes this often
   TEXT: { title: 'Idle', centreEmpty: 'Tether her here', intro: 'Tether her to the centre slot to idle. Pick a creature: she walks there and keeps fighting that kind, even while the game is closed.',
     combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies within 300 m. Walk somewhere wild first.', strong: 'Too strong', noSword: 'Needs a sword in hand', stop: 'Stop', change: 'Change target', back: 'Back',
-    allDrills: 'All drills', close: 'Close', locked: '🔒 This slot is capped: it can\'t be linked yet', noDrills: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
+    allDrills: 'All drills', close: 'Close', locked: '🔒 This slot is capped: it can\'t be linked yet', unlockAt: 'Opens at Combat Lv {n}. One ring slot opens every 10 Combat levels.', noDrills: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', emptySlot: 'Empty slot · link a drill',
     states: { walking: 'Walking to target', fighting: 'Fighting', resting: 'Resting (low HP)', waiting: 'Waiting for respawn', ko: 'Knocked out', paused: 'Paused (not on the map)' } },
 };
@@ -69,11 +69,12 @@ const IdleMenu = (() => {
   function view(v) { M.view = v; M.sig = ''; render(); }
   // ---- the circle ----
   function slotInfo(s) { const m = IdleCombat.main(); if (s.id === 'c') return m ? { cls: 'on', ico: '⚔️', lab: esc(m.name) } : { cls: '', ico: '✦', lab: esc(T.centreEmpty) };
+    if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(s.id)) return { cls: 'lock', ico: '🔒', lab: esc(IdleSlots.label(s.id)), lv: IdleSlots.need(s.id) }; /* (the label hook: data-lock-lv + IdleSlots.label) */
     if (s.locked) return { cls: 'lock', ico: '🔒', lab: 'Capped' }; const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', ico: '＋', lab: esc((LUMEN_CIRCLE_CFG.NAMES[s.id] || s.id)) };
     const ore = oreName(d.type); return { cls: d.off ? 'on paused' : d.on ? 'on' : 'stall', ico: '⛏', lab: esc(ore) + '<br>' + (d.off ? 'paused' : d.on ? 'running' : 'stalled') }; }
   function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', ring: 'centre', angle: null }], R = IDLE_MENU.R, c = 150;
     return `<div class="imCircle">` + slots.map((s) => { const i = slotInfo(s), z = s.id === 'c' ? IDLE_MENU.CENTRE : IDLE_MENU.SLOT, a = (s.angle || 0) * Math.PI / 180, x = s.id === 'c' ? c : c + Math.sin(a) * R, y = s.id === 'c' ? c : c - Math.cos(a) * R;
-      return `<button class="imSlot ${s.id === 'c' ? 'c ' : ''}${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="Slot ${esc(s.id)}"><i>${i.ico}</i><span>${i.lab}</span></button>`; }).join('') + `</div>`; }
+      return `<button class="imSlot ${s.id === 'c' ? 'c ' : ''}${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="Slot ${esc(s.id)}"><i>${i.ico}</i><span>${i.lab}</span></button>`; }).join('') + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
   const rateChips = (r) => r && r.ok ? `<span>≈ ${fmt(r.xpH)} XP/h</span><span>≈ ${fmt(r.coinsH)} coins/h</span>` : `<span>${why(r)}</span>`;
@@ -89,7 +90,8 @@ const IdleMenu = (() => {
       + `<div class="imBtns"><button class="imB" data-act="list">${T.change}</button><button class="imB ghost" data-act="stop">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? d.tier : 'no bit'; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
     return { ore, bit, oh, st: Explore.drillStatusText ? Explore.drillStatusText(d) : (d.on ? 'Running' : 'Idle') }; }
-  function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = LUMEN_CIRCLE_CFG.NAMES[id] || id; if (!s) return ''; if (s.locked) return `<h3>${esc(name)}</h3><div class="imDim">${T.locked}</div>`;
+  function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = LUMEN_CIRCLE_CFG.NAMES[id] || id; if (!s) return '';
+    if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(id)) return `<h3>🔒 ${esc(name)}</h3><div class="imDim">${esc(T.unlockAt.replace('{n}', IdleSlots.need(id)))}</div>`; if (s.locked) return `<h3>${esc(name)}</h3><div class="imDim">${T.locked}</div>`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
     if (cur && M.view !== 'link') { const x = drillLine(cur);
       return `<h3>⛏ ${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</h3><div class="imChips"><span>${esc(x.ore)}</span><span>${esc(x.bit)} bit</span><span>${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</span><span>${esc(x.st)}</span></div>`
@@ -97,7 +99,7 @@ const IdleMenu = (() => {
     return `<h3>${esc(name)} · ${cur ? T.changeDrill : T.emptySlot}</h3><div class="imList">` + (D.length ? D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><div><b>${esc(d.name || x.ore + ' drill')}</b><div class="imDim">${esc(x.ore)} · ${esc(x.bit)} bit · ${esc(x.st)}${o ? ' · in ' + esc(LUMEN_CIRCLE_CFG.NAMES[o.id] || o.id) : ''}</div></div>${on ? '' : `<button class="imB alt" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') : `<div class="imDim">${T.noDrills}</div>`)
       + `</div>` + (cur ? `<div class="imBtns"><button class="imB ghost" data-act="back">${T.back}</button></div>` : ''); }
-  function render() { const d = el(); if (!M.on) return; const html = `<div class="imCard"><div class="imHead"><h2>✦ ${T.title}</h2><button class="imX" data-act="close" aria-label="Close">✕</button></div>${circleHTML()}<div class="imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+  function render() { const d = el(); if (!M.on) return; if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); const html = `<div class="imCard"><div class="imHead"><h2>✦ ${T.title}</h2><button class="imX" data-act="close" aria-label="Close">✕</button></div>${circleHTML()}<div class="imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
       + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div>`;
     if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
   function onClick(e) { if (e.target === M.el) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);

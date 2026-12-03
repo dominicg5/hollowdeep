@@ -65,7 +65,8 @@ const LumenCircle = (() => {
     return { x, y: y + C.SIGIL.mapY * WS, z }; }
   function anchorFor(task) { const d = drillOf(task); if (d && !taskAt[task]) setTaskAnchor(task, () => drillWorld(d.id)); }
   // link a slot to a drill (activates it); the drill leaves any other slot it was on
-  function link(id, drillId) { if (!BY[id] || locked(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
+  const gated = (id) => typeof IdleSlots !== 'undefined' && !IdleSlots.open(id); // (Dominic 2 Dec) ring slots open with Combat level (src/idle_combat.js IDLE_SLOTS)
+  function link(id, drillId) { if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
     for (const k in T.task) if (k !== id && T.task[k] === task) { delete T.task[k]; delete T.active[k]; fire(k); }
     anchorFor(task); setTask(id, task); setActive(id, true); return true; }
   function unlink(id) { if (!BY[id]) return false; setActive(id, false); setTask(id, null); return true; }
@@ -78,7 +79,7 @@ const LumenCircle = (() => {
   // ---- the picker (tap a slot in the room): the tethered field drills, Link / Move here / Unlink ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function drillLine(d) { let st2 = d.on ? 'Running' : 'Idle'; try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); if (d.on) st2 += ' \u00b7 ' + (Math.round(f.oreH * 10) / 10).toFixed(1) + ' ore/h'; } } catch (e) {} return st2; }
-  function openPicker(id) { if (!BY[id]) return false; if (locked(id)) { if (typeof toast === 'function') toast(C.TEXT.locked); return false; } if (typeof openModal !== 'function') return false; sync(true);
+  function openPicker(id) { if (!BY[id]) return false; if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); if (locked(id)) { if (typeof toast === 'function') toast(C.TEXT.locked); return false; } if (gated(id)) { if (typeof toast === 'function') toast('🔒 ' + IdleSlots.label(id)); return false; } if (typeof openModal !== 'function') return false; sync(true);
     const X = C.TEXT, T = st(), cur = linkOf(id), L = linkable(), slotOf = (did) => Object.keys(T.task).find((k) => T.task[k] === C.LINK.PREFIX + did);
     const rows = L.map((d) => { const on = d.id === cur, other = !on && slotOf(d.id), btn = on ? `<button class="btn ghost sm" data-lc="unlink">${X.unlink}</button>` : `<button class="btn sm" data-lc="link" data-id="${esc(d.id)}">${other ? X.move : X.link}</button>`;
       return `<div class="switch" data-lc-row="${esc(d.id)}"><div><b>${esc(d.name || d.id)}</b><div class="dim">${esc(drillLine(d))}${other ? ' \u00b7 ' + esc(X.elsewhere.replace('{slot}', C.NAMES[other] || other)) : ''}${on ? ' \u00b7 ' + esc(X.linked) + ' this slot' : ''}</div></div>${btn}</div>`; }).join('');
@@ -112,5 +113,5 @@ const LumenCircle = (() => {
   window.addEventListener('hd:lumencircle', () => { const T = st(); for (const k in SG.room) if (!T.active[k]) SG.room[k].visible = false; clearMapSigils(); });
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
-  return { CFG: C, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
+  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
 })();
