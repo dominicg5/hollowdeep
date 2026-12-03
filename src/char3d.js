@@ -2380,11 +2380,15 @@ const CharView = (() => {
     return { any, eff, hold, tool, run: !!SWG.run, sheathed: false, swIdle, tw: toolStowed(), toolAct, pick: pk, pickRun: tool === 'pick' && !!SWG.run, lock: isLockedIn() }; }
   // (Dominic via Art, 2 Dec, lockin_halo_v1) LOCKED IN: 'mine' = she stands at an ore node / cliff vein with the pickaxe going (the map's Explore.mineStart and the Ledge cliff set gnd.mine, and clear it when she walks off; the Character view's Mine pose is a preview, not a lock);
   // 'fight' = engaged with a creature (the map's WorldGolems.W.eng - golems and wild creatures, run-up included - or the playground arena's PGA.eng; knocked out / target dead = not locked) - the lock-in halo (src/lockin_halo.js) shows while this is set
-  function isLockedIn() { /* (the ONE place the lock-in halo asks; hd-idle's single idle-state value, S.idle.main = { mode: 'combat' | 'mining' | ..., target }, is read here once it exists - any other mode falls through to the live map / arena states below) */
-    const IM = typeof S !== 'undefined' && S && S.idle && S.idle.main; if (IM && IM.mode) { if (IM.mode === 'combat' && IM.target != null) return 'fight'; if (IM.mode === 'mining' || IM.mode === 'mine') return 'mine'; }
-    const G = st.gnd; if (G && G.mine && !G.goal && !st.me && (!st.explore || (typeof Explore !== 'undefined' && Explore.ORE && Explore.ORE.mining))) return 'mine'; /* (on the map the node being struck is ORE.mining, which Explore.oreTick drops as soon as she walks off) */
-    if (st.explore && typeof WorldGolems !== 'undefined') { const W = WorldGolems.W; if (W && W.eng && W.tgt && !(W.tgt.dead > 0) && !(W.ko > 0)) return 'fight'; }
-    if (PGA.on && PGA.eng && !(PGA.ko > 0) && !(PGA.dead > 0)) return 'fight'; return null; }
+  function isLockedIn() { /* (Dominic t894u: the halo is ONLY for an activity she is doing in idle mode - never a manual fight or a manual mine. The one helper the lock-in halo asks.
+     hd-idle's S.idle = { v, main, last }; main is null | { mode: 'combat' | 'mining', target, state, kind, ... }. IdleCombat.main() / lockedIn() expose the same object when that module is loaded.
+     'combat' shows the halo only with a live target AND she is engaged (WorldGolems.W.eng, or state 'fighting'). 'mining' / 'mine' only while she is actually striking a node. Walking / resting / paused / a manual engage or mine do not count.) */
+    const IM = (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main()) || (typeof S !== 'undefined' && S && S.idle && S.idle.main) || null;
+    if (!IM || !IM.mode) return null;
+    if (IM.mode === 'combat') { if (IM.target == null) return null; if (IM.state === 'fighting') return 'fight';
+      const W = typeof WorldGolems !== 'undefined' && WorldGolems.W; if (W && W.eng && W.tgt && !(W.tgt.dead > 0) && !(W.ko > 0) && (W.tgt.id === IM.target || IM.kind && W.tgt.kind === IM.kind)) return 'fight'; return null; }
+    if (IM.mode === 'mining' || IM.mode === 'mine') { const G = st.gnd; if (G && G.mine && !G.goal && (!st.explore || (typeof Explore !== 'undefined' && Explore.ORE && Explore.ORE.mining))) return 'mine'; return null; }
+    return null; }
   const eqPickOn = () => typeof Equip === 'undefined' || Equip.pickOn();
   // the run just ended (or began): re-read the live gear so nothing put away meanwhile comes back - a sword cleared from the save stays off her, the pickaxe mesh is
   // whatever S.pickGrade says now (the Stickaxe after an unequip), unless the Character view's Try gear preview is showing one on purpose

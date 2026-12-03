@@ -3,7 +3,7 @@
    with a creature: the map's golems and wild creatures, the playground arena) - and fades in and out. Looks and placement only: it is the drill's halo recipe
    (src/field_drill.js haloMat: teal 0x3ff0e4, normal blend, soft mist across the band, bright inner / outer rims, rune glyphs, sparkles, the same slow pulse and spin)
    re-proportioned to a thin band with a wispy glow round it, in two flat planes: the glyph ring and a counter-turning additive mist. No lights, two small meshes,
-   two cached canvas textures. It is a child of her rig root, so it takes her map scale and never touches her body. CharView decides WHEN (isLockedIn, via gearNow().lock). ---------- */
+   two cached canvas textures. It is a child of her rig root, so it takes her map scale and never touches her body. CharView.isLockedIn decides WHEN (t894u: only idle combat / idle mining, via gearNow().lock). ---------- */
 const LockInHalo = (() => {
   const CFG = {
     ON: true,
@@ -45,7 +45,7 @@ const LockInHalo = (() => {
     const ring = new THREE.Mesh(GEO, mk(T.ring, false)), mist = new THREE.Mesh(GEO, mk(T.mist, true)); ring.name = 'ring'; mist.name = 'mist'; mist.scale.set(1.12, 1, 1.12); mist.position.y = -0.01; ring.renderOrder = CFG.RENDER_ORDER + 1; mist.renderOrder = CFG.RENDER_ORDER;
     for (const m of [ring, mist]) { m.userData.noTone = true; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; g.add(m); }
     g.userData = { ring, mist, a: 0, t: 0, spin: CFG.SPIN, noTone: true, lin: null }; g.scale.setScalar(CFG.R); return g; }
-  // rig = the rig ({ root }); lock = null | 'mine' | 'fight' (CharView.isLockedIn via gearNow().lock); linear = she is drawn in the map's overlay pass (linear output, no tone mapping)
+  // rig = the rig ({ root }); lock = null | 'mine' | 'fight' (CharView.isLockedIn: only while S.idle.main is an idle combat she's engaged in, or idle mining she's actually doing); linear = she is drawn in the map's overlay pass (linear output, no tone mapping)
   function tick(rig, lock, dt, linear) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
     if (!g) { if (!want) return null; g = rig.halo = build(); } if (g.parent !== rig.root) rig.root.add(g);
     const u = g.userData; u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
