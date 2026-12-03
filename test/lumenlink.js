@@ -13,6 +13,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.goto(URL + '?t=' + Date.now(), { timeout: 90000, waitUntil: 'load' }); await boot();
   const r = await p.evaluate(async () => { const o = {}, V = CharView, st = V.st, HM = V.HM, LC = LumenCircle, sim = (n) => V.sim(1 / 30, n), WS = Explore.WS;
     // a field drill on a Ledge Tether (as test/drillsplit.js sets one up)
+    if (!S.combat) Combat.migrate(); S.combat.xp = Math.max(S.combat.xp || 0, Math.ceil(Combat.xpTo(20))); /* (Dominic 2 Dec: ring slots open with Combat level - n at 10, ne at 20; se stays shut below 40) */
     Skills.migrate(); S.skills.mining = Math.max(S.skills.mining || 0, Skills.xpToReach(10)); /* (a fresh save has no drill slot until Mining 5: give slots, as test/drillsplit.js does) */
     Explore.build(); if (S.backpack) delete S.backpack['stand:drill']; if (Craft.get('bag', 'bit:bronze') < 4) Craft.add('bag', 'bit:bronze', 4);
     for (const id of Object.keys(Craft.ITEMS)) if (Craft.ITEMS[id].kind === 'teth') { const have = Craft.have(id); if (have < 8000) Craft.add('bag', id, 8000 - (Craft.get('bag', id) || 0)); }
@@ -49,10 +50,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       // the tether unplugged -> the link clears; then the drill gone -> the link clears
       // (v7 / t860u) field tethers are gone, so unplugging is retired; picking the drill up still clears the link
       LC.link('n', did); sim(3); LC.tickMap(1 / 30); const on1 = [(LC.sigils().room.n || {}).visible, !!(LC.sigils().map.n && LC.sigils().map.n.visible)];
-      const l2 = LC.link('w', did); sim(3); const on2 = (LC.sigils().room.w || {}).visible; const D = Explore.drillState();
+      const l2 = LC.link('ne', did); sim(3); const on2 = (LC.sigils().room.ne || {}).visible; const D = Explore.drillState();
       const picked = Explore.drillPickUp(d) !== false; LC.sync(true); sim(3); LC.tickMap(1 / 30);
       o.unplug = { on1, retired: true };
-      o.gone = { l2, on2, picked, linkOf: LC.linkOf('w'), room: !!(LC.sigils().room.w && LC.sigils().room.w.visible), map: !!(LC.sigils().map.w && LC.sigils().map.w.visible), task: S.lumenCircle.task.w || null }; return o; }, r.drill.id).catch((e) => ({ err: e.message + ' ' + e.stack }));
+      o.gone = { l2, on2, picked, linkOf: LC.linkOf('ne'), room: !!(LC.sigils().room.ne && LC.sigils().room.ne.visible), map: !!(LC.sigils().map.ne && LC.sigils().map.ne.visible), task: S.lumenCircle.task.ne || null }; return o; }, r.drill.id).catch((e) => ({ err: e.message + ' ' + e.stack }));
     console.log(JSON.stringify(r2).slice(0, 2000)); }
   ok(!r.err && r2 && !r2.err, 'ran ' + (r.err || (r2 && r2.err) || ''));
   if (!r.err && r2 && !r2.err) {
