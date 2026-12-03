@@ -58,8 +58,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const maxes = { strength: 40, vigor: 50, haste: 15, boss_slayer: 10, lifesteal: 10, fortune: 15, beast_lure: 10 }, maxOk = Object.entries(maxes).every(([k, v]) => C.NODE[k].max === v);
     o.tree = { capS, caps, req19, req20, guard, budget, costOk, maxOk, ids: C.NODES.map((x) => x.id).join(',') };
     { const bl = C.NODE.boss_lure, be = C.NODE.beast_lure, ids = C.NODES.map((x) => x.id), q = fresh(); C.setLevel(300, q); q.skill = { boss_lure: 10 }; const qs = C.playerStats(q, { L: null, R: null });
-      o.boss = { ids: ids.slice(-2), node: bl && [bl.name, bl.sub, bl.max, bl.cost, bl.per && bl.per.bossBeastMult], base: C.BOSS_BEAST_BASE, c0: C.bossBeastChance(0.01), c10: C.bossBeastChance(0.01, qs), beast10: C.beastChance(0.01, qs) };
-      o.boss.ok = !!bl && ids.indexOf('boss_lure') === ids.indexOf('beast_lure') + 1 && bl.sub === 'spoils' && bl.max === be.max && bl.cost === be.cost && near(bl.per.bossBeastMult, be.per.beastMult / 2) && near(C.BOSS_BEAST_BASE, 0.1) && near(o.boss.c0, 0.001) && near(o.boss.c10, 0.001 * 1.05) && near(o.boss.beast10, 0.01); }
+      o.boss = { ids: ids.slice(-2), node: bl && [bl.name, bl.sub, bl.max, bl.cost, bl.per && bl.per.bossBeastMult], c0: C.bossBeastChance(0.01), c10: C.bossBeastChance(0.01, qs), beast10: C.beastChance(0.01, qs) };
+      o.boss.ok = !!bl && ids.indexOf('boss_lure') === ids.indexOf('beast_lure') + 1 && bl.sub === 'spoils' && bl.max === be.max && bl.cost === be.cost && near(bl.per.bossBeastMult, be.per.beastMult / 2) && near(o.boss.c0, 0.01) && near(o.boss.c10, 0.01 * 1.05) && near(o.boss.beast10, 0.01); }
     o.treeOk = capS && caps && req19 && req20 && guard && budget && costOk && maxOk;
     // node effects
     const e = fresh(); C.setLevel(300, e); e.skill = { haste: 15, boss_slayer: 10, lifesteal: 10, quick_mend: 1, fortune: 15, beast_lure: 10, ward: 1 }; const es = C.playerStats(e, { L: null, R: null });
@@ -91,7 +91,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(R.exampleOk, 'Lv 300 + T10 Ember Onyx pair + maxed Might = 277 Str / 681 HP / 136 Acc ' + JSON.stringify(R.example));
   ok(R.hitOk, 'hit chance: Acc / (Def + 100), linear to 50%, eased toward the 60% cap, never past it ' + JSON.stringify(R.hit));
   ok(R.dmgOk, 'damage: a hit deals full Str, a miss 0..Str; Heavy blow 1.5x on every 5th swing; Boss slayer ' + JSON.stringify(R.dmg));
-  ok(R.boss && R.boss.ok, 'Boss Lure (t633u): a Spoils node beside Beast lure, same max + cost, half its per-rank bonus; bossBeastChance = base x BOSS_BEAST_BASE (1/10) x Boss Lure ' + JSON.stringify(R.boss));
+  ok(R.boss && R.boss.ok, 'Boss Lure (t633u): a Spoils node beside Beast lure, same max + cost, half its per-rank bonus; bossBeastChance = its own base x Boss Lure (3 Dec: boss capture chance is a table in BEAST_CFG, no 1/10 placeholder) ' + JSON.stringify(R.boss));
   ok(R.dev[0] === 300 && R.dev[1] === 300 && R.dev[2] === 4 && R.dev[3] && R.dev[4] === 300 && R.devOff.join() === '0,4' && R.dev[5] === 211 /* (GD-15: + Guard 25 + Parry 10) */ && R.dev[6] === 0, `dev grant (t638u): DEV_POINTS 300 gives 300 points without changing Combat XP / level; set to 0 it's 1 per level again ${JSON.stringify([R.dev, R.devOff])}`);
   ok(R.treeOk, 'skill tree: node caps, costs, 20-in-Might prerequisites, the point budget, removal protects prerequisites ' + JSON.stringify(R.tree));
   ok(R.fxOk, 'node effects: Haste, Boss slayer, Lifesteal, Quick mend regen 4%, Fortune, Beast lure; no regen in combat ' + JSON.stringify(R.fx));

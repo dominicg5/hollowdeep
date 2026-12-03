@@ -133,8 +133,9 @@ const IdleCombat = (() => {
     const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
     for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
     let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
+    let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0 }); } catch (e) { console.error(e); } // (Tether Beasts) beast XP + captures for the kills while away
     m.kills += kills; m.xp += xp; m.coins += got;
-    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
+    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
     if (typeof save === 'function') save(); try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {} return L; }
   // the away hook: the game's own away path (init() on load, tick() after a long hidden tab) -> awayReturn(sum); sum.cappedFrom is GAME ms (x speed())
   if (typeof awayReturn === 'function' && !awayReturn._idle) { const a0 = awayReturn; awayReturn = function (sum) { const r = a0.apply(this, arguments); try { const sp = typeof speed === 'function' ? speed() : 1; settle(((sum && (sum.cappedFrom || sum.gameMs)) || 0) / sp); } catch (e) { console.error(e); } return r; }; awayReturn._idle = true; }

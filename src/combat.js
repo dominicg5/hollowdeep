@@ -125,9 +125,8 @@ const Combat = (() => {
   // spoils
   const coinDrop = (base, stats) => base * ((stats && stats.coinMult) || 1);
   const beastChance = (base, stats) => base * ((stats && stats.beastMult) || 1);
-  // a boss's beast version: BOSS_BEAST_BASE x the normal creature's base chance (placeholder 1/10 until Dominic gives numbers), times Boss Lure
-  const BOSS_BEAST_BASE = 0.1;
-  const bossBeastChance = (base, stats) => base * BOSS_BEAST_BASE * ((stats && stats.bossBeastMult) || 1);
+  // a boss's beast version: its own base chance (BEAST_CFG.CAPTURE.boss, Dominic 3 Dec: chance only, never a pity), times Boss Lure
+  const bossBeastChance = (base, stats) => base * ((stats && stats.bossBeastMult) || 1);
 
   // ---- still to come (Dominic: stub only, nothing invented) ----
   const creature = (depth) => null; // creature HP / Defense per depth: not designed yet
@@ -143,5 +142,5 @@ const Combat = (() => {
     tierMult, pairStats, swordStats, fmt, swordUnlock, canEquip, migrate, level, levelFromXp, addXp, setLevel, xpTo,
     get DEV_POINTS() { return DEV_POINTS; }, set DEV_POINTS(v) { DEV_POINTS = Math.max(0, Math.floor(+v || 0)); },
     ranks, subSpent, reqSpent, pointsTotal, pointsSpent, pointsLeft, branchSpent, branchMax, reqMet, whyNot, canAdd, addPoint, canRemove, removePoint, resetTree, RESET_COST, canReset, resetPaid, nodeState, treeState, applyNodes,
-    equippedSwords, playerStats, hitChance, rollDamage, swingTime, newFight, fightHeal, fightDealt, fightKill, fightHurt, regenPerSec, coinDrop, beastChance, BOSS_BEAST_BASE, bossBeastChance, creature, beastSlots };
+    equippedSwords, playerStats, hitChance, rollDamage, swingTime, newFight, fightHeal, fightDealt, fightKill, fightHurt, regenPerSec, coinDrop, beastChance, bossBeastChance, creature, beastSlots };
 })();

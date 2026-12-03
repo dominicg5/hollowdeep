@@ -9,7 +9,7 @@
    Her pose / gear is still decided in one place (CharView gearNow + artPoseAsIs) - it reads Equip.pickOn() and the save's swords. */
 const EQUIP_CFG = {
   V: 1,
-  PET_SLOTS: 3, PET_OPEN: 1, PET_UNLOCK_LV: [0, null, null], // null = requirement not decided yet ('Unlock Lv N' placeholder on Art's locked slot)
+  PET_SLOTS: 3, // the three Tether Beast slots (open at Combat Lv 1 / 100 / 220: Combat.BEAST_SLOT_LEVELS; the beasts in them: Beasts.activeUid(i), src/beasts/beasts.js)
   START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
@@ -39,10 +39,10 @@ const Equip = (() => {
   const canMine = () => pickOn();
   function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
   const pickName = () => { const id = W().pick, c = Cr(); return id && c ? c.nm(id) : 'Stickaxe'; };
-  function state() { const E = eq(), sw = swords(), p = pickOn(), lock = (i) => i >= C.PET_OPEN;
+  function state() { const E = eq(), sw = swords(), p = pickOn(), cb = typeof Combat !== 'undefined' ? Combat : null, lock = (i) => !(cb && cb.beastSlots ? i < cb.beastSlots() : i < 1);
     const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
     return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : swS(sw[1], 'L'), tether: null,
-      pets: E.pets.map((id, i) => ({ id: lock(i) ? null : id, locked: lock(i), lv: C.PET_UNLOCK_LV[i] })) }; }
+      pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
   const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
   // equip a pickaxe (an item id, or null / 'stick' for the Stickaxe): both tool slots; any swords come off (they stay in the backpack)

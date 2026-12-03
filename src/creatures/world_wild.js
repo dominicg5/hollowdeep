@@ -10,7 +10,7 @@
 const WorldWild = (() => {
   const D = () => WILD_SPAWNS, WS = () => Explore.WS, rows = {}, st = { zones: 0, n: 0, placed: 0, tries: 0, ring: 0, unfixed: 0, ms: 0 };
   function stats(lv) { const T = D().TIERS; let a = T[0], b = T[1]; for (let i = 0; i < T.length - 1; i++) { a = T[i]; b = T[i + 1]; if (lv <= b[0]) break; }
-    const t = (lv - a[0]) / (b[0] - a[0]), f = (k) => Math.round(a[k] + (b[k] - a[k]) * t), hp = f(1); return { level: lv, hp, str: Math.max(1, f(2)), def: Math.max(0, f(3)), acc: f(4), xp: 4 * hp }; }
+    const t = (lv - a[0]) / (b[0] - a[0]), f = (k) => Math.round(a[k] + (b[k] - a[k]) * t), hp = f(1); return { level: lv, hp, str: Math.max(1, f(2)), def: Math.max(0, f(3)), acc: f(4), xp: creatureXp(hp, lv) }; }
   function row(kind) { if (rows[kind]) return rows[kind]; const C = Creatures.get(kind), lv = D().LEVEL[kind]; if (!C || !lv) return null;
     return (rows[kind] = Object.assign({}, C, stats(lv), { wild: true, boss: D().BOSSES.includes(kind) })); }
   // the wild entries: one pseudo-field per zone, COUNT / BOSS_COUNT creatures (as the zone table splits them), a seeded first pick inside the zone
