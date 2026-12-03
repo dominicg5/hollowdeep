@@ -1,108 +1,191 @@
-/* ---------- (Dominic t888u) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle (src/lumen_circle.js): the centre tether slot is hers
-   (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own (se capped), each linkable to a field drill. PLACEHOLDER LOOK: Art designs the final
-   menu; every visual lives in IDLE_MENU_CSS + the small html builders below, so restyling touches only this file.
+/* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
+   (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
+   once its Combat level is reached (IDLE_SLOTS in src/idle_combat.js). The look is Art's v2 (/workspace/mia/ui/idle_menu_v2): sprites exported from Art's own kit
+   into assets/ui/idle/ (plate, sockets in every state, badges, glyphs, HUD button), creature icons baked from the in-game models (assets/ui/creatures/,
+   tools/bake_creature_icons.js), ore icons from the game's items. Short labels only. Every size / text / path is in IDLE_MENU; every style in IDLE_MENU_CSS.
    IdleMenu.hud(show) - the HUD button (called from Explore.drillHud with playHudOk()); IdleMenu.open() / close() / select(slotId) / view('list'). ---------- */
 const IDLE_MENU = {
-  R: 118, SLOT: 52, CENTRE: 74,        // ring radius, outer / centre slot size (px)
-  REFRESH_MS: 1000,                    // the open menu refreshes this often
-  TEXT: { title: 'Idle', centreEmpty: 'Tether her here', intro: 'Tether her to the centre slot to idle. Pick a creature: she walks there and keeps fighting that kind, even while the game is closed.',
-    combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies within 300 m. Walk somewhere wild first.', strong: 'Too strong', noSword: 'Needs a sword in hand', stop: 'Stop', change: 'Change target', back: 'Back',
-    allDrills: 'All drills', close: 'Close', locked: '🔒 This slot is capped: it can\'t be linked yet', unlockAt: 'Opens at Combat Lv {n}. One ring slot opens every 10 Combat levels.', noDrills: 'No drills are out in the field yet. Deploy a drill on an ore cluster first.',
-    link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', emptySlot: 'Empty slot · link a drill',
-    states: { walking: 'Walking to target', fighting: 'Fighting', resting: 'Resting (low HP)', waiting: 'Waiting for respawn', ko: 'Knocked out', paused: 'Paused (not on the map)' } },
+  ART: 'assets/ui/idle/',                                  // Art's v2 sprites (3x webp)
+  CREATURE_ICON: 'assets/ui/creatures/{id}.webp',          // baked from the real model (tools/bake_creature_icons.js); the creature's data icon if missing
+  ORE_ICON: 'assets/ui/items/ore__{id}.png',
+  STAGE: { w: 390, h: 844 },                               // Art's frame (pt = CSS px); scaled down to fit smaller screens
+  SHEET: { x: 8, y: 44, w: 374, h: 768 },
+  CIRCLE: { d: 316, plate: 340, R: 113, top: 60 },         // plate diameter, its sprite, socket ring radius, top inside the sheet
+  SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
+  REFRESH_MS: 1000,
+  LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', ko: '#7a2a2a', paused: '#6a6a66' },
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', ko: 'stalled', paused: 'paused' }, // centre socket per state
+  SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
+  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
+    stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
+    link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
+    start: 'Start', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', ko: 'KO', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
-const IDLE_MENU_CSS = `
+const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
 html:has(#skillTree.on) #idleHud{display:none!important}
-#idleHud .ih{position:relative;width:64px;height:64px;border-radius:50%;border:2px solid #7fe3d6;background:radial-gradient(circle,#1d3b3c 0%,#0e1d22 70%);box-shadow:0 0 12px rgba(120,240,220,.55),0 3px 8px rgba(0,0,0,.4);color:#dffcf6;font:700 11px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
-#idleHud .ih i{font-style:normal;font-size:20px;line-height:1}#idleHud .ih.act{border-color:#ffd25a;box-shadow:0 0 16px rgba(255,210,90,.7)}
-#idleHud .ih .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#2fae5a;color:#fff;font:700 11px system-ui;line-height:18px;text-align:center}
-#idleMenu{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;background:rgba(4,8,12,.72);overflow-y:auto;padding:52px 0 24px}#idleMenu.on{display:flex}
-#idleMenu .imCard{width:min(370px,94vw);border-radius:16px;background:#f6ecd4;color:#2b1a10;box-shadow:0 8px 30px rgba(0,0,0,.5);padding:12px 12px 10px;font:14px system-ui,sans-serif}
-#idleMenu .imHead{display:flex;align-items:center;justify-content:space-between}#idleMenu .imHead h2{margin:0;font:700 20px Georgia,serif}
-#idleMenu .imX{border:0;background:#4a2e1a;color:#fff3df;border-radius:8px;width:32px;height:32px;font-size:16px}
-#idleMenu .imCircle{position:relative;width:300px;height:300px;margin:6px auto 4px;border-radius:50%;background:radial-gradient(circle,#173235 0%,#0d1c20 62%,#2a1c12 64%,#3a2616 70%,transparent 71%)}
-#idleMenu .imCircle::before{content:'';position:absolute;inset:34px;border-radius:50%;border:2px solid rgba(127,227,214,.55);box-shadow:0 0 14px rgba(127,227,214,.35) inset}
-#idleMenu .imSlot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #8a6a3e;background:#1b2a2c;color:#cfeee8;font:700 10px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2px;cursor:pointer;line-height:1.1}
-#idleMenu .imSlot i{font-style:normal;font-size:17px}#idleMenu .imSlot.c i{font-size:24px}
-#idleMenu .imSlot.on{border-color:#7fe3d6;box-shadow:0 0 12px rgba(127,227,214,.8);background:#1f4542}#idleMenu .imSlot.stall{border-color:#d8402a}#idleMenu .imSlot.paused{opacity:.7}
-#idleMenu .imSlot.sel{outline:3px solid #ffd25a;outline-offset:2px}#idleMenu .imSlot.lock{background:#5a4630;color:#e8d6b0}
-#idleMenu .imSlot.c.on{border-color:#ffd25a;box-shadow:0 0 18px rgba(255,210,90,.85);background:#3d3418}
-#idleMenu .imPanel{border-radius:12px;background:#efe1c0;padding:8px 10px;min-height:70px}#idleMenu .imPanel h3{margin:0 0 4px;font:700 15px Georgia,serif}
-#idleMenu .imDim{color:#6b5640;font-size:12.5px}#idleMenu .imRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-top:1px solid rgba(110,80,40,.2)}
-#idleMenu .imRow b{font-size:14px}#idleMenu .imRow .lv{display:inline-block;background:#4a2e1a;color:#fff3df;border-radius:6px;padding:0 5px;font:700 11px system-ui;margin-left:4px}
-#idleMenu .imRow .dm{font:700 15px system-ui;color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33}
-#idleMenu .imBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#idleMenu button.imB{border:0;border-radius:9px;background:#4a2e1a;color:#fff3df;font:700 13px system-ui;padding:8px 12px}
-#idleMenu button.imB.alt{background:#2c6b60}#idleMenu button.imB.ghost{background:transparent;color:#4a2e1a;box-shadow:inset 0 0 0 1.5px #4a2e1a}#idleMenu button.imB:disabled{opacity:.45}
-#idleMenu .imChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#idleMenu .imChips span{background:#fff8ea;border-radius:7px;padding:2px 7px;font:600 12px system-ui}
-#idleMenu .imList{max-height:230px;overflow-y:auto}#idleMenu .imFoot{display:flex;justify-content:space-between;margin-top:8px}
-#idleAway{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:72;width:min(330px,90vw);border-radius:14px;background:#f6ecd4;color:#2b1a10;box-shadow:0 6px 24px rgba(0,0,0,.5);padding:10px 12px;font:14px system-ui,sans-serif;border:2px solid #7fe3d6}
-#idleAway h3{margin:0 0 4px;font:700 16px Georgia,serif}#idleAway .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#idleAway .imChips span{background:#fff8ea;border-radius:7px;padding:2px 7px;font:700 13px system-ui}
-#idleAway button{border:0;border-radius:9px;background:#4a2e1a;color:#fff3df;font:700 13px system-ui;padding:7px 14px;float:right}
-`;
+#idleHud .ih{position:relative;display:block;width:64px;height:64px;border:0;padding:0;margin:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleHud .ih::before{content:'';position:absolute;left:-7px;top:-7px;width:78px;height:78px;background:url(${A}hud_idle.webp) center/78px 78px no-repeat;pointer-events:none}
+#idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
+#idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
+#idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
+#idleMenu .imStage{position:absolute;left:50%;top:0;width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+#idleMenu .imSheet{position:absolute;left:${Q.SHEET.x}px;top:${Q.SHEET.y}px;width:${Q.SHEET.w}px;height:${Q.SHEET.h}px;box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6);color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
+#idleMenu .imLeather{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}
+#idleMenu .imLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
+#idleMenu .imHead{position:absolute;left:12px;top:12px;right:8px;height:40px;display:flex;align-items:center}
+#idleMenu .imHead h2{margin:0 0 0 6px;font:27px/1 ${BREE};color:#2b1a10}#idleMenu .imHead .g{width:24px;height:24px}
+#idleMenu .imX{position:absolute;right:0;top:1px;width:38px;height:38px;border:0;padding:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat;cursor:pointer}#idleMenu .imX:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
+#idleMenu .imCircle{position:absolute;left:${(Q.SHEET.w - 16 - C.d) / 2}px;top:${C.top}px;width:${C.d}px;height:${C.d}px}
+#idleMenu .imPlate{position:absolute;left:${(C.d - C.plate) / 2}px;top:${(C.d - C.plate) / 2}px;width:${C.plate}px;height:${C.plate}px;pointer-events:none}
+#idleMenu .imGlow{position:absolute;left:${C.d / 2 - 60}px;top:${C.d / 2 - 60}px;width:120px;height:120px;pointer-events:none}
+#idleMenu .imRune{position:absolute;left:${C.d / 2 - 10}px;top:${C.d / 2 - C.R * 0.98}px;width:20px;height:${C.R * 0.98}px;transform-origin:50% 100%;background:url(${A}rune.webp) center/100% 100% no-repeat;pointer-events:none}
+#idleMenu .imSlot{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleMenu .imSlot>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#idleMenu .imSlot .art{width:${Q.SLOT_ART}px;height:${Q.SLOT_ART}px}#idleMenu .imSlot.c .art{width:${Q.CENTRE_ART}px;height:${Q.CENTRE_ART}px}
+#idleMenu .imSlot .ore{width:${Q.ORE}px;height:${Q.ORE}px}#idleMenu .imSlot.paused .ore{filter:grayscale(.75);opacity:.75}
+#idleMenu .imSlot .por{width:${Q.PORTRAIT}px;height:${Q.PORTRAIT}px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);object-fit:contain}
+#idleMenu .imSlot.ko .por,#idleMenu .imSlot.idlepaused .por{filter:grayscale(.8) brightness(.8)}
+#idleMenu .imSlot .emo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;pointer-events:none}
+#idleMenu .imSlot .bdg{position:absolute;width:18px;height:18px;left:calc(50% + ${Q.SLOT * Q.BADGE_OFF}px - 9px);top:calc(50% - ${Q.SLOT * Q.BADGE_OFF}px - 9px);pointer-events:none}
+#idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
+#idleMenu .imSlot .lab{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+#idleMenu .imSlot.c .lab{top:calc(100% + 2px)}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
+#idleMenu .imSlot.next:not(.sel)::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
+#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column}
+#idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
+#idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
+#idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
+#idleMenu .imSub{font:700 12px ${BODY};color:#5f4a33;margin:6px 0 4px}
+#idleMenu .lv,#idleAway .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
+#idleMenu .imChips,#idleAway .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#idleMenu .chip,#idleAway .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
+#idleMenu .chip img,#idleAway .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad,#idleAway .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
+#idleMenu .imState{display:flex;align-items:center;gap:6px;font:700 14px ${BODY};margin:0 0 4px}#idleMenu .imState img{width:20px;height:20px}
+#idleMenu .imBtns{display:flex;gap:12px;margin-top:auto;padding-top:8px}
+#idleMenu button.imB,#idleAway button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+#idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
+#idleMenu button.imB.sm{height:28px;padding:0 10px;border-radius:9px;font-size:13px}#idleMenu button.imB.row{height:32px;padding:0 12px;font-size:13.5px;flex:none}
+#idleMenu .imList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#idleMenu .imRow{position:relative;display:flex;align-items:center;gap:10px;min-height:50px;padding:4px 2px;border-bottom:1px solid rgba(122,90,46,.3)}
+#idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
+#idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
+#idleMenu .imRow .txt{flex:1;min-width:0}#idleMenu .imRow .nm{font:15px/1.25 ${BREE};color:#2b1a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .nm .lv{margin-left:4px}
+#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}
+#idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
+#idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
+#idleMenu .imEmpty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5f4a33;font:13.5px ${BODY}}#idleMenu .imEmpty img{width:30px;height:30px;opacity:.75}
+#idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#idleMenu .tile{height:34px;border-radius:8px;border:1px solid #b9996a;background:#fff8ea;display:flex;align-items:center;justify-content:center;font:15px ${BREE};color:#2b1a10}
+#idleMenu .tile.running{background:#d4efe5;border-color:#7fae9f}#idleMenu .tile.stalled{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}#idleMenu .tile.paused{background:#e3dfd2;border-color:#a9a28f;color:#6a6a66}
+#idleMenu .imLock{display:flex;align-items:center;gap:8px;font:17px ${BREE};margin:4px 0 10px}#idleMenu .imLock img{width:28px;height:28px}
+#idleMenu .imLadder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+#idleMenu .rung{position:relative;height:46px;border-radius:8px;border:1px solid #a9a28f;background:#e3dfd2;color:#8a8478;display:flex;align-items:center;justify-content:center;font:16px ${BREE}}
+#idleMenu .rung i{position:absolute;left:7px;top:4px;font:700 10px ${BODY};font-style:normal}#idleMenu .rung b{position:absolute;right:6px;top:3px;font:700 11px ${BODY};color:#2c7f74}#idleMenu .rung img{position:absolute;right:4px;top:3px;width:15px;height:15px;opacity:.6}
+#idleMenu .rung.open{background:#d4efe5;border-color:#7fae9f;color:#245a50}#idleMenu .rung.next{background:#ffeec0;border:2px solid #e0a82e;color:#5a3c16}#idleMenu .rung.next img{opacity:.9}
+#idleMenu .imFoot{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between}#idleMenu .imFoot .imB{height:40px}#idleMenu .imFoot .ghost{width:112px}#idleMenu .imFoot .imB:not(.ghost){width:108px}
+#idleAway{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:72;width:min(327px,90vw);box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:12px 12px 12px 14px;color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
+#idleAway h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:18px ${BREE}}#idleAway h3 img{width:20px;height:20px}
+#idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
+`; })();
 const IdleMenu = (() => {
-  const T = IDLE_MENU.TEXT, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '' };
+  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '' };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
   const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+  const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
+  const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
+  const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
   function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS; document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
+  const GATE = () => (typeof IdleSlots !== 'undefined' ? IdleSlots : null);
   const drills = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
   const drillById = (id) => drills().find((d) => d.id === id) || null;
   const stop = (e) => e.stopPropagation();
   const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
-  const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || (t ? t[0].toUpperCase() + t.slice(1) : '—'); };
-  // ---- the HUD button (where the Drills button was) ----
+  const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || cap(t) || '—'; };
+  const slotName = (id) => (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES[id]) || id;
+  const lvl = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
+  // a creature's real icon (baked from its in-game model); its data icon (emoji) if the file is missing
+  const emoji = (kind) => { const C = typeof Creatures !== 'undefined' && Creatures.get && Creatures.get(kind); return (C && C.icon) || '⚔️'; };
+  const creatureImg = (kind, cls) => `<img class="${cls}" src="${Q.CREATURE_ICON.replace('{id}', encodeURIComponent(kind))}" alt="" draggable="false" onerror="this.outerHTML='<span class=&quot;emo&quot;>${esc(emoji(kind))}</span>'">`;
+  const oreImg = (t, cls) => `<img class="${cls}" src="${Q.ORE_ICON.replace('{id}', encodeURIComponent(t || 'tin'))}" alt="" draggable="false">`;
+  // ---- the HUD button (where the Drills button was): idle / drills running (lit + count) / idling (swords badge) ----
   function hud(show) { css(); /* (under the boot screen, which covers it, as the other HUD buttons) */ let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
     M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = drills().filter((d) => d.on).length, sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
     if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
-    const title = m ? `Idle Menu: idle combat, ${m.name}` : 'Idle Menu'; h.innerHTML = `<button class="ih${m ? ' act' : ''}" title="${esc(title)}" aria-label="${esc(title)}"><i>${m ? '⚔️' : '✦'}</i>Idle${nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
+    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? ' act' : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${!m && nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
   // ---- the overlay ----
   function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
-    d.addEventListener('click', onClick); return d; }
-  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.sig = ''; render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, IDLE_MENU.REFRESH_MS); refreshHud(); }
+    d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
+  function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
+  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
   function close() { if (M.el) M.el.classList.remove('on'); M.on = false; clearInterval(M.tm); refreshHud(); }
   const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
   function select(id) { M.sel = id; M.view = ''; M.sig = ''; render(); }
   function view(v) { M.view = v; M.sig = ''; render(); }
   // ---- the circle ----
-  function slotInfo(s) { const m = IdleCombat.main(); if (s.id === 'c') return m ? { cls: 'on', ico: '⚔️', lab: esc(m.name) } : { cls: '', ico: '✦', lab: esc(T.centreEmpty) };
-    if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(s.id)) return { cls: 'lock', ico: '🔒', lab: esc(IdleSlots.label(s.id)), lv: IdleSlots.need(s.id) }; /* (the label hook: data-lock-lv + IdleSlots.label) */
-    if (s.locked) return { cls: 'lock', ico: '🔒', lab: 'Capped' }; const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', ico: '＋', lab: esc((LUMEN_CIRCLE_CFG.NAMES[s.id] || s.id)) };
-    const ore = oreName(d.type); return { cls: d.off ? 'on paused' : d.on ? 'on' : 'stall', ico: '⛏', lab: esc(ore) + '<br>' + (d.off ? 'paused' : d.on ? 'running' : 'stalled') }; }
-  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', ring: 'centre', angle: null }], R = IDLE_MENU.R, c = 150;
-    return `<div class="imCircle">` + slots.map((s) => { const i = slotInfo(s), z = s.id === 'c' ? IDLE_MENU.CENTRE : IDLE_MENU.SLOT, a = (s.angle || 0) * Math.PI / 180, x = s.id === 'c' ? c : c + Math.sin(a) * R, y = s.id === 'c' ? c : c - Math.cos(a) * R;
-      return `<button class="imSlot ${s.id === 'c' ? 'c ' : ''}${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="Slot ${esc(s.id)}"><i>${i.ico}</i><span>${i.lab}</span></button>`; }).join('') + `</div>`; }
+  function nextLocked() { const G = GATE(); const n = G && G.next ? G.next() : null; return n ? n.id : null; }
+  function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
+    if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
+    const art = Q.STATE_ART[m.state] || 'running';
+    return { cls: 'c on' + (m.state === 'ko' ? ' ko' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
+  function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
+    if (G && !G.open(s.id)) return { cls: 'lock' + (nxt === s.id ? ' next' : ''), st: 'locked', lv: G.need(s.id), inner: img('sock_locked' + sel, 'art'), lab: G.label(s.id) }; /* (the label hook: data-lock-lv + IdleSlots.label) */
+    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
+    const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
+    return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
+  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], C = Q.CIRCLE, c = C.d / 2, nxt = nextLocked(), m = IdleCombat.main();
+    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, a = (s.angle || 0) * Math.PI / 180;
+      const x = s.id === 'c' ? c : c + Math.sin(a) * C.R, y = s.id === 'c' ? c : c - Math.cos(a) * C.R;
+      return { s, i, a: s.angle || 0, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
+    const runes = parts.filter((q) => q.s.id !== 'c' && q.i.st === 'running').map((q) => `<i class="imRune" style="transform:rotate(${q.a}deg)"></i>`).join('');
+    const glow = m && Q.STATE_ART[m.state] === 'running' ? img('centre_glow', 'imGlow') : '';
+    return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
-  const rateChips = (r) => r && r.ok ? `<span>≈ ${fmt(r.xpH)} XP/h</span><span>≈ ${fmt(r.coinsH)} coins/h</span>` : `<span>${why(r)}</span>`;
+  const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
   function centreHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
-    const away = last && last.kills >= 0 && Date.now() - last.at < 6 * 3600e3 ? `<div class="imDim">${T.combat} while away (${dur(last.ms)}): ${fmt(last.kills)} kills · +${fmt(last.xp)} XP · +${fmt(last.coins)} coins</div>` : '';
-    if (M.view === 'list' || (!m && M.view === 'list')) { const L = IdleCombat.nearby();
-      return `<h3>${T.pick}</h3><div class="imList">` + (L.length ? L.map((b) => `<div class="imRow${b.est.ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><div><b>${esc(b.name)}</b><span class="lv">Lv ${b.level}</span><div class="imDim">${b.alive} nearby · ${b.est.ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : why(b.est)}</div></div><span class="dm">${b.nearM} m</span><button class="imB${b.est.ok ? ' alt' : ' ghost'}" data-act="go" data-kind="${esc(b.kind)}">Go</button></div>`).join('') : `<div class="imDim">${T.none}</div>`)
-        + `</div><div class="imBtns"><button class="imB ghost" data-act="back">${T.back}</button></div>`; }
-    if (!m) return `<h3>Centre · ${T.centreEmpty}</h3><div class="imDim">${T.intro}</div>${away}<div class="imBtns"><button class="imB alt" data-act="list">⚔️ ${T.combat}</button></div>`;
+    if (M.view === 'list') { const L = IdleCombat.nearby();
+      return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+        return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
+          + `<div class="dl">${T.nearby.replace('{n}', b.alive)} · ${ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
+          + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
+        : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
+    if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
+      return `<div class="imT">${T.centre} · ${T.tether}</div>` + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
+        + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
     const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
-    return `<h3>⚔️ ${T.combat} · ${esc(m.name)} <span class="lv" style="font:700 11px system-ui">Lv ${m.level}</span></h3><div class="imDim">${esc(T.states[m.state] || m.state)}</div>`
-      + `<div class="imChips"><span>${fmt(m.kills)} kills</span><span>+${fmt(m.xp)} XP</span><span>+${fmt(m.coins)} coins</span>${rateChips(r)}</div>${away}`
-      + `<div class="imBtns"><button class="imB" data-act="list">${T.change}</button><button class="imB ghost" data-act="stop">${T.stop}</button></div>`; }
-  function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? d.tier : 'no bit'; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
-    return { ore, bit, oh, st: Explore.drillStatusText ? Explore.drillStatusText(d) : (d.on ? 'Running' : 'Idle') }; }
-  function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = LUMEN_CIRCLE_CFG.NAMES[id] || id; if (!s) return '';
-    if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(id)) return `<h3>🔒 ${esc(name)}</h3><div class="imDim">${esc(T.unlockAt.replace('{n}', IdleSlots.need(id)))}</div>`; if (s.locked) return `<h3>${esc(name)}</h3><div class="imDim">${T.locked}</div>`;
+    return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
+      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? m.state : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
+      + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
+  function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
+    const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
+  function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
+    return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
+      return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
+  function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
+    if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
     if (cur && M.view !== 'link') { const x = drillLine(cur);
-      return `<h3>⛏ ${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</h3><div class="imChips"><span>${esc(x.ore)}</span><span>${esc(x.bit)} bit</span><span>${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</span><span>${esc(x.st)}</span></div>`
-        + `<div class="imBtns"><button class="imB alt" data-act="toggle" data-id="${esc(cur.id)}">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink">${T.changeDrill}</button><button class="imB ghost" data-act="unlink">${T.unlink}</button></div>`; }
-    return `<h3>${esc(name)} · ${cur ? T.changeDrill : T.emptySlot}</h3><div class="imList">` + (D.length ? D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
-      return `<div class="imRow"><div><b>${esc(d.name || x.ore + ' drill')}</b><div class="imDim">${esc(x.ore)} · ${esc(x.bit)} bit · ${esc(x.st)}${o ? ' · in ' + esc(LUMEN_CIRCLE_CFG.NAMES[o.id] || o.id) : ''}</div></div>${on ? '' : `<button class="imB alt" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') : `<div class="imDim">${T.noDrills}</div>`)
-      + `</div>` + (cur ? `<div class="imBtns"><button class="imB ghost" data-act="back">${T.back}</button></div>` : ''); }
-  function render() { const d = el(); if (!M.on) return; if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); const html = `<div class="imCard"><div class="imHead"><h2>✦ ${T.title}</h2><button class="imX" data-act="close" aria-label="Close">✕</button></div>${circleHTML()}<div class="imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
-      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div>`;
+      return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div><div class="imTiles"><div class="tile">${esc(x.ore)}</div><div class="tile">${esc(x.bit)}</div><div class="tile">${(Math.round(x.oh * 10) / 10).toFixed(1)} ore/h</div><div class="tile ${x.k}">${esc(x.st)}</div></div>`
+        + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`; }
+    const head = `<div class="imTR"><div class="imT">${esc(name)} · ${cur ? T.changeDrill : T.empty}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
+    if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
+    return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
+      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
+  function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
+    const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}">${M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
     if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
-  function onClick(e) { if (e.target === M.el) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
+  function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close(); if (a === 'drills') { close(); if (Explore.drillPanel) Explore.drillPanel(true); return; }
     if (a === 'list') return view('list'); if (a === 'back') return view('');
@@ -113,9 +196,9 @@ const IdleMenu = (() => {
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
   // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
   function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
-      c.innerHTML = `<h3>⚔️ ${IDLE_CFG.TEXT.away}</h3><div class="imDim">${T.combat}: ${esc(L.name)} for ${dur(L.ms)}${L.cappedFrom > L.ms ? ' (capped)' : ''}</div>`
-        + (L.reason ? `<div class="imDim">${L.reason === 'nosword' ? 'She had no sword in hand' : esc(L.name) + ' was too strong'}: nothing earned.</div>` : `<div class="imChips"><span>${fmt(L.kills)} kills</span><span>+${fmt(L.xp)} XP</span><span>+${fmt(L.coins)} coins</span></div>${L.lost > 0 ? `<div class="imDim">${fmt(L.lost)} coins didn't fit in the backpack.</div>` : ''}`)
-        + `<button>OK</button>`; }; show(); }
+      c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
+        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+        + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
   return { hud, open, close, select, view, render, get st() { return M; } };

@@ -21,8 +21,8 @@ const IDLE_CFG = {
   SAFE_K: 0.8,            // offline: a fight that costs her this share of her max HP or more counts as a loss (0 / h)
   OFFLINE_EFF: 1,         // offline kills/h multiplier (1 = the same as playing)
   HEAVY_K: 1.1,           // Heavy blow node: x1.5 every 5th swing = x1.1 on average
-  TEXT: { start: '⚔️ Idle combat: {name}', stop: 'Idle combat stopped', strong: '💫 {name} is too strong - idle combat stopped', none: 'No {name} nearby - idle combat stopped',
-    tapStop: 'Idle combat stopped (you took over)', noSword: '🗡️ Hold a sword to idle fight (Backpack → equip one)', away: 'While you were away' },
+  TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '💫 Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
+    tapStop: 'You took over', noSword: '🗡️ Needs a sword', away: 'While you were away' },
 };
 // (Dominic, 2 Dec 2026) Idle Menu tether slots unlock with COMBAT level: the centre slot from the start, then one ring slot every 10 Combat levels.
 // OWNER: Dominic's own device skips the gate. There are no accounts (the save lives in the browser), so his device is marked once by opening the game with
