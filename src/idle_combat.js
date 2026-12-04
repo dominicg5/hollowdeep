@@ -67,9 +67,12 @@ const IdleSlots = (() => {
   async function hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   async function claim(code) { if (code === 'off') { try { localStorage.removeItem(T.OWNER_KEY); } catch (e) {} return false; } if (!code || !(typeof crypto !== 'undefined' && crypto.subtle)) return false;
     const h = await hex(String(code)); if (h !== T.OWNER_HASH) return false; try { localStorage.setItem(T.OWNER_KEY, h); } catch (e) { return false; } sync(); return true; }
-  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); }); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) {}
+  // ready settles after the URL ?owner= claim (or at once when that param is absent). Owner-only grants wait on this so
+  // ?owner=<code>&grant=... on a first visit still applies after the async SHA-256 check.
+  let readyOk; const ready = new Promise((r) => { readyOk = r; });
+  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); readyOk(!!ok); }, () => readyOk(owner())); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } else readyOk(owner()); } catch (e) { readyOk(owner()); }
   window.addEventListener('hd:combat', sync);
-  return { CFG: T, open, label, need, next, owner, claim, sync, slotState, allStates };
+  return { CFG: T, open, label, need, next, owner, claim, sync, slotState, allStates, ready };
 })();
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, dWas: false, deaths: 0, walkT: 0, tgt: null, credited: null, restOn: false };

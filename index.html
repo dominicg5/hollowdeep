@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='f48f4b25';
+<script>window.HD_BUILD='dbdf7176';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f48f4b25</div>
-<script src="assets/vendor/three.min.js?v=f48f4b25"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build dbdf7176</div>
+<script src="assets/vendor/three.min.js?v=dbdf7176"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -21296,9 +21296,12 @@ const IdleSlots = (() => {
   async function hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   async function claim(code) { if (code === 'off') { try { localStorage.removeItem(T.OWNER_KEY); } catch (e) {} return false; } if (!code || !(typeof crypto !== 'undefined' && crypto.subtle)) return false;
     const h = await hex(String(code)); if (h !== T.OWNER_HASH) return false; try { localStorage.setItem(T.OWNER_KEY, h); } catch (e) { return false; } sync(); return true; }
-  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); }); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) {}
+  // ready settles after the URL ?owner= claim (or at once when that param is absent). Owner-only grants wait on this so
+  // ?owner=<code>&grant=... on a first visit still applies after the async SHA-256 check.
+  let readyOk; const ready = new Promise((r) => { readyOk = r; });
+  try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); readyOk(!!ok); }, () => readyOk(owner())); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } else readyOk(owner()); } catch (e) { readyOk(owner()); }
   window.addEventListener('hd:combat', sync);
-  return { CFG: T, open, label, need, next, owner, claim, sync, slotState, allStates };
+  return { CFG: T, open, label, need, next, owner, claim, sync, slotState, allStates, ready };
 })();
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, dWas: false, deaths: 0, walkT: 0, tgt: null, credited: null, restOn: false };
@@ -21969,6 +21972,75 @@ const Beasts = (() => {
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+})();
+/* ---------- Owner-only one-shot grants. Dominic's save lives in iPhone Safari localStorage, so a grant has to be applied in-game.
+   Open the game with ?owner=<code>&grant=<id> (or ?grant=<id> if the owner flag is already on the device). The code itself is never
+   in the source or a chat: /workspace/hd-notes/idle/OWNER_CODE.txt. Only IdleSlots.owner() can trigger a grant; a guessed code does
+   nothing. Each grant is recorded on the save (S.ownerGrants[id]) so a reload cannot stack. The grant param is stripped from the URL.
+   Definitions: OWNER_GRANT.TABLE. Does not change the XP curve or Tether Beasts rules. Applied after init() loads the save. ---------- */
+const OWNER_GRANT = {
+  PARAM: 'grant',
+  SAVE: 'ownerGrants',
+  // (t947u, Dominic: "Also give me a tether beast and make my combat level 20 so I can start testing more things")
+  TABLE: {
+    'beast,combat20': { id: 'beast,combat20', beast: 'tin_golem', combatLevel: 20 }, // Tin Golem: early regular (bloom early, not a boss)
+  },
+};
+const OwnerGrant = (() => {
+  const G = OWNER_GRANT;
+  const flags = (s) => { s = s || (typeof S !== 'undefined' ? S : null); if (!s) return null; if (!s[G.SAVE] || typeof s[G.SAVE] !== 'object' || Array.isArray(s[G.SAVE])) s[G.SAVE] = {}; return s[G.SAVE]; };
+  const keyOf = (raw) => String(raw || '').split(',').map((x) => x.trim()).filter(Boolean).sort().join(',');
+  const lookup = (raw) => G.TABLE[keyOf(raw)] || G.TABLE[raw] || null;
+  function apply(raw) {
+    if (typeof IdleSlots === 'undefined' || !IdleSlots.owner()) return { ok: false, why: 'not-owner' };
+    const row = lookup(raw); if (!row) return { ok: false, why: 'unknown' };
+    const s = typeof S !== 'undefined' ? S : null; if (!s) return { ok: false, why: 'no-save' };
+    if (typeof Combat !== 'undefined' && Combat.migrate) Combat.migrate(s);
+    if (typeof Beasts !== 'undefined' && Beasts.migrate) Beasts.migrate(s);
+    const f = flags(s); if (!f) return { ok: false, why: 'no-save' }; if (f[row.id]) return { ok: false, why: 'done', id: row.id };
+    let beast = null;
+    if (row.beast) { if (typeof Beasts === 'undefined') return { ok: false, why: 'no-beasts' }; beast = Beasts.add(row.beast, { source: 'owner-grant' }); if (!beast) return { ok: false, why: 'beast' }; }
+    if (row.combatLevel != null) { if (typeof Combat === 'undefined') return { ok: false, why: 'no-combat' }; Combat.setLevel(row.combatLevel, s); }
+    f[row.id] = Date.now();
+    if (typeof save === 'function') try { save(); } catch (e) {}
+    if (typeof toast === 'function') {
+      const bits = [];
+      if (beast && typeof Beasts !== 'undefined') bits.push(Beasts.name(row.beast) || row.beast);
+      if (row.combatLevel != null) bits.push('Combat level ' + row.combatLevel);
+      if (bits.length) toast('Owner grant: ' + bits.join(' + '));
+    }
+    return { ok: true, id: row.id, uid: beast && beast.uid, beast: row.beast, combatLevel: row.combatLevel };
+  }
+  function strip() {
+    try {
+      const q = new URLSearchParams(location.search); if (!q.has(G.PARAM)) return null;
+      const raw = q.get(G.PARAM); q.delete(G.PARAM);
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      return raw;
+    } catch (e) { return null; }
+  }
+  // init() assigns S on DOMContentLoaded after the version gate; do not apply before the save is loaded
+  function whenSave(fn) {
+    let ran = false;
+    const go = () => { if (ran) return true; if (!(typeof S !== 'undefined' && S)) return false; ran = true; fn(); return true; };
+    if (go()) return;
+    const kick = () => { if (go()) return; const t0 = Date.now(); const iv = setInterval(() => { if (go() || Date.now() - t0 > 120000) { clearInterval(iv); if (!ran) { ran = true; fn(); } } }, 20); };
+    const afterGate = () => (window.HD_GATE || Promise.resolve(true)).then(() => { queueMicrotask(kick); setTimeout(kick, 0); });
+    if (typeof document !== 'undefined' && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterGate);
+    else afterGate();
+  }
+  let settle; const pending = new Promise((r) => { settle = r; });
+  function boot() {
+    const raw = strip();
+    if (raw == null || raw === '') { settle(null); return pending; }
+    whenSave(() => {
+      const go = () => { let out = null; try { out = apply(raw); } catch (e) { console.error(e); } settle(out); };
+      if (typeof IdleSlots !== 'undefined' && IdleSlots.ready) IdleSlots.ready.then(go, go); else go();
+    });
+    return pending;
+  }
+  boot();
+  return { CFG: G, apply, lookup, pending };
 })();
 /* ---------- TETHER BEASTS SKILL BRANCH, data (Dominic approved v1.1). Spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md.
    Every number of the branch is in this table; the code is src/beasts/branch.js (BeastTree) and the menu is the "Tether Beasts" bunch in src/skilltree.js.
