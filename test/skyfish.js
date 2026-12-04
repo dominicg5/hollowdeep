@@ -17,12 +17,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const d = FishDocks.list()[0], [x, , z] = FishDocks.world(d, 26, 0, 0); Explore.enter(x, z, { d: 15, tilt: 0.25, az: Math.atan2(x, z), face: Math.atan2(-x, -z) });
       await new Promise((r) => setTimeout(r, 3000));
       const C = SKYFISH_CFG, out = { cfg: { on: C.ON, pool: C.POOL, puffs: C.PUFFS, gap: C.GAP_S, species: C.SPECIES.length, minDist: C.MIN_DIST } };
-      const sc = SkyFish.group ? SkyFish.group.parent : M3.camera.parent; const cam = M3.camera, T = (night) => SkyFish.tick({ scene: sc || window.scene, camera: cam, sky: null, night: night || 0, meshH: M3.meshH });
-      // the scene: SkyFish builds on its first visible tick
-      const scene = (SkyFish.group && SkyFish.group.parent) || null; out.sceneFound = !!scene;
-      // virtual clock for the module (it reads performance.now)
+      const scene = M3.scene, cam = M3.camera; out.sceneFound = !!scene;
+      // wait until her Explore view and the cloud sea are up (SkyFish only builds then), then drive it on a virtual clock
+      for (let i = 0; i < 80 && !(M3.st.camOv && CreviceMist.group && CreviceMist.group.visible); i++) await new Promise((r) => setTimeout(r, 250));
       const t0 = performance.now(); let VT = t0; performance.now = () => VT; const step = (n, ms) => { for (let i = 0; i < n; i++) { VT += ms; SkyFish.tick({ scene, camera: cam, sky: null, night: 0, meshH: M3.meshH }); } };
-      step(2, 33); out.info0 = SkyFish.info(); out.built = out.info0.built;
+      step(2, 33); out.info0 = SkyFish.info(); out.built = out.info0.built; if (!SkyFish.group) { out.err = 'SkyFish did not build'; return out; }
       // run 90 s of play at 30 fps, sampling
       const cp = cam.position; let maxAir = 0, maxLive = 0, minD = 1e9, leapsAt = SkyFish.info().leaps, bad = 0, nanN = 0, spec = {}, under = 0, aboveSeen = 0;
       for (let i = 0; i < 90 * 30; i++) { step(1, 33.3); const I = SkyFish.info(); maxAir = Math.max(maxAir, I.air); maxLive = Math.max(maxLive, I.live);
