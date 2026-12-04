@@ -94,14 +94,14 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
 `; })();
 const IdleMenu = (() => {
-  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all' }; /* (tsock / tcat: the Thread picker's socket + category chip, view 'thr') */
+  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all', titem: '' }; /* (tsock / tcat / titem: the Thread picker's socket, category chip, and open detail card, view 'thr') */
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
   const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
-  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : ''); document.head.appendChild(s); }
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
   const TUI = () => (typeof ThreadUI !== 'undefined' && typeof ThreadKit !== 'undefined' ? ThreadUI : null);
   const thRows = (id, o) => (TUI() ? TUI().rows(id, o) : '');
@@ -128,11 +128,11 @@ const IdleMenu = (() => {
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
     d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
   function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
-  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
-  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; clearInterval(M.tm); refreshHud(); }
+  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.titem = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
+  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; M.titem = ''; clearInterval(M.tm); refreshHud(); }
   const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
-  function select(id) { M.sel = id; M.view = ''; M.sig = ''; render(); }
-  function view(v) { M.view = v; M.sig = ''; render(); }
+  function select(id) { M.sel = id; M.view = ''; M.titem = ''; M.sig = ''; render(); }
+  function view(v) { M.view = v; if (v !== 'thr') M.titem = ''; M.sig = ''; render(); }
   // ---- the circle ----
   function nextLocked() { const G = GATE(); const n = G && G.next ? G.next() : null; return n ? n.id : null; }
   function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
@@ -196,17 +196,21 @@ const IdleMenu = (() => {
     return head + th + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
+    const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
-      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel)) : M.view === 'beast' ? beastPickHTML(M.sel) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
-      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
-    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel), M.titem) : M.view === 'beast' ? beastPickHTML(M.sel) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div>${card}</div></div></div>`;
+    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y;
+    if (M.titem && l2) { const row = l2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close(); if (a === 'drills') { close(); if (Explore.drillPanel) Explore.drillPanel(true); return; }
     if (a === 'list') return view('list'); if (a === 'back') return view('');
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
-    if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; return view('thr'); } if (a === 'tback') return view('');
+    if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; M.titem = ''; return view('thr'); } if (a === 'tback') return view('');
     if (a === 'tchip') { M.tcat = b.dataset.cat || 'all'; M.sig = ''; return render(); }
+    if (a === 'tdetail') { M.titem = b.dataset.id || ''; M.sig = ''; return render(); }
+    if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
     if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view(''); }

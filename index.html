@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='c2d5386f';
+<script>window.HD_BUILD='5b9e0035';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c2d5386f</div>
-<script src="assets/vendor/three.min.js?v=c2d5386f"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 5b9e0035</div>
+<script src="assets/vendor/three.min.js?v=5b9e0035"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -21178,14 +21178,14 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
 `; })();
 const IdleMenu = (() => {
-  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all' }; /* (tsock / tcat: the Thread picker's socket + category chip, view 'thr') */
+  const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all', titem: '' }; /* (tsock / tcat / titem: the Thread picker's socket, category chip, and open detail card, view 'thr') */
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
   const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
-  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : ''); document.head.appendChild(s); }
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
   const TUI = () => (typeof ThreadUI !== 'undefined' && typeof ThreadKit !== 'undefined' ? ThreadUI : null);
   const thRows = (id, o) => (TUI() ? TUI().rows(id, o) : '');
@@ -21212,11 +21212,11 @@ const IdleMenu = (() => {
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
     d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
   function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
-  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
-  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; clearInterval(M.tm); refreshHud(); }
+  function open() { el().classList.add('on'); M.on = true; M.view = ''; M.titem = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
+  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; M.titem = ''; clearInterval(M.tm); refreshHud(); }
   const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
-  function select(id) { M.sel = id; M.view = ''; M.sig = ''; render(); }
-  function view(v) { M.view = v; M.sig = ''; render(); }
+  function select(id) { M.sel = id; M.view = ''; M.titem = ''; M.sig = ''; render(); }
+  function view(v) { M.view = v; if (v !== 'thr') M.titem = ''; M.sig = ''; render(); }
   // ---- the circle ----
   function nextLocked() { const G = GATE(); const n = G && G.next ? G.next() : null; return n ? n.id : null; }
   function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
@@ -21280,17 +21280,21 @@ const IdleMenu = (() => {
     return head + th + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)}${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>`; }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
+    const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
-      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel)) : M.view === 'beast' ? beastPickHTML(M.sel) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
-      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div></div></div></div>`;
-    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y; }
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${M.view === 'thr' && TUI() ? TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel), M.titem) : M.view === 'beast' ? beastPickHTML(M.sel) : M.sel === 'c' ? centreHTML() : slotHTML(M.sel)}</div>`
+      + `<div class="imFoot"><button class="imB ghost" data-act="drills">${T.allDrills}</button><button class="imB" data-act="close">${T.close}</button></div>${card}</div></div></div>`;
+    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y;
+    if (M.titem && l2) { const row = l2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close(); if (a === 'drills') { close(); if (Explore.drillPanel) Explore.drillPanel(true); return; }
     if (a === 'list') return view('list'); if (a === 'back') return view('');
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
-    if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; return view('thr'); } if (a === 'tback') return view('');
+    if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; M.titem = ''; return view('thr'); } if (a === 'tback') return view('');
     if (a === 'tchip') { M.tcat = b.dataset.cat || 'all'; M.sig = ''; return render(); }
+    if (a === 'tdetail') { M.titem = b.dataset.id || ''; M.sig = ''; return render(); }
+    if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
     if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view(''); }
@@ -22015,7 +22019,7 @@ const ThreadStrands = (() => {
    One Thread or Braid ring on the rim of every unlocked socket (40 deg clockwise of pure outward; the centre's up to 3 sit over its top rim), a category-coloured
    strand from each filled ring to the centre star, a halo round the centre when it holds one; in the bottom panel a compact Thread row per socket
    (icon, name, one-line effect, Equip / Swap) and an in-panel picker (Back, category chips, a list of owned Threads and Braids). Locked slots get none.
-   Public API (window.ThreadUI): CSS, circle(geo) -> html (strands under the sockets) + rings (over them), rows(slotId, o), picker(slotId, sock, cat) ---------- */
+   Public API (window.ThreadUI): CSS, circle(geo) -> html (strands under the sockets) + rings (over them), rows(slotId, o), picker(slotId, sock, cat, name, sel) ---------- */
 const THREAD_UI = {
   RIM_DEG: 40,                  // ring offset clockwise of pure outward (Art: clears the East pause badge)
   RIM_R: 31, CENTRE_RIM_R: 46,  // ring centre distance from a socket's centre (px, stage units): the outer bezel edge
@@ -22075,11 +22079,11 @@ const ThreadUI = (() => {
       if (!it) return `<div class="imRow imThr" data-thr="${q.i}"><span class="med hol"><i></i></span><div class="txt"><div class="nm">${esc(x.empty)}${multi ? `<span class="ct">${esc(x.socket.replace('{n}', q.i + 1))}</span>` : ''}</div></div>${btn}</div>`;
       return `<div class="imRow imThr" data-thr="${q.i}" data-item="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}</div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div>${btn}</div>`; }).join('') + `</div>`; }
   // the in-panel picker for one socket
-  function picker(id, i, cat, name) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
+  function picker(id, i, cat, name, sel) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
     const head = `<div class="imTR"><div class="imT">${esc(name)}${id === 'c' ? ' ' + (i + 1) : ''} · ${esc(cur ? cur.short : x.empty)}</div><span style="display:flex;gap:6px">${cur ? `<button class="imB ghost sm" data-act="tremove">${x.remove}</button>` : ''}<button class="imB ghost sm" data-act="tback">${x.back}</button></span></div>`;
     const chips = `<div class="imTChips">` + C.CHIPS.map((k) => `<button class="${k === cat0 ? 'on' : ''}" data-act="tchip" data-cat="${k}">${esc(k === 'all' ? x.all : C.CATS[k].chip)}</button>`).join('') + `</div>`;
     const L = T.items(cat0).filter((it) => T.owned(it.id) > 0);
-    const list = L.length ? `<div class="imList" data-thread-list>` + L.map((it) => `<div class="imRow" data-pick="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
+    const list = L.length ? `<div class="imList${sel ? ' cardon' : ''}" data-thread-list>` + L.map((it) => `<div class="imRow${sel === it.id ? ' sel' : ''}" data-pick="${esc(it.id)}" data-act="tdetail" data-id="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
       : `<div class="imEmpty"><span>${esc(x.none)}</span></div>`;
     return head + chips + list; }
   return { CSS, circle, rows, picker };
@@ -22258,6 +22262,84 @@ const ThreadDrops = (() => {
   const seeded = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const setOptional = (on) => { optOn = !!on; cache.clear(); wcache = new WeakMap(); };
   return { CFG: D, band: (lv) => bandOf(lv).id, tierSplit, dist, perKill, pick, rollKill, onKill, bulk, settle, setRng, seeded, setOptional, isBoss, ids: () => Object.keys(D.CREATURES).concat(Object.keys(D.BOSSES)), plan };
+})();
+/* ---------- THREAD / BRAID DETAIL CARD (Dominic via Art, 3 Dec 2026: "If you select a braid it should show the stats" / "Give that to dev").
+   Tapping a Thread or Braid in the Idle Menu's in-panel picker (the list that replaced the old Backpack) opens a cream parchment card: framed icon,
+   name, a tier pill (Common / Uncommon / Rare / Epic, or "Braid · Boss drop"), one short line per stat with its v3 category dot, and Equip (the
+   existing tpick flow). A Braid lists all three of its Thread effects (from ThreadKit / thread_list_v3.md; no invented magnitudes). A Thread shows
+   its bag stack (×N) when more than one is held. No close control: tapping outside the card (the catcher) dismisses it. The list's selection ring
+   is a light cream + gold hairline (lighter than Art's mock). Layout and sizes match Art's item_detail.py at 1× (card 310×131+, icon 50, name 16,
+   stats 12, Equip 66×26). Effects are not applied in game; the card only shows them.
+   Public API (window.ThreadItemCard): CSS, tier(item) stats(item) html(item, count) ---------- */
+const ThreadItemCard = (() => {
+  const BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif';
+  // tiers: prefer the live drop table (THREAD_DROPS.TIER on origin/main 60c0082); fall back to the v3 list
+  const TIER_OF = {
+    strength: 'common', accuracy: 'common', vigor: 'common', warding: 'common', bounty: 'common', insight: 'common', pick: 'common', study: 'common', tin: 'common',
+    recovery: 'uncommon', mending: 'uncommon', vein: 'uncommon', copper: 'uncommon', coal: 'uncommon', foreman: 'uncommon', surplus: 'uncommon', stirring: 'uncommon', stride: 'uncommon',
+    leeching: 'rare', parry: 'rare', bulwark: 'rare', call: 'rare', persistence: 'rare', kindling: 'rare', iron: 'rare', gold: 'rare',
+    torque: 'epic', tempering: 'epic', endurance: 'epic', kinship: 'epic',
+  };
+  const TIER_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', braid: 'Braid · Boss drop' };
+  // light wash of the frame colour + dark ink (Art's item_detail.py TIER_PILL)
+  const TIER_PILL = {
+    common:   { fill: '#b7b5b1', ink: '#3c3832' },
+    uncommon: { fill: '#ccb19b', ink: '#502c14' },
+    rare:     { fill: '#dacca3', ink: '#5a461c' },
+    epic:     { fill: '#e9dab2', ink: '#5a4614' },
+    braid:    { fill: '#d3c09b', ink: '#503712' },
+  };
+  const CSS = `
+#idleMenu .imItemCatch{position:absolute;left:0;right:0;top:0;bottom:52px;z-index:8}
+#idleMenu .imItemCard{position:absolute;left:24px;bottom:56px;width:310px;min-height:131px;box-sizing:border-box;padding:11px;border-radius:11px;z-index:9;
+  background:linear-gradient(180deg,#fff8ea,#eee0bb);border:1px solid #c4a056;box-shadow:0 4px 10px rgba(20,12,6,.35),inset 0 0 0 0.5px #d4bc8c;color:#2b1a10}
+#idleMenu .imItemCard .hd{display:flex;align-items:flex-start;gap:8px;min-height:50px}
+#idleMenu .imItemCard .ic{flex:none;width:50px;height:50px;border-radius:8px;box-sizing:border-box;border:1.5px solid #b98c3e;background:#2a1c12;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#idleMenu .imItemCard .ic img{width:50px;height:50px;object-fit:contain;display:block}
+#idleMenu .imItemCard .meta{flex:1;min-width:0;padding-top:1px}
+#idleMenu .imItemCard .nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 5px;min-width:0;font:16px/1.2 ${BREE};color:#2b1a10}
+#idleMenu .imItemCard .nm b{font-weight:400;min-width:0;overflow:visible;white-space:normal}
+#idleMenu .imItemCard .nm .stk{flex:none;font:12px/1.2 ${BREE};color:#5f4f3e}
+#idleMenu .imItemCard .pill{display:inline-block;margin-top:6px;padding:1.5px 5px;border-radius:5.5px;font:700 8px/1.3 ${BODY};border:0.5px solid;vertical-align:middle;white-space:nowrap}
+#idleMenu .imItemCard .eq{flex:none;width:66px;height:26px;margin-top:12px;border:0;border-radius:11px;padding:0;cursor:pointer;
+  background:linear-gradient(180deg,#489688 0 40%,#378376 40% 100%);color:#fff8ea;font:14px/26px ${BREE};box-shadow:0 1.5px 0 #28645a;letter-spacing:.01em}
+#idleMenu .imItemCard .eq:active{transform:translateY(1px);box-shadow:0 .5px 0 #28645a}
+#idleMenu .imItemCard .sts{margin:9px 0 0;padding:0;list-style:none}
+#idleMenu .imItemCard .sts li{display:flex;align-items:center;gap:8px;min-height:18px;font:12px/1.3 ${BREE};color:#2b1a10}
+#idleMenu .imItemCard .sts .dot{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px #2b1a10}
+#idleMenu .imList{padding:3px 3px 0}
+#idleMenu .imList.cardon{padding-bottom:140px}
+#idleMenu .imList .imRow.sel{background:rgba(255,248,234,.5);border-radius:8px;border-bottom-color:transparent;
+  box-shadow:0 0 0 2px #fff8ea,0 0 0 3.5px rgba(196,160,86,.7)}
+`;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const TIER_MAP = { c: 'common', u: 'uncommon', r: 'rare', e: 'epic' };
+  function tier(it) {
+    if (it && it.kind === 'braid') return 'braid';
+    const id = it && it.id;
+    const d = (typeof THREAD_DROPS !== 'undefined' && THREAD_DROPS.TIER) ? THREAD_DROPS.TIER[id] : null;
+    if (d && TIER_MAP[d]) return TIER_MAP[d];
+    return (id && TIER_OF[id]) || 'common';
+  }
+  function stats(it) {
+    if (!it) return [];
+    const K = typeof ThreadKit !== 'undefined' ? ThreadKit : null;
+    if (it.kind === 'braid' && it.parts && K) return it.parts.map((id) => { const q = K.item(id); return q ? { id: q.id, cat: q.cat, col: q.col, text: q.effect } : null; }).filter(Boolean);
+    return [{ id: it.id, cat: it.cat, col: it.col, text: it.effect }];
+  }
+  function html(it, count) {
+    if (!it) return '';
+    const t = tier(it), pill = TIER_PILL[t] || TIER_PILL.common, n = Math.max(0, Math.floor(count || 0)), lines = stats(it);
+    const stk = (it.kind !== 'braid' && n > 1) ? `<span class="stk" data-stack="${n}">\u00d7${n}</span>` : '';
+    return `<div class="imItemCard" data-item-card="${esc(it.id)}" data-kind="${esc(it.kind)}">`
+      + `<div class="hd"><span class="ic"><img src="${esc(it.icon)}" alt="" draggable="false"></span>`
+      + `<div class="meta"><div class="nm"><b>${esc(it.name)}</b>${stk}</div>`
+      + `<span class="pill" data-tier="${t}" style="background:${pill.fill};color:${pill.ink};border-color:${pill.ink}">${esc(TIER_LABEL[t])}</span></div>`
+      + `<button class="eq" type="button" data-act="tpick" data-id="${esc(it.id)}">Equip</button></div>`
+      + `<ul class="sts">` + lines.map((s) => `<li data-stat="${esc(s.id)}"><i class="dot" style="background:${esc(s.col)}"></i>${esc(s.text)}</li>`).join('') + `</ul>`
+      + `</div>`;
+  }
+  return { CSS, tier, stats, html, TIER_OF, TIER_LABEL };
 })();
 </script>
 </body></html>

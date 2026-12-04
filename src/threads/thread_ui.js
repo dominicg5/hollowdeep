@@ -2,7 +2,7 @@
    One Thread or Braid ring on the rim of every unlocked socket (40 deg clockwise of pure outward; the centre's up to 3 sit over its top rim), a category-coloured
    strand from each filled ring to the centre star, a halo round the centre when it holds one; in the bottom panel a compact Thread row per socket
    (icon, name, one-line effect, Equip / Swap) and an in-panel picker (Back, category chips, a list of owned Threads and Braids). Locked slots get none.
-   Public API (window.ThreadUI): CSS, circle(geo) -> html (strands under the sockets) + rings (over them), rows(slotId, o), picker(slotId, sock, cat) ---------- */
+   Public API (window.ThreadUI): CSS, circle(geo) -> html (strands under the sockets) + rings (over them), rows(slotId, o), picker(slotId, sock, cat, name, sel) ---------- */
 const THREAD_UI = {
   RIM_DEG: 40,                  // ring offset clockwise of pure outward (Art: clears the East pause badge)
   RIM_R: 31, CENTRE_RIM_R: 46,  // ring centre distance from a socket's centre (px, stage units): the outer bezel edge
@@ -62,11 +62,11 @@ const ThreadUI = (() => {
       if (!it) return `<div class="imRow imThr" data-thr="${q.i}"><span class="med hol"><i></i></span><div class="txt"><div class="nm">${esc(x.empty)}${multi ? `<span class="ct">${esc(x.socket.replace('{n}', q.i + 1))}</span>` : ''}</div></div>${btn}</div>`;
       return `<div class="imRow imThr" data-thr="${q.i}" data-item="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}</div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div>${btn}</div>`; }).join('') + `</div>`; }
   // the in-panel picker for one socket
-  function picker(id, i, cat, name) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
+  function picker(id, i, cat, name, sel) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
     const head = `<div class="imTR"><div class="imT">${esc(name)}${id === 'c' ? ' ' + (i + 1) : ''} · ${esc(cur ? cur.short : x.empty)}</div><span style="display:flex;gap:6px">${cur ? `<button class="imB ghost sm" data-act="tremove">${x.remove}</button>` : ''}<button class="imB ghost sm" data-act="tback">${x.back}</button></span></div>`;
     const chips = `<div class="imTChips">` + C.CHIPS.map((k) => `<button class="${k === cat0 ? 'on' : ''}" data-act="tchip" data-cat="${k}">${esc(k === 'all' ? x.all : C.CATS[k].chip)}</button>`).join('') + `</div>`;
     const L = T.items(cat0).filter((it) => T.owned(it.id) > 0);
-    const list = L.length ? `<div class="imList" data-thread-list>` + L.map((it) => `<div class="imRow" data-pick="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
+    const list = L.length ? `<div class="imList${sel ? ' cardon' : ''}" data-thread-list>` + L.map((it) => `<div class="imRow${sel === it.id ? ' sel' : ''}" data-pick="${esc(it.id)}" data-act="tdetail" data-id="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
       : `<div class="imEmpty"><span>${esc(x.none)}</span></div>`;
     return head + chips + list; }
   return { CSS, circle, rows, picker };
