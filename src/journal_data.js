@@ -20,6 +20,8 @@ const JOURNAL = {
     trophy: { fill: '#7c4878', fill2: '#522a56', ring: '#c49650', ink: '#ffecf8', gild: true },
     colossal: { fill: '#a8242c', fill2: '#601018', ring: '#dcaa50', ink: '#ffecdc', gild: true, glow: true },
   },
+  // weight display (Art's fish_weight_grades_v2.md): records two decimals below 10 lb, one at 10 lb and up; range cut-offs the same, trailing zeros dropped
+  WEIGHT: { recBelow10: 2, recAbove: 1, cutBelow10: 2, cutAbove: 1 },
   SITE_NAMES: { hollow_rim: 'Hollow rim', emberwound: 'Emberwound', hushwood: 'Hushwood', mirrorlake_docks: 'Mirrorlake Docks' },
   // no leaderboard backend yet: every world rank reads WORLD_NONE and the top-3 card shows its empty state
   LEADERBOARD: null,

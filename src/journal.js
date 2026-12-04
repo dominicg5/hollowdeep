@@ -8,7 +8,7 @@
    API: Journal.html() (the tab's view), open('home' | 'beast' | 'fish'), entry(sp), home(), stats(), get book, get sp; events: window 'hd:journal' { why: 'page' }. ---------- */
 const JOURNAL_CSS = (() => { const J = JOURNAL, SER = 'Georgia,Gelasio,"Iowan Old Style",serif', SAN = '"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif', T = J.TILE, C = J.COVER;
   const pill = Object.entries(J.GRADE_STYLE).map(([g, s]) => `#jnBook .gp.g-${g}{background:linear-gradient(${s.fill},${s.fill2});color:${s.ink};box-shadow:0 .5px 1px rgba(0,0,0,.31),0 0 0 .5px ${s.ring}${s.gild ? ',0 0 0 1px rgba(176,130,48,.78)' : ''}}`
-    + `#jnBook .bar i.g-${g}{background:linear-gradient(${s.fill},${s.fill2})}`).join('\n');
+    + `#jnBook .gbar i.g-${g}{background:linear-gradient(${s.fill},${s.fill2})}`).join('\n');
   return `
 #jnBook{max-width:366px;margin:0 auto;color:#33200f;font:13px ${SAN};font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none}
 #jnBook button{font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left}
@@ -21,7 +21,7 @@ const JOURNAL_CSS = (() => { const J = JOURNAL, SER = 'Georgia,Gelasio,"Iowan Ol
 #jnBook .hd h2{position:absolute;left:12px;top:5px;margin:0;font:700 18px/24px ${SER};color:#33200f;white-space:nowrap}
 #jnBook .hd .sub{position:absolute;left:12px;top:25px;font:400 11.5px/16px ${SAN};color:#5a3c20;white-space:nowrap}
 #jnBook .hd.bk h2,#jnBook .hd.bk .sub{left:44px}
-#jnBook .hd .kX{position:absolute;left:10px;top:15px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);box-shadow:0 2px 4px rgba(0,0,0,.45);color:#3a2412;font:700 20px/24px ${SER};text-align:center}
+#jnBook .hd .jnX{min-width:0;min-height:0;padding:0;position:absolute;left:10px;top:15px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);box-shadow:0 2px 4px rgba(0,0,0,.45);color:#3a2412;font:700 20px/24px ${SER};text-align:center}
 /* the Journal home: two book covers */
 #jnBook .books{display:flex;gap:33px;margin:22px 0 0 -1px}
 #jnBook .cv{position:relative;flex:none;width:${C.w}px;height:clamp(${C.minH}px,calc(100dvh - ${C.reserve}px),${C.h}px);border-radius:9px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
@@ -43,7 +43,7 @@ ${Object.entries(J.COVER_EMBLEM).map(([k, e]) => `#jnBook .cv.${k} .em{backgroun
 #jnBook .lt span{position:absolute;left:55px;top:45px;font:400 11px/15px ${SAN};color:#5a3c20;white-space:nowrap}
 #jnBook .lt.none b{left:12px}#jnBook .lt.none span{left:12px}
 /* the Fish Book grid */
-#jnBook .grid{display:grid;grid-template-columns:repeat(${J.COLS},1fr);gap:${T.gap}px;margin:22px -2px 0}
+#jnBook .grid{display:grid;grid-template-columns:repeat(${J.COLS},1fr);gap:${T.gap}px;margin:11px -2px 0}
 #jnBook .tl2{position:relative;height:${T.h}px;border-radius:7px;background:radial-gradient(90px 102px at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #a76d33,0 0 0 3px #4e2d12,0 1px 0 3px rgba(255,222,170,.28);text-align:center;color:#f3e4c2}
 #jnBook .tl2.c{background:radial-gradient(90px 102px at 50% 38%,#3e2816,#1c100a)}
 #jnBook .tl2.glow{box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #c8963c,0 0 0 3px #4e2d12,0 1px 0 3px rgba(255,222,170,.28),0 0 7px 1.5px rgba(180,50,40,.7)}
@@ -60,7 +60,7 @@ ${Object.entries(J.COVER_EMBLEM).map(([k, e]) => `#jnBook .cv.${k} .em{backgroun
 #jnBook .gp.big{height:15px;border-radius:7.5px;line-height:15.5px}
 ${pill}
 /* a fish entry */
-#jnBook .hero{position:relative;height:145px;margin-top:23px;border-radius:7px;background:radial-gradient(340px 145px at 50% 38%,#322010,#140c08);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2.5px #c8963c,0 0 0 3.5px #4e2d12,0 1px 0 3.5px rgba(255,222,170,.28),0 0 9px 2px rgba(200,150,50,.59)}
+#jnBook .hero{position:relative;height:145px;margin-top:10px;border-radius:7px;background:radial-gradient(340px 145px at 50% 38%,#322010,#140c08);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2.5px #c8963c,0 0 0 3.5px #4e2d12,0 1px 0 3.5px rgba(255,222,170,.28),0 0 9px 2px rgba(200,150,50,.59)}
 #jnBook .hero .art{position:absolute;left:7px;top:10px;width:${J.HERO_ICON}px;height:${J.HERO_ICON}px}
 #jnBook .hero .bdg{position:absolute;left:150px;top:13px;height:${J.BADGE_H}px;width:auto}
 #jnBook .hero .rl,#jnBook .hero .w,#jnBook .hero .dt,#jnBook .hero .wr{position:absolute;left:155px;white-space:nowrap;transform:translateY(-50%)}
@@ -75,8 +75,8 @@ ${pill}
 #jnBook .rg .col{position:absolute;top:42px;width:64px}
 #jnBook .rg .col .r{position:absolute;left:0;top:26px;transform:translateY(-50%);font:700 11.5px/15px ${SAN};color:#33200f;white-space:nowrap}
 #jnBook .rg .col .p{position:absolute;left:0;top:40px;transform:translateY(-50%);font:400 10.5px/14px ${SAN};color:#5a3c20;white-space:nowrap}
-#jnBook .bar{position:absolute;left:12px;top:110px;width:316px;height:11px;border-radius:5.5px;overflow:hidden;background:rgba(60,40,16,.24);display:flex}
-#jnBook .bar i{flex:none;height:100%;box-shadow:inset 1px 0 0 rgba(255,255,255,.55)}#jnBook .bar i:first-child{box-shadow:none}
+#jnBook .gbar{position:absolute;left:12px;top:110px;width:316px;height:11px;margin:0;border-radius:5.5px;overflow:hidden;background:rgba(60,40,16,.24);display:flex}
+#jnBook .gbar i{display:block;flex:none;height:100%;border-radius:0;transition:none;box-shadow:inset 1px 0 0 rgba(255,255,255,.55)}#jnBook .gbar i:first-child{box-shadow:none}
 #jnBook .mk{position:absolute;top:122px;width:0;height:0;margin-left:-4px;border:4px solid transparent;border-top:0;border-bottom:6px solid #3c220a}
 #jnBook .mkl{position:absolute;top:134px;transform:translateY(-50%);font:700 10.5px/14px ${SAN};color:#33200f;white-space:nowrap}
 #jnBook .wl{position:relative;margin-top:16px;padding-bottom:14px}
@@ -111,15 +111,16 @@ const Journal = (() => {
   // the world rank: no backend yet, so always the dash (JOURNAL.LEADERBOARD is where a backend's answer would plug in)
   const LB = () => (J.LEADERBOARD && typeof J.LEADERBOARD === 'object' ? J.LEADERBOARD : null);
   const worldOf = (sp) => { const b = LB(), r = b && b[sp] && b[sp].you; return r ? sub(X.world, { n: r }) : X.worldNone; };
-  // weights: Art's rules (one decimal below 10 lb, whole pounds at 10 and above)
-  const lb = (w) => (w < 10 ? (+w).toFixed(1) : String(Math.round(w))) + ' lb';
-  const one = (v) => { if (v < 10) { const r1 = Math.round(v * 10) / 10; return Math.abs(v - r1) < 1e-9 ? r1.toFixed(1) : String(+v.toFixed(2)); } const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+  // weights (Art's weight grades v2): a record shows two decimals below 10 lb and one at 10 lb and above; range cut-offs two decimals below 10, one above (trailing zeros dropped)
+  const WD = J.WEIGHT || {}, lb = (w) => (+w).toFixed(w < 10 ? (WD.recBelow10 != null ? WD.recBelow10 : 2) : (WD.recAbove != null ? WD.recAbove : 1)) + ' lb';
+  const rhe = (v, d) => { const e = v.toFixed(d + 40), tail = e.slice(e.indexOf('.') + 1 + d); if (/^50*$/.test(tail)) { const lo = +v.toFixed(d + 1).slice(0, -1), k = 10 ** d, f = Math.round(lo * k); return (f % 2 === 0 ? f : f + 1) / k; } return +v.toFixed(d); }; // exact ties to even, as in Art's table (Python round)
+  const one = (v) => String(rhe(+v, v < 10 ? (WD.cutBelow10 != null ? WD.cutBelow10 : 2) : (WD.cutAbove != null ? WD.cutAbove : 1)));
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const day = (t) => { try { const p = {}; for (const q of new Intl.DateTimeFormat('en-US', { timeZone: FISH_FOOD.DAY_TZ || 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(t))) p[q.type] = q.value; return `${+p.day} ${MON[+p.month - 1]} ${p.year}`; } catch (e) { const d = new Date(t); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; } };
-  // the five grade bands of one species (the same cut points FISH_FOOD.GRADES uses for the roll)
+  // the five grade bands of one species, read from FISH_FOOD (species min / max + GRADES cut points and portions: Art's weight grades v2, the same table the roll uses)
   function bands(sp) { const d = FF().SP[sp], span = d.max - d.min; let lo = 0; return FISH_FOOD.GRADES.map((g) => { const hi = Math.min(1, g.below); const b = { id: g.id, name: g.name, portions: g.portions, lo: d.min + span * lo, hi: d.min + span * hi, t0: lo, t1: hi }; lo = hi; return b; }); }
   // ---- pages ----
-  const header = (title, subTxt, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button class="kX" data-jn="${back}" aria-label="${X.back}">‹</button>` : ''}<h2>${esc(title)}</h2><div class="sub">${esc(subTxt)}</div></div>`;
+  const header = (title, subTxt, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button class="jnX" data-jn="${back}" aria-label="${X.back}">‹</button>` : ''}<h2>${esc(title)}</h2><div class="sub">${esc(subTxt)}</div></div>`;
   function homeHTML() { const s = stats(), bt = typeof BeastBook !== 'undefined' && BeastBook.totals ? BeastBook.totals() : null, BX = typeof BEAST_BOOK !== 'undefined' ? BEAST_BOOK : null;
     const beastCnt = bt && BX ? sub(BX.TEXT.captured, { n: bt.cap, t: bt.n }) : '', fishCnt = sub(X.fishCaught, { n: s.n, t: s.t });
     const emb = (k) => { const e = J.COVER_EMBLEM[k]; return k === 'beast' ? `<img src="${BX ? BX.ICON.replace('{id}', e.icon) : ''}" alt="" draggable="false">` : img(`fish_${e.icon}_big`); };
@@ -142,7 +143,7 @@ const Journal = (() => {
     const x0 = W.slice(0, gi).reduce((a, v) => a + v, 0), f = Math.max(0.15, Math.min(0.85, (t - g.t0) / Math.max(1e-9, g.t1 - g.t0))), mx = 12 + x0 + W[gi] * f;
     const lab = mx > 90 ? `right:${(340 - mx + 5).toFixed(1)}px` : `left:${(mx + 7).toFixed(1)}px`;
     const cols = B.map((b, i) => `<div class="col" style="left:${8 + i * 64}px"><i class="gp big g-${b.id}">${esc(b.name)}</i><span class="r">${one(b.lo)}–${one(b.hi)}</span><span class="p">${sub(b.portions === 1 ? X.portion : X.portions, { n: b.portions })}</span></div>`).join('');
-    const rg = `<div class="rg card"><h3>${X.ranges}</h3><div class="s">${esc(sub(X.rangesSub, { name: d.name, min: +d.min, max: +d.max }))}</div>${cols}<div class="bar">${B.map((b, i) => `<i class="g-${b.id}" style="width:${W[i]}px"></i>`).join('')}</div>`
+    const rg = `<div class="rg card"><h3>${X.ranges}</h3><div class="s">${esc(sub(X.rangesSub, { name: d.name, min: +d.min, max: +d.max }))}</div>${cols}<div class="gbar">${B.map((b, i) => `<i class="g-${b.id}" style="width:${W[i]}px"></i>`).join('')}</div>`
       + `<i class="mk" style="left:${mx.toFixed(1)}px"></i><span class="mkl" style="${lab}">${X.yourRecord}</span></div>`;
     const b = LB(), top = b && b[sp] && Array.isArray(b[sp].top) ? b[sp].top.slice(0, 3) : null;
     const rows = top && top.length ? top.map((q, i) => `<div class="row${q.you ? ' you' : ''}"><span class="rk${i === 0 ? ' r1' : ''}">#${i + 1}</span><b>${esc(q.name)}</b><span>${lb(q.w)}</span>${q.g ? img(`grade_badge_${q.g}`) : ''}</div>`).join('')
@@ -151,7 +152,7 @@ const Journal = (() => {
     return `<div class="jnP" data-page="entry" data-sp="${sp}">${header(d.name, sub(X.entrySub, { r: rarityName(sp), site: siteName(sp) }), 'fish')}${hero}${rg}${wl}</div>`; }
   function html() { css(); if (P.book === 'beast') return typeof BeastBook !== 'undefined' ? BeastBook.html() : '';
     let h; if (P.book === 'fish' && P.sp && FF() && FF().SP[P.sp] && rec(P.sp)) h = entryHTML(P.sp); else if (P.book === 'fish' && FF()) h = fishHTML(); else h = homeHTML();
-    return `<div id="jnBook">${h}</div>`; }
+    return `<div id="jnBook">${h.replace(/ · /g, '\u00a0 · \u00a0')}</div>`; } // (Art's sheets space the dots: two spaces either side)
   function rerender_() { if (typeof ui !== 'undefined' && ui.tab === 'beasts' && typeof rerender === 'function') rerender(true); }
   function go(book, sp) { P.book = book === 'beast' || book === 'fish' ? book : 'home'; P.sp = P.book === 'fish' && sp ? sp : null; rerender_(); if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); fire('page', { book: P.book, sp: P.sp }); }
   function open(book) { if (book === 'beast' && typeof BeastBook !== 'undefined' && BeastBook.page !== 'cover') { P.book = 'beast'; P.sp = null; BeastBook.open('cover'); fire('page', { book: 'beast' }); return; } go(book); }
