@@ -1,0 +1,130 @@
+/* ---------- FISHING: the skill's logic (numbers: FISHING_CFG in src/fishing_data.js; weight / grade / stringer: FishFood; XP: Skills.awardFish).
+   A cast rolls a rarity tier (the lure's odds; idle and offline Rare / Super at FISHING_CFG.IDLE_RS of active), then a species from the site's fish the player's Fishing level has
+   unlocked (below a fish's level it can never bite; past its prime band a Common or Rare weighs ABOVE_BAND_W), then FishFood.roll (Fishing level alone sets size) and
+   FishFood.catchFish (stringer, record, seen), and pays Skills.awardFish (base x (1 + 3 t^10)). Rods never gate a fish: Fishing.rod() only gives the speed (a Twig x1.00 until
+   ROD_CFG from branch fishing-rods is merged). Sites gate by FISHING_CFG.SITES[].need; the three Hollow docks fish the rim's table.
+   ACTIVE: Fishing.startActive(site) runs the beat clock (cast, wait, bite, reel, reveal) while she stands at the site and lands one catch per cycle; it never banks time away.
+   IDLE / OFFLINE: Fishing.startIdle(site) is an IdleCombat timer mode ('fishing', the centre slot like idle mining): 5 s batches online, one batch on return (72 h cap). Same XP per hour
+   as active. An away batch lands on the stringer as grouped stacks (FishFood.catchStack), not one object per fish.
+   NO VISIBLE UI here (Dominic: no placeholder screens): the Fish HUD button, site card, vantage view, reveal card, lure picker and the Idle Menu's Fishing entry are Art's.
+   Events for them: window 'hd:fishing' { phase, site, dock } (active beats), 'hd:fishcatch' { fish, xp, record, first, max, mode }, plus the idle timer's own 'hd:idle' / 'hd:idlebatch'. ---------- */
+const Fishing = (() => {
+  const C = FISHING_CFG;
+  const has = () => typeof S !== 'undefined' && !!S;
+  const ROW = {}; for (const r of C.FISH) ROW[r[0]] = { id: r[0], site: r[1], rarity: r[2], level: r[3], to: r[4] };
+  const LURE = {}; for (const r of C.LURES) LURE[r[0]] = { id: r[0], name: r[1], level: r[2], kind: r[3], charges: r[4], odds: r[5], needs: r[6] || null };
+  const TIERS = ['common', 'rare', 'super'];
+  const fire = (n, d) => { try { window.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) {} };
+  const say = (t, n) => { if (typeof toast === 'function') toast(String(t).replace('{n}', n)); };
+  const level = () => { try { return typeof Skills !== 'undefined' && Skills.level ? Math.max(1, Skills.level(C.SKILL)) : 1; } catch (e) { return 1; } };
+
+  // ---- state: S.fishing = { v, lure }
+  function st() { if (!has()) return { v: C.V, lure: C.LURE_DEFAULT }; let f = S.fishing; if (!f || typeof f !== 'object' || Array.isArray(f)) f = S.fishing = { v: C.V, lure: C.LURE_DEFAULT };
+    f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; return f; }
+
+  // ---- the rod hook: speed only. Without ROD_CFG (rods are not merged yet) every cast is a Twig x1.00. With it: the rod in her hand (S.rod), its speed
+  function rod() {
+    if (typeof ROD_CFG === 'undefined' || !ROD_CFG || !ROD_CFG.GRADES) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, stub: true };
+    const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: false, why: 'norod', grade: null, speed: 0 };
+    const G = ROD_CFG.GRADES[g]; return { ok: true, grade: g, speed: +(G.speed || C.ROD_SPEED[g] || 1) };
+  }
+  const FIXED = C.BEATS.reduce((a, b) => a + b[1], 0);
+  const cycle = (speed) => FIXED + Math.max(C.WAIT_MIN_S, C.CYCLE_S / Math.max(0.01, speed || 1) - FIXED);
+  const beats = (speed) => { const w = cycle(speed) - FIXED; let t = 0; return C.BEATS.map(([id, s]) => { const d = id === 'wait' ? w : s, o = { id, at: t, s: d }; t += d; return o; }); };
+
+  // ---- sites, locks and the fish pool
+  const siteOf = (id) => C.SITES[id] || null;
+  const siteNeed = (id) => (C.SITES[id] ? C.SITES[id].need : Infinity);
+  function canCast(site, L) { L = L == null ? level() : L; const s = siteOf(site); if (!s) return { ok: false, why: 'nosite' };
+    if (L < s.need) return { ok: false, why: 'level', need: s.need }; const r = rod(); if (!r.ok) return { ok: false, why: r.why }; return { ok: true, rod: r }; }
+  function pool(site, L) { L = L == null ? level() : L; const P = { common: [], rare: [], super: [] };
+    for (const id in ROW) { const f = ROW[id]; if (f.site !== site || f.level > L) continue; P[f.rarity].push({ id, w: f.rarity === 'super' || L <= f.to ? 1 : C.ABOVE_BAND_W }); } return P; }
+  // tier odds per cast (fractions): the lure's %, idle Rare / Super x IDLE_RS; a tier with nothing unlocked here (or Rare before RARE_LEVEL) counts as Common
+  function tierOdds(site, L, mode, lureId) { L = L == null ? level() : L; const P = pool(site, L), lu = LURE[lureId || st().lure] || LURE[C.LURE_DEFAULT], q = mode === 'idle' ? C.IDLE_RS : 1;
+    const r = P.rare.length && L >= C.RARE_LEVEL ? lu.odds[1] * q : 0, s = P.super.length ? lu.odds[2] * q : 0; return { common: (100 - r - s) / 100, rare: r / 100, super: s / 100 }; }
+  function pick(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, rnd = o.rnd || Math.random, P = pool(site, L); if (!P.common.length && !P.rare.length && !P.super.length) return null;
+    const T = tierOdds(site, L, o.mode, o.lure); let x = rnd(), tier = 'common'; for (const k of TIERS) { if (x < T[k]) { tier = k; break; } x -= T[k]; }
+    const list = P[tier].length ? P[tier] : P.common.length ? P.common : P.rare.length ? P.rare : P.super; const W = list.reduce((a, f) => a + f.w, 0); let y = rnd() * W;
+    for (const f of list) { if (y < f.w) return { sp: f.id, rarity: ROW[f.id].rarity }; y -= f.w; } return { sp: list[list.length - 1].id, rarity: ROW[list[list.length - 1].id].rarity }; }
+  // expected XP per cast: E[1 + k t^pow] with t = u^e(L) is 1 + k / (pow e + 1) (the Colossal tail moves t only inside its 1% band)
+  const sizeMult = (L) => { const e = typeof FishFood !== 'undefined' ? FishFood.exponent(L) : 1; return 1 + C.XP_SIZE.k / (C.XP_SIZE.pow * e + 1); };
+  function expectedXp(site, L, mode, lureId) { L = L == null ? level() : L; const P = pool(site, L), T = tierOdds(site, L, mode, lureId); let x = 0;
+    for (const k of TIERS) { const list = P[k].length ? P[k] : null; if (!list || !T[k]) continue; const W = list.reduce((a, f) => a + f.w, 0); for (const f of list) x += T[k] * (f.w / W) * Skills.fishBase(f.id); }
+    if (!P.common.length && T.common) { /* (no Common here: the Common share falls back like pick()) */ } return x * sizeMult(L); }
+
+  // ---- lures (rarity only). Bait and charged lures need Cooking / Runecraft, which do not exist yet
+  const lure = () => st().lure;
+  function setLure(id) { const u = LURE[id]; if (!u) return { ok: false, why: 'bad' }; if (u.needs) return { ok: false, why: 'soon', needs: u.needs }; if (level() < u.level) return { ok: false, why: 'level', need: u.level };
+    st().lure = id; if (typeof save === 'function') save(); return { ok: true, lure: id }; }
+  const lures = () => C.LURES.map((r) => { const u = LURE[r[0]]; return { id: u.id, name: u.name, level: u.level, kind: u.kind, odds: u.odds.slice(), avail: !u.needs, unlocked: level() >= u.level, on: st().lure === u.id }; });
+
+  // ---- where she stands: a Hollow dock deck, or a site's lip (or just past it)
+  function where(x, y) { if (x == null) { const h = typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; if (!h) return null; x = h[0]; y = h[1]; }
+    if (typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(x, y) != null) { const D = FishDocks.list() || []; let bi = -1, bd = Infinity; D.forEach((d, i) => { const q = Math.hypot(x - d.cx, y - d.cy); if (q < bd) { bd = q; bi = i; } }); return { site: C.DOCKS.site, dock: bi }; }
+    if (typeof FishSites === 'undefined') return null; const a = FishSites.at(x, y, C.LIP_PAD_M * FishSites.WS); return a ? { site: a.site.id, dock: null, zone: a.zone } : null; }
+
+  // ---- one cast landed: pick, roll, stringer, XP (active and online idle). o: { mode, rnd, now, level, lure, quiet, noXp }
+  function castOne(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, p = pick(site, Object.assign({}, o, { level: L })); if (!p || typeof FishFood === 'undefined') return null;
+    const fish = FishFood.roll(p.sp, { level: L, mode: o.mode, rarity: p.rarity, rnd: o.rnd, now: o.now }); const c = FishFood.catchFish(fish, { quiet: o.quiet });
+    const xp = o.noXp ? Skills.fishXp(fish.sp, fish.t) : Skills.awardFish(fish); const res = { fish, xp, record: c.record, first: c.first, max: c.max, mode: fish.m, site }; fire('hd:fishcatch', res); return res; }
+
+  // ---- ACTIVE: the beat clock while she stands at a site
+  const A = { on: false, site: null, dock: null, t: 0, phase: null, timer: null, last: 0, casts: 0, xp: 0, landed: false, spot: true };
+  function startActive(site, o) { o = o || {}; const w = o.anywhere ? null : where(); site = site || (w && w.site); if (!site) { say(C.TEXT.far); return { ok: false, why: 'far' }; }
+    if (!o.anywhere && (!w || w.site !== site)) { say(C.TEXT.far); return { ok: false, why: 'far' }; } const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
+    if (typeof IdleCombat !== 'undefined' && IdleCombat.main()) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both) */
+    stopActive('quiet'); Object.assign(A, { on: true, site, dock: w ? w.dock : null, t: 0, phase: null, last: Date.now(), casts: 0, xp: 0, landed: false, spot: !o.anywhere });
+    A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return { ok: true, site }; }
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
+  function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
+    if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
+    const c = canCast(A.site); if (!c.ok) return stopActive(c.why);
+    const B = beats(c.rod.speed), T = B[B.length - 1].at + B[B.length - 1].s; A.t += Math.max(0, dt);
+    while (A.on) { const reveal = B.find((b) => b.id === 'reveal').at; if (!A.landed && A.t >= reveal) { A.landed = true; const r = castOne(A.site, { mode: 'active' }); if (r) { A.casts++; A.xp += r.xp; } }
+      if (A.t < T) break; A.t -= T; A.landed = false; }
+    const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
+  const active = () => (A.on ? { site: A.site, dock: A.dock, phase: A.phase, t: A.t, casts: A.casts, xp: A.xp } : null);
+
+  // ---- IDLE / OFFLINE: an IdleCombat timer mode
+  const IC = () => (typeof IdleCombat !== 'undefined' && IdleCombat.registerMode ? IdleCombat : null);
+  const idleMain = () => { const m = IC() ? IC().main() : null; return m && m.mode === 'fishing' ? m : null; };
+  function rate(m, away) { const site = typeof m === 'string' ? m : m && m.kind, L = level(), c = canCast(site, L), bad = (why) => ({ ok: false, why, castsH: 0, xpH: 0, killsH: 0, coinsH: 0 });
+    if (!c.ok) return bad(c.why); const castsH = 3600 / cycle(c.rod.speed) * (away ? C.IDLE.AWAY_EFF : C.IDLE.EFF), per = expectedXp(site, L, 'idle');
+    return { ok: true, castsH, xpH: castsH * per, xpCast: per, killsH: 0, coinsH: 0, fishing: L, rod: c.rod.grade }; }
+  function startIdle(site) { const I = IC(); if (!I) return { ok: false, why: 'noidle' }; if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.IDLE.SLOT)) return { ok: false, why: 'port' };
+    const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
+    stopActive('quiet'); if (I.main()) I.stop('quiet'); const now = Date.now(), s = siteOf(site), sp = typeof FishSites !== 'undefined' ? (FishSites.stand(site, C.STAND_K) || [])[0] : null;
+    I.st().main = { mode: 'fishing', kind: site, name: s.name, level: s.need, anchor: sp ? { x: sp.x, y: sp.y } : null, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, casts: 0, fish: 0, ore: 0, xp: 0, coins: 0 };
+    if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(C.IDLE.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.IDLE.SLOT, C.IDLE.TASK + site); LumenCircle.setActive(C.IDLE.SLOT, true); } catch (e) {} }
+    if (typeof save === 'function') save(); fire('hd:idle', { main: I.main() }); return { ok: true, site }; }
+  const stopIdle = (why) => (idleMain() ? IC().stop(why || 'stop') : false);
+  // the timer's payout. Online: each cast is its own fish. Away: ROLL_MAX casts rolled one by one, the rest scaled, landed as grouped stacks (species + rarity + grade)
+  function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
+    if (r.ok) { const f = (m.frac || 0) + r.castsH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }
+    const L = level(), now = Date.now(), byR = { common: 0, rare: 0, super: 0 }, fresh = []; let xp = 0;
+    if (n > 0 && !away) { const got = []; for (let i = 0; i < n; i++) { const c = castOne(m.kind, { mode: 'idle', level: L, now, quiet: true, noXp: true }); if (!c) break; got.push(c.fish); byR[c.fish.r]++; if (c.first) fresh.push(c.fish.sp); } xp = Skills.awardFish(got); }
+    else if (n > 0) { const k = Math.min(n, C.IDLE.ROLL_MAX), G = new Map(), seen0 = FishFood.seenAll();
+      for (let i = 0; i < k; i++) { const p = pick(m.kind, { level: L, mode: 'idle' }); if (!p) break; const q = FishFood.roll(p.sp, { level: L, mode: 'idle', rarity: p.rarity, now }), key = q.sp + '|' + q.r + '|' + q.g;
+        let g = G.get(key); if (!g) G.set(key, (g = { sp: q.sp, r: q.r, g: q.g, n: 0, w: 0, t: 0, wSum: 0, xp: 0, L, m: 'idle', at: now }));
+        g.n++; g.wSum += q.w; g.xp += Skills.fishXp(q.sp, q.t); if (q.w > g.w) { g.w = q.w; g.t = q.t; if (q.max) g.max = true; } }
+      const S0 = [...G.values()], rolled = S0.reduce((a, g) => a + g.n, 0);
+      if (rolled > 0 && n > rolled) { const sc = n / rolled; let left = n; const fr = S0.map((g) => { const x = g.n * sc, b = Math.floor(x); return { g, b, f: x - b }; }); fr.forEach((o) => { left -= o.b; }); fr.sort((a, b) => b.f - a.f); fr.forEach((o, i) => { o.b += i < left ? 1 : 0; });
+        for (const o of fr) { const k2 = o.b / o.g.n; o.g.xp *= k2; o.g.wSum *= k2; o.g.n = o.b; } }
+      const out = S0.filter((g) => g.n > 0); for (const g of out) { byR[g.r] += g.n; if (!seen0[g.sp] && !fresh.includes(g.sp)) fresh.push(g.sp); FishFood.catchStack(Object.assign({}, g, { xp: undefined }), { quiet: true }); }
+      xp = Skills.awardFish(out); n = out.reduce((a, g) => a + g.n, 0); }
+    m.casts = (m.casts || 0) + n; m.fish = (m.fish || 0) + n; m.xp = (m.xp || 0) + xp;
+    const b = { mode: 'fishing', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, casts: n, fish: n, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: { fish: byR, fresh }, at: now, reason: r.ok ? '' : r.why, stop: null };
+    if (extra) Object.assign(b, extra); if (n > 0 && typeof save === 'function' && !away) save(); fire('hd:idlebatch', b); return b; }
+  // each map frame while idle fishing: walk her to a standing spot at the site (the visible part only; the timer pays either way, like idle mining)
+  const R = { walkT: 0 };
+  const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
+  function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
+    const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
+    if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = typeof FishSites !== 'undefined' ? FishSites.stand(m.kind, C.STAND_K) : []; if (!h || !P.length) return setState(m, 'waiting');
+    P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
+  function stop(m, why) { return why === 'quiet'; }
+  if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
+
+  return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, castOne,
+    startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick };
+})();
