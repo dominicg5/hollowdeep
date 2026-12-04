@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='ba5bdf25';
+<script>window.HD_BUILD='187a0739';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ba5bdf25</div>
-<script src="assets/vendor/three.min.js?v=ba5bdf25"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 187a0739</div>
+<script src="assets/vendor/three.min.js?v=187a0739"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23797,6 +23797,249 @@ const ThreadItemCard = (() => {
       + `</div>`;
   }
   return { CSS, tier, stats, html, TIER_OF, TIER_LABEL };
+})();
+/* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md, 4 Dec 2026, approved by Dominic).
+   Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species; rarity sets POTENCY (Bond XP / heal per portion);
+   Fishing level only nudges the weight roll toward the heavy end (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here.
+   Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
+   Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
+   Nothing here depends on Fly Fishing: the cast loop will call FishFood.roll() + FishFood.catchFish() later.
+   SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow rim has two fish lists in the design (A and B), both on the one rim slot. ---------- */
+const FISH_FOOD = {
+  SAVE: 'fishFood', V: 1,
+  RARITY: { // potency per PORTION: Bond XP when fed to a beast, heal as a fraction of her max HP when eaten in combat
+    common: { id: 'common', name: 'Common', short: 'Common', bond: 2, heal: 0.04, col: '#cfd8dc' },
+    rare: { id: 'rare', name: 'Rare', short: 'Rare', bond: 6, heal: 0.08, col: '#79c7ff' },
+    super: { id: 'super', name: 'Super Rare', short: 'Super', bond: 15, heal: 0.15, col: '#ffd166' },
+  },
+  RARITY_ORDER: ['common', 'rare', 'super'],
+  // weight roll: u uniform 0..1, t = u^e(L), e(L) = max(E_MIN, E_START - E_DROP * (L - 1) / (E_LEVEL - 1)); level E_LEVEL (40) and above sit on the ceiling
+  E_START: 2.0, E_DROP: 1.2, E_MIN: 0.8, E_LEVEL: 40,
+  ROUND_BELOW: 10, // lb: one decimal below this, whole pounds at or above
+  // grade by t (upper bound exclusive) and portions (every species): Small < .40, Medium < .75, Large < .95, Trophy < .99, Colossal >= .99
+  GRADES: [
+    { id: 'small', name: 'Small', below: 0.40, portions: 1 },
+    { id: 'medium', name: 'Medium', below: 0.75, portions: 2 },
+    { id: 'large', name: 'Large', below: 0.95, portions: 4 },
+    { id: 'trophy', name: 'Trophy', below: 0.99, portions: 7 },
+    { id: 'colossal', name: 'Colossal', below: 1.01, portions: 10 },
+  ],
+  GULP: 10,                // portions per feed action (a Colossal is exactly one gulp); leftovers are never lost
+  FEED_CAP_XP: 500,        // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth)
+  DAY_TZ: 'America/Chicago', // the daily cap's calendar day (open question 5 in the doc; same clock as the Bond v3 doc)
+  FIGHT_HEAL_CAP: 0.15,    // % of max HP per fight: Combat.HEAL_CAP is the live number, this is the fallback
+  EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten through the cap
+  SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
+  FULL_BELLY: { id: 'full_belly', per: 0.05 },   // Beast tree: fish heal +5% more per rank (dormant; still inside the 15% fight cap)
+  // Cooking (skill not built): cook() maps raw grade -> cooked portions. YIELD is 1 at every cooking level for now (placeholder).
+  COOK: {
+    SKILL: 'cooking',
+    LEVEL_MIN: 1,
+    YIELD: 1,
+    PORTIONS: { small: 1, medium: 2, large: 4, trophy: 7, colossal: 10 },
+  },
+  RECORD_TOAST: 'New record', // not shown: Art will own record toasts and the Stringer UI
+  // sites (ids mirror the fishing-sites branch); `sub` splits the Hollow rim's two lists
+  SITES: {
+    hollow_rim_a: { id: 'hollow_rim_a', site: 'hollow_rim', spot: 'fish_hollow_rim', name: 'Hollow rim A' },
+    hollow_rim_b: { id: 'hollow_rim_b', site: 'hollow_rim', spot: 'fish_hollow_rim', name: 'Hollow rim B' },
+    emberwound: { id: 'emberwound', site: 'emberwound', spot: 'fish_emberwound', name: 'Emberwound' },
+    hushwood: { id: 'hushwood', site: 'hushwood', spot: 'fish_hushwood', name: 'Hushwood' },
+    mirrorlake_docks: { id: 'mirrorlake_docks', site: 'mirrorlake_docks', spot: 'fish_mirrorlake_docks', name: 'Mirrorlake Docks' },
+  },
+  // 24 fish: [id, name, site list, rarity, min lb, typical lb (flavour only), max lb]. 16 Common, 5 Rare, 3 Super Rare.
+  FISH: [
+    ['pipwing', 'Pipwing', 'hollow_rim_a', 'common', 0.2, 0.5, 2], ['glowlure', 'Glowlure', 'hollow_rim_a', 'common', 0.5, 1.5, 6],
+    ['rimsprite', 'Rimsprite', 'hollow_rim_a', 'common', 0.4, 1.2, 5], ['cobblewing', 'Cobblewing', 'hollow_rim_a', 'common', 1, 3, 10],
+    ['ambersail', 'Ambersail', 'hollow_rim_a', 'common', 2, 5, 18], ['grainwisp', 'Grainwisp', 'hollow_rim_a', 'common', 0.5, 2, 8],
+    ['chalkwhisk', 'Chalkwhisk', 'hollow_rim_a', 'common', 2, 5, 16], ['tinlance', 'Tinlance', 'hollow_rim_a', 'common', 4, 8, 28],
+    ['coppercoil', 'Coppercoil', 'hollow_rim_b', 'common', 3, 7, 24], ['dunemoth', 'Dunemoth', 'hollow_rim_b', 'common', 4, 9, 30],
+    ['glasslance', 'Glasslance', 'hollow_rim_b', 'rare', 2, 6, 20], ['lumenkite', 'Lumenkite', 'hollow_rim_b', 'rare', 6, 14, 45],
+    ['shardmaw', 'Shardmaw', 'hollow_rim_b', 'rare', 20, 45, 180], ['heartfin', 'Heartfin', 'hollow_rim_b', 'super', 8, 22, 90],
+    ['gleamscale', 'Gleamscale', 'hollow_rim_b', 'super', 25, 55, 220],
+    ['slagwing', 'Slagwing', 'emberwound', 'common', 5, 12, 40], ['whiskerflare', 'Whiskerflare', 'emberwound', 'rare', 8, 20, 70],
+    ['caldersun', 'Caldersun', 'emberwound', 'super', 30, 70, 240],
+    ['hushwing', 'Hushwing', 'hushwood', 'common', 1, 3, 12], ['amberpuff', 'Amberpuff', 'hushwood', 'common', 0.8, 2, 8],
+    ['seamwisp', 'Seamwisp', 'hushwood', 'common', 1, 3.5, 14],
+    ['veilfin', 'Veilfin', 'mirrorlake_docks', 'common', 0.3, 0.8, 3], ['reedglint', 'Reedglint', 'mirrorlake_docks', 'common', 0.4, 1, 4],
+    ['brasswing', 'Brasswing', 'mirrorlake_docks', 'rare', 6, 15, 50],
+  ],
+  // the doc's check numbers, asserted by test/fishfood.js: expected portions per catch by Fishing level
+  CHECK: { levels: { 1: { e: 2.0, p: 1.73 }, 10: { e: 1.72, p: 1.83 }, 20: { e: 1.42, p: 1.97 }, 30: { e: 1.11, p: 2.18 }, 40: { e: 0.8, p: 2.51 } },
+    grades1: [0.632, 0.234, 0.109, 0.020, 0.005], grades40: [0.318, 0.380, 0.240, 0.050, 0.013] },
+  TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', pouch: 'Food Pouch', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
+};
+/* ---------- Fish food: weight roll, size grade, portions, the Fishing Stringer, cooked vs raw, beast feeding and combat meals (design: fish_size_food_v3.md).
+   Numbers: FISH_FOOD (src/fish_food_data.js). State lives on S.fishFood (an unknown top-level key survives load()); it is created lazily by st().
+   Raw fish on the stringer (and processed raw portions) stay raw. Only cooked portions can be eaten or fed; feed() and eat() refuse raw with why: 'raw'.
+   FishFood.cook() is the hook a future Cooking skill will call (COOK table, cooking level is a placeholder and does not change yield yet). The skill and its UI are not built, so a normal session has nothing cooked, and nothing can be eaten or fed.
+   No player-facing UI ships here (the placeholder Stringer screen is out of the build; Art will design it). No toasts.
+   Not built yet (Fly Fishing): the cast loop. When it exists it calls roll(species, { level, mode, rarity }) then catchFish(fish) for each landed fish, active or idle.
+   Bond XP: when Tether Bond is present, feeding goes through BeastBond.feed (the 500/day cap lives there, not also here). Until then XP is kept on S.fishFood.bondXp[uid] so it can be moved over. ---------- */
+const FishFood = (() => {
+  const C = FISH_FOOD, R = C.RARITY;
+  const has = () => typeof S !== 'undefined' && !!S;
+  const SP = {}; for (const r of C.FISH) SP[r[0]] = { id: r[0], name: r[1], site: r[2], rarity: r[3], min: r[4], typ: r[5], max: r[6] };
+  const ids = Object.keys(SP);
+  const listeners = [];
+  const fire = (ev, d) => { for (const f of listeners) { try { f(ev, d); } catch (e) { /* a listener must not break fishing */ } } };
+  const save_ = () => { if (typeof save === 'function' && has()) save(); };
+  const int = (v) => Math.max(0, Math.floor(+v || 0));
+  const emptyStacks = () => { const o = {}; for (const r of C.RARITY_ORDER) o[r] = 0; return o; };
+  const readStacks = (p) => { const o = emptyStacks(); if (p && typeof p === 'object') for (const r of C.RARITY_ORDER) o[r] = int(p[r]); return o; };
+  const bondMod = () => (typeof BeastBond !== 'undefined' && BeastBond && typeof BeastBond.feed === 'function' ? BeastBond : null);
+
+  // ---- state: stringer = raw fish; raw = processed-but-uncooked portions; cooked = the only feedable / edible stacks
+  function migrate(s) {
+    s = s || (has() ? S : null); if (!s) return null;
+    let f = s[C.SAVE]; if (!f || typeof f !== 'object' || Array.isArray(f)) f = s[C.SAVE] = {};
+    f.v = C.V; f.nextId = Math.max(1, int(f.nextId));
+    f.stringer = (Array.isArray(f.stringer) ? f.stringer : []).filter((q) => q && SP[q.sp] && R[q.r] && q.w > 0 && C.GRADES.some((g) => g.id === q.g)).map((q) => { f.nextId = Math.max(f.nextId, int(q.id) + 1); return q; });
+    // an older pouch (from before the cook split) is treated as raw, never as cooked, so it cannot be eaten or fed
+    const legacy = f.pouch && typeof f.pouch === 'object' && !f.cooked && !f.raw ? f.pouch : null;
+    f.raw = readStacks(f.raw || legacy); f.cooked = readStacks(f.cooked); delete f.pouch;
+    f.rec = f.rec && typeof f.rec === 'object' && !Array.isArray(f.rec) ? f.rec : {}; for (const k of Object.keys(f.rec)) if (!SP[k]) delete f.rec[k];
+    f.bondXp = f.bondXp && typeof f.bondXp === 'object' && !Array.isArray(f.bondXp) ? f.bondXp : {};
+    f.fed = f.fed && typeof f.fed === 'object' && !Array.isArray(f.fed) ? f.fed : {};
+    return f;
+  }
+  const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw ? f : migrate(); };
+
+  // ---- the roll
+  const level = () => { try { return has() && typeof Skills !== 'undefined' && S.skills && S.skills.fishing != null ? Math.max(1, Skills.level('fishing')) : 1; } catch (e) { return 1; } };
+  const exponent = (L) => Math.max(C.E_MIN, C.E_START - C.E_DROP * (Math.max(1, +L || 1) - 1) / (C.E_LEVEL - 1));
+  const gradeOf = (t) => { for (const g of C.GRADES) if (t < g.below) return g; return C.GRADES[C.GRADES.length - 1]; };
+  const grade = (id) => C.GRADES.find((g) => g.id === id) || null;
+  const portionsOf = (gid) => { const g = grade(gid); return g ? g.portions : 0; };
+  const cookedOf = (gid) => { const n = (C.COOK && C.COOK.PORTIONS && C.COOK.PORTIONS[gid]); return n != null ? n : portionsOf(gid); };
+  const roundW = (w) => (w < C.ROUND_BELOW ? Math.round(w * 10) / 10 : Math.round(w));
+  const weightAt = (sp, t) => { const d = SP[sp]; return d ? roundW(d.min + (d.max - d.min) * t) : 0; };
+  // one catch: rarity comes from the cast (the lure) and defaults to the species' own; mode only tags the record ('active' | 'idle'). The rod, lure, rarity and mode never touch the weight roll.
+  function roll(sp, o) {
+    o = o || {}; const d = SP[sp]; if (!d) return null; const L = Math.max(1, Math.floor(+(o.level != null ? o.level : level()) || 1)), u = (o.rnd || Math.random)(), t = Math.pow(u, exponent(L)), g = gradeOf(t);
+    return { id: 0, sp, r: R[o.rarity] ? o.rarity : d.rarity, w: weightAt(sp, t), g: g.id, t: Math.round(t * 1e4) / 1e4, L, m: o.mode === 'idle' ? 'idle' : 'active', at: o.now || Date.now() };
+  }
+  // exact grade odds at a Fishing level: P(t < b) = b^(1/e) since t = u^e
+  function odds(L) { const e = exponent(L); let prev = 0; return C.GRADES.map((g) => { const c = Math.min(1, Math.pow(Math.min(g.below, 1), 1 / e)), p = c - prev; prev = c; return { id: g.id, p, portions: g.portions }; }); }
+  const expectedPortions = (L) => odds(L).reduce((a, g) => a + g.p * g.portions, 0);
+  const expected = (L, rarity) => { const p = expectedPortions(L), r = R[rarity]; return { portions: p, bond: r ? p * r.bond : 0, heal: r ? Math.min(C.FIGHT_HEAL_CAP, p * r.heal) : 0, healUncapped: r ? p * r.heal : 0 }; };
+
+  // ---- the stringer: unlimited, raw fish only
+  function catchFish(fish) {
+    const f = st(); if (!f || !fish || !SP[fish.sp] || !R[fish.r]) return null;
+    fish.id = f.nextId++; f.stringer.push(fish);
+    const old = f.rec[fish.sp], beat = !old || fish.w > old.w; if (beat) f.rec[fish.sp] = { w: fish.w, g: fish.g, L: fish.L, m: fish.m, at: fish.at, r: fish.r };
+    save_(); fire('catch', { fish, record: !!(beat && old), first: !old }); return { fish, record: !!(beat && old), first: !old };
+  }
+  const gradeMix = (L) => { const m = {}; for (const q of L) m[q.g] = (m[q.g] || 0) + 1; return C.GRADES.filter((g) => m[g.id]).map((g) => ({ id: g.id, name: g.name, n: m[g.id] })); };
+  function groups() {
+    const f = st(); if (!f) return []; const by = {}; for (const q of f.stringer) (by[q.sp] = by[q.sp] || []).push(q);
+    return ids.filter((k) => by[k]).map((k) => { const L = by[k], big = L.reduce((a, q) => (q.w > a.w ? q : a), L[0]), rar = {}; for (const q of L) rar[q.r] = (rar[q.r] || 0) + 1;
+      return { sp: k, name: SP[k].name, n: L.length, mix: gradeMix(L), biggest: { w: big.w, g: big.g }, record: f.rec[k] || null, totalLb: Math.round(L.reduce((a, q) => a + q.w, 0) * 10) / 10,
+        rarity: C.RARITY_ORDER.filter((r) => rar[r]).map((r) => ({ id: r, n: rar[r] })), mixed: Object.keys(rar).length > 1, portions: L.reduce((a, q) => a + portionsOf(q.g), 0) }; });
+  }
+  const list = (sp) => { const f = st(); return f ? f.stringer.filter((q) => q.sp === sp).sort((a, b) => b.w - a.w || a.id - b.id) : []; };
+  const count = () => { const f = st(); return f ? f.stringer.length : 0; };
+  const cooked = () => { const f = st(); return f ? Object.assign({}, f.cooked) : emptyStacks(); };
+  const rawPortions = () => { const f = st(); return f ? Object.assign({}, f.raw) : emptyStacks(); };
+  const pouch = () => cooked(); // the Food Pouch is cooked portions only
+  const record = (sp) => { const f = st(); return f && f.rec[sp] ? Object.assign({}, f.rec[sp]) : null; };
+  const pickFish = (f, what) => what === 'all' ? f.stringer.slice() : what && what.sp ? f.stringer.filter((q) => q.sp === what.sp) : f.stringer.filter((q) => (Array.isArray(what) ? what : [what]).includes(q.id));
+
+  // ---- processing: raw fish -> raw portions (still uncooked, cannot be eaten or fed). what: a fish id, an array of ids, { sp }, or 'all'
+  function process(what) {
+    const f = st(); if (!f) return { fish: 0, portions: 0, got: emptyStacks() };
+    const pick = pickFish(f, what), got = emptyStacks(); let n = 0;
+    for (const q of pick) { const p = portionsOf(q.g); got[q.r] += p; f.raw[q.r] = int(f.raw[q.r]) + p; n++; }
+    if (n) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('process', { fish: n, got }); }
+    return { fish: n, got, portions: got.common + got.rare + got.super };
+  }
+
+  // ---- cooking: the hook a future Cooking skill will call. Raw fish (or already-processed raw portions) become cooked portions. Yield is COOK.YIELD at every level for now.
+  const cookLevel = (o) => { if (o && o.level != null) return Math.max(C.COOK.LEVEL_MIN, Math.floor(+o.level || 1)); try { return typeof Skills !== 'undefined' && Skills.level && C.COOK.SKILL && S.skills && S.skills[C.COOK.SKILL] != null ? Math.max(C.COOK.LEVEL_MIN, Skills.level(C.COOK.SKILL)) : C.COOK.LEVEL_MIN; } catch (e) { return C.COOK.LEVEL_MIN; } };
+  const cookYield = (L) => (C.COOK && C.COOK.YIELD != null ? C.COOK.YIELD : 1); // placeholder: cooking level is accepted and recorded, but does not change the yield yet
+  function cook(what, o) {
+    o = o || {}; const f = st(); if (!f) return { fish: 0, cooked: 0, got: emptyStacks(), raw: 0, level: 1, yield: 1 };
+    const L = cookLevel(o), y = cookYield(L), got = emptyStacks(); let nFish = 0, nRaw = 0;
+    if (what && what.rarity && !what.sp && what.fish == null) {
+      const r = what.rarity; if (!R[r]) return { ok: false, why: 'bad-rarity', fish: 0, cooked: 0, got, raw: 0, level: L, yield: y };
+      const take = Math.min(int(what.n != null ? what.n : f.raw[r]), int(f.raw[r])), c = Math.floor(take * y);
+      if (take) { f.raw[r] -= take; f.cooked[r] += c; nRaw = take; got[r] = c; save_(); fire('cook', { fish: 0, raw: take, got, level: L }); }
+      return { ok: nRaw > 0, fish: 0, raw: nRaw, cooked: c, got, level: L, yield: y };
+    }
+    const pick = pickFish(f, what);
+    for (const q of pick) { const c = Math.floor(cookedOf(q.g) * y); got[q.r] += c; f.cooked[q.r] = int(f.cooked[q.r]) + c; nFish++; }
+    if (nFish) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('cook', { fish: nFish, raw: 0, got, level: L }); }
+    return { ok: nFish > 0, fish: nFish, raw: 0, cooked: got.common + got.rare + got.super, got, level: L, yield: y };
+  }
+
+  // ---- feeding a beast: cooked portions only. A raw fish or raw portions are refused with why: 'raw'.
+  const isRawReq = (o) => !!(o && (o.raw || o.fish != null || o.source === 'raw' || o.source === 'stringer'));
+  const dayKey = (ms) => { if (bondMod() && BeastBond.dayKey) return BeastBond.dayKey(ms); try { return new Intl.DateTimeFormat('en-CA', { timeZone: C.DAY_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms == null ? Date.now() : ms)); } catch (e) { return new Date(ms == null ? Date.now() : ms).toISOString().slice(0, 10); } };
+  const sweet = () => { try { return typeof BeastTree !== 'undefined' ? Math.max(0, BeastTree.rank(C.SWEET_TOOTH.id) || 0) : 0; } catch (e) { return 0; } };
+  const belly = () => { try { return typeof BeastTree !== 'undefined' ? Math.max(0, BeastTree.rank(C.FULL_BELLY.id) || 0) : 0; } catch (e) { return 0; } };
+  const xpPer = (r) => (bondMod() && BeastBond.portionXp ? BeastBond.portionXp(r) : Math.round(R[r].bond * (1 + C.SWEET_TOOTH.per * sweet()) * 100) / 100);
+  function room(uid, now) { if (bondMod() && BeastBond.capLeft) return BeastBond.capLeft(uid, now); const f = st(); if (!f) return 0; const e = f.fed[uid], today = dayKey(now); return Math.max(0, C.FEED_CAP_XP - (e && e.day === today ? e.xp : 0)); }
+  const fedToday = (uid, now) => { if (bondMod() && BeastBond.fedToday) return BeastBond.fedToday(uid, now); return C.FEED_CAP_XP - room(uid, now); };
+  const owned = (uid) => typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
+  const bondXp = (uid) => { if (bondMod() && BeastBond.xpOf) return BeastBond.xpOf(uid); const f = st(); return f ? int(f.bondXp[uid]) : 0; };
+  function grant(f, uid, xp, now) {
+    // used only when BeastBond is not present: keep a ledger so the Bond module can take it over later. Never also called when BeastBond.feed already applied the cap.
+    const today = dayKey(now), e = f.fed[uid] && f.fed[uid].day === today ? f.fed[uid] : (f.fed[uid] = { day: today, xp: 0 }); e.xp += xp;
+    f.bondXp[uid] = int(f.bondXp[uid]) + xp;
+  }
+  function feed(uid, o) {
+    o = o || {}; const f = st(); if (!f) return { ok: false, why: 'no-save' };
+    if (isRawReq(o)) return { ok: false, why: 'raw', room: room(uid, o.now) };
+    if (!owned(uid)) return { ok: false, why: 'no-beast' };
+    const r = o.rarity; if (!R[r]) return { ok: false, why: 'bad-rarity' };
+    let have = int(f.cooked[r]); if (o.n != null) have = Math.min(have, int(o.n)); if (have <= 0) return { ok: false, why: 'empty' };
+    const BB = bondMod();
+    if (BB) {
+      const x = BB.feed(uid, r, have, o.now);
+      if (!x.ok) return { ok: false, why: x.why || 'cap', room: x.capLeft, spent: 0, xp: 0 };
+      f.cooked[r] -= x.used; save_();
+      const res = { ok: true, uid, rarity: r, spent: x.used, xp: x.gained, leftover: 0, room: x.capLeft }; fire('feed', res); return res;
+    }
+    const rm = room(uid, o.now); if (rm <= 0) return { ok: false, why: 'cap', room: 0 };
+    const per = xpPer(r), need = Math.max(1, Math.ceil(rm / per - 1e-9)), spend = Math.min(have, C.GULP, need), xp = Math.min(rm, Math.round(spend * per * 100) / 100);
+    f.cooked[r] -= spend; grant(f, uid, xp, o.now); save_();
+    const res = { ok: true, uid, rarity: r, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
+  }
+  // "Feed up to cap": gulps from the cooked pouch (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
+  function feedUpToCap(uid, o) {
+    o = o || {}; if (isRawReq(o)) return { ok: false, why: 'raw', xp: 0, spent: 0, gulps: 0, room: room(uid, o.now) };
+    const f = st(); if (!f) return { ok: false, why: 'no-save', xp: 0, spent: 0, gulps: 0 };
+    const BB = bondMod(), order = o.rarity ? [o.rarity] : C.RARITY_ORDER;
+    if (BB && BB.feedToCap) {
+      const pool = emptyStacks(); for (const r of order) pool[r] = int(f.cooked[r]);
+      const x = BB.feedToCap(uid, pool, o.now); let spent = 0;
+      for (const r of C.RARITY_ORDER) if (x.used[r]) { f.cooked[r] -= x.used[r]; spent += x.used[r]; }
+      if (spent) save_();
+      return { ok: spent > 0, xp: x.gained, spent, gulps: x.actions, why: spent > 0 ? (x.capLeft <= 0 ? 'cap' : 'done') : (room(uid, o.now) <= 0 ? 'cap' : 'empty'), room: x.capLeft };
+    }
+    let xp = 0, spent = 0, gulps = 0, why = 'empty';
+    for (const r of order) for (let i = 0; i < 100000; i++) { const x = feed(uid, { rarity: r, now: o.now }); if (!x.ok) { if (x.why === 'cap') why = 'cap'; if (x.why === 'cap' || x.why === 'empty' || x.why === 'no-beast') break; return Object.assign({ xp, spent, gulps }, x); } xp += x.xp; spent += x.spent; gulps++; }
+    return { ok: spent > 0, xp, spent, gulps, why: spent > 0 ? (room(uid, o.now) <= 0 ? 'cap' : 'done') : why, room: room(uid, o.now) };
+  }
+
+  // ---- combat: cooked portions only (never a raw fish, never raw portions). F = a Combat.newFight(); the live 15% per-fight cap lives in Combat.fightHeal. A short cooldown stays.
+  let eatAt = -1e9;
+  const nowS = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000);
+  function eat(F, rarity, o) {
+    o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
+    if (isRawReq(o)) return { ok: false, why: 'raw' };
+    if (f.cooked[rarity] <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
+    const capL = typeof Combat !== 'undefined' && Combat.HEAL_CAP ? Combat.HEAL_CAP : C.FIGHT_HEAL_CAP; if (F.cap != null && F.healed >= F.cap - 1e-9) return { ok: false, why: 'fight-cap', capL };
+    const amt = F.max * R[rarity].heal * (1 + C.FULL_BELLY.per * belly()), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
+    f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got }; fire('eat', res); return res;
+  }
+  const resetEat = () => { eatAt = -1e9; };
+  const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
+
+  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, roll, odds, expectedPortions, expected, catchFish, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+    dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
 </script>
 </body></html>
