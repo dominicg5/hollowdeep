@@ -50,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   // E. an entry: hero, the five grade ranges (Art's weight grades v2: Heartfin 8-40.8-69.5-85.9-89.2-90), the bar, the record marker in the Colossal band, the empty world top 3
   await p.click('#jnBook .tl2[data-sp=heartfin]', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=entry]');
   const E = await ev(() => { const q = (s) => document.querySelector('#jnBook ' + s), seg = [...document.querySelectorAll('#jnBook .gbar i')].map((i) => i.getBoundingClientRect()), mk = q('.mk').getBoundingClientRect(), mx = mk.left + mk.width / 2;
-    return { h2: q('.hd h2').textContent, sub: q('.hd .sub').textContent, hero: [...q('.hero').querySelectorAll('span')].map((e) => e.textContent).join('|'), badge: /badge_hero_colossal@3x\.png$/.test(q('.hero .bdg').currentSrc),
+    return { h2: q('.hd h2').textContent, sub: q('.hd .sub').textContent, hero: [...q('.hero').querySelectorAll('span')].map((e) => e.textContent).join('|'), badge: /badge_hero_colossal@3x\.png$/.test(q('.hero .bdg').getAttribute('src')),
       cols: [...document.querySelectorAll('#jnBook .rg .col')].map((c) => c.textContent).join(','), segs: seg.length, barW: Math.round(seg.reduce((a, r) => a + r.width, 0)), inCol: mx >= seg[4].left - 0.5 && mx <= seg[4].right + 0.5,
       h3: q('.rg h3').textContent, rs: q('.rg .s').textContent, wl: q('.wl').textContent, fake: /#1|#2|#3/.test(q('.wl').textContent) }; });
   ok(E.h2 === 'Heartfin' && E.sub === 'Super Rare · Hollow rim · Fish Book', 'entry header: name, rarity · site · Fish Book ' + JSON.stringify([E.h2, E.sub]));
