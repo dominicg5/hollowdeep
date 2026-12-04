@@ -13,23 +13,24 @@ const FISHING_CFG = {
   // rod speed (Art lures_v2 / numbers v2). ROD_CFG (src/rods.js, branch fishing-rods) is not on main: the hook in Fishing.rod() reads S.rod there and falls back to a Twig x1.00 without it
   ROD_SPEED: { twig: 1.00, bronze: 1.15, iron: 1.35, steel: 1.60, gold: 1.90, mithril: 2.20, rune: 2.60, lumen: 3.10, onyx: 3.70 },
   ROD_NEED: { twig: 1, bronze: 1, iron: 10, steel: 20, gold: 35, mithril: 50, rune: 65, lumen: 95, onyx: 120 }, // = ROD_CFG.GRADES[].need (equip level); used only when ROD_CFG has none
-  // sites: need = the lowest fish level there (below it nothing can be cast). The three Hollow docks fish the rim's table at Lv 1
+  // sites: need = the lowest fish level there (below it nothing can be cast). (Dominic 4 Dec) the Hollow rim crevice is gone: three crevice sites + the three Hollow docks,
+  // which share one table ('hollow_docks', the rim's old fish) at Lv 1
   SITES: {
-    hollow_rim: { need: 1, name: 'Hollow rim' },
+    hollow_docks: { need: 1, name: 'Hollow docks' },
     mirrorlake_docks: { need: 1, name: 'Mirrorlake Docks' },
     hushwood: { need: 8, name: 'Hushwood' },
     emberwound: { need: 18, name: 'Emberwound' },
   },
-  DOCKS: { need: 1, site: 'hollow_rim' },
+  DOCKS: { need: 1, site: 'hollow_docks', STAND_U: 24 }, // STAND_U: metres out along a dock where idle fishing walks her (the main deck's end)
   LIP_PAD_M: 4,              // metres past a site's lip that still count as standing at it
   STAND_K: 8,                // standing spots asked of FishSites.stand for idle walks
   // fish: [id, site, rarity, level, bandTo]. level = Fishing level to catch it (hard: below it the fish cannot bite). bandTo = end of Art's prime band:
   // past it a Common or Rare weighs ABOVE_BAND_W in its tier's draw (never gone); Super Rares never fade. Names, weights and portions are FISH_FOOD's.
   FISH: [
-    ['pipwing', 'hollow_rim', 'common', 1, 3], ['glowlure', 'hollow_rim', 'common', 2, 6], ['rimsprite', 'hollow_rim', 'common', 3, 7], ['cobblewing', 'hollow_rim', 'common', 4, 8],
-    ['ambersail', 'hollow_rim', 'common', 6, 10], ['grainwisp', 'hollow_rim', 'common', 7, 12], ['chalkwhisk', 'hollow_rim', 'common', 10, 16], ['tinlance', 'hollow_rim', 'common', 12, 18],
-    ['coppercoil', 'hollow_rim', 'common', 14, 20], ['dunemoth', 'hollow_rim', 'common', 16, 22], ['glasslance', 'hollow_rim', 'rare', 18, 24], ['lumenkite', 'hollow_rim', 'rare', 22, 28],
-    ['shardmaw', 'hollow_rim', 'rare', 28, 40], ['heartfin', 'hollow_rim', 'super', 15, 15], ['gleamscale', 'hollow_rim', 'super', 25, 25],
+    ['pipwing', 'hollow_docks', 'common', 1, 3], ['glowlure', 'hollow_docks', 'common', 2, 6], ['rimsprite', 'hollow_docks', 'common', 3, 7], ['cobblewing', 'hollow_docks', 'common', 4, 8],
+    ['ambersail', 'hollow_docks', 'common', 6, 10], ['grainwisp', 'hollow_docks', 'common', 7, 12], ['chalkwhisk', 'hollow_docks', 'common', 10, 16], ['tinlance', 'hollow_docks', 'common', 12, 18],
+    ['coppercoil', 'hollow_docks', 'common', 14, 20], ['dunemoth', 'hollow_docks', 'common', 16, 22], ['glasslance', 'hollow_docks', 'rare', 18, 24], ['lumenkite', 'hollow_docks', 'rare', 22, 28],
+    ['shardmaw', 'hollow_docks', 'rare', 28, 40], ['heartfin', 'hollow_docks', 'super', 15, 15], ['gleamscale', 'hollow_docks', 'super', 25, 25],
     ['slagwing', 'emberwound', 'common', 18, 24], ['whiskerflare', 'emberwound', 'rare', 25, 32], ['caldersun', 'emberwound', 'super', 35, 35],
     ['hushwing', 'hushwood', 'common', 8, 14], ['amberpuff', 'hushwood', 'common', 11, 16], ['seamwisp', 'hushwood', 'common', 20, 28],
     ['veilfin', 'mirrorlake_docks', 'common', 1, 4], ['reedglint', 'mirrorlake_docks', 'common', 5, 9], ['brasswing', 'mirrorlake_docks', 'rare', 12, 18],

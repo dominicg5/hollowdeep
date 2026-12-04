@@ -65,6 +65,12 @@ const Fishing = (() => {
     if (typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(x, y) != null) { const D = FishDocks.list() || []; let bi = -1, bd = Infinity; D.forEach((d, i) => { const q = Math.hypot(x - d.cx, y - d.cy); if (q < bd) { bd = q; bi = i; } }); return { site: C.DOCKS.site, dock: bi }; }
     if (typeof FishSites === 'undefined') return null; const a = FishSites.at(x, y, C.LIP_PAD_M * FishSites.WS); return a ? { site: a.site.id, dock: null, zone: a.zone } : null; }
 
+  // ---- standing spots for idle walks: a crevice site's lip spots, or the end of each Hollow dock's main deck; and her distance (m) to a site
+  function stand(site, k) { if (site === C.DOCKS.site) { if (typeof FishDocks === 'undefined') return []; return (FishDocks.list() || []).map((d) => { const p = FishDocks.world(d, C.DOCKS.STAND_U, 0, 0); return { x: p[0], y: p[2] }; }); }
+    return typeof FishSites !== 'undefined' ? (FishSites.stand(site, k) || []) : []; }
+  function dist(site, x, y) { const WS = typeof FishSites !== 'undefined' ? FishSites.WS : 6.35; if (site === C.DOCKS.site) { const P = stand(site); return P.length ? Math.min(...P.map((p) => Math.hypot(p.x - x, p.y - y))) / WS : null; }
+    const s = typeof FishSites !== 'undefined' ? FishSites.get(site) : null; return s ? Math.max(0, FishSites.sd(s, x, y) / WS) : null; }
+
   // ---- one cast landed: pick, roll, stringer, XP (active and online idle). o: { mode, rnd, now, level, lure, quiet, noXp }
   function castOne(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, p = pick(site, Object.assign({}, o, { level: L })); if (!p || typeof FishFood === 'undefined') return null;
     const fish = FishFood.roll(p.sp, { level: L, mode: o.mode, rarity: p.rarity, rnd: o.rnd, now: o.now }); const c = FishFood.catchFish(fish, { quiet: o.quiet });
@@ -108,7 +114,7 @@ const Fishing = (() => {
     return { ok: true, castsH, xpH: castsH * per, xpCast: per, killsH: 0, coinsH: 0, fishing: L, rod: c.rod.grade }; }
   function startIdle(site) { const I = IC(); if (!I) return { ok: false, why: 'noidle' }; if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.IDLE.SLOT)) return { ok: false, why: 'port' };
     const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
-    stopActive('quiet'); if (I.main()) I.stop('quiet'); const now = Date.now(), s = siteOf(site), sp = typeof FishSites !== 'undefined' ? (FishSites.stand(site, C.STAND_K) || [])[0] : null;
+    stopActive('quiet'); if (I.main()) I.stop('quiet'); const now = Date.now(), s = siteOf(site), sp = stand(site, C.STAND_K)[0] || null;
     I.st().main = { mode: 'fishing', kind: site, name: s.name, level: s.need, anchor: sp ? { x: sp.x, y: sp.y } : null, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, casts: 0, fish: 0, ore: 0, xp: 0, coins: 0 };
     if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(C.IDLE.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.IDLE.SLOT, C.IDLE.TASK + site); LumenCircle.setActive(C.IDLE.SLOT, true); } catch (e) {} }
     if (typeof save === 'function') save(); fire('hd:idle', { main: I.main() }); return { ok: true, site }; }
@@ -137,11 +143,11 @@ const Fishing = (() => {
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
   function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
     const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
-    if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = typeof FishSites !== 'undefined' ? FishSites.stand(m.kind, C.STAND_K) : []; if (!h || !P.length) return setState(m, 'waiting');
+    if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = stand(m.kind, C.STAND_K); if (!h || !P.length) return setState(m, 'waiting');
     P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
   function stop(m, why) { return why === 'quiet'; }
   if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
 
-  return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, castOne,
+  return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, stand, dist, castOne,
     startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
 })();

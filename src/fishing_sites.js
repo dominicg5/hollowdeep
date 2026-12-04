@@ -16,6 +16,7 @@ const FishSites = (() => {
     { id: 'emberwound', spot: 'fish_emberwound', name: 'The Emberwound sinkhole', kind: 'sinkhole', x: 9038.9, z: -2647.4, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('emberwound', 3) },
     { id: 'hushwood', spot: 'fish_hushwood', name: 'Hushwood sinkhole', kind: 'sinkhole', x: -2653.0, z: 7858.0, r: 20, lip: 7, depth: 140, fish: PLACEHOLDER('hushwood', 3) },
     { id: 'mirrorlake_docks', spot: 'fish_mirrorlake_docks', name: 'Mirrorlake Docks sinkhole', kind: 'sinkhole', x: -10416.8, z: -2585.1, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('mirrorlake_docks', 3) },
+    // (Dominic 4 Dec) the Hollow rim crevice is removed from the game; the three Hollow docks (src/fishing_docks.js) fish its old table as 'hollow_docks'
   ];
   const GUARD_M = 1.2, BLOCK_U = 8; // she keeps this far (m) from an opening's edge; the walk grid blocks its cells out to this many units past the edge
   // derived geometry in map units: the spine (a circle's centre, or the slot's two cap centres) and the opening's half-width about it

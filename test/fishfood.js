@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(D.total === 24 && D.n.common === 16 && D.n.rare === 5 && D.n.super === 3, 'data: 24 fish, 16 Common / 5 Rare / 3 Super Rare ' + JSON.stringify(D.n));
   ok(JSON.stringify(D.grades.map((g) => g[2])) === '[1,2,4,7,10]' && JSON.stringify(D.grades.map((g) => g[1]).slice(0, 4)) === '[0.4,0.75,0.95,0.99]', 'data: Small/Medium/Large/Trophy/Colossal = 1/2/4/7/10 portions at t 0.40 / 0.75 / 0.95 / 0.99');
   ok(JSON.stringify(D.rar) === '[[2,0.04],[6,0.08],[15,0.15]]' && D.gulp === 10 && D.cap === 500, 'data: potency 2/6/15 Bond XP and 4/8/15% heal per portion, gulp 10, daily feed cap 500');
-  ok(D.badRange === 0 && D.siteMiss === 0 && D.sites.includes('fish_emberwound') && D.sites.includes('fish_hollow_rim'), 'data: every fish has min < typical <= max and a known site (spot ids mirror the fishing-sites branch)');
+  ok(D.badRange === 0 && D.siteMiss === 0 && D.sites.includes('fish_emberwound') && D.sites.includes('fish_hollow_docks') && !D.sites.includes('fish_hollow_rim'), 'data: every fish has min < typical <= max and a known site (spot ids mirror the fishing-sites branch)');
 
   // ---- the roll: e(L), the ceiling, exact grade odds vs the doc, seeded Monte Carlo
   const M = await p.evaluate(() => {

@@ -25,7 +25,7 @@ const FISHING_UI = {
     lures: 'Lures', lureSub: 'Lures boost rarity and favour some fish · Fishing Lv {n}', favours: 'Favours:', needs: 'Needs Fishing Lv {n}',
     rare: 'Rare 1 in {n}', sup: 'Super 1 in {n}', close: 'Close', inUse: 'In use', use: 'Use {n}', lock: 'Fishing Lv {n}',
     // Idle Menu
-    idle: 'Idle fishing', castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', changeSpot: 'Change spot',
+    idle: 'Idle fishing', castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', spotLock: 'Fishing Lv {n} to cast there', changeSpot: 'Change spot',
     casts: '{n} casts', xpGain: '+{n} Fishing XP', rar: { common: '{n} Common', rare: '{n} Rare', super: '{n} Super Rare' }, fresh: 'New: {f}', lvUp: 'Fishing Lv {a} → {b}',
     states: { walking: 'Walking', fishing: 'Fishing', waiting: 'Waiting', paused: 'Paused' },
   },

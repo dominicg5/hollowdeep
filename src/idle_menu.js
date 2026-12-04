@@ -228,13 +228,13 @@ const IdleMenu = (() => {
         + `<div class="dl">${T.veins.replace('{n}', b.alive)} · ${ok ? `${T.oreH.replace('{n}', fmt(b.est.oreH))} · ${T.xpH.replace('{n}', fmt(b.est.xpH))}` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
         + `<button class="go" data-act="mgo" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
       : `<div class="imEmpty">${img('g_title', '')}<span>${T.noOre}</span></div>`); }
-  // ---- Fishing spots (Art's idle_fishing sheet, like Nearby ore): each site, its Fishing level, fish unlocked there / total, XP/h, distance. Above her level: the .no row + FISHING_CFG.TEXT.lock
+  // ---- Fishing spots (Art's idle_fishing sheet, like Nearby ore): each site, its Fishing level, fish unlocked there / total, XP/h, distance. Above her level: the .no row + 'Fishing Lv N to cast there'
   function fishSpotsHTML() { const F = FT(), L = Fishing.level(), h = typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null, last = Fishing.last();
     const rows = Object.keys(FISHING_CFG.SITES).map((id) => { const S0 = FISHING_CFG.SITES[id], all = fishRows(id), open = all.filter((r) => r[3] <= L), r = Fishing.rate(id), ok = !!(r && r.ok);
-      const ico = last && all.some((q) => q[0] === last) ? last : all.slice().sort((a, b) => a[3] - b[3])[0][0], fs = typeof FishSites !== 'undefined' ? FishSites.get(id) : null;
-      const dm = h && fs ? Math.max(0, Math.round(FishSites.sd(fs, h[0], h[1]) / FishSites.WS)) + ' m' : '';
+      const ico = last && all.some((q) => q[0] === last) ? last : all.slice().sort((a, b) => a[3] - b[3])[0][0], dk = h ? Fishing.dist(id, h[0], h[1]) : null;
+      const dm = dk != null ? Math.round(dk) + ' m' : '';
       return `<div class="imRow${ok ? '' : ' no'}" data-site="${esc(id)}"><span class="med fish">${fishImg(ico, '')}</span><div class="txt"><div class="nm">${esc(S0.name)}<span class="lv">${T.lv.replace('{n}', S0.need)}</span></div>`
-        + `<div class="dl">${F.fishOf.replace('{a}', open.length).replace('{b}', all.length)} · ${ok ? T.xpH.replace('{n}', fmt(r.xpH)) : `<span class="bad">${esc(fishWhy(r))}</span>`}</div></div><span class="dm">${dm}</span>`
+        + `<div class="dl">${F.fishOf.replace('{a}', open.length).replace('{b}', all.length)} · ${ok ? T.xpH.replace('{n}', fmt(r.xpH)) : `<span class="bad">${esc(r && r.why === 'level' ? F.spotLock.replace('{n}', S0.need) : fishWhy(r))}</span>`}</div></div><span class="dm">${dm}</span>`
         + `<button class="go" data-act="fgo" data-kind="${esc(id)}" aria-label="${esc(S0.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('');
     return `<div class="imTR"><div class="imT">${F.spots}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div><div class="imList" data-fish-spots>${rows}</div>`; }
   // ---- Idle Task registry: add an entry here to offer a new idle skill (timer modes still register with IdleCombat.registerMode) ----

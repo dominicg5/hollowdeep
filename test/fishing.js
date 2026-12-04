@@ -1,6 +1,6 @@
 // FISHING skill (src/fishing.js, FISHING_CFG in src/fishing_data.js, Skills 'fishing'; Dominic 4 Dec 2026). The shared Skills curve; fish gate by Fishing level and site, rods only set speed
 // (a Twig x1.00 without ROD_CFG); XP = base x (1 + 3 t^10) (Art v2); lures_v3 rarity, idle Rare / Super at 1/4; the active beat clock; the idle timer mode with grouped away stacks and the 72 h cap;
-// the Fish Book data (records, seen); no visible UI. The idle clock is driven by hand (IdleCombat.hold(true) + pulse / settle). Waits on game state, never on fixed delays.
+// the Fish Book data (records, seen); lure rules (level only, unlimited, affinity), skins, the world-record hook; Art's fishing UI v1.2 (Skills row, cast HUD, lure picker, Idle Menu). The idle clock is driven by hand (IdleCombat.hold(true) + pulse / settle). Waits on game state, never on fixed delays.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -14,13 +14,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // ---- data + Skills wiring
   const D = await p.evaluate(() => { const C = FISHING_CFG, ff = {}; for (const r of FISH_FOOD.FISH) ff[r[0]] = r[3];
-    return { n: C.FISH.length, same: C.FISH.every((r) => ff[r[0]] === r[2]), sites: Object.keys(C.SITES).every((k) => !!FishSites.get(k)) && C.FISH.every((r) => !!C.SITES[r[1]]),
+    return { n: C.FISH.length, same: C.FISH.every((r) => ff[r[0]] === r[2]), sites: Object.keys(C.SITES).every((k) => k === C.DOCKS.site || !!FishSites.get(k)) && C.FISH.every((r) => !!C.SITES[r[1]]), siteKeys: Object.keys(C.SITES).sort().join(','), rimGone: !FishSites.get('hollow_rim') && !C.FISH.some((r) => r[1] === 'hollow_rim') && FishSites.list().length === 3,
       keys: Skills.SKILL_KEYS.includes('fishing'), book: Skills.BOOK_KEYS.includes('fishing'), name: Skills.NAMES.fishing, icon: Skills.SKILL_ICONS.fishing,
       lv35: (S.skills.fishing = Skills.xpToReach(35), Skills.level('fishing')), lv1: (S.skills.fishing = 0, Skills.level('fishing')), curve: Skills.xpToReach(40) };
   });
-  ok(D.n === 24 && D.same && D.sites, 'FISHING_CFG: 24 fish, rarity matches FISH_FOOD, every site is a live FishSites id');
+  ok(D.n === 24 && D.same && D.sites, 'FISHING_CFG: 24 fish, rarity matches FISH_FOOD, every crevice site is a live FishSites id');
+  ok(D.siteKeys === 'emberwound,hollow_docks,hushwood,mirrorlake_docks' && D.rimGone, '(Dominic 4 Dec) the Hollow rim crevice is gone: 3 crevice sites + the Hollow docks, no hollow_rim fish or opening ' + D.siteKeys);
   ok(D.keys && D.name === 'Fishing' && D.icon === 'skill:fishing' && D.lv35 === 35 && D.lv1 === 1 && Math.round(D.curve) === 306325, "Skills: key 'fishing' named Fishing on the shared curve (xpToReach(40) = 306,325), icon hook skill:fishing");
-  ok(!D.book, 'the Skills screen row stays off until Art draws the icon (BOOK_ROW false)');
+  ok(D.book, 'the Skills screen row is on (BOOK_ROW true, Art\'s icon drawn)');
 
   // ---- XP by size (Art v2 examples) and the unlock list
   const X = await p.evaluate(() => ({ base: ['pipwing', 'brasswing', 'shardmaw', 'heartfin', 'caldersun'].map((s) => Skills.fishBase(s)), lo: Skills.fishXp('pipwing', 0), hi: Skills.fishXp('pipwing', 1),
@@ -34,18 +35,43 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // ---- gates: sites by level, fish by level, rods never gate
   const G = await p.evaluate(() => { const F = Fishing, at = (L) => (S.skills.fishing = Skills.xpToReach(L)); at(7); const hw7 = F.canCast('hushwood'); at(8); const hw8 = F.canCast('hushwood'); const em = F.canCast('emberwound'); at(18); const em18 = F.canCast('emberwound');
     let s = 99; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }, bad = [], tally = {};
-    for (const L of [1, 5, 12, 16, 30]) for (let i = 0; i < 3000; i++) { const q = F.pick('hollow_rim', { level: L, rnd, mode: 'active' }); if (F.ROW[q.sp].level > L) bad.push(q.sp + '@' + L); if (L === 1) tally[q.sp] = 1; }
-    const r11 = F.tierOdds('mirrorlake_docks', 11, 'active'), r12 = F.tierOdds('mirrorlake_docks', 12, 'active'), rim40 = F.tierOdds('hollow_rim', 40, 'active'), idle40 = F.tierOdds('hollow_rim', 40, 'idle'), hush = F.tierOdds('hushwood', 30, 'active');
+    for (const L of [1, 5, 12, 16, 30]) for (let i = 0; i < 3000; i++) { const q = F.pick('hollow_docks', { level: L, rnd, mode: 'active' }); if (F.ROW[q.sp].level > L) bad.push(q.sp + '@' + L); if (L === 1) tally[q.sp] = 1; }
+    const r11 = F.tierOdds('mirrorlake_docks', 11, 'active'), r12 = F.tierOdds('mirrorlake_docks', 12, 'active'), rim40 = F.tierOdds('hollow_docks', 40, 'active'), idle40 = F.tierOdds('hollow_docks', 40, 'idle'), hush = F.tierOdds('hushwood', 30, 'active');
     return { hw7, hw8, em, em18, bad: bad.slice(0, 5), only1: Object.keys(tally), r11, r12, rim40, idle40, hush, rod: F.rod(), c1: F.cycle(1), c37: F.cycle(3.7), beats: F.beats(1).map((x) => x.id + ':' + x.s.toFixed(1)).join(',') }; });
-  ok(!G.hw7.ok && G.hw7.why === 'level' && G.hw7.need === 8 && G.hw8.ok && !G.em.ok && G.em.need === 18 && G.em18.ok, 'site locks: Hushwood Lv 8, Emberwound Lv 18 (Hollow rim and Mirrorlake Docks Lv 1)');
-  ok(G.bad.length === 0 && JSON.stringify(G.only1) === '["pipwing"]', 'below its level a fish never bites (15,000 seeded casts); at Lv 1 the rim gives only Pipwing ' + G.bad.join(','));
+  ok(!G.hw7.ok && G.hw7.why === 'level' && G.hw7.need === 8 && G.hw8.ok && !G.em.ok && G.em.need === 18 && G.em18.ok, 'site locks: Hushwood Lv 8, Emberwound Lv 18 (Hollow docks and Mirrorlake Docks Lv 1)');
+  ok(G.bad.length === 0 && JSON.stringify(G.only1) === '["pipwing"]', 'below its level a fish never bites (15,000 seeded casts); at Lv 1 the Hollow docks give only Pipwing ' + G.bad.join(','));
   ok(G.r11.rare === 0 && Math.abs(G.r12.rare - 0.008) < 1e-9 && Math.abs(G.rim40.rare - 0.008) < 1e-9 && Math.abs(G.rim40.super - 0.0025) < 1e-9 && Math.abs(G.idle40.rare - 0.002) < 1e-9 && Math.abs(G.idle40.super - 0.000625) < 1e-9 && G.hush.rare === 0 && G.hush.super === 0,
     'rarity (lures_v3, Thread Fly): Rare 0.80% / Super 0.25% active, 1/4 idle; Rare from Lv 12; a site with no Rare / Super rolls Common ' + JSON.stringify([G.r12, G.idle40]));
   ok(G.rod.ok && G.rod.stub && G.rod.speed === 1 && Math.abs(G.c1 - 30) < 1e-9 && Math.abs(G.c37 - 30 / 3.7) < 1e-9 && G.beats === 'cast:1.5,wait:22.2,bite:0.8,reel:3.0,reveal:2.5', 'rod hook: no ROD_CFG = Twig x1.00; 30 s cycle (Ember Onyx 8.1 s), only the wait shrinks ' + G.beats);
 
-  // ---- lures (rarity only; bait / charged wait for Cooking / Runecraft)
-  const Lu = await p.evaluate(() => { S.skills.fishing = Skills.xpToReach(20); return { chum: Fishing.setLure('chum_bait'), long: Fishing.setLure('longshot'), jig: Fishing.setLure('needle_jig'), now: Fishing.lure(), back: Fishing.setLure('thread_fly').ok }; });
-  ok(Lu.chum.why === 'soon' && Lu.long.why === 'level' && Lu.long.need === 24 && Lu.jig.ok && Lu.now === 'needle_jig' && Lu.back, 'lures: Chum Bait needs Cooking, Longshot Lv 24, Needle Jig at 20 is set');
+  // ---- lures (Dominic 4 Dec): unlock by Fishing level only, unlimited (no stacks / charges); affinity x3 Common / x2 Rare + Super inside the rolled tier; never size or speed
+  const Lu = await p.evaluate(() => { const C = FISHING_CFG; S.skills.fishing = Skills.xpToReach(9); const chum9 = Fishing.setLure('chum_bait'); S.skills.fishing = Skills.xpToReach(10); const chum = Fishing.setLure('chum_bait'), cast10 = (Fishing.castOne('hollow_docks', { mode: 'active', noXp: true, quiet: true }), Fishing.lure());
+    S.skills.fishing = Skills.xpToReach(20); const out = { chum9, chum, cast10, long: Fishing.setLure('longshot'), jig: Fishing.setLure('needle_jig'), now: Fishing.lure(), back: Fishing.setLure('thread_fly').ok,
+      rows: C.LURES.map((r) => r[0] + ':' + r[2]).join(','), shape: C.LURES.every((r) => r.length === 4 && Array.isArray(r[3]) && r[3].length === 3), keys: Object.keys(Fishing.lures()[0]).sort().join(','),
+      noStack: !('charges' in (S.fishing || {})) && !JSON.stringify(C.LURES).match(/cooking|runecraft|charge/i) };
+    const P0 = Fishing.pool('hollow_docks', 30, 'brass_spinner'), Pn = Fishing.pool('hollow_docks', 30, 'mossbead'), w = (P, id) => { for (const k in P) { const f = P[k].find((q) => q.id === id); if (f) return f.w; } return null; };
+    out.aff = { brasswingNone: w(Fishing.pool('mirrorlake_docks', 30, 'brass_spinner'), 'brasswing') / w(Fishing.pool('mirrorlake_docks', 30, 'mossbead'), 'brasswing'), ambersail: w(P0, 'ambersail') / w(Pn, 'ambersail'), tinlance: w(P0, 'tinlance') / w(Pn, 'tinlance'), fav: Fishing.LURE.brass_spinner.fav.join(',') };
+    const tiers = (lu) => JSON.stringify(Fishing.tierOdds('hollow_docks', 30, 'active', lu)); out.tierSame = tiers('thread_fly') === JSON.stringify(Fishing.tierOdds('hollow_docks', 30, 'active', 'thread_fly'));
+    let s = 5; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }, share = (lu) => { let a = 0, n = 0; for (let i = 0; i < 20000; i++) { const q = Fishing.pick('mirrorlake_docks', { level: 11, rnd, mode: 'active', lure: lu }); if (q.rarity !== 'common') continue; n++; if (q.sp === 'reedglint') a++; } return a / n; };
+    out.share = [share('mossbead'), share('chum_bait')]; return out; });
+  ok(Lu.chum9.why === 'level' && Lu.chum9.need === 10 && Lu.chum.ok && Lu.cast10 === 'chum_bait' && Lu.long.why === 'level' && Lu.long.need === 24 && Lu.jig.ok && Lu.now === 'needle_jig' && Lu.back,
+    'lures unlock by Fishing level only: Chum Bait at Lv 10 (no Cooking lock), Longshot Lv 24, Needle Jig at 20; a cast never uses one up ' + JSON.stringify([Lu.chum9, Lu.cast10]));
+  ok(Lu.rows === 'thread_fly:1,mossbead:6,chum_bait:10,brass_spinner:14,needle_jig:18,glowgrub:20,longshot:24,rune_knot:28,tether_tie:33,opal_sun:40' && Lu.shape && Lu.noStack && !/kind|charges|needs/.test(Lu.keys),
+    'LURES = [id, name, level, [C, R, S]] in unlock order; no kind / charges / Cooking / Runecraft ' + Lu.keys);
+  ok(Math.abs(Lu.aff.brasswingNone - 2) < 1e-9 && Math.abs(Lu.aff.ambersail - 3) < 1e-9 && Math.abs(Lu.aff.tinlance - 3) < 1e-9, 'affinity weights: Brass Spinner favours Brasswing x2 (Rare), Ambersail / Tinlance x3 (Common) inside their tier ' + JSON.stringify(Lu.aff));
+  // Mirrorlake Lv 11 Commons: Veilfin 1 + Reedglint 1 (both in band); Chum Bait favours Reedglint x3 -> 3/4
+  ok(Math.abs(Lu.share[0] - 0.5) < 0.02 && Math.abs(Lu.share[1] - 0.75) < 0.02, 'seeded picks: Reedglint is 1/2 of Mirrorlake Commons, 3/4 with Chum Bait (x3) ' + Lu.share.map((x) => x.toFixed(3)).join(' / '));
+
+  // ---- a true max gives the species' rod skin (recorded + event, nothing shown); the world-record hook pays only on a server's confirmation, once
+  const Sk = await p.evaluate(() => { const ev = []; const h = (e) => ev.push(e.type + ':' + e.detail.sp + ':' + (e.detail.xp || '')); window.addEventListener('hd:fishskin', h); window.addEventListener('hd:fishrecord', h);
+    S.skills.fishing = Skills.xpToReach(30); const seq = [0.999, 0, 0.99999999, 1 - 1e-9, 0.5, 0.5, 0.5], rnd = () => (seq.length ? seq.shift() : 0.5); const c = Fishing.castOne('hollow_docks', { mode: 'active', rnd, noXp: true, quiet: true });
+    const sk = Fishing.skins(), x0 = S.skills.fishing, none = Fishing.awardWorldRecord('pipwing', { any: 1 }); Fishing.setRecordServer((sp, proof) => !!(proof && proof.ok === true && proof.sp === sp));
+    const bad = Fishing.awardWorldRecord('pipwing', { ok: false, sp: 'pipwing' }), good = Fishing.awardWorldRecord('pipwing', { ok: true, sp: 'pipwing' }), dx = S.skills.fishing - x0, again = Fishing.awardWorldRecord('pipwing', { ok: true, sp: 'pipwing' });
+    Fishing.setRecordServer(null); window.removeEventListener('hd:fishskin', h); window.removeEventListener('hd:fishrecord', h);
+    return { fish: c && c.fish && { sp: c.fish.sp, max: !!c.fish.max }, skin: c && c.skin, sk, none: none.why, bad: bad.why, good, dx, again: again.why, ev, ui: !!document.querySelector('[class*=skin i],[id*=skin i]') }; });
+  ok(Sk.fish && Sk.fish.max && Sk.sk[Sk.fish.sp] === true && Sk.ev.includes('hd:fishskin:' + Sk.fish.sp + ':') && !Sk.ui, 'a true-max catch records S.fishing.skins[species] and fires hd:fishskin; nothing is shown ' + JSON.stringify([Sk.fish, Sk.ev]));
+  ok(Sk.none === 'noserver' && Sk.bad === 'unconfirmed' && Sk.good.ok && Sk.good.xp === 100000 && Sk.dx === 100000 && Sk.again === 'done' && Sk.ev.includes('hd:fishrecord:pipwing:100000'),
+    'world record: never paid from local data (no server = noserver, unconfirmed proof = nothing); a confirmed #1 pays 100,000 Fishing XP once per species ' + JSON.stringify([Sk.none, Sk.bad, Sk.dx, Sk.again]));
 
   // ---- the Colossal tail (Art v2): seeded rolls; the exact max
   const Tl = await p.evaluate(() => { let s = 7; const r = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; let sum = 0, half = 0, n = 20000;
@@ -59,21 +85,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // ---- active: the beat clock lands one catch a cycle; XP paid; stringer, record, seen; leaving the spot stops it
   const Ac = await p.evaluate(() => { S.skills.fishing = Skills.xpToReach(5); const ev = []; const h = (e) => ev.push(e.detail.phase); window.addEventListener('hd:fishing', h); const x0 = S.skills.fishing, n0 = FishFood.count();
-    const far = Fishing.startActive('hollow_rim'); const r = Fishing.startActive('hollow_rim', { anywhere: true }); for (let i = 0; i < 15; i++) Fishing.step(2); const a = Fishing.active(); Fishing.stopActive(); window.removeEventListener('hd:fishing', h);
+    const far = Fishing.startActive('hollow_docks'); const r = Fishing.startActive('hollow_docks', { anywhere: true }); for (let i = 0; i < 15; i++) Fishing.step(2); const a = Fishing.active(); Fishing.stopActive(); window.removeEventListener('hd:fishing', h);
     const st = FishFood.st(), last = st.stringer[st.stringer.length - 1]; return { far: far.why, ok: r.ok, casts: a.casts, dx: S.skills.fishing - x0, dn: FishFood.count() - n0, phases: [...new Set(ev)].join(','), fish: last && { sp: last.sp, m: last.m }, rec: !!FishFood.record(last.sp), seen: FishFood.seen(last.sp), on: !!Fishing.active(), xpWant: Math.round(Skills.fishXp(last.sp, last.t)) }; });
   ok(Ac.far === 'far' && Ac.ok && Ac.casts === 1 && Ac.dn === 1 && Ac.dx === Ac.xpWant && Ac.dx >= 45 && Ac.fish.m === 'active' && Ac.rec && Ac.seen.n >= 1 && !Ac.on, 'active: away from a site it will not start; 30 s of beats land 1 catch on the stringer with its record, seen count and XP ' + JSON.stringify(Ac));
   ok(Ac.phases.startsWith('cast,wait,bite,reel,reveal'), 'active beats fire in order: ' + Ac.phases);
 
   // ---- idle: the timer mode, online batches one fish each, away = grouped stacks with the 72 h cap, XP as rate x hours
   const Id = await p.evaluate(() => { S.skills.fishing = Skills.xpToReach(20); S.idle = { v: 1, main: null, last: null }; const em = Fishing.startIdle('emberwound'); S.skills.fishing = Skills.xpToReach(12);
-    const lock = Fishing.startIdle('emberwound'); S.skills.fishing = Skills.xpToReach(20); const r = Fishing.startIdle('hollow_rim'), m = IdleCombat.main(), sl = LumenCircle.slot('c');
+    const lock = Fishing.startIdle('emberwound'); S.skills.fishing = Skills.xpToReach(20); const r = Fishing.startIdle('hollow_docks'), m = IdleCombat.main(), sl = LumenCircle.slot('c');
     const t0 = m.at, n0 = FishFood.count(), e0 = FishFood.st().stringer.length; IdleCombat.pulse(t0 + 60000); const on = { dn: FishFood.count() - n0, de: FishFood.st().stringer.length - e0 };
     const rate = Fishing.rate(m, true), x0 = S.skills.fishing, n1 = FishFood.count(), e1 = FishFood.st().stringer.length; const L = IdleCombat.settle(100 * 3600e3);
     const dx = S.skills.fishing - x0, dn = FishFood.count() - n1, de = FishFood.st().stringer.length - e1, stacks = FishFood.st().stringer.slice(e1);
     const out = { em: em.ok, lock: lock.why, need: lock.need, ok: r.ok, mode: m.mode, task: sl && sl.task, lockIn: IdleCombat.lockedIn(), on, rate: { castsH: rate.castsH, xpH: Math.round(rate.xpH) }, L: L && { ms: L.ms, fish: L.ext && L.ext.fish ? L.ext.fish.common + L.ext.fish.rare + L.ext.fish.super : -1, mode: L.mode, xp: L.xp }, dx, dn, de, stack: stacks.find((q) => q.n > 1) || null, lvl: Skills.level('fishing') };
     Fishing.stopIdle('quiet'); out.after = IdleCombat.main(); return out; });
   console.log(JSON.stringify(Id));
-  ok(Id.lock === 'level' && Id.need === 18 && Id.ok && Id.mode === 'fishing' && Id.task === 'idle:fish:hollow_rim' && Id.lockIn === 'fishing', 'idle: Emberwound locked under Lv 18; the rim starts on the centre slot (idle:fish:hollow_rim), lockedIn = fishing');
+  ok(Id.lock === 'level' && Id.need === 18 && Id.ok && Id.mode === 'fishing' && Id.task === 'idle:fish:hollow_docks' && Id.lockIn === 'fishing', 'idle: Emberwound locked under Lv 18; the Hollow docks start on the centre slot (idle:fish:hollow_docks), lockedIn = fishing');
   ok(Id.on.dn === 2 && Id.on.de === 2, 'online: 60 s of the timer = 2 casts on a Twig, two single fish on the stringer');
   ok(Id.L && Id.L.ms === 72 * 3600e3 && Id.L.mode === 'fishing' && Id.dn === 72 * 120 && Id.L.fish === Id.dn && Id.de < 120 && Id.stack && Id.stack.n > 1 && Id.stack.wSum > 0,
     `away: 100 h pays the 72 h cap = ${Id.dn} casts as ${Id.de} grouped stacks (one entry per species + rarity + grade)`);
@@ -84,10 +110,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const Fb = await p.evaluate(() => { const seen = FishFood.seenAll(), rec = FishFood.record('pipwing'); return { caught: Object.keys(seen).length, unc: FishFood.ids.filter((k) => !seen[k]).length, recW: rec && rec.w, n: seen.pipwing && seen.pipwing.n }; });
   ok(Fb.caught > 0 && Fb.caught + Fb.unc === 24 && Fb.n > 1 && Fb.recW > 0, 'Fish Book data: seen counts per species (a stack counts its n), records, uncaught = the rest ' + JSON.stringify(Fb));
 
-  // ---- docks fish the rim; where() reads her spot
+  // ---- the Hollow docks fish their own table (the old rim fish); where() reads her spot
   const W = await p.evaluate(() => { const sp = FishSites.stand('hushwood', 8)[0], w = Fishing.where(sp.x, sp.y), far = Fishing.where(0, 0); let dock = 'skip';
     try { const D = FishDocks.list(); if (D && D.length) { const q = FishDocks.world(D[0], 22, 0); dock = FishDocks.deckAt(q[0], q[2]) != null ? Fishing.where(q[0], q[2]) : 'nodeck'; } } catch (e) { dock = 'err ' + e.message; } return { w, far, dock }; });
-  ok(W.w && W.w.site === 'hushwood' && !W.far && (W.dock === 'skip' || (W.dock && W.dock.site === 'hollow_rim' && W.dock.dock === 0)), 'where(): a Hushwood lip spot is Hushwood; open ground is none; a Hollow dock deck fishes the rim ' + JSON.stringify(W.dock));
+  ok(W.w && W.w.site === 'hushwood' && !W.far && (W.dock === 'skip' || (W.dock && W.dock.site === 'hollow_docks' && W.dock.dock === 0)), 'where(): a Hushwood lip spot is Hushwood; open ground is none; a Hollow dock deck fishes hollow_docks ' + JSON.stringify(W.dock));
 
   // ---- catch reveal (Art's clips, FISH_REVEAL_CFG): active catches only; never a wrong baked number; muted + playsinline; only the shown fish loads; intro then loop until tapped
   const Rv = await p.evaluate(async () => { const C = FISH_REVEAL_CFG, ff = {}; for (const r of FISH_FOOD.FISH) ff[r[0]] = r[3];
@@ -96,7 +122,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const H = { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 };
     const can = [FishReveal.canShow(H).ok, FishReveal.canShow(Object.assign({}, H, { w: 89.3 })).why, FishReveal.canShow(Object.assign({}, H, { g: 'trophy' })).why, FishReveal.canShow({ sp: 'nope' }).why];
     window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: H, mode: 'idle' } })); const idleOpen = !!document.getElementById('fishReveal');
-    S.skills.fishing = Skills.xpToReach(5); const real = Fishing.castOne('hollow_rim', { mode: 'active', noXp: true }), realWhy = FishReveal.canShow(real.fish).why, realOpen = !!FishReveal.open();
+    S.skills.fishing = Skills.xpToReach(5); const real = Fishing.castOne('hollow_docks', { mode: 'active', noXp: true }), realWhy = FishReveal.canShow(real.fish).why, realOpen = !!FishReveal.open();
     return { rows, files: heads.filter(Boolean).length, can, idleOpen, realWhy, realOpen }; });
   ok(Rv.rows && Rv.files === 48, 'reveal data: 24 fish, rarity as FISH_FOOD, all 48 clips served as video/mp4 (' + Rv.files + ')');
   ok(Rv.can[0] === true && Rv.can[1] === 'baked' && Rv.can[2] === 'baked' && Rv.can[3] === 'noclip' && !Rv.idleOpen && !Rv.realOpen && (Rv.realWhy === 'baked' || Rv.realWhy === undefined),
@@ -113,9 +139,51 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const V2 = await p.evaluate(() => { document.getElementById('fishReveal').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); return { open: !!document.getElementById('fishReveal'), vids: document.querySelectorAll('video').length, ev: REV.slice() }; });
   ok(!V2.open && V2.vids === 0 && V2.ev.join(',') === 'intro:,loop:,close:tap', 'a tap after the intro closes it and drops both videos ' + V2.ev.join(','));
 
-  // ---- no visible UI of ours
-  const U = await p.evaluate(() => ({ dom: [...document.querySelectorAll('[id*=fish i],[class*=fish i],[data-fish]')].map((e) => e.id || e.className).slice(0, 5), txt: (() => { const tb = document.getElementById('toasts'), was = tb ? tb.style.display : null; if (tb) tb.style.display = 'none'; const m = (document.body.innerText || '').match(/Fishing (level|Lv)|Stringer|Food Pouch/); if (tb) tb.style.display = was; return m ? m[0] : false; })() }));
-  ok(U.dom.length === 0 && !U.txt, 'no fishing screen, button or label in the page (toasts aside) ' + JSON.stringify(U));
+  // ---- Art's fishing UI v1.2: off the map nothing of ours shows; the Stringer / Food Pouch stay hidden
+  const U0 = await p.evaluate(() => ({ bar: !!document.querySelector('#fishBar.on'), sheet: !!document.getElementById('lureSheet'), txt: (() => { const tb = document.getElementById('toasts'), was = tb ? tb.style.display : null; if (tb) tb.style.display = 'none'; const m = (document.body.innerText || '').match(/Stringer \d|Food Pouch/); if (tb) tb.style.display = was; return m ? m[0] : false; })() }));
+  ok(!U0.bar && !U0.sheet && !U0.txt, 'off the map: no cast HUD, no lure picker, no Stringer / Food Pouch UI ' + JSON.stringify(U0));
+  // lure picker v1.2 (Lv 22, Glowgrub in use)
+  const Pk = await p.evaluate(() => { S.skills.fishing = Skills.xpToReach(22); Fishing.setLure('glowgrub'); FishingUI.picker(); const q = (s) => document.querySelector('#lureSheet ' + s), all = [...document.querySelectorAll('#lureSheet .lt')];
+    const out = { n: all.length, ids: all.map((t) => t.dataset.lu).join(','), sel: all.filter((t) => t.classList.contains('sel')).map((t) => t.dataset.lu), lock: all.filter((t) => t.classList.contains('lock')).map((t) => t.dataset.lu + ':' + t.querySelector('.lv').textContent),
+      tick: !!q('.lt.sel .ck'), pad: all.filter((t) => t.querySelector('.pl')).length, inUse: [...document.querySelectorAll('#lureSheet .btns button')].map((b) => b.textContent + (b.disabled ? '/off' : '')).join('|'),
+      fav: [...document.querySelectorAll('#lureSheet .fav span')].length, odds: [...document.querySelectorAll('#lureSheet .od .chip')].map((c) => c.textContent).join('|') };
+    document.querySelector('#lureSheet [data-lu="mossbead"]').click(); out.pick = { dash: !!document.querySelector('#lureSheet .lt.pick[data-lu="mossbead"]'), btn: [...document.querySelectorAll('#lureSheet .btns button')].map((b) => b.textContent + (b.disabled ? '/off' : '')).join('|') };
+    document.querySelector('#lureSheet [data-lu="longshot"]').click(); out.locked = [...document.querySelectorAll('#lureSheet .btns button')].map((b) => b.textContent + (b.disabled ? '/off' : '')).join('|');
+    document.querySelector('#lureSheet [data-lu="mossbead"]').click(); document.querySelector('#lureSheet [data-lu-act="use"]').click(); out.used = Fishing.lure(); Fishing.setLure('glowgrub'); FishingUI.closePicker(); out.closed = !document.getElementById('lureSheet');
+    const g = Fishing.LURE.glowgrub; out.want = 'Rare 1 in ' + Math.round(100 / g.odds[1]) + '|Super 1 in ' + Math.round(100 / g.odds[2]); return out; });
+  ok(Pk.n === 10 && Pk.ids === 'thread_fly,mossbead,chum_bait,brass_spinner,needle_jig,glowgrub,longshot,rune_knot,tether_tie,opal_sun' && JSON.stringify(Pk.sel) === '["glowgrub"]' && Pk.tick && Pk.pad === 4 && Pk.lock.join(',') === 'longshot:Lv 24,rune_knot:Lv 28,tether_tie:Lv 33,opal_sun:Lv 40',
+    'lure picker: 5x2 tiles in unlock order; in use = ring + tick; Lv 24+ dark with padlock and Lv ' + JSON.stringify(Pk.lock));
+  ok(Pk.inUse === 'Close|In use/off' && Pk.fav >= 2 && Pk.fav <= 3 && Pk.odds === Pk.want && Pk.pick.dash && Pk.pick.btn === 'Close|Use Mossbead' && Pk.locked === 'Close|Fishing Lv 24/off' && Pk.used === 'mossbead' && Pk.closed,
+    'picker detail + buttons: Favours 2-3 fish, ' + Pk.odds + ' from the live numbers; In use / Use <lure> / disabled Fishing Lv N; Use sets the lure ' + JSON.stringify([Pk.inUse, Pk.pick.btn, Pk.locked]));
+  // Idle Menu: the fishing task row, Fishing spots (a site above her level greys out with the lock text), the running card, the away card
+  const Im = await p.evaluate(() => { S.skills.fishing = Skills.xpToReach(14); S.idle = { v: 1, main: null, last: null }; S.fishing.last = 'lumenkite'; IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); const tx = (s) => [...document.querySelectorAll('#idleMenu ' + s)].map((e) => e.textContent.trim());
+    const out = { tasks: (document.querySelector('#idleMenu') || {}).innerText || '' }; IdleMenu.view('flist'); const rows = [...document.querySelectorAll('#idleMenu [data-act="fgo"], #idleMenu .no')];
+    out.spots = (document.querySelector('#idleMenu') || {}).innerText || ''; out.no = tx('.no'); IdleMenu.close(); S.skills.fishing = Skills.xpToReach(22);
+    Fishing.startIdle('hollow_docks'); IdleMenu.open(); IdleMenu.select('c'); const el = document.querySelector('#idleMenu'); out.card = el ? el.innerText : ''; out.por = !!el.querySelector('img.por.fish'); out.lureChip = !!el.querySelector('[data-act="flure"]'); out.swords = el.innerHTML.match(/g_swords|crossed|swords/i);
+    IdleMenu.close(); Fishing.stopIdle('quiet'); return out; });
+  ok(/Idle combat[\s\S]*Idle mining[\s\S]*Idle fishing/.test(Im.tasks), 'Idle Task list: Idle fishing is the third row under Idle combat and Idle mining');
+  ok(/Emberwound/.test(Im.spots) && /Hushwood/.test(Im.spots) && /Mirrorlake Docks/.test(Im.spots) && /Hollow docks/.test(Im.spots) && !/Hollow rim/.test(Im.spots) && Im.no.some((t) => /Fishing Lv 18 to cast there/.test(t)),
+    'Fishing spots: the 3 crevice sites + the Hollow docks (no Hollow rim); Emberwound greys out at Lv 14 ("Fishing Lv 18 to cast there") ' + JSON.stringify(Im.no));
+  ok(/Idle fishing · Hollow docks · (Walking|Fishing|Waiting|Paused)/.test(Im.card) && /casts\/h/.test(Im.card) && /XP\/h/.test(Im.card) && /Glowgrub/.test(Im.card) && /Twig ×1\.00/.test(Im.card) && Im.por && Im.lureChip && !Im.swords,
+    'idle card: state line, casts/h + XP/h chips, the lure chip (opens the picker), rod chip; last fish as the portrait; no swords ' + JSON.stringify(Im.card.slice(0, 160)));
+  // the cast HUD v1.1 on a Hollow dock (the live map): panel, beats, lure + site chips, one big Stop / Cast, no Stringer chip, no timing game; the catch toast
+  await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
+  await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && typeof FishDocks !== 'undefined' && FishDocks.ensure(), null, { timeout: 400000 });
+  const Hd = await p.evaluate(async () => { try { FirstGoal.dismiss(); } catch (e) {} const d = FishDocks.list()[0], q = FishDocks.world(d, 25.0, 0.4, 0); Explore.enter(q[0], q[2], { d: 15, tilt: 0.3, az: 1.57, face: Math.atan2(d.Ux, d.Uy) });
+    const wait = async (f) => { for (let i = 0; i < 120 && !f(); i++) await new Promise((r) => setTimeout(r, 250)); return f(); };
+    await new Promise((r) => setTimeout(r, 1500)); document.querySelectorAll('#idleAway').forEach((e) => e.remove()); // the earlier 100 h away card (shown once play is on) is not this check's
+    await wait(() => document.querySelector('#fishBar.on')); const b = document.getElementById('fishBar'), idle = b && b.classList.contains('on') ? { txt: b.innerText, btn: (b.querySelector('[data-fa]:last-child') || {}).textContent } : null;
+    Fishing.startActive(); await wait(() => /Stop/.test((document.querySelector('#fishBar') || {}).innerText || '')); const run = { txt: b.innerText, beats: [...b.querySelectorAll('.beats b')].map((x) => x.dataset.beat).join(','), chips: [...b.querySelectorAll('[data-fa]')].map((x) => x.dataset.fa).join(','), stringer: /Stringer/.test(b.innerText), btns: b.querySelectorAll('button').length };
+    for (let i = 0; i < 120 && Fishing.active().phase !== 'bite'; i++) Fishing.step(0.4); await wait(() => document.querySelector('#fishCall.on')); const bite = { call: (document.getElementById('fishCall') || {}).textContent, hot: !!b.querySelector('.beats .hot') };
+    const T0 = document.querySelectorAll('.fishToast').length; for (let i = 0; i < 10 && Fishing.active().casts < 1; i++) Fishing.step(2); await wait(() => document.querySelector('.fishToast'));
+    const toast = (document.querySelector('.fishToast') || {}).textContent || '', xpf = !!document.querySelector('.fishXpf'); Fishing.stopActive('stop'); const where = Fishing.where();
+    S.idle = { v: 1, main: null, last: null }; Fishing.startIdle('hollow_docks'); IdleCombat.settle(3 * 3600e3); await wait(() => document.getElementById('idleAway')); const aw = document.getElementById('idleAway');
+    const away = aw ? aw.innerText : '', awaySw = aw ? /swords|coin|kill/i.test(aw.innerHTML) : null; if (aw) aw.remove(); Fishing.stopIdle('quiet'); return { idle, run, bite, toast, xpf, where, away, awaySw }; });
+  ok(Hd.where && Hd.where.site === 'hollow_docks' && Hd.idle && /Fishing · Hollow docks/.test(Hd.idle.txt) && /Cast/.test(Hd.idle.txt), 'cast HUD: standing on a Hollow dock shows the panel (Fishing · Hollow docks, Lv) with Cast ' + JSON.stringify(Hd.idle && Hd.idle.txt.slice(0, 80)));
+  ok(Hd.run.beats === 'cast,wait,bite,reel,reveal' && Hd.run.chips === 'lure,spot,stop' && !Hd.run.stringer && Hd.run.btns === 1, 'running: the beat track, the lure + site chips, one big Stop button; no Stringer chip, no timing game ' + JSON.stringify(Hd.run));
+  ok(/Bite/.test(Hd.bite.call) && Hd.bite.hot, 'bite: the amber beat and the "Bite!" call ' + JSON.stringify(Hd.bite));
+  ok(/Fishing XP/.test(Hd.away) && /Hollow docks/.test(Hd.away) && /cast/i.test(Hd.away) && Hd.awaySw === false, 'away card: site + time, casts, Fishing XP, rarity; no swords / coins / kills ' + JSON.stringify(Hd.away.slice(0, 160)));
+  ok(/^[A-Z][a-z]+ · [\d.]+ lb · [A-Za-z]+ → Stringer$/.test(Hd.toast.trim()) && Hd.xpf, 'catch: the XP float + the one-line toast "<Fish> · <wt> lb · <grade> → Stringer" ' + JSON.stringify(Hd.toast));
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })();
