@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='53c965af';
+<script>window.HD_BUILD='f48f4b25';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 53c965af</div>
-<script src="assets/vendor/three.min.js?v=53c965af"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f48f4b25</div>
+<script src="assets/vendor/three.min.js?v=f48f4b25"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -19238,7 +19238,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     D.bit = bit; D.list.push(d); syncLeft(D); drillHud(); if (typeof save === 'function') save(); return d; }
   // a landed strike's ore goes to the backpack, as much as fits (500 per slot); when it is full she stops with a clear message (the rest of that strike stays in the rock)
   const BAG_FULL = '🎒 Backpack full: stash ore in the Ledge Vault to keep mining';
-  function mineGive(type, k) { const id = 'ore:' + type, got = typeof Craft !== 'undefined' ? (Craft.addUpTo ? Craft.addUpTo('bag', id, k) : Craft.add('bag', id, k)) : 0;
+  function mineGive(type, k) { if (typeof IdleMine !== 'undefined' && IdleMine.visualOnly()) return k; /* idle mining: the swings are only the picture, the idle timer pays (src/idle_mine.js) */ const id = 'ore:' + type, got = typeof Craft !== 'undefined' ? (Craft.addUpTo ? Craft.addUpTo('bag', id, k) : Craft.add('bag', id, k)) : 0;
     if (got > 0) { ORE.mined = (ORE.mined || 0) + got; if (typeof Skills !== 'undefined') Skills.awardMine(type, got); if (typeof save === 'function') save(); if (typeof toast === 'function' && got === k && ORE.mined % 3 === 0) toast('+' + ORE.mined + ' ' + ORE_LOOK[type].name + ' ore'); }
     if (got < k) { if (typeof toast === 'function') toast(BAG_FULL); mineStop(); } return got; }
   function drillPickUp(d) { if (!d) return false; const D = drillState(); if (d.camp) return false;
@@ -21341,15 +21341,15 @@ const IdleCombat = (() => {
     const d = L.map((a) => Math.min(...L.filter((b) => b !== a).map((b) => Math.hypot((a.sx ?? a.x) - (b.sx ?? b.x), (a.sy ?? a.y) - (b.sy ?? b.y)) / WS()))).sort((a, b) => a - b); return d[d.length >> 1]; }
 
   // ---- start / stop ----
-  function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
+  function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
     R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
     if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
   function stop(why) { const m = main(); if (!m) return false; try { accrue(Date.now(), 'force'); } catch (e) { console.error(e); } /* the time up to now still pays; nothing after */ st().main = null; R.tgt = null; R.restOn = false;
-    if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot(C.SLOT); if (s && s.task && String(s.task).indexOf(C.TASK) === 0) { LumenCircle.setActive(C.SLOT, false); LumenCircle.setTask(C.SLOT, null); } }
+    if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot(C.SLOT); if (s && s.task && String(s.task).indexOf('idle:') === 0) { LumenCircle.setActive(C.SLOT, false); LumenCircle.setTask(C.SLOT, null); } }
     if (typeof WorldGolems !== 'undefined' && W().eng) WorldGolems.disengage(); const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G && why !== 'tap') { G.path = null; G.goal = null; }
-    if (why === 'strong') say(C.TEXT.strong, m); else if (why === 'none') say(C.TEXT.none, m); else if (why === 'tap') say(C.TEXT.tapStop, m); else if (why !== 'quiet') say(C.TEXT.stop, m);
+    const own = MODES[m.mode] && MODES[m.mode].stop ? MODES[m.mode].stop(m, why) : false; if (own) {} else if (why === 'strong') say(C.TEXT.strong, m); else if (why === 'none') say(C.TEXT.none, m); else if (why === 'tap') say(C.TEXT.tapStop, m); else if (why !== 'quiet') say(C.TEXT.stop, m);
     if (typeof save === 'function') save(); fire(); return true; }
   function setState(m, s, tgt) { const t = tgt === undefined ? m.target : tgt; if (m.state === s && m.target === t) return; m.state = s; m.target = t; fire(); }
 
@@ -21361,7 +21361,7 @@ const IdleCombat = (() => {
   function anyLeft(m, h, r) { return list().some((g) => g.kind === m.kind && distM(g, h) <= r); }
 
   // ---- each map frame (after WorldGolems.tick) ----
-  function tick(dt) { const m = main(); if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
+  function tick(dt) { const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
     if (w.kills !== R.lastKills) { R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { R.deaths = 0; R.tgt = null; } } // (visual only: a visible kill pays nothing, the timer does: accrue())
@@ -21379,9 +21379,11 @@ const IdleCombat = (() => {
     return setState(m, 'waiting', null); } // (nothing of the kind loaded near her: the visual waits, the timer keeps paying)
 
   // ---- THE TIMER MODEL: one per-hour rate (the Idle Menu's own), paid out in batches ----
+  const MODES = {}; // other idle activities that ride this same timer (src/idle_mine.js registers 'mining'): { rate(m, away), credit(m, ms, away, extra) -> batch, tick(m, dt), stop(m, why) -> true if it said its own toast }
+  const registerMode = (name, h) => { MODES[name] = h; return true; };
   const TM = () => C.TIMER, capMs = () => ((typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || TM().CAP_H) * 3600e3, hooks = [];
   // the rate the menu shows and the timer pays: kills/h from her stats, the creature row, the measured walk + spawn count, Pack Hunt. away: time away (a beast passed out in a fight has healed by then)
-  const mainRate = (m, away) => { m = m || main(); return m ? rate(m.row, { walkM: m.walkM, nKind: m.nKind, offline: !!away, eff: away ? C.OFFLINE_EFF : 1 }) : null; };
+  const mainRate = (m, away) => { m = m || main(); if (m && MODES[m.mode]) return MODES[m.mode].rate(m, away); return m ? rate(m.row, { walkM: m.walkM, nKind: m.nKind, offline: !!away, eff: away ? C.OFFLINE_EFF : 1 }) : null; };
   // THE BATCH HOOK for anything that should pay per kill (Thread + Braid drops): onBatch(name, fn) -> fn(batch) runs once per paid batch (timer ticks AND time away), after her XP / coins / beasts;
   // batch = { kind, id, name, level, row, kills, xp, coins, ms, source: 'timer' | 'away', away, rate, at }. Return { chips: ['text', ...] } to add chips to the While you were away card (kept in last.ext[name]).
   // The same batch is announced on window 'hd:idlebatch' { detail: batch }. A visible kill never pays (visualOnly()), so a drop table must roll HERE, not in WorldGolems.die, while idle combat is on.
@@ -21399,18 +21401,18 @@ const IdleCombat = (() => {
     if (kills > 0) for (const q of hooks.slice()) try { const x = q.fn(b); if (x != null) b.ext[q.name] = x; } catch (e) { console.error(e); }
     if (kills > 0 || away) try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
   // pay out the time since m.at. why: undefined = only when a tick (TICK_S) or an away gap is due; 'force' = whatever is due now (stop, tab hidden, page hidden). Away (>= AWAY_AFTER_S) is capped and summarised.
-  function accrue(now, why) { const m = main(); if (!m || m.mode !== 'combat' || R.busy) return null; now = now || Date.now();
+  function accrue(now, why) { const m = main(); if (!m || (m.mode !== 'combat' && !MODES[m.mode]) || R.busy) return null; now = now || Date.now();
     if (!(m.at > 0)) m.at = Math.min(now, (typeof S !== 'undefined' && S.lastReal > 0) ? S.lastReal : now); // a save from before the timer: its last save is the best 'last paid' there is
     const el = now - m.at; if (el < 0) { m.at = now; return null; } // the clock went back: start again from here
     const away = why === 'away' || el >= TM().AWAY_AFTER_S * 1000; if (!away && !(why === 'force' ? el > 0 : el >= TM().TICK_S * 1000)) return null;
     const ms = away ? Math.min(el, capMs()) : el; m.at = now; R.busy = true;
-    try { const b = credit(m, ms, away, away ? { cappedFrom: el } : null); let L = null;
-      if (away) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms, cappedFrom: el, kills: b.kills, xp: b.xp, coins: b.coins, lost: b.lost, kind: m.kind, name: m.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.rate && b.rate.ok ? '' : (b.rate && b.rate.why) || '', rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: Math.round(r.xpH || 0), coinsH: Math.round(r.coinsH || 0) } }; }
+    let after = null; try { const H = MODES[m.mode], b = (H ? H.credit : credit)(m, ms, away, away ? { cappedFrom: el } : null); let L = null; if (b.stop) after = b.stop; /* a mode asks to switch off after paying (bag + vault full) */
+      if (away) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms, cappedFrom: el, kills: b.kills, xp: b.xp, coins: b.coins, lost: b.lost, kind: m.kind, name: m.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.reason || (b.rate && b.rate.ok ? '' : (b.rate && b.rate.why) || ''), rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: Math.round(r.xpH || 0), coinsH: Math.round(r.coinsH || 0) } }; if (m.mode !== 'combat') Object.assign(L, { mode: m.mode, ore: b.ore || 0, lost: b.lost || 0, rate: Object.assign(L.rate, { oreH: +(r.oreH || 0).toFixed(1) }) }); }
       if ((b.kills > 0 || L) && typeof save === 'function') save();
       if (L) try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {}
-      return L || b; } finally { R.busy = false; } }
+      return L || b; } finally { R.busy = false; if (after && why !== 'force') { const w = after; after = null; stop(w); } } }
   // (kept for callers / tests) pay realMs of time away at once, capped
-  function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const now = Date.now(); m.at = now - realMs; return accrue(now, 'away'); }
+  function settle(realMs) { const m = main(); if (!m || (m.mode !== 'combat' && !MODES[m.mode]) || !(realMs > 0)) return null; const now = Date.now(); m.at = now - realMs; return accrue(now, 'away'); }
   const clock = () => { if (!R.hold) pulse(); }, hold = (on) => { R.hold = !!on; return R.hold; }; // hold(true): tests drive the clock by hand (pulse(fakeNow)), the page's own poll + events stand by
   const pulse = (now) => { try { return accrue(now); } catch (e) { console.error(e); return null; } };
   const flush = () => { try { accrue(Date.now(), 'force'); if (main() && typeof save === 'function') save(); } catch (e) { console.error(e); } }; // tab hidden / page hidden: pay out and write the save with the new timestamp
@@ -21427,7 +21429,87 @@ const IdleCombat = (() => {
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
     Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
-  return { CFG: C, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, get R() { return R; } };
+  return { CFG: C, registerMode, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, get R() { return R; } };
+})();
+/* ---------- (Dominic 3 Dec: 'the idle combat search should also have a button for mining ore search for idle mining') IDLE MINING: her second idle activity, through the same centre tether slot
+   of the Lumen Circle and the same Idle Menu (src/idle_menu.js) as idle combat. She picks an ore kind from 'Nearby ore' (the veins on the map within IDLE_MINE.LIST_M), walks to the nearest
+   vein of it and swings her pickaxe there with the map's own mining (Explore.mineTap: stand spot, pose, strikes). REWARDS COME FROM THE ONE IDLE TIMER (IdleCombat.accrue, src/idle_combat.js), NOT FROM
+   THE SWINGS: every IDLE_CFG.TIMER.TICK_S seconds (and on return from any time away, from the saved S.idle.main.at) the elapsed real time is turned into ore at her real pickaxe rate
+   (Skills.equippedOrePerHour: the ore's yield from the Skills ORES table, her Mining level bonus, the pickaxe tier and Theus' multiplier) and paid in ONE batch: the ore (backpack first, then the Ledge Vault)
+   and its Mining XP (Skills.awardMine = the ore's xp from the same table). The visible swings pay nothing (IdleMine.visualOnly(), checked by Explore.mineGive). Same away cap (72 h) and the same
+   'While you were away' card. S.idle.main = { mode: 'mining', kind: <ore id>, ... } (the lock-in halo already reads mode 'mining'). Every number is in IDLE_MINE (the rates are the Skills tables'). ---------- */
+const IDLE_MINE = {
+  V: 1,
+  SLOT: 'c',                // the same centre slot as idle combat
+  TASK: 'idle:mine:',       // LumenCircle task id prefix + ore id
+  LIST_M: 500,              // the ore list shows kinds with a vein within this many metres of her
+  LIST_MAX: 10,
+  STAND_TRIES: 6,           // per kind: the nearest veins tried for a spot she can stand at (the rest are skipped)
+  REPATH_S: 2.5,            // she re-checks / re-sends herself to the vein at most this often
+  EFF: 1,                   // idle ore/h as a share of her real mining rate (1 = the same as mining by hand); time away uses AWAY_EFF
+  AWAY_EFF: 1,
+  VAULT_OVERFLOW: true,     // ore that no longer fits in the backpack goes to the Ledge Vault (as the drills' ore does); then she stops
+  TEXT: { start: '⛏ Idle mining: {name}', full: '🎒 Bag and vault full', noPick: 'Needs a pickaxe', weak: 'Needs a stronger pickaxe', none: 'No ore nearby' },
+};
+const IdleMine = (() => {
+  const C = IDLE_MINE, R = { walkT: 0 };
+  const has = () => typeof S !== 'undefined' && !!S && typeof IdleCombat !== 'undefined';
+  const main = () => { const m = has() ? IdleCombat.main() : null; return m && m.mode === 'mining' ? m : null; };
+  const WS = () => (typeof Explore !== 'undefined' && Explore.WS) || 6.35;
+  const here = () => (typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null);
+  const say = (t, name) => { if (typeof toast === 'function') toast(t.replace('{name}', name || 'ore')); };
+  const oreName = (t) => { const o = typeof Skills !== 'undefined' && Skills.oreOf && Skills.oreOf(t); return (o && o.name) || t; };
+  const fire = () => { try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: IdleCombat.main() } })); } catch (e) {} };
+  const nodes = () => { const O = typeof Explore !== 'undefined' && Explore.ORE; if (!O) return []; if (!(O.nodes && O.nodes.length) && Explore.oreSpots) { try { Explore.oreSpots(); } catch (e) {} } return O.nodes || []; };
+
+  // ---- the maths: ore/h and Mining XP/h the timer pays (and the menu shows) ----
+  function rate(m, away) { const kind = typeof m === 'string' ? m : m && m.kind, O = typeof Skills !== 'undefined' && Skills.oreOf && Skills.oreOf(kind), bad = (why) => ({ ok: false, why, oreH: 0, xpH: 0, killsH: 0, coinsH: 0 });
+    if (!O) return bad('none'); if (typeof Equip !== 'undefined' && !Equip.canMine()) return bad('nopick'); if (!Skills.pickReaches(S.pickGrade, kind)) return bad('weak');
+    const lv = Skills.level('mining'), oreH = Skills.equippedOrePerHour(kind, lv) * (away ? C.AWAY_EFF : C.EFF);
+    return { ok: true, oreH, xpH: oreH * (O.xp || 0), killsH: 0, coinsH: 0, mining: lv, xpOre: O.xp || 0 }; }
+  const mainRate = (m, away) => rate(m || main(), away);
+
+  // ---- the ore list: kinds with a vein near her, nearest first ----
+  function nearby() { const h = here(); if (!h) return []; const by = {}, ws = WS();
+    for (const n of nodes()) { const d = Math.hypot(n.x - h[0], n.y - h[1]) / ws; if (d > C.LIST_M) continue; const b = by[n.type] || (by[n.type] = { kind: n.type, c: [] }); b.c.push({ n, d }); }
+    return Object.values(by).map((b) => { b.c.sort((p, q) => p.d - q.d); let pick = null; for (const q of b.c.slice(0, C.STAND_TRIES)) if (Explore.oreStand(q.n)) { pick = q; break; }
+      const O = Skills.oreOf(b.kind) || {}; return { kind: b.kind, name: oreName(b.kind), level: O.unlock || 1, alive: b.c.length, n: b.c.length, node: pick && pick.n, near: pick ? pick.d : b.c[0].d, nearM: Math.round(pick ? pick.d : b.c[0].d), est: pick ? rate(b.kind) : { ok: false, why: 'far', oreH: 0, xpH: 0 } }; })
+      .filter((b) => b.node).sort((a, b) => a.near - b.near).slice(0, C.LIST_MAX); }
+  // the vein she works: the nearest of the kind to where she began (so a reload goes back to the same field)
+  function pickNode(m) { const a = m.anchor || { x: 0, y: 0 }; let best = null, bd = Infinity; for (const n of nodes()) { if (n.type !== m.kind) continue; const d = Math.hypot(n.x - a.x, n.y - a.y); if (d < bd && Explore.oreStand(n)) { bd = d; best = n; } } return best; }
+
+  function start(kind) { const b = nearby().find((q) => q.kind === kind); if (!b) { say(C.TEXT.none); return false; }
+    if (!b.est.ok) { say(b.est.why === 'weak' ? C.TEXT.weak : C.TEXT.noPick); return false; }
+    if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
+    const now = Date.now(); IdleCombat.st().main = { mode: 'mining', kind, name: b.name, level: b.level, anchor: { x: b.node.x, y: b.node.y }, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, ore: 0, xp: 0, coins: 0 };
+    if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
+    R.walkT = 0; say(C.TEXT.start, b.name); if (typeof save === 'function') save(); fire(); return true; }
+  const setState = (m, s) => { if (m.state === s) return; m.state = s; fire(); };
+  // each map frame (IdleCombat.tick routes here): the swings are only the picture; she walks to the vein and mines it, and keeps at it
+  function tick(m, dt) { const h = here(); R.walkT -= dt; if (!h || (S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused');
+    const G = CharView.st.gnd, O = Explore.ORE; if (!G) return;
+    if (G.mine && O.mining && O.mining.type === m.kind && !G.goal) return setState(m, 'mining');
+    if (G.goal) return setState(m, 'walking');
+    if (!rate(m).ok) return setState(m, 'waiting'); /* no pickaxe in hand / too weak: nothing to swing, the timer pays 0 */
+    if (R.walkT > 0) return; R.walkT = C.REPATH_S; const n = pickNode(m); if (!n) return setState(m, 'waiting');
+    Explore.mineTap(n); setState(m, 'walking'); }
+  function stop(m, why) { try { const G = CharView.st.gnd; if (G) G.mine = false; if (Explore.ORE) Explore.ORE.mining = null; } catch (e) {} /* she puts the pickaxe down (a walk / a tap of the player's own is left alone: IdleCombat.stop clears the path unless it was a tap) */
+    if (why === 'full') { say(C.TEXT.full); return true; } if (why === 'tap') { say(IDLE_CFG.TEXT.tapStop); return true; } return why === 'quiet'; }
+
+  // ---- THE TIMER'S PAYOUT (called by IdleCombat.accrue for a mining main): the ore the time earned goes to the backpack, then the Ledge Vault; its Mining XP follows what was stored ----
+  function store(kind, n) { const id = 'ore:' + kind; let bag = 0, vault = 0; if (n <= 0 || typeof Craft === 'undefined') return { bag, vault };
+    bag = Craft.addUpTo ? (Craft.addUpTo('bag', id, n) || 0) : 0; if (bag < n && C.VAULT_OVERFLOW) vault = Craft.addUpTo ? (Craft.addUpTo('vault', id, n - bag) || 0) : 0; return { bag, vault }; }
+  function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
+    if (r.ok) { const f = (m.frac || 0) + r.oreH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }
+    const put = store(m.kind, n), got = put.bag + put.vault, xp = got * (r.xpOre || 0); if (got > 0 && typeof Skills !== 'undefined') Skills.awardMine(m.kind, got);
+    m.ore = (m.ore || 0) + got; m.xp = (m.xp || 0) + xp;
+    const full = n > got, b = { mode: 'mining', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, ore: got, mined: n, xp, coins: 0, lost: n - got, bag: put.bag, vault: put.vault, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: {}, at: Date.now(), reason: full ? 'full' : (r.ok ? '' : r.why), stop: full ? 'full' : null };
+    if (extra) Object.assign(b, extra);
+    if (got > 0 && typeof save === 'function' && !away) save(); try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
+  const visualOnly = () => !!main(); // true while the timer pays: Explore.mineGive (the swings) pays nothing
+
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.registerMode) IdleCombat.registerMode('mining', { rate: mainRate, credit, tick, stop });
+  return { CFG: C, main, rate, mainRate, nearby, start, stop: (why) => IdleCombat.stop(why || 'stop'), visualOnly, credit, pickNode };
 })();
 /* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
    (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
@@ -21445,14 +21527,15 @@ const IDLE_MENU = {
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
   REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
-  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', dead: '#7a2a2a', paused: '#6a6a66' },
-  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
+    mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', sendHint: 'Fights beside her in idle combat', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -21569,7 +21652,7 @@ const IdleMenu = (() => {
   function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
-    return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
+    return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + (m.mode === 'mining' ? oreImg(m.kind, 'por') : creatureImg(m.kind, 'por')) + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
@@ -21584,9 +21667,24 @@ const IdleMenu = (() => {
     const TH = TUI() ? TUI().circle({ c, slots: slots.map((s) => ({ id: s.id, angle: s.angle || 0, x: s.id === 'c' ? c : c + Math.sin((s.angle || 0) * Math.PI / 180) * C.R, y: s.id === 'c' ? c : c - Math.cos((s.angle || 0) * Math.PI / 180) * C.R })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
-  const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
+  const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
+  const bdg = (s, cls) => (s === 'mining' ? '' : img('badge_' + (s === 'dead' ? 'ko' : Q.STATE_COL[s] ? s : 'fighting'), cls)); // (mining: no badge, the ore in the socket says it)
+  const mineTotals = (o) => `<span class="chip">${oreImg(o.kind, '')}${T.oreChip.replace('{n}', fmt(o.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} Mining XP</span>`;
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
+  function mineListHTML() { const L = typeof IdleMine !== 'undefined' ? IdleMine.nearby() : [];
+    return `<div class="imTR"><div class="imT">${T.pickOre}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+      return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med ore">${oreImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
+        + `<div class="dl">${T.veins.replace('{n}', b.alive)} · ${ok ? `${T.oreH.replace('{n}', fmt(b.est.oreH))} · ${T.xpH.replace('{n}', fmt(b.est.xpH))}` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
+        + `<button class="go" data-act="mgo" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
+      : `<div class="imEmpty">${img('g_title', '')}<span>${T.noOre}</span></div>`); }
+  function mineRunHTML(m) { const r = IdleMine.mainRate(m);
+    return `<div class="imT">${oreImg(m.kind, 'g')}${T.mine} · ${esc(m.name)}</div>`
+      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}</div>`
+      + thRows('c', { compact: true }) + `<div class="imChips">${mineTotals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmt(r.oreH))}</span><span class="chip rate">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + `<div class="imBtns"><button class="imB" data-act="mlist" style="width:172px">${T.changeOre}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function centreHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
+    if (M.view === 'mlist') return mineListHTML();
+    if (m && m.mode === 'mining') return mineRunHTML(m);
     if (M.view === 'list') { const L = IdleCombat.nearby();
       return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
         return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -21594,8 +21692,8 @@ const IdleMenu = (() => {
           + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
         : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
-      return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
-        + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
+      return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? (last.mode === 'mining' ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span></div>` : `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`) : '')
+        + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1">${img('g_swords_btn', '')}${T.combat}</button><button class="imB teal" data-act="mlist" data-mine-btn="1" style="flex:1">${oreImg('copper', '')}${T.mine}</button></div>`; }
     const r = IdleCombat.mainRate(m); // (3 Dec) the one rate the timer pays
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
@@ -21645,6 +21743,7 @@ const IdleMenu = (() => {
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
     if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view(''); }
+    if (a === 'mlist') return view('mlist'); if (a === 'mgo') { if (IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return render(); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
@@ -21654,9 +21753,10 @@ const IdleMenu = (() => {
   // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
   const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
     for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
-  function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
-      c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+  function away(L) { if (!L || !(L.kills > 0 || L.ore > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+      const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
+        + (mn ? `${L.ore > 0 ? `<div class="imChips">${mineTotals(L)}</div>` : ''}${L.reason ? `<div class="imChips"><span class="chip bad">${why({ why: L.reason })}</span></div>` : ''}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.oreLost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`
+          : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
