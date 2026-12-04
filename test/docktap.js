@@ -57,7 +57,7 @@ const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 2
         if (T) { await p.touchscreen.tap(T.sx, T.sy); await walk(T.n0); }
         const r = T ? await p.evaluate(([k, T]) => __after(k, T), [k, T]) : null; res.push({ k, from: 'dock', id: 'pastEdge', aim: !!T, edge: true, on: r && r.on, ground: r && r.ground, part: r && r.part }); console.log(JSON.stringify(res[res.length - 1])); }
     }
-    let shot = null; if (process.env.SHOT) { await p.evaluate(() => __put(0, -28, 0)); const r = await tap(0, 24, 12.5); shot = r; await p.evaluate(() => { const E = Explore.EX; E.d = 7.6; E.tilt = 0.35; for (let i = 0; i < 4; i++) Explore.tick(1 / 30); }); await p.waitForTimeout(800); await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 85 }); }
+    let shot = null; if (process.env.SHOT) { await p.evaluate(() => __put(0, -28, 0)); const r = await tap(0, 24, 12.5); shot = r; await p.evaluate(() => { const E = Explore.EX; E.d = 7.6; E.tilt = 0.35; for (let i = 0; i < 4; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); }); await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 85 }); }
     const taps = res.filter((r) => !r.edge), bad = taps.filter((r) => !r.aim || !r.went || !r.arrived || !r.on || r.part !== r.id || r.off > 2.6 || r.over || r.snapped);
     ok(taps.length === 39, 'tapped every part on all three docks: ' + taps.length + ' taps (18 from the bank, 21 on the dock)');
     ok(bad.length === 0, 'every tap on a deck, stair or apron walks her there along the docks and she arrives on that part' + (bad.length ? ' - bad: ' + bad.map((r) => JSON.stringify(r)).join(' ') : ''));
