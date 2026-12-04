@@ -35,7 +35,7 @@ const CREVICE_MIST_CFG = {
   EDGE_IN: 1.04,        // the cloud surfaces reach this far past the wall radius at their base height (tucked into the rock)
   NEAR_FADE_M: [40, 120], // banks fade out near the camera so the lens never clouds over (metres)
   COL_LIT: [1.0, 0.99, 0.96],       // sunlit tops (times the live sun colour)
-  COL_SHADE: [0.55, 0.65, 0.84],  // shaded sides and undersides (blended toward the live sky / fog colour)
+  COL_SHADE: [0.46, 0.57, 0.80],  // shaded sides and undersides (blended toward the live sky / fog colour)
   COL_WARM: [1.0, 0.80, 0.56],    // the Hollow's Lumen glow, in the deep creases between billows
   BRIGHT: 1.05,         // overall brightness (the renderer tone-maps, so whites need a little push)
   SKY_MIX: 0.30,        // blend of the live sky / fog colour into the shade colour
@@ -76,7 +76,7 @@ const CreviceMist = (() => {
     ${FIELD}
     void main() { vec2 p = position.xz, hm; float y = disp(p, aRad, hm); float e = 70.0; vec2 h1, h2;
       float yx = disp(p + vec2(e, 0.0), aRad, h1), yz = disp(p + vec2(0.0, e), aRad, h2);
-      vN = normalize(vec3((y - yx) * 4.5, e, (y - yz) * 4.5)); vH = hm.x; vM = hm.y; vXZ = p; vRad = aRad;
+      vN = normalize(vec3((y - yx) * 8.0, e, (y - yz) * 8.0)); vH = hm.x; vM = hm.y; vXZ = p; vRad = aRad;
       vec4 wp = modelMatrix * vec4(p.x, y, p.y, 1.0); vec4 mv = viewMatrix * wp; vView = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const FS = `varying vec2 vXZ; varying float vRad; varying float vView; varying float vH; varying float vM; varying vec3 vN; uniform float uOp; uniform vec3 uSun, uLit, uShade, uWarm, uTint; uniform vec2 uNear; uniform float uWarmAmt, uBright;
     ${FIELD}
@@ -85,9 +85,9 @@ const CreviceMist = (() => {
       float a = 1.0;
       if (uSea < 0.5) { a = smoothstep(0.0, 0.34, vM + (fine - 0.5) * 0.40) * uOp * (1.0 - smoothstep(uEdge, 1.0, vRad)) * smoothstep(uNear.x, uNear.y, vView) * (uY0 > uKeepY ? smoothstep(0.0, 0.6, keepK(vXZ)) : 1.0); if (a < 0.02) discard; }
       vec3 N = normalize(vN + vec3((fine - 0.5) * 0.35, 0.0, (fine - 0.5) * 0.25));
-      float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.36, 0.64, ndl * 0.5 + 0.5);
+      float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.46, 0.86, ndl * 0.5 + 0.5);
       float ao = smoothstep(0.10, 0.75, vH + (fine - 0.5) * 0.25);
-      vec3 col = mix(uShade, uLit, lit) * mix(0.46, 1.0, ao);
+      vec3 col = mix(uShade, uLit, lit) * mix(0.40, 1.0, ao);
       col += uWarm * (1.0 - ao) * uWarmAmt * (1.0 - lit * 0.6);
       col *= uBright;
       gl_FragColor = vec4(col * uTint, a);
@@ -104,7 +104,7 @@ const CreviceMist = (() => {
       const pos = new Float32Array((NA * NR + 1) * 3), rad = new Float32Array(NA * NR + 1), idx = [], Rs = new Float32Array(NA);
       pos[1] = y0;
       for (let a = 0; a < NA; a++) { const phi = (a / NA) * TAU, R = wallR(meshH, hollowR, phi, y0) * C.EDGE_IN; Rs[a] = R;
-        for (let r = 1; r <= NR; r++) { const t = r / NR, f = 0.5 * t + 0.5 * Math.sqrt(t), rr = R * f, k = 1 + a * NR + (r - 1); pos[k * 3] = Math.cos(phi) * rr; pos[k * 3 + 1] = y0; pos[k * 3 + 2] = Math.sin(phi) * rr; rad[k] = f; } }
+        for (let r = 1; r <= NR; r++) { const t = r / NR, f = 0.8 * t + 0.2 * Math.sqrt(t), rr = R * f, k = 1 + a * NR + (r - 1); pos[k * 3] = Math.cos(phi) * rr; pos[k * 3 + 1] = y0; pos[k * 3 + 2] = Math.sin(phi) * rr; rad[k] = f; } }
       for (let a = 0; a < NA; a++) { const b = (a + 1) % NA; idx.push(0, 1 + a * NR, 1 + b * NR); for (let r = 1; r < NR; r++) { const p0 = 1 + a * NR + r - 1, p1 = 1 + b * NR + r - 1, p2 = p0 + 1, p3 = p1 + 1; idx.push(p0, p2, p1, p1, p2, p3); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aRad', new THREE.BufferAttribute(rad, 1)); g.setIndex(idx);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, y0, 0), Math.max(...Rs) * 1.1 + 400); // the shader moves vertices: keep the culling sphere generous
