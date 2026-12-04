@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='79b6dff3';
+<script>window.HD_BUILD='ed60ab5e';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 79b6dff3</div>
-<script src="assets/vendor/three.min.js?v=79b6dff3"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ed60ab5e</div>
+<script src="assets/vendor/three.min.js?v=ed60ab5e"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -12574,7 +12574,7 @@ const Creatures = (() => {
 const MobFx = (() => {
   const T = () => (typeof MOB_FX !== 'undefined' ? MOB_FX : null), D2R = Math.PI / 180, TAU = Math.PI * 2;
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const _gq = [1, 0, 0, 0];
+  const _gq = [1, 0, 0, 0]; const _zAxis = typeof THREE !== 'undefined' ? new THREE.Vector3(0, 0, 1) : null;
   let TX = null, CTX = null; const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
   function tex() { if (TX) return TX; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); TX = new THREE.CanvasTexture(c); return TX; }
   function coinTex() { if (CTX) return CTX; const u = typeof COIN_DROPS !== 'undefined' && COIN_DROPS.ICON && COIN_DROPS.ICON.one; CTX = u ? new THREE.TextureLoader().load(u) : tex(); if (u) { if ('colorSpace' in CTX) CTX.colorSpace = THREE.SRGBColorSpace; else CTX.encoding = THREE.sRGBEncoding; } return CTX; }
@@ -12610,8 +12610,11 @@ const MobFx = (() => {
     I.fx.auraU = U; }
   function wrap(I) { const up = I.mixer.update.bind(I.mixer); I.mixer.update = (dt) => { const r = up(dt); try { post(I, dt); } catch (e) { if (!I.fx.err) { I.fx.err = String(e); console.warn('MobFx', e); } } return r; }; }
   function emit(I, S, P, at, dir, spd, spread, life, sz) { const q = S.parts.find((x) => x.life <= 0); if (!q) return; q.sp.position.copy(at); const a = (Math.random() - 0.5) * 2 * spread * D2R, b = (Math.random() - 0.5) * 2 * spread * D2R; q.v.copy(dir).applyAxisAngle(_a.set(0, 1, 0), a); q.v.y += Math.sin(b); q.v.normalize().multiplyScalar(spd * (0.8 + Math.random() * 0.4)); q.life = q.max = life; q.s0 = sz[0]; q.s1 = sz[1]; q.sp.visible = true; q.sp.material.color.setHex(Math.random() < 0.3 ? P.core : P.color); }
-  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, lz = 1, pitch = 0, roll = 0, yaw = 0;
+  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0 && !S.spec) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, lz = 1, pitch = 0, roll = 0, yaw = 0;
     const atk = S.cur === cl.attack && S.dead < 0, at = S.curT, hit = C.atkHitAt || 0.4;
+    /* a keyed pose (bone turns + root move, see the R.atk format above) at time t: the attack's own, and a boss special's (S.spec.pose, src/creatures/boss_specials.js) */
+    const AT = (A, t) => { for (const n in A.bones) { const b = B[n]; if (!b) continue; kf(A.bones[n], t, _kv); for (let i = 0; i < 3; i++) if (_kv[i]) turn(I, b, AX[i], _kv[i]); }
+      if (A.root) { kf(A.root, t, _kv); oz += _kv[0]; oy += _kv[1]; const pr = (_kv[2] || 0) * D2R, pz = _kv[3] || 0; pitch += pr; oy += Math.sin(pr) * pz; oz += pz * (1 - Math.cos(pr)); ox += _kv[4] || 0; roll += (_kv[5] || 0) * D2R; yaw += (_kv[6] || 0) * D2R; } };
     if (R) {
       // walk weight (eased) for the gait layer
       const walking = S.cur === cl.walk && S.dead < 0; S.walkW += ((walking ? 1 : 0) - S.walkW) * (1 - Math.exp(-dt * 10)); if (walking) S.walkT += dt;
@@ -12641,9 +12644,8 @@ const MobFx = (() => {
         if (R.jump) { const J = R.jump, u = (at - (hit - J.upS)) / J.upS; if (u > 0 && u < 1) oy += J.h * 4 * u * (1 - u); oz += J.fwdM * k; }
         if (R.swing) for (const r of R.swing.rot) turn(I, B[R.swing.bone], r, k);
         /* (arena28) R.atk: bone turns (degrees about the model's x / y / z, parent bones first) and a root move [dz m, dy m, pitch deg, pivot z m] keyed in time to the hit, over whatever the clip does */
-        if (R.atk) { const A = R.atk; for (const n in A.bones) { const b = B[n]; if (!b) continue; kf(A.bones[n], at, _kv); for (let i = 0; i < 3; i++) if (_kv[i]) turn(I, b, AX[i], _kv[i]); }
-          if (A.sq) { kf(A.sq, at, _kv); sq *= _kv[0]; sxz = 1 + (1 - _kv[0]) * (A.sqBulge != null ? A.sqBulge : 0.6); } /* (clench: [t, y scale], the width swelling as it squashes) */
-          if (A.root) { kf(A.root, at, _kv); oz += _kv[0]; oy += _kv[1]; const pr = (_kv[2] || 0) * D2R, pz = _kv[3] || 0; pitch += pr; oy += Math.sin(pr) * pz; oz += pz * (1 - Math.cos(pr)); ox += _kv[4] || 0; roll += (_kv[5] || 0) * D2R; yaw += (_kv[6] || 0) * D2R; } } }
+        if (R.atk) { const A = R.atk; AT(A, at);
+          if (A.sq) { kf(A.sq, at, _kv); sq *= _kv[0]; sxz = 1 + (1 - _kv[0]) * (A.sqBulge != null ? A.sqBulge : 0.6); } } } /* (clench: [t, y scale], the width swelling as it squashes) */
       // breath: a stream of flame from the mouth around the hit
       if (S.parts) { const P = R.breath; if (P && atk && at > hit + P.fromS && at < hit + P.toS) { const hb = B[P.bone]; if (hb) { S.emit += P.rate * dt; I.root.updateMatrixWorld(true); const mo = _v.fromArray(P.mouth); mq(I, hb, _q); const at3 = hb.localToWorld(new THREE.Vector3()); I.root.worldToLocal(at3); const sc = I.model.scale.x; at3.add(mo.multiplyScalar(sc));
             while (S.emit >= 1) { S.emit--; emit(I, S, P, at3, new THREE.Vector3(0, -0.12, 1), P.speed, P.spreadDeg, P.lifeS, P.sizeM); } } }
@@ -12651,6 +12653,7 @@ const MobFx = (() => {
           for (let i = 0; i < Wv.n; i++) { const a = ((i / (Wv.n - 1)) - 0.5) * Wv.arcDeg * D2R, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); emit(I, S, Wv, new THREE.Vector3(d.x * Wv.fromM, Wv.y, d.z * Wv.fromM), d, spd, 3, Wv.leadS + 0.15, Wv.sizeM); } }
         for (const q of S.parts) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; q.sp.material.opacity = 0; continue; } const u = 1 - q.life / q.max; q.sp.position.addScaledVector(q.v, dt); q.v.y += 0.4 * dt; const s = q.s0 + (q.s1 - q.s0) * u; q.sp.scale.set(s, s, 1); q.sp.material.opacity = Math.min(1, 4 * (1 - u)) * 0.9; } }
       if (S.auraU) S.auraU.uT.value = S.t; }
+    if (S.spec && S.spec.pose && S.dead < 0) AT(S.spec.pose, S.spec.t); /* (a boss special: Idle under it, this pose over it) */
     // flinch (instead of the Hit clip)
     if (S.fl >= 0) { const Fl = R && R.flinchFx ? Object.assign({}, t0.FLINCH, R.flinchFx) : t0.FLINCH; /* (snailnocurl: a row may override the flinch - the Caldera Snail turns its head / neck throw-back and squash off) */ S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= (Fl.backM || 0) * k; lean -= (Fl.leanDeg || 0) * D2R * k; sq = 1 - (1 - (Fl.squash || 1)) * k; if (Fl.shakeDeg) yaw += Fl.shakeDeg * D2R * k * Math.sin(S.fl * Fl.shakeHz * TAU);
       /* (arena28, 'wince, no bob back') the hit lands on the head and neck: the head throws back and shudders (bone turns, after the clip's pose), the body does not move */
@@ -12686,22 +12689,22 @@ const MobFx = (() => {
   // moving; a glowing sphere (never lit) with a halo and a short additive trail, pooled. Its colour is sampled from the creature's own texture's lava texels (lavaColor). At the end onHit(dist to her)
   // is called and a flash with embers marks the impact. The row's proj table holds every number (speed, size, launch, arc, trail, flash, embers).
   const PJ = { free: [], live: [] }, LV = {};
-  function lavaColor(I, P) { const id = I.def.id; if (LV[id]) return LV[id]; let col = new THREE.Color(P.color[0], P.color[1], P.color[2]), src = 'fallback'; try { let img = null; I.model.traverse((o) => { if (!img && o.isMesh && o.material && o.material.map && o.material.map.image) img = o.material.map.image; }); if (img) { const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, W, H).data, Q = P.lava; let n = 0, r = 0, g = 0, b = 0;
+  function lavaColor(I, P) { const id = I.def.id; if (LV[id]) return LV[id]; let col = new THREE.Color(P.color[0], P.color[1], P.color[2]), src = 'fallback'; if (P.solid) col.convertSRGBToLinear(); /* (P.solid: a painted colour given as sRGB, drawn untonemapped - the boss lance) */ try { let img = null; I.model.traverse((o) => { if (!img && o.isMesh && o.material && o.material.map && o.material.map.image) img = o.material.map.image; }); if (img && P.lava) { const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const d = cx.getImageData(0, 0, W, H).data, Q = P.lava; let n = 0, r = 0, g = 0, b = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i] > Q.minR && d[i] > d[i + 1] * Q.rg && d[i + 1] > d[i + 2] * Q.gb && d[i] - d[i + 2] > Q.rb) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } if (n > 20) { col = new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace); src = 'texture(' + n + 'px)'; } } } catch (e) { /* tainted / missing image: the row's fallback colour */ } col.src = src; return (LV[id] = col); }
   function shotMk() { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })), tr = [];
     core.raycast = () => {}; halo.raycast = () => {}; halo.renderOrder = 9; g.add(core); g.add(halo); const o = { g, core, halo, tr, hist: [] }; return o; }
   function shoot(I, P, aim, onHit) { const par = I.root.parent; if (!par) return null; if (PJ.live.length >= P.max) return null; const o = PJ.free.pop() || shotMk(), col = lavaColor(I, P);
     I.root.updateMatrixWorld(true); const a = I.model.localToWorld(_v.fromArray(P.launch).clone()); par.worldToLocal(a); const t0 = aim(new THREE.Vector3()); const L = Math.hypot(t0.x - a.x, t0.z - a.z);
-    o.from = a; o.aim0 = t0.clone(); o.T = Math.max(P.minS || 0.3, Math.hypot(L, t0.y - a.y) / P.speed); o.t = 0; o.P = P; o.aim = aim; o.onHit = onHit; o.par = par; o.col = col; o.hist.length = 0; o.acc = 0;
+    o.from = a; o.aim0 = t0.clone(); o.T = Math.max(P.minS || 0.3, Math.hypot(L, t0.y - a.y) / P.speed); o.t = 0; o.P = P; o.aim = aim; o.onHit = onHit; o.par = par; o.col = col; o.hist.length = 0; o.acc = 0; o.pp = null; o.core.quaternion.identity(); if (P.elong) o.core.quaternion.setFromUnitVectors(_zAxis, _v.copy(t0).sub(a).normalize()); for (const mt of [o.core.material, o.halo.material]) if (mt.toneMapped === !!P.solid) { mt.toneMapped = !P.solid; mt.needsUpdate = true; }
     o.core.scale.setScalar(P.size); o.core.material.color.copy(col).multiplyScalar(P.glow); o.halo.material.color.copy(col); o.halo.material.opacity = P.haloA; o.halo.scale.setScalar(P.size * P.haloK); o.g.position.copy(a); par.add(o.g); o.g.visible = true;
     while (o.tr.length < P.trail) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.raycast = () => {}; sp.renderOrder = 8; o.tr.push(sp); }
-    for (const sp of o.tr) { sp.material.color.copy(col); sp.visible = false; par.add(sp); }
+    for (const sp of o.tr) { sp.material.color.copy(col); if (sp.material.toneMapped === !!P.solid) { sp.material.toneMapped = !P.solid; sp.material.needsUpdate = true; } sp.visible = false; par.add(sp); }
     PJ.live.push(o); kick(); return o; }
   function pjStep(dt) { const aim = new THREE.Vector3(); for (let i = PJ.live.length - 1; i >= 0; i--) { const o = PJ.live[i], P = o.P; o.t += dt; const u = Math.min(1, o.t / o.T); o.aim(aim); const hx = o.aim0.x + (aim.x - o.aim0.x) * P.homing * u, hy = o.aim0.y + (aim.y - o.aim0.y) * P.homing * u, hz = o.aim0.z + (aim.z - o.aim0.z) * P.homing * u;
-      o.g.position.set(o.from.x + (hx - o.from.x) * u, o.from.y + (hy - o.from.y) * u + P.arcM * 4 * u * (1 - u), o.from.z + (hz - o.from.z) * u); const pulse = 1 + 0.12 * Math.sin(o.t * 40); o.core.scale.setScalar(P.size * pulse);
+      o.g.position.set(o.from.x + (hx - o.from.x) * u, o.from.y + (hy - o.from.y) * u + P.arcM * 4 * u * (1 - u), o.from.z + (hz - o.from.z) * u); const pulse = 1 + 0.12 * Math.sin(o.t * 40); if (P.elong) { /* (a bolt, not a ball: the core stretched along its flight) */ if (!o.pp) o.pp = o.g.position.clone(); _v.copy(o.g.position).sub(o.pp); if (_v.lengthSq() > 1e-10) { _q.setFromUnitVectors(_zAxis, _v.normalize()); o.core.quaternion.copy(_q); } o.pp.copy(o.g.position); o.core.scale.set(P.size * pulse, P.size * pulse, P.size * P.elong); } else o.core.scale.setScalar(P.size * pulse);
       o.acc += dt; if (o.acc >= P.trailS / P.trail) { o.acc = 0; o.hist.unshift(o.g.position.clone()); if (o.hist.length > P.trail) o.hist.pop(); }
       for (let k = 0; k < o.tr.length; k++) { const sp = o.tr[k], h = o.hist[k]; if (!h) { sp.visible = false; continue; } sp.visible = true; sp.position.copy(h); const f = 1 - (k + 1) / (o.tr.length + 1); sp.scale.setScalar(P.size * P.haloK * 0.9 * f); sp.material.opacity = P.haloA * f; }
-      if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7 };
+      if (u >= 1) { const g = o.g.position, d = Math.hypot(aim.x - g.x, aim.z - g.z); PJ.live.splice(i, 1); o.par.remove(o.g); for (const sp of o.tr) o.par.remove(sp); PJ.free.push(o); const F = { flashColor: [o.col.r, o.col.g, o.col.b], flashS: P.flashS, blastR: P.flashM / 2.8, embers: P.embers, emberSpeed: P.emberSpeed, emberS: 0.5, emberM: P.size * 0.7, gravK: P.k || 1 }; /* (P.k: metres-to-map-units, so the embers fall right at map scale) */
         flashBurst(o.par, g.clone(), F); try { o.onHit && o.onHit(d); } catch (e) { console.warn('MobFx proj', e); } o.par = o.aim = o.onHit = null; /* (t891u: a pooled shot no longer holds the arena it last flew in - its creatures' vertex arrays - after the arena closes) */ } } }
   function kick() { if (blRaf) return; let last = performance.now(); const step = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; pjStep(dt);
       for (let i = BL.length - 1; i >= 0; i--) { const c = BL[i]; c.t += dt; const u = Math.min(1, c.t / c.life), sc = c.s0 + (c.s1 - c.s0) * (c.v ? u : 1 - (1 - u) * (1 - u)); c.sp.scale.set(sc, sc, 1); c.sp.material.opacity = c.v ? 1 - u : (1 - u) * (1 - u); if (c.v) { c.v.y -= (c.grav || 6) * dt; c.sp.position.addScaledVector(c.v, dt); const fl = c.y0 != null ? c.y0 : 0.02; if (c.sp.position.y < fl) c.sp.position.y = fl; }
@@ -12722,6 +12725,125 @@ const MobFx = (() => {
     g.fuse -= dt; g.fuseT = (g.fuseT || 0) + dt; const u = Math.max(0, Math.min(1, g.fuseT / F.fuseS)), hz = F.pulseHz[0] + (F.pulseHz[1] - F.pulseHz[0]) * u * u; g.fuseP = (g.fuseP || 0) + hz * dt * Math.PI * 2;
     if (I) fuseTint(I, 0.5 + 0.5 * Math.sin(g.fuseP - Math.PI / 2), F); return g.fuse <= 0; }
   return { install, combat, hit, death, reset, popS, blast, shoot, lavaColor, fuseHit, fuseTick, fuseTint, get blasts() { return BL.length; }, get shots() { return PJ.live.length; }, get shotPool() { return PJ.free.length; }, get rain() { return RAIN.length; } };
+})();
+/* ---------- (Dominic 4 Dec 2026, spec: hd-notes boss_special_attacks_v1.md; "Kirin and Unicorn specials every 3rd attack", "New specials at 1.5x Strength") BOSS_SPECIALS /
+   BossSpecials: the signature special attacks of the three bosses' two non-snail bosses. Every number is in BOSS_SPECIALS below.
+     - Heartwood Kirin, Heartwood Pulse: both horns fill solid teal and the mane plates lift, it holds still holdS (0.7 s); then a moss-and-teal ring (ringM m past its body)
+       pulses out of its chest: one creature roll at MULT x Strength if she is inside, "Dodged" if not.
+     - Gleamhorn Unicorn, Prism Lance: it stands tall (no thrust crouch) while the prism horn fills teal from base to tip over holdS; then a straight teal bolt leaves the horn tip
+       (MobFx.shoot, 8 m/s, homing 0.3): one creature roll at MULT x Strength if it ends within hitR of her, "Dodged" if not.
+   Both are every EVERY-th attack of the boss (the other attacks are the ordinary Attack clip); the special replaces that beat's clip with Idle + the procedural pose below.
+   The Caldera Snail's fireball is NOT in here - it stays in data.js (SOP28_PROJ), WorldGolems.bite() only fires it on the map now.
+   Public API: of(C) / due(C, n) / begin(g) / step(g, dt, env) / cancel(g) / free(I) / roll(C, P) / rateRow(C). The map's loop (WorldGolems.ai) is the only caller; nothing here is an arena (Attack Playground) feature. ---------- */
+const BOSS_SPECIALS = {
+  EVERY: 3,            // the 3rd, 6th, 9th ... attack is the special
+  MULT: 1.5,           // x Strength (rounded: placeholder map Str 3 -> 5, Str 5 -> 8)
+  COL: { teal: [0.16, 0.86, 0.74], moss: [0.42, 0.64, 0.22], brass: [0.9, 0.7, 0.28] }, // painted lumen teal, moss, brass (sRGB 0..1)
+  rows: {
+    heartwood_kirin: {
+      name: 'Heartwood Pulse', kind: 'pulse', holdS: 0.7, totalS: 1.3,
+      // which verts are the horns / the mane plates (one GLB mesh, no named parts): a vertex weighted mainly to one of these bones, inside the box (model units, feet on y 0), whose texel is the
+      // given hue (0..1) / saturation / value. A triangle counts when all 3 of its verts do
+      horn: { bones: ['head', 'neck.02'], box: [-0.2, 0.4, 0.2, 0.2, 0.7, 0.5], hue: [0.38, 0.58], minS: 0.15, minV: 0.3, sweep: false, inflM: 0.0015, glowInS: 0.3, outS: 0.35 },
+      mane: { bones: ['neck.01', 'neck.02', 'head'], box: [-0.2, 0.3, 0.0, 0.2, 0.75, 0.5], hue: [0.08, 0.2], minS: 0.1, minV: 0.55, liftM: 0.22, liftInS: 0.4, outS: 0.35 }, // liftM: creature metres the plates stand out from the neck
+      ring: { holdAfterS: 0.0, ringM: 2.5, growS: 0.4, fadeS: 0.25, y: 0.2, thick: 0.28, chestY: 0.5 }, // ringM: metres past its body surface; chestY: its height share where the chest ring starts
+      // pose in the model's frame (MobFx's R.atk format: bone turns [t, deg x, y, z], root [t, dz m, dy m, pitch deg, pivot z m]) over the Idle clip, time = seconds into the special
+      pose: { bones: {
+        chest: [[0, 0, 0, 0], [0.45, -3, 0, 0], [0.7, -4, 0, 0], [0.85, 2, 0, 0], [1.3, 0, 0, 0]],
+        'neck.01': [[0, 0, 0, 0], [0.45, -8, 0, 0], [0.7, -10, 0, 0], [0.85, 6, 0, 0], [1.3, 0, 0, 0]],
+        'neck.02': [[0, 0, 0, 0], [0.45, -6, 0, 0], [0.7, -8, 0, 0], [0.85, 5, 0, 0], [1.3, 0, 0, 0]],
+        head: [[0, 0, 0, 0], [0.45, -8, 0, 0], [0.7, -10, 0, 0], [0.85, 8, 0, 0], [1.3, 0, 0, 0]] },
+        root: [[0, 0, 0], [0.45, -0.1, -0.12], [0.7, -0.1, -0.12], [0.85, 0.2, 0.0], [1.3, 0, 0]] },
+    },
+    gleamhorn_unicorn: {
+      name: 'Prism Lance', kind: 'lance', holdS: 0.7, totalS: 1.15,
+      horn: { bones: ['head', 'neck.02'], box: [-0.2, 0.45, 0.25, 0.2, 0.9, 0.6], hue: [0.38, 0.58], minS: 0.15, minV: 0.3, sweep: true, axis: [0, 1, 0.1], inflM: 0.0015, bandK: 0.55, band: 0.18, glowInS: 0.0, outS: 0.35 },
+      bolt: { speed: 8, size: 0.3, haloK: 3.0, haloA: 0.55, glow: 1.0, elong: 3.2, arcM: 0.0, aimY: 0.95, hitR: 0.9, homing: 0.3, minS: 0.35, max: 3, trail: 8, trailS: 0.25, flashM: 0.8, flashS: 0.22, embers: 6, emberSpeed: 2.6, color: [0.16, 0.86, 0.74], solid: true },
+      pose: { bones: {
+        chest: [[0, 0, 0, 0], [0.4, -4, 0, 0], [0.7, -5, 0, 0], [0.85, 3, 0, 0], [1.15, 0, 0, 0]],
+        'neck.01': [[0, 0, 0, 0], [0.4, -10, 0, 0], [0.7, -12, 0, 0], [0.85, 8, 0, 0], [1.15, 0, 0, 0]],
+        'neck.02': [[0, 0, 0, 0], [0.4, -8, 0, 0], [0.7, -10, 0, 0], [0.85, 6, 0, 0], [1.15, 0, 0, 0]],
+        head: [[0, 0, 0, 0], [0.4, -4, 0, 0], [0.7, -6, 0, 0], [0.85, 6, 0, 0], [1.15, 0, 0, 0]] },
+        root: [[0, 0, 0], [0.4, 0, 0.1], [0.7, 0, 0.1], [0.85, -0.12, 0.0], [1.15, 0, 0]] },
+    },
+  },
+};
+const BossSpecials = (() => {
+  const T = () => BOSS_SPECIALS, D2R = Math.PI / 180, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const idOf = (C) => (C && (C.id || C.kind)) || '', of = (C) => T().rows[typeof C === 'string' ? C : idOf(C)] || null;
+  const due = (C, n) => !!of(C) && n > 0 && n % T().EVERY === 0;                                             // is this boss's n-th (1-based) attack the special
+  const str = (C) => Math.max(0, Math.round((+(C && C.str) || 0) * T().MULT));                                 // its Strength for the special
+  const roll = (C, P) => Combat.creatureAttack(Object.assign({}, C, { str: str(C) }), P);                     // one creature roll at MULT x Strength
+  const rateRow = (C) => (of(C) ? { every: T().EVERY, str: str(C) } : null);                                  // what the offline rate needs (idle_combat.js rate())
+  const col = (a) => { const c = new THREE.Color(a[0], a[1], a[2]); if (typeof M3 !== 'undefined' && M3.renderer && M3.renderer.outputEncoding === THREE.sRGBEncoding) c.convertSRGBToLinear(); return c; }; // authored in sRGB; the map's renderer encodes sRGB on output
+  // ---- which verts / triangles are the horns / the mane plates (per creature id, once; the loaded geometry is shared by every instance) ----
+  const SEL = {}, IMG = {};
+  function pixels(sm) { const im = sm.material.map && sm.material.map.image; if (!im) return null; if (IMG[im.src || sm.uuid]) return IMG[im.src || sm.uuid]; try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); return (IMG[im.src || sm.uuid] = cx.getImageData(0, 0, im.width, im.height)); } catch (e) { return null; } }
+  function hsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 0) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, mx ? d / mx : 0, mx]; }
+  function select(sm, Q, im) { const geo = sm.geometry, P = geo.attributes.position, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, UV = geo.attributes.uv, nm = sm.skeleton.bones.map((b) => b.name), n = P.count, m = new Uint8Array(n), B = Q.box;
+    for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (x < B[0] || x > B[3] || y < B[1] || y > B[4] || z < B[2] || z > B[5]) continue;
+      let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = k === 0 ? W.getX(i) : k === 1 ? W.getY(i) : k === 2 ? W.getZ(i) : W.getW(i); if (w > bw) { bw = w; bi = k === 0 ? J.getX(i) : k === 1 ? J.getY(i) : k === 2 ? J.getZ(i) : J.getW(i); } } if (Q.bones.indexOf(nm[bi]) < 0) continue;
+      if (im && Q.hue) { const u = Math.min(im.width - 1, Math.max(0, Math.floor(UV.getX(i) * im.width))), v = Math.min(im.height - 1, Math.max(0, Math.floor(UV.getY(i) * im.height))), o = (v * im.width + u) * 4, h = hsv(im.data[o] / 255, im.data[o + 1] / 255, im.data[o + 2] / 255); if (h[0] < Q.hue[0] || h[0] > Q.hue[1] || h[1] < Q.minS || h[2] < Q.minV) continue; }
+      m[i] = 1; }
+    return m; }
+  // the compact piece: the verts of the triangles whose 3 verts are in the mask, re-indexed, with every attribute a skinned mesh needs; axis (the horn's direction): t 0 at its base .. 1 at its tip
+  function piece(sm, mask, axis) { const geo = sm.geometry, A = geo.attributes, ix = geo.index ? geo.index.array : null, map = new Map(), vs = [], tri = [], n = ix ? ix.length : A.position.count;
+    for (let t = 0; t < n; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2; if (!(mask[a] && mask[b] && mask[c])) continue; for (const v of [a, b, c]) { if (!map.has(v)) { map.set(v, vs.length); vs.push(v); } tri.push(map.get(v)); } }
+    if (!vs.length) return null; const N = vs.length, pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), uv = new Float32Array(N * 2), ji = new A.skinIndex.array.constructor(N * 4), jw = new Float32Array(N * 4), tt = new Float32Array(N);
+    let lo = 1e9, hi = -1e9; const ax = axis || [0, 1, 0], pr = new Float32Array(N);
+    vs.forEach((v, i) => { pos[i * 3] = A.position.getX(v); pos[i * 3 + 1] = A.position.getY(v); pos[i * 3 + 2] = A.position.getZ(v); nor[i * 3] = A.normal.getX(v); nor[i * 3 + 1] = A.normal.getY(v); nor[i * 3 + 2] = A.normal.getZ(v); uv[i * 2] = A.uv.getX(v); uv[i * 2 + 1] = A.uv.getY(v);
+      ji[i * 4] = A.skinIndex.getX(v); ji[i * 4 + 1] = A.skinIndex.getY(v); ji[i * 4 + 2] = A.skinIndex.getZ(v); ji[i * 4 + 3] = A.skinIndex.getW(v); jw[i * 4] = A.skinWeight.getX(v); jw[i * 4 + 1] = A.skinWeight.getY(v); jw[i * 4 + 2] = A.skinWeight.getZ(v); jw[i * 4 + 3] = A.skinWeight.getW(v);
+      const p = pos[i * 3] * ax[0] + pos[i * 3 + 1] * ax[1] + pos[i * 3 + 2] * ax[2]; pr[i] = p; if (p < lo) lo = p; if (p > hi) hi = p; });
+    let tip = 0; for (let i = 0; i < N; i++) { tt[i] = hi > lo ? (pr[i] - lo) / (hi - lo) : 0; if (pr[i] > pr[tip]) tip = i; }
+    return { N, pos, nor, uv, ji, jw, tt, idx: new Uint16Array(tri), tip: [pos[tip * 3], pos[tip * 3 + 1], pos[tip * 3 + 2]], tipJ: [ji[tip * 4], ji[tip * 4 + 1], ji[tip * 4 + 2], ji[tip * 4 + 3]], tipW: [jw[tip * 4], jw[tip * 4 + 1], jw[tip * 4 + 2], jw[tip * 4 + 3]] }; }
+  const bodyMesh = (I) => { let sm = null; I.root.traverse((o) => { if (!sm && o.isSkinnedMesh && !o.userData.isInk && !o.userData.fxAura) sm = o; }); return sm; };
+  function selFor(I, sm, R) { const id = I.def.id; if (SEL[id]) return SEL[id]; const im = pixels(sm), o = (SEL[id] = {});
+    for (const k of ['horn', 'mane']) if (R[k]) { const Q = R[k]; o[k] = piece(sm, select(sm, Q, im), Q.axis); }
+    return o; }
+  // ---- per instance: its overlay meshes (made on the first special, freed with the instance) ----
+  function geoOf(pc, dyn) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(dyn ? pc.pos.slice() : pc.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(pc.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(pc.uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(pc.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(pc.jw, 4)); g.setAttribute('hdT', new THREE.BufferAttribute(pc.tt, 1)); g.setIndex(new THREE.BufferAttribute(pc.idx, 1)); return g; }
+  function hornMat(R, sc) { const H = R.horn, C = T().COL, U = { uK: { value: 0 }, uA: { value: 1 }, uBrass: { value: col(C.brass) }, uBandK: { value: H.bandK || 0 }, uBand: { value: H.band || 0.1 }, uInf: { value: H.inflM / sc } };
+    const m = new THREE.MeshBasicMaterial({ color: col(C.teal), transparent: true, depthWrite: true, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float hdT; varying float vT; uniform float uInf;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vT = hdT;\n#ifdef USE_SKINNING\n transformed += normalize(objectNormal) * uInf;\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; uniform float uK; uniform float uA; uniform vec3 uBrass; uniform float uBandK; uniform float uBand;').replace('#include <color_fragment>', '#include <color_fragment>\n if (vT >= uK) discard;\n float bd = 1.0 - smoothstep(0.0, uBand, uK - vT);\n diffuseColor.rgb = mix(diffuseColor.rgb, uBrass, bd * uBandK);\n diffuseColor.a *= uA;'); };
+    m.customProgramCacheKey = () => 'bossHornGlow'; m.userData.U = U; return m; }
+  function overlay(I, R) { if (I.bs) return I.bs; const sm = bodyMesh(I); if (!sm) return null; const S = selFor(I, sm, R), sc = I.model.scale.x || 1, O = I.bs = { sm, parts: [], horn: null, mane: null, rings: [], sc };
+    const add = (mesh) => { mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.raycast = () => {}; mesh.userData.isInk = true; mesh.userData.fxAura = true; mesh.visible = false; mesh.renderOrder = 5; sm.parent.add(mesh); O.parts.push(mesh); return mesh; };
+    if (S.horn) { const m = new THREE.SkinnedMesh(geoOf(S.horn), hornMat(R, sc)); m.bind(sm.skeleton, sm.bindMatrix); O.horn = add(m); O.hornPc = S.horn; }
+    if (S.mane) { const g = geoOf(S.mane, true), m = new THREE.SkinnedMesh(g, sm.material); m.bind(sm.skeleton, sm.bindMatrix); O.mane = add(m); O.manePc = S.mane; }
+    return O; }
+  function lift(O, k, R) { const m = O.mane; if (!m) return; m.visible = k > 0.01; if (!m.visible) return; const P = m.geometry.attributes.position, pc = O.manePc, d = R.mane.liftM * k / O.sc; for (let i = 0; i < pc.N; i++) { P.array[i * 3] = pc.pos[i * 3] + pc.nor[i * 3] * d; P.array[i * 3 + 1] = pc.pos[i * 3 + 1] + pc.nor[i * 3 + 1] * d; P.array[i * 3 + 2] = pc.pos[i * 3 + 2] + pc.nor[i * 3 + 2] * d; } P.needsUpdate = true; }
+  // ---- the pulse ring (moss + teal, flat painted discs on the ground and at the chest, jagged like a brush edge) ----
+  function ringGeo() { const g = new THREE.RingGeometry(0.8, 1, 40, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), j = r > 0.9 ? 1 + 0.07 * Math.sin(a * 11 + 1.3) + 0.04 * Math.sin(a * 23) : 1 - 0.03 * Math.sin(a * 7); P.setXYZ(i, x / r * r * j, y / r * r * j, 0); } return g; }
+  let RG = null; const mkRing = (c, o) => { const m = new THREE.Mesh(RG || (RG = ringGeo()), new THREE.MeshBasicMaterial({ color: col(c), transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.rotation.x = -Math.PI / 2; m.raycast = () => {}; m.renderOrder = o; return m; };
+  function ringStart(g, R, env) { const I = g.inst, par = I.root.parent, C = g.C, k = I.root.scale.x, O = I.bs, K = R.ring, C0 = T().COL, wp = I.root.position, ring = { t: 0, par, k, R: (C.bodyR || 0.5) + K.ringM, ms: [] };
+    const mk = (c, o, y) => { const m = mkRing(c, o); m.userData.y = y; m.position.set(wp.x, wp.y + y * k, wp.z); par.add(m); ring.ms.push(m); return m; };
+    mk(C0.moss, 6, K.y).userData.s = 1; mk(C0.teal, 7, K.y + 0.05).userData.s = 0.84; mk(C0.moss, 6, (C.height || 1) * K.chestY).userData.s = 0.8; mk(C0.teal, 7, (C.height || 1) * K.chestY + 0.05).userData.s = 0.66; O.rings.push(ring); }
+  function ringStep(O, dt, R) { const K = R.ring; for (let i = O.rings.length - 1; i >= 0; i--) { const r = O.rings[i]; r.t += dt; const u = Math.min(1, r.t / K.growS), e = 1 - (1 - u) * (1 - u), a = 1 - ss(K.growS, K.growS + K.fadeS, r.t);
+      for (const m of r.ms) { const s = (m.userData.s || 1), rad = Math.max(0.05, (0.35 + (r.R - 0.35) * e) * s * r.k); m.scale.set(rad, rad, 1); m.material.opacity = a; m.visible = a > 0.01; }
+      if (r.t >= K.growS + K.fadeS) { for (const m of r.ms) { if (m.parent) m.parent.remove(m); m.material.dispose(); } O.rings.splice(i, 1); } } }
+  // ---- the spec: begin / step / cancel ----
+  function begin(g) { const I = g.inst, R = of(g.C); if (!I || !R) return 0; const O = overlay(I, R); g.spec = { t: 0, R, fired: false }; if (I.fx) I.fx.spec = { t: 0, pose: R.pose }; return R.totalS; }
+  function paint(g, R, O, t) { const H = R.horn, hold = R.holdS; let kh;
+    if (R.kind === 'lance') kh = t < hold ? ss(0, hold, t) : 1 - ss(hold + 0.05, hold + 0.05 + H.outS, t); else kh = t < hold ? ss(0, H.glowInS, t) : 1 - ss(hold, hold + H.outS, t);
+    if (O.horn) { const U = O.horn.material.userData.U; O.horn.visible = kh > 0.005; U.uK.value = R.kind === 'lance' ? Math.min(1.05, (t < hold ? t / hold : 1) * 1.06) : 1.05; U.uA.value = R.kind === 'lance' ? Math.min(1, kh * 4 > 1 ? 1 : kh * 4) * (t > hold ? 1 - ss(hold + 0.05, hold + 0.05 + H.outS, t) : 1) : kh; }
+    if (R.mane) lift(O, t < hold ? ss(0, R.mane.liftInS, t) : 1 - ss(hold, hold + R.mane.outS, t), R); }
+  function step(g, dt, env) { const S = g.spec, I = g.inst; if (!S || !I || !I.bs) return false; const R = S.R, O = I.bs; S.t += dt; if (I.fx && I.fx.spec) I.fx.spec.t = S.t; paint(g, R, O, S.t); ringStep(O, dt, R);
+    if (!S.fired && S.t >= R.holdS) { S.fired = true; fire(g, R, O, env); }
+    if (S.t >= R.totalS) { end(g); return false; } return true; }
+  function fire(g, R, O, env) { const I = g.inst, C = g.C;
+    if (R.kind === 'pulse') { ringStart(g, R, env); const d = env.dist(); if (d != null && d <= R.ring.ringM) env.hurt(roll(C, env.stats())); else env.dodged(); return; }
+    // the lance: a bolt from the horn tip (the tip's vertex, carried by the head bone) at her chest
+    const pc = O.hornPc, sk = O.sm.skeleton; let tipM = null;
+    if (pc) { I.root.updateMatrixWorld(true); const v = new THREE.Vector3(pc.tip[0], pc.tip[1], pc.tip[2]).applyMatrix4(O.sm.bindMatrix), b = pc.tipJ[0], bone = sk.bones[b]; v.applyMatrix4(sk.boneInverses[b]); bone.localToWorld(v); I.model.worldToLocal(v); tipM = v.toArray(); }
+    const U = env.U, B = R.bolt, P = Object.assign({}, B, { launch: tipM || [0, 0.6, 0.5], speed: B.speed * U, size: B.size * U, arcM: B.arcM * U, hitR: B.hitR * U, flashM: B.flashM * U, emberSpeed: B.emberSpeed * U, k: U });
+    const o = MobFx.shoot(I, P, (v) => env.aim(v, B.aimY), (d) => { if (!env.alive()) return; if (d <= P.hitR) env.hurt(roll(C, env.stats())); else env.dodged(); });
+    if (!o) env.dodged(); }
+  function end(g) { const I = g.inst; g.spec = null; if (I && I.fx) I.fx.spec = null; const O = I && I.bs; if (O) { for (const m of O.parts) m.visible = false; } }
+  function cancel(g) { end(g); const O = g.inst && g.inst.bs; if (O) for (const r of O.rings) { for (const m of r.ms) { if (m.parent) m.parent.remove(m); m.material.dispose(); } O.rings.length = 0; } }
+  function free(I) { const O = I && I.bs; if (!O) return; for (const m of O.parts) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); if (m !== O.mane && m.material.dispose) m.material.dispose(); } for (const r of O.rings) for (const m of r.ms) { if (m.parent) m.parent.remove(m); m.material.dispose(); } I.bs = null; if (I.fx) I.fx.spec = null; }
+  return { of, due, str, roll, rateRow, begin, step, cancel, free, get table() { return BOSS_SPECIALS; } };
 })();
 /* ---------- (t922u, Dominic 3 Dec: "any of cats needs to be swiping a paw as an attack") CAT_SWIPE: the melee attack of every cat is a paw swipe. A front paw lifts and cocks out to
    its own side, rakes across in front of the chest and lands its hit as it passes the middle (the row's atkHitAt, 0.6 s into Art's 1.3 s Attack), follows through, and comes back
@@ -20316,7 +20438,7 @@ const WorldGolems = (() => {
   function build(g) { const T = tplFor(g.kind); if (!T) return false; const I = Creatures.clone(T); I.root.scale.setScalar(U()); I.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.isInk; o.receiveShadow = false; o.frustumCulled = false; /* (t772u: a skinned golem's bind-pose bounds at map scale culled it in and out as it walked) */ } });
     const dpr = Math.min((typeof QUALITY !== 'undefined' && QUALITY.dpr) || 2, window.devicePixelRatio || 1); for (const m of T.mats) if (m.userData.uniforms && m.userData.uniforms.uRes) m.userData.uniforms.uRes.value.set(innerWidth * dpr, innerHeight * dpr);
     g.inst = I; g.anim = null; loop(g, 'idle'); M3.scene.add(I.root); place(g); if (I.fx && g.air) { I.fx.air = g.air; I.fx.lp = I.root.position.clone(); } return true; }
-  function release(g) { if (!g.inst) return; if (g.inst.root.parent) g.inst.root.parent.remove(g.inst.root); g.inst.mixer.stopAllAction(); g.air = (g.inst.fx && g.inst.fx.air) || 0; /* (t781u: a flyer released mid-air: its stand-in keeps the height and settles) */ g.inst = null; if (W.tgt === g) disengage(); }
+  function release(g) { if (!g.inst) return; if (typeof BossSpecials !== 'undefined') { g.spec = null; BossSpecials.free(g.inst); } if (g.inst.root.parent) g.inst.root.parent.remove(g.inst.root); g.inst.mixer.stopAllAction(); g.air = (g.inst.fx && g.inst.fx.air) || 0; /* (t781u: a flyer released mid-air: its stand-in keeps the height and settles) */ g.inst = null; if (W.tgt === g) disengage(); }
   function place(g) { const I = g.inst; if (!I) return; let y = Explore.hAt(g.x, g.y); if (g.dead > 0 && g.sink > 0) y -= g.sink * g.C.height * U(); I.root.position.set(g.x, y, g.y); I.root.rotation.y = g.face; I.root.visible = !(g.dead > 0 && g.sink >= 0.6 - 1e-6); } /* (t575s2576: sunk = gone for the rest of its hidden respawn wait) */
   function loop(g, k) { if (!g.inst || g.anim === k) return; g.inst.play(g.C.clips[k]); g.anim = k; }
   function once(g, k) { if (!g.inst) return; const a = g.inst.play(g.C.clips[k], true); g.anim = k; g.once = a ? a.getClip().duration : 0.6; }
@@ -20325,7 +20447,7 @@ const WorldGolems = (() => {
   function rel(g) { const h = here(); if (!h) return null; const dx = g.x - h[0], dy = g.y - h[1], cd = Math.hypot(dx, dy) / U(); return { dx, dy, cd, d: cd - (g.C.bodyR || 0) }; } // d: metres from her to its body surface
   function engage(g) { if (!g || g.dead > 0 || W.dying > 0) return false; if (Explore.markOff) Explore.markOff(); /* (t733u: combat replaces the walk's target circle) */ W.tgt = g; W.eng = true; W.rp = 0; W.inR = false; W.aim = null; W.fought = false; if (g.wp) g.wp = null; return true; }
   function disengage() { W.eng = false; W.tgt = null; W.strike = 0; W.inR = false; W.aim = null; W.fought = false; }
-  function die(g) { const C = g.C; g.fuse = null; g.fuseT = 0; g.fuseP = 0; if (g.inst && typeof MobFx !== 'undefined' && MobFx.fuseTint) MobFx.fuseTint(g.inst, 0, C.fuse);
+  function die(g) { const C = g.C; if (g.spec && typeof BossSpecials !== 'undefined') BossSpecials.cancel(g); g.spec = null; g.specDone = false; g.atkN = 0; g.fuse = null; g.fuseT = 0; g.fuseP = 0; if (g.inst && typeof MobFx !== 'undefined' && MobFx.fuseTint) MobFx.fuseTint(g.inst, 0, C.fuse);
     g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; const vis = typeof IdleCombat !== 'undefined' && IdleCombat.visualOnly && IdleCombat.visualOnly(); /* (3 Dec: while idle combat is on the TIMER pays XP / coins / beasts / drops, IdleCombat.accrue; the visible kill is only a visual, so nothing is counted twice) */ if (!vis && typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
     if (vis) return; if (C.xp > 0 && Combat.addXp) { Combat.addXp(C.xp); beastKill(g); if (typeof save === 'function') save(); num(g, '+' + C.xp + ' XP', 'info'); } else beastKill(g); }
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
@@ -20341,7 +20463,17 @@ const WorldGolems = (() => {
     if (fr.started) num(g, 'Fuse lit', 'info');
     if (fr.died) die(g);
     else if (r.dmg > 0) { if (g.inst && typeof MobFx !== 'undefined' && MobFx.hit(g.inst)) { g.once = MOB_FX.FLINCH.inS + MOB_FX.FLINCH.outS; g.anim = 'hit'; } else once(g, 'hit'); } return r; }
-  function bite(g) { const q = rel(g); if (!q || W.dying > 0 || g.dead > 0 || q.d > g.C.atkReach + 0.35) return null; const r = Combat.creatureAttack(g.C, Combat.playerStats()); if (r.parried) num(null, 'Parry', 'info'); else if (r.dmg > 0) { const o = Combat.fightHurt(me(), r.dmg); num(null, '-' + Math.round(r.dmg), 'ouch'); if (o.dead) herDeath(); } else num(null, 'Miss', 'miss'); return r; }
+  function hurtHer(r) { if (r.parried) num(null, 'Parry', 'info'); else if (r.dmg > 0) { const o = Combat.fightHurt(me(), r.dmg); num(null, '-' + Math.round(r.dmg), 'ouch'); if (o.dead) herDeath(); } else num(null, 'Miss', 'miss'); return r; }
+  function bite(g) { const q = rel(g); if (!q || W.dying > 0 || g.dead > 0 || q.d > g.C.atkReach + 0.35) return null; if (g.C.proj && g.inst && typeof MobFx !== 'undefined' && MobFx.shoot) return fire(g); return hurtHer(Combat.creatureAttack(g.C, Combat.playerStats())); }
+  // (Dominic 4 Dec 2026, boss specials spec: "Hook the snail fireball up on the map and in idle, without changing the shot") a ranged creature (C.proj: the Caldera Snail's fireball, data.js SOP28_PROJ) shoots instead of biting: the playground's
+  // shot (MobFx.shoot) with the same numbers, the metre ones scaled by U (one creature metre on the map) - it leaves at the hit time, the damage is rolled and applied when the ball lands, and only if it ends within hitR of her (else "Dodged")
+  const aimHer = (y) => (v) => { const h = here(); return h ? v.set(h[0], Explore.hAt(h[0], h[1]) + y * U(), h[1]) : v; };
+  function fire(g) { const P = g.C.proj, k = U(), Pm = Object.assign({}, P, { speed: P.speed * k, size: P.size * k, arcM: P.arcM * k, hitR: P.hitR * k, flashM: P.flashM * k, emberSpeed: P.emberSpeed * k, k });
+    const o = MobFx.shoot(g.inst, Pm, aimHer(P.aimY), (d) => { if (W.dying > 0 || !Explore.on) return; if (d <= Pm.hitR) hurtHer(Combat.creatureAttack(g.C, Combat.playerStats())); else num(null, 'Dodged', 'miss'); }); return { shot: !!o }; }
+  // (boss specials) the Kirin's pulse and the Unicorn's lance (src/creatures/boss_specials.js): every 3rd attack of the boss is the special, played over Idle for its length instead of the Attack clip
+  const specEnv = (g) => ({ U: U(), stats: () => Combat.playerStats(), dist: () => { const q = rel(g); return q ? q.d : null; }, hurt: (r) => { if (W.dying <= 0) hurtHer(r); }, dodged: () => { if (W.dying <= 0) num(null, 'Dodged', 'miss'); }, alive: () => W.dying <= 0 && Explore.on, aim: (v, y) => aimHer(y)(v) });
+  function specBegin(g) { const d = typeof BossSpecials !== 'undefined' && g.inst ? BossSpecials.begin(g) : 0; if (!d) return false; loop(g, 'idle'); g.once = d; g.bite = 0; return true; }
+  function specTick(g, dt) { if (BossSpecials.step(g, dt, specEnv(g))) g.once = Math.max(g.once, 0.001); else { g.once = 0; g.anim = 'idle'; g.specDone = true; } }
   // (Dominic, 2 Dec 2026: 'The KO'd for the character is stupid. The character should die and start back at their ledge requiring them to run back to where they were in
   // combat.') at 0 HP she DIES: she crumbles to ash where she fell (the arena's GD-22 dissolve, CharView.deathStart), every golem calms down, then she re-forms at her
   // Ledge door at full HP (no penalty) and has to run back on foot. Creatures and Tether Beasts keep passing out. W.back = where she fell (the spot to run back to).
@@ -20367,18 +20499,18 @@ const WorldGolems = (() => {
   // ---- one golem's AI (only near her): hunt inside its leash, else wander its field
   function step(g, tx, ty, sp, mode) { const dx = tx - g.x, dy = ty - g.y, L = Math.hypot(dx, dy); if (L < 1e-6) return true; const s = Math.min(L, sp), nx = g.x + dx / L * s, ny = g.y + dy / L * s;
     if (!canStand(g, nx, ny, mode || 1)) { W.stats.refused++; return false; } g.x = nx; g.y = ny; g.face = Math.atan2(dx, dy); W.stats.steps++; const sl = slopeDeg(nx, ny); if (sl > W.stats.maxSlope) W.stats.maxSlope = sl; return true; }
-  function respawn(g) { if (g.inst && typeof MobFx !== 'undefined') { if (MobFx.fuseTint && g.C.fuse) MobFx.fuseTint(g.inst, 0, g.C.fuse); MobFx.reset(g.inst); } g.dead = 0; g.sink = 0; g.hp = g.C.hp; g.fuse = null; g.fuseT = 0; g.fuseP = 0; g.x = g.sx; g.y = g.sy; g.hunt = false; g.wp = null; g.anim = null; g.settled = false; loop(g, 'idle'); }
+  function respawn(g) { g.atkN = 0; if (g.inst && typeof MobFx !== 'undefined') { if (MobFx.fuseTint && g.C.fuse) MobFx.fuseTint(g.inst, 0, g.C.fuse); MobFx.reset(g.inst); } g.dead = 0; g.sink = 0; g.hp = g.C.hp; g.fuse = null; g.fuseT = 0; g.fuseP = 0; g.x = g.sx; g.y = g.sy; g.hunt = false; g.wp = null; g.anim = null; g.settled = false; loop(g, 'idle'); }
   // (t718s2692) a built golem past ANIM_M: eased into Idle for SETTLE_S, then held on Idle's first key (= the bind pose = Art's LOD pose) until she comes back
   function settle(g, dt) { const I = g.inst; loop(g, 'idle'); g.setT = (g.setT || 0) + dt; I.mixer.update(dt); if (g.setT < D().SETTLE_S || (I.fx && I.fx.air > 0.01)) return; /* (t781u: a flyer lands first) */ const a = I.mixer.existingAction(I.clips[g.C.clips.idle]); if (a) a.time = 0; I.mixer.update(0); g.settled = true; g.setT = 0; }
   function ai(g, dt) { const T = D(), C = g.C;
     if (C.fuse && typeof MobFx !== 'undefined' && MobFx.fuseTick && MobFx.fuseTick(g, C, g.inst, dt)) { blastOff(g); return; }
     if (g.inst && typeof MobFx !== 'undefined') MobFx.combat(g.inst, g.hunt || (W.eng && W.tgt === g && W.fought));
     if (g.dead > 0) { g.dead -= dt; const t0 = (C.respawnS || 6) - g.dead; if (g.inst && g.inst.fx && g.inst.fx.dead >= 0) { if (t0 >= MobFx.popS()) g.sink = 0.6; } /* (t772u: gone once it pops) */ else if (t0 > (C.deathHitAt || 1) + 0.8) g.sink = Math.min(1, (t0 - (C.deathHitAt || 1) - 0.8) / 1.2) * 0.6; if (g.dead <= 0) respawn(g); return; }
-    if (g.once > 0) { g.once -= dt; if (g.bite > 0 && (g.bite -= dt) <= 0) { g.bite = 0; bite(g); } if (g.once > 0) return; g.anim = null; }
+    if (g.once > 0) { g.once -= dt; if (g.spec) specTick(g, dt); else if (g.bite > 0 && (g.bite -= dt) <= 0) { g.bite = 0; bite(g); } if (g.once > 0) return; g.anim = g.specDone ? 'idle' : null; g.specDone = false; }
     const sp = (C.walkSpd || 0.45) * U() * dt; let walking = false;
     if (g.hunt && W.dying <= 0) { const q = rel(g); if (!q || q.d > (C.leashR || 5)) { g.hunt = false; } else { const slack = g.anim === 'walk' ? 0 : ((typeof PLAYGROUND_COMBAT !== 'undefined' && PLAYGROUND_COMBAT.MOB_START_SLACK_M) || 0);
         if (q.d > C.atkReach + slack) { const h = here(), so = (C.atkReach * 0.9 + (C.bodyR || 0)) * U(), L = q.cd * U(); walking = step(g, h[0] + q.dx / L * so, h[1] + q.dy / L * so, sp, 2); }
-        else { g.face = Math.atan2(-q.dx, -q.dy); if ((g.atkT -= dt) <= 0) { g.atkT = C.atkS; once(g, 'attack'); g.bite = C.atkHitAt; return; } } } }
+        else { g.face = Math.atan2(-q.dx, -q.dy); if ((g.atkT -= dt) <= 0) { g.atkT = C.atkS; g.atkN = (g.atkN || 0) + 1; if (typeof BossSpecials !== 'undefined' && BossSpecials.due(C, g.atkN) && specBegin(g)) return; once(g, 'attack'); g.bite = C.atkHitAt; return; } } } }
     if (!g.hunt && W.eng && W.tgt === g) { g.wp = null; const q = rel(g); if (q) { const fa = Math.atan2(-q.dx, -q.dy), df = Math.atan2(Math.sin(fa - g.face), Math.cos(fa - g.face)); g.face += df * (1 - Math.exp(-dt * T.MOB_TURN_K)); } } /* (t719u) targeted: it holds still and turns to face her - its wander no longer drags her run about */
     else if (!g.hunt) { if (!g.wp) { if ((g.pause -= dt) <= 0) { const P = T.WALK_PAUSE_S, Lg = T.LEG_M; for (let k = 0; k < 8 && !g.wp; k++) { const a = rnd() * 6.283, l = (Lg[0] + rnd() * (Lg[1] - Lg[0])) * WS(), x = g.x + Math.cos(a) * l, y = g.y + Math.sin(a) * l; if (canStand(g, x, y, 0)) g.wp = { x, y }; } g.pause = P[0] + rnd() * (P[1] - P[0]); } }
       if (g.wp) { if (Math.hypot(g.wp.x - g.x, g.wp.y - g.y) < WS() * 0.3) g.wp = null; else if (!step(g, g.wp.x, g.wp.y, sp)) g.wp = null; /* (refused: steeper than MAX_SLOPE_DEG or not walkable - it stops and picks another leg) */ else walking = true; } }
@@ -21530,7 +21662,7 @@ const IdleCombat = (() => {
   const W = () => WorldGolems.W;
   function here() { return typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; }
   const distM = (g, h) => Math.hypot(g.x - h[0], g.y - h[1]) / WS();
-  const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30 });
+  const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30, sp: typeof BossSpecials !== 'undefined' ? BossSpecials.rateRow(Cr) : null });
   const runSpeed = () => { try { return (typeof Explore !== 'undefined' && Explore.runSpeed && Explore.runSpeed()) || 4.4; } catch (e) { return 4.4; } };
   const atkInt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.ATTACK_INTERVAL_S) || 3, strikeAt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.STRIKE_AT_S) || 0.45;
   const hasSword = () => has() && !!(S.swordR || S.swordL);
@@ -21539,14 +21671,14 @@ const IdleCombat = (() => {
   function rate(row, opt) { opt = opt || {}; if (!opt.stats && !opt.anySword && !hasSword()) return { ok: false, why: 'nosword', killsH: 0, xpH: 0, coinsH: 0 }; const P = opt.stats || Combat.playerStats(), str = Math.max(0, Math.round(P.str || 0));
     const p = Combat.hitChance(P.acc, row.def), E = (p * str + (1 - p) * str / 2) * (P.heavyBlow ? C.HEAVY_K : 1);
     if (!(E > 0)) return { ok: false, why: 'nodmg', killsH: 0, xpH: 0, coinsH: 0 };
-    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
+    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Es = row.sp ? (1 - Math.min(1, P.parry || 0)) * (q * row.sp.str + (1 - q) * row.sp.str / 2) : 0, Ea = row.sp ? ((row.sp.every - 1) * Ec + Es) / row.sp.every : Ec, /* (boss specials: every sp.every-th attack is the special at 1.5x Str - counted as extra incoming damage on its cooldown, no dodges modelled) */ Dk = Ea * tF / (row.atkS || 3);
     const maxHP = P.hp || 10, regen = (P.regen || Combat.REGEN) * maxHP;
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
     const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR0 = Math.max(0, Dk - regen * tW) / regen, tR = (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.restSec) ? IdleCombatSettings.restSec(Dk, regen, tW, maxHP) : tR0, t = tF + tW + tR;
     let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
     const pk = !opt.noPack && typeof BeastTree !== 'undefined' && typeof Beasts !== 'undefined' ? BeastTree.packHunt(!!opt.offline) : 0; K *= 1 + pk; // (Tether Beasts, Camp > Pack Hunt: +1% idle kills per hour per rank, +5% cap, while a beast is awake)
     const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
-    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
+    return { ok: true, p, E, swings: n, tF, q, Ec, Ea, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
 
   // ---- the enemy list: kinds near her, nearest first ----
   function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
