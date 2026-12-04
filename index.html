@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='8ea100ea';
+<script>window.HD_BUILD='888f79a5';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8ea100ea</div>
-<script src="assets/vendor/three.min.js?v=8ea100ea"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 888f79a5</div>
+<script src="assets/vendor/three.min.js?v=888f79a5"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10865,12 +10865,12 @@ const SOP28_FX = {
     atk: { bones: { jaw: [[0, 0, 0, 0], [0.35, 30, 0, 0], [0.55, 40, 0, 0], [0.6, 0, 0, 0], [0.9, 10, 0, 0], [1.1, 0, 0, 0]],
       'spine.f01': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
       root: [[0, 0, 0], [0.45, -0.25, 0.08, -12, 0], [0.6, 0.75, -0.08, 14, 0], [0.85, 0.3, 0, 0, 0], [1.1, 0, 0]] } },
-  caldera_snail: { atk: { bones: { // (snailcast) stay upright: no pitch on spine.f01 (it carries the shell - the old 22 deg model-x wind-up tipped the whole snail onto its side). Head and front tuck in, a short squash, a small lift as the fireball leaves.
-      'spine.f02': [[0, 0, 0, 0], [0.35, 8, 0, 0], [0.55, 10, 0, 0], [0.6, -4, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
-      head: [[0, 0, 0, 0], [0.35, 10, 0, 0], [0.55, 12, 0, 0], [0.6, -6, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
-      'spine.b01': [[0, 0, 0, 0], [0.35, -4, 0, 0], [0.55, -6, 0, 0], [0.6, 2, 0, 0], [1.2, 0, 0, 0]] },
-      sq: [[0, 1], [0.3, 0.97], [0.55, 0.95], [0.6, 1.02], [0.85, 1], [1.2, 1]],
-      root: [[0, 0, 0], [0.55, -0.02, 0], [0.6, 0.02, 0.01], [1.2, 0, 0]] } },
+  cinderslug: { scrunch: { strideM: 0.8, amp: 0.22 } }, // (snailnocurl, Dominic) while it crawls the body scrunches and stretches along its length, inchworm style - one cycle per strideM m travelled (creature metres), length +-amp, width / height the inverse root; a stretch, not a curl
+  caldera_snail: { flinchFx: { headDeg: 0, neckDeg: 0, headShakeDeg: 0, squash: 1, backM: 0.05 }, // (snailnocurl, Dominic t955u 'folding up still, I don't want him to curl up at all') the snail NEVER tucks, curls, rolls or squashes: the shared flinch's head / neck throw-back and squash are off for it (a short back-step and the body tremble stay), and the cast below only RAISES the head and body - Art's Attack clip already leans him back and lunges forward, so nothing is added that pitches the head or front down
+      atk: { bones: { 'spine.f02': [[0, 0, 0, 0], [0.4, -3, 0, 0], [0.55, -4, 0, 0], [0.6, 0, 0, 0], [1.2, 0, 0, 0]],
+      head: [[0, 0, 0, 0], [0.4, -5, 0, 0], [0.55, -7, 0, 0], [0.6, 0, 0, 0], [1.2, 0, 0, 0]] },
+      sq: [[0, 1], [0.55, 1.02], [0.6, 1], [1.2, 1]],
+      root: [[0, 0, 0], [0.55, -0.015, 0.01], [0.6, 0.02, 0], [1.2, 0, 0]] } },
   sunspot_leopard: { gait: { strip: ['*'], bobM: 0.012, // (t845u, t848u) the walk rebuilt as a lateral-sequence big-cat walk, driven by the metres walked:
       // quad: feet land BL, FL, BR, FR a quarter cycle apart; each hip sweeps A deg either side at one steady rate through the stance (duty of the cycle), so the planted paw moves with the ground,
       // then swings forward eased, lifting liftF / liftH m (the paw folds pawF / pawH deg). Each leg is solved by two-bone IK in the side plane so the ankle holds its standing height and moves back at the ground's speed in the stance: a planted paw cannot slide. h = the half-stroke (m at size 1); one cycle = 2h / duty of ground.
@@ -12610,11 +12610,13 @@ const MobFx = (() => {
     I.fx.auraU = U; }
   function wrap(I) { const up = I.mixer.update.bind(I.mixer); I.mixer.update = (dt) => { const r = up(dt); try { post(I, dt); } catch (e) { if (!I.fx.err) { I.fx.err = String(e); console.warn('MobFx', e); } } return r; }; }
   function emit(I, S, P, at, dir, spd, spread, life, sz) { const q = S.parts.find((x) => x.life <= 0); if (!q) return; q.sp.position.copy(at); const a = (Math.random() - 0.5) * 2 * spread * D2R, b = (Math.random() - 0.5) * 2 * spread * D2R; q.v.copy(dir).applyAxisAngle(_a.set(0, 1, 0), a); q.v.y += Math.sin(b); q.v.normalize().multiplyScalar(spd * (0.8 + Math.random() * 0.4)); q.life = q.max = life; q.s0 = sz[0]; q.s1 = sz[1]; q.sp.visible = true; q.sp.material.color.setHex(Math.random() < 0.3 ? P.core : P.color); }
-  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, pitch = 0, roll = 0, yaw = 0;
+  function post(I, dt) { const S = I.fx, R = S.R, t0 = T(); S.t += dt; S.curT += dt; if (!R && S.dead < 0 && S.fl < 0) return; const m = I.model, C = I.def, cl = C.clips || {}, B = S.B; let oy = 0, oz = 0, ox = 0, lean = 0, sq = 1, sxz = 1, lz = 1, pitch = 0, roll = 0, yaw = 0;
     const atk = S.cur === cl.attack && S.dead < 0, at = S.curT, hit = C.atkHitAt || 0.4;
     if (R) {
       // walk weight (eased) for the gait layer
       const walking = S.cur === cl.walk && S.dead < 0; S.walkW += ((walking ? 1 : 0) - S.walkW) * (1 - Math.exp(-dt * 10)); if (walking) S.walkT += dt;
+      /* (snailnocurl, Dominic: 'when the cinderslug moves he should scrunch his body') R.scrunch {strideM, amp}: while it walks the body shortens and lengthens along its length (model z), inchworm style, one cycle per strideM metres actually travelled (creature metres, so the rhythm follows the crawl whatever the speed or size); the width and height swell as it shortens (volume kept). Eased in / out with the walk weight. A stretch / squash only - no bone turns, so never a curl */
+      if (R.scrunch) { const Z = R.scrunch, p = I.root.position, k = I.def.size || 1; if (!S.sp) S.sp = p.clone(); const d = Math.hypot(p.x - S.sp.x, p.z - S.sp.z) / k; if (S.cur === cl.walk && d < 2) S.sd = (S.sd || 0) + d; S.sp.copy(p); const c = Math.sin((S.sd || 0) / Z.strideM * TAU) * Z.amp * S.walkW; lz = 1 + c; const bu = 1 / Math.sqrt(lz); sxz *= bu; sq *= bu; }
       if (R.walkLiftM) oy += R.walkLiftM * S.walkW; /* (arena28: some Walk poses dip a few cm under the floor - lifted by the measured dip while it walks) */
       if (R.gait && (R.gait.strideM || R.gait.quad)) { const p = I.root.position, k = I.def.size || 1; if (!S.gp) S.gp = p.clone(); if (S.cur === cl.walk) S.gd = (S.gd || 0) + Math.hypot(p.x - S.gp.x, p.z - S.gp.z) / k; S.gp.copy(p); } /* (arena28 strideM: the gait phase follows the metres the root really travels - one cycle per strideM m of the model at size 1 - so the planted feet cannot slide, whatever the speed, size or push-back) */
       if (R.gait && S.walkW > 0.01) { const ph = (R.gait.quad ? (S.gd || 0) / S.cycleM : R.gait.strideM ? (S.gd || 0) / R.gait.strideM : S.walkT / (S.walkDur || 1)) * TAU; for (const n in R.gait.bones) { const g = R.gait.bones[n], b = B[n], r0 = S.rest[n]; if (!b || !r0) continue; const L = S.gq[n] || (S.gq[n] = new THREE.Quaternion(2, 0, 0, 0));
@@ -12650,13 +12652,13 @@ const MobFx = (() => {
         for (const q of S.parts) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; q.sp.material.opacity = 0; continue; } const u = 1 - q.life / q.max; q.sp.position.addScaledVector(q.v, dt); q.v.y += 0.4 * dt; const s = q.s0 + (q.s1 - q.s0) * u; q.sp.scale.set(s, s, 1); q.sp.material.opacity = Math.min(1, 4 * (1 - u)) * 0.9; } }
       if (S.auraU) S.auraU.uT.value = S.t; }
     // flinch (instead of the Hit clip)
-    if (S.fl >= 0) { const Fl = t0.FLINCH; S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= (Fl.backM || 0) * k; lean -= (Fl.leanDeg || 0) * D2R * k; sq = 1 - (1 - (Fl.squash || 1)) * k; if (Fl.shakeDeg) yaw += Fl.shakeDeg * D2R * k * Math.sin(S.fl * Fl.shakeHz * TAU);
+    if (S.fl >= 0) { const Fl = R && R.flinchFx ? Object.assign({}, t0.FLINCH, R.flinchFx) : t0.FLINCH; /* (snailnocurl: a row may override the flinch - the Caldera Snail turns its head / neck throw-back and squash off) */ S.fl += dt; const k = ss(0, Fl.inS, S.fl) * (1 - ss(Fl.inS, Fl.inS + Fl.outS, S.fl)); oz -= (Fl.backM || 0) * k; lean -= (Fl.leanDeg || 0) * D2R * k; sq = 1 - (1 - (Fl.squash || 1)) * k; if (Fl.shakeDeg) yaw += Fl.shakeDeg * D2R * k * Math.sin(S.fl * Fl.shakeHz * TAU);
       /* (arena28, 'wince, no bob back') the hit lands on the head and neck: the head throws back and shudders (bone turns, after the clip's pose), the body does not move */
-      if (!S.hb) S.hb = (I.bones || []).filter((b) => /^(head|neck)(\.|$)/.test(b.name)).map((b) => ({ b, h: /^head/.test(b.name) })); for (const o of S.hb) { turn(I, o.b, AX[0], -(o.h ? Fl.headDeg : Fl.neckDeg) * k); turn(I, o.b, AX[1], (o.h ? 1 : 0.5) * Fl.headShakeDeg * k * Math.sin(S.fl * Fl.shakeHz * TAU)); }
+      if (!S.hb) S.hb = (I.bones || []).filter((b) => /^(head|neck)(\.|$)/.test(b.name)).map((b) => ({ b, h: /^head/.test(b.name) })); for (const o of S.hb) if (Fl.headDeg || Fl.neckDeg || Fl.headShakeDeg) { turn(I, o.b, AX[0], -(o.h ? Fl.headDeg : Fl.neckDeg) * k); turn(I, o.b, AX[1], (o.h ? 1 : 0.5) * Fl.headShakeDeg * k * Math.sin(S.fl * Fl.shakeHz * TAU)); }
       if (S.fl > Fl.inS + Fl.outS) S.fl = -1; }
     // the coin-burst death: a swell, then gone
     let ds = 1; if (S.dead >= 0) { const Dd = t0.DEATH; S.dead += dt; const u = S.dead / Dd.popS; ds = u < 0.5 ? 1 + (Dd.swell - 1) * ss(0, 0.5, u) : Dd.swell * (1 - ss(0.5, 1, u)); }
-    m.position.set(S.p0.x + ox, S.p0.y + oy, S.p0.z + oz); m.rotation.set(S.r0 + lean + pitch, yaw, roll); m.scale.set(S.s0.x * ds * sxz, S.s0.y * ds * sq, S.s0.z * ds * sxz); }
+    m.position.set(S.p0.x + ox, S.p0.y + oy, S.p0.z + oz); m.rotation.set(S.r0 + lean + pitch, yaw, roll); m.scale.set(S.s0.x * ds * sxz, S.s0.y * ds * sq, S.s0.z * ds * sxz * lz); }
   function combat(I, on) { if (I && I.fx) I.fx.combat = !!on; }
   function hit(I) { const S = I && I.fx; if (!S || !S.R || !S.R.flinch) return false; S.fl = 0; return true; }
   function popS() { const t = T(); return t ? t.DEATH.popS : 0; }
