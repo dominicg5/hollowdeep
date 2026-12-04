@@ -1,5 +1,6 @@
-// Unplug the main Ledge door tether (Tether Settings / door ports): the rope leaves the world, the Orb lists and the map (no field tether routes, they are off);
+// Unplug the main Ledge door tether (plugPort / unplugPort on door ports): the rope leaves the world and the tether list / map (no field tether routes, they are off);
 // the port is free; the change is saved. Plug does not take length, so Unplug does not refund metres (Take up of a drop still returns its length to the vault).
+// (t954u) the Tether Orb UI is retired; this test drives the same APIs the window used to call.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html', SHOT = process.env.SHOT || '';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -30,21 +31,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log('plugged', JSON.stringify({ plugged, a1 }));
   ok(plugged.okk && a1.ports.includes('c') && a1.door && a1.cords.length === 0, `plugging the main port lays the house-to-Hanging-Camp line (${plugged.len} m); no braided cord hangs off the map door (ROOM_BRAIDS off)`);
 
-  const ui = await p.evaluate(async () => { CharView.tetherOrb('set'); const el = document.getElementById('tetherOrb');
-    const btn = el.querySelector('[data-to=unplug][data-v=c]'); if (btn) btn.click(); await new Promise((r) => setTimeout(r, 200));
-    const el2 = document.getElementById('tetherOrb');
-    const cards = [...el2.querySelectorAll('.toCard .toN, .toRow .toN')].map((e) => e.textContent.replace(/\s+/g, ' ').trim());
-    const port = (el2.querySelector('.toPort') || {}).textContent; const plug = !!el2.querySelector('[data-to=plug][data-v=c]');
-    el2.querySelector('[data-to=view][data-v=tp]') && el2.querySelector('[data-to=view][data-v=home]');
-    CharView.tetherOrb('tp'); const tp = [...document.querySelectorAll('#tetherOrb .toN b')].map((e) => e.textContent);
-    CharView.tetherOrbClose();
-    return { had: !!btn, plug, port: port && port.replace(/\s+/g, ' ').trim(), cards, tp }; });
-  console.log('ui', JSON.stringify(ui));
+  const un = await p.evaluate(() => { const okk = CharView.unplugPort('c'); CharView.refreshPorts();
+    const L = Explore.tetherList();
+    return { okk, list: L.map((t) => t.key + ':' + t.kind), door: L.some((t) => t.key === 'door' || t.key === 'camp') }; });
+  console.log('unplug', JSON.stringify(un));
   const a2 = await snap();
   console.log('unplugged', JSON.stringify(a2));
-  ok(ui.had && ui.plug && /^M\s?Plug in$/.test(ui.port || ''), 'Tether Settings Unplug frees the main port (M · Plug in; no status text, t662u) ' + ui.port);
+  ok(un.okk, 'unplugPort frees the main port');
   ok(!a2.ports.includes('c') && !a2.door && a2.cords.length === 0 && a2.plugs === 0, 'the rope is gone from the world, the lists and the map');
-  ok(!ui.cards.some((t) => /House door tether|Hanging Camp/.test(t)) && !ui.tp.some((t) => /Ledge door|Hanging Camp/.test(t)), 'Tether Settings and Teleportation no longer list the main line');
+  ok(!un.door && !un.list.some((t) => /(?:^|:)(door|camp)$/.test(t) || /Hanging Camp/.test(t)), 'the tether list no longer includes the main line ' + JSON.stringify(un.list));
   ok(a2.saved && !a2.saved.ports.c, 'the free port is written to the save');
   await shot('unplug-main.png');
 

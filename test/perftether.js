@@ -1,5 +1,5 @@
 // Map open with 3 long tethers far from the Ledge (Dominic: the map froze / lagged after a 2nd far tether): two drills wired far out + one long drop tether,
-// then times (CPU, main thread) opening the 3D map, opening the pull-out map, dragging it (20 redraws), the tether list the map / Mole / Orb read, and the
+// then times (CPU, main thread) opening the 3D map, opening the pull-out map, dragging it (20 redraws), the tether list the map / Mole read, and the
 // Mole's tick - each under a budget. Frame rendering itself is not timed (headless swiftshader).
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -20,9 +20,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const open3d = tm(() => setTab('city')); await new Promise((q) => setTimeout(q, 1500)); const tick = tm(() => { for (let i = 0; i < 10; i++) Explore.tick(1 / 30); }) / 10;
     const exOpen = tm(() => ExMap.open()); const drag = tm(() => { for (let i = 0; i < 20; i++) ExMap.draw(); }) / 20; const lab = tm(() => { for (let i = 0; i < 10; i++) ExMap.labels(); }) / 10; ExMap.close();
     let mole = 0; if (typeof Mole !== 'undefined' && Mole.tick) { Mole.M.routes = null; mole = tm(() => { for (let i = 0; i < 10; i++) Mole.tick(1 / 30); }) / 10; }
-    const orb = tm(() => { CharView.tetherOrb('set'); CharView.tetherOrb('tp'); }); CharView.tetherOrbClose();
-    const f = (v) => Math.round(v * 10) / 10; return { tetherList: f(tl), open3d: f(open3d), tick: f(tick), exOpen: f(exOpen), drag: f(drag), labels: f(lab), mole: f(mole), orb: f(orb) }; });
+    const f = (v) => Math.round(v * 10) / 10; return { tetherList: f(tl), open3d: f(open3d), tick: f(tick), exOpen: f(exOpen), drag: f(drag), labels: f(lab), mole: f(mole) }; });
   console.log('TIMES ms', JSON.stringify(r));
-  ok(r.tetherList < 3, `tether list (map, Mole, Orb read it) ${r.tetherList} ms < 3`); ok(r.exOpen < 600, `pull-out map opens in ${r.exOpen} ms < 600`); ok(r.drag < 40, `pull-out map redraw while dragging ${r.drag} ms < 40`); ok(r.labels < 3, `map labels ${r.labels} ms < 3`);
-  ok(r.open3d < 400, `3D map open (main thread) ${r.open3d} ms < 400`); ok(r.tick < 60, `explore tick ${r.tick} ms < 60`); ok(r.mole < 20, `Mole tick ${r.mole} ms < 20`); ok(r.orb < 150, `Tether Orb lists ${r.orb} ms < 150`);
+  ok(r.tetherList < 3, `tether list (map / Mole read it) ${r.tetherList} ms < 3`); ok(r.exOpen < 600, `pull-out map opens in ${r.exOpen} ms < 600`); ok(r.drag < 40, `pull-out map redraw while dragging ${r.drag} ms < 40`); ok(r.labels < 3, `map labels ${r.labels} ms < 3`);
+  ok(r.open3d < 400, `3D map open (main thread) ${r.open3d} ms < 400`); ok(r.tick < 60, `explore tick ${r.tick} ms < 60`); ok(r.mole < 20, `Mole tick ${r.mole} ms < 20`);
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | ')); console.log(fails ? 'SOME FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); })();
