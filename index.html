@@ -191,7 +191,7 @@ body.cvSolo #cityWrap{display:none}
 #ticker span{display:inline-block}
 #ticker span.slide{animation:tick .6s ease-out}
 @keyframes tick{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.cityBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.cityBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}html:not(.hdOwner) .cityBtns{display:none}/* (fresh player) the Dev view buttons are the owner device's only */
 .cityBtns button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(110,80,40,.3);background:rgba(246,236,212,.94);font-size:19px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .cityBtns button:active{transform:translateY(1px)}.cityBtns button.on{background:#2f6f6a;color:#fff}#exploreBar{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:none;gap:6px;align-items:center;z-index:6;background:rgba(246,236,212,.94);border:1px solid rgba(110,80,40,.3);border-radius:14px;padding:5px;box-shadow:0 3px 10px rgba(0,0,0,.25)}#exploreBar.on{display:flex}#exploreBar button{border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:transparent;color:#4a3520;cursor:pointer}#exploreBar button.sel{background:#2f6f6a;color:#fff}
 #miniMap{position:absolute;left:8px;bottom:8px;width:112px;height:112px;border-radius:50%;border:3px solid rgba(246,236,212,.95);box-shadow:0 4px 14px rgba(0,0,0,.35);background:#2a3a3a;cursor:pointer;touch-action:none}
@@ -205,7 +205,7 @@ body.cvSolo #cityWrap{display:none}
 .pic{display:inline-block;vertical-align:middle;-webkit-user-drag:none;user-select:none}
 .pic.ri{height:1.25em;width:auto;filter:drop-shadow(0 1px 1px rgba(40,25,5,.35));margin-right:1px}
 .res .pic.ri{height:19px}
-.tabi{height:26px;width:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));transition:transform .15s}
+.tabi{height:30px;width:auto;margin:-2px 0;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));transition:transform .15s}
 nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(255,212,107,.7))}
 .card{background:linear-gradient(rgba(252,246,230,.82),rgba(244,232,204,.86)),url(assets/t_paper.webp) center/320px;border:1px solid rgba(110,80,40,.35);box-shadow:0 6px 18px rgba(30,20,5,.18),inset 0 0 0 3px rgba(255,250,235,.35),inset 0 0 24px rgba(120,85,40,.18)}
 .bld{grid-template-columns:64px 1fr}
@@ -952,11 +952,11 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     <div id="treeInfo"><b>Inside the Lumen Tree</b><small>The heart of the tree, where the Hollow gathers. Tap the floor to walk · drag to orbit · pinch or scroll to zoom</small></div>
     <div id="ledgeInfo"><b>Silverseam Ledge</b><span>Ore: <i id="ledgeOre">Mithril</i> · Ledge Tether Drill: <i id="ledgeDrill">running</i> · Ledge Tether: <i id="ledgeXferS">idle</i></span><small>A hanging camp on the cliff at a mithril vein. Drag to orbit · pinch or scroll to zoom</small></div></div>
   <nav id="tabs"><div class="wrap">
-    <button data-tab="city"><span><img class="tabi" src="assets/ui/tab_city.webp" alt=""></span>Colossus</button>
-    <button data-tab="me" title="Your character and what is equipped"><span class="tabe">⛑️</span>Character</button>
-    <button data-tab="home"><span class="tabe">🏠</span>Ledge</button>
-    <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span class="tabe">⚔️</span>Attack</button>
-    <button data-tab="beasts" title="Tether Beasts: the beast book"><span><img class="tabi bk" src="assets/ui/beasts/tab_book.webp" alt=""></span>Beasts</button>
+    <button data-tab="city"><span><img class="tabi" src="assets/ui/tabs/tab_colossus.webp" alt=""></span>Colossus</button>
+    <button data-tab="me" title="Your character and what is equipped"><span><img class="tabi" src="assets/ui/tabs/tab_character.webp" alt=""></span>Character</button>
+    <button data-tab="home"><span><img class="tabi" src="assets/ui/tabs/tab_ledge.webp" alt=""></span>Ledge</button>
+    <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span><img class="tabi" src="assets/ui/tabs/tab_attack.webp" alt=""></span>Attack</button>
+    <button data-tab="beasts" title="Tether Beasts: the beast book"><span><img class="tabi" src="assets/ui/tabs/tab_beasts.webp" alt=""></span>Beasts</button>
   </div></nav>
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>
@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='c032ac52';
+<script>window.HD_BUILD='e48a450b';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c032ac52</div>
-<script src="assets/vendor/three.min.js?v=c032ac52"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e48a450b</div>
+<script src="assets/vendor/three.min.js?v=e48a450b"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1109,7 +1109,7 @@ function hdFreeGeo(g) { if (!g || !g.isBufferGeometry || typeof QUALITY === 'und
    ===================================================================== */
 const CONFIG = {
   saveKey: 'hollowdeep.save.v1',
-  testMode: { defaultOn: true, speed: 60 },      // ×60: 1 game hour = 1 real minute
+  testMode: { defaultOn: false, speed: 60 },     // ×60: 1 game hour = 1 real minute (off for a new save; FRESH_PLAYER.TEST_MODE keeps it on for the owner's device)
   offlineCapHours: 72,                            // max game hours simulated while away
   simStepMinutes: 5,                              // simulation granularity (game minutes)
   awayThresholdRealSec: 45,                       // gap that triggers "While you were away"
@@ -1261,7 +1261,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function newState() {
   const veins = {}; CONFIG.layers.forEach((L) => L.veins.forEach((v) => (veins[v.id] = 1)));
   const buildings = {}; for (const k in CONFIG.buildings) buildings[k] = CONFIG.buildings[k].start ?? 1;
-  return { charSex: 'm', pickGrade: 'stick', tpicks: {}, pickEqT: null, theusMet: false, tetherGrade: 'bronze', toolMode: 'pick', climbGrade: 'iron', skins: {}, crystals: 0,
+  const s = { charSex: 'm', pickGrade: 'stick', tpicks: {}, pickEqT: null, theusMet: false, tetherGrade: 'bronze', toolMode: 'pick', climbGrade: 'iron', skins: {}, crystals: 0,
     v: 1, testMode: CONFIG.testMode.defaultOn, gameTime: 0, lastReal: Date.now(), created: Date.now(),
     res: Object.assign({}, CONFIG.start), buildings, build: null,
     hero: { level: 1, xp: 0, task: null },
@@ -1276,6 +1276,7 @@ function newState() {
     mapShields: {}, moleDone: {}, discovered: {}, journal: [], seasonOverride: null, festivalOverride: false, cityCam: null,
     stats: { expeditions: 0, raidsWon: 0, defended: 0, tapsAll: 0, deepest: 0, moles: 0 },
   };
+  return s; // (fresh player) the kit and first goal are seeded only on a genuine new save (init / resetSave), never here: load() uses newState() as a template
 }
 function uid() { return S.nextUid++; }
 
@@ -1762,7 +1763,7 @@ function clearRaids(s) { if (CONFIG.raidsEnabled) return s; s.pendingReveal = nu
 function load() {
   try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ return out; } catch (e) { return null; }
 }
-function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to the Rim.'); }
+function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }
 /* ---------- Meters of tether, on the shelf (Dominic 4 Dec: "I forgot all of the meters of tether still exist. Remove all of that and put it away for possible future use.
    I have a ton of it in my vault"). The Ledge Tether coils (items tether:<grade>, counted in metres: Craft 'teth' items, S.backpack / S.ledgeVault.coils, the
    Tether Mill's braid spools) are out of play while TETHER_SHELF.ENABLED is false:
@@ -2981,7 +2982,7 @@ function closeModalQuiet() { ui.modal = null; $('#modal').classList.add('hidden'
 
 function init() {
   const loaded = load();
-  S = loaded || newState(); if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */
+  S = loaded || newState(); if (!loaded) { if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); } /* (fresh player) kit + first goal only on a new save; load() must not inherit them from newState() */ if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */
   ensureRivals();
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
@@ -3000,24 +3001,14 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(); });
   window.addEventListener('pagehide', save);
   rerender(true);
+  if (typeof FreshPlayer !== 'undefined') FreshPlayer.init(); if (typeof FirstGoal !== 'undefined') FirstGoal.init(); // (fresh player) owner-only Dev view; the first goal card
   if (loaded) {
     const realDt = Date.now() - loaded.lastReal;
     S.lastReal = Date.now();
     if (realDt > CONFIG.awayThresholdRealSec * 1000) { const sum = simulateAway(realDt * speed()); awayReturn(sum); rerender(true); }
     else simulate(Math.max(0, realDt) * speed());
   } else {
-    openModal(`<h2>Welcome to the Rim</h2>
-      <p>You hold a small capital on the edge of <b>the Hollow</b>, a chasm that goes down forever. Lumen, a living light, grows deep below.</p>
-      <ul class="small">
-        <li>🗺️ <b>Colossus</b>: the huge city around the Hollow. Drag, pinch and tap anything. Every house is a player's ${CITY.homeTerm}.</li>
-        <li>🏰 <b>Capital</b>: upgrade buildings. Your wall is not just a wall.</li>
-        <li>🕳️ <b>Hollow</b>: send ${CONFIG.hero.name} on timed expeditions. Deeper = richer, riskier.</li>
-        <li>🐢 <b>Outposts</b>: your Strider mines a vein and lifts goods up the Tether. Hauling costs Lumen (the Pull).</li>
-        <li>⚔️ <b>Raids</b>: auto-resolved raids on rival bases; raiders will test your wall.</li>
-        <li>🗡️ <b>Training</b>: tap the dummy for a rolling XP boost. Optional.</li>
-      </ul>
-      <p class="dim">TEST MODE is on: 1 game hour = 1 real minute. Close the tab and come back to see what happened while you were away.</p>
-      <button class="btn" style="width:100%" data-act="close">Begin</button>`, 'welcome');
+    openModal(FreshPlayer.welcomeHTML(), 'welcome'); // (fresh player) written for the game as it is now: src/fresh_player.js
   }
   save();
   setInterval(tick, 250);
@@ -19509,7 +19500,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (G.exC && dir !== 'stop' && CharView.an.act === 'climb') { if (EX.climbed !== G.exLast) { G.exLast = EX.climbed; G.exIdle = 0; } else if ((G.exIdle = (G.exIdle || 0) + dt) > 2.5) { G.exNew = true; G.exIdle = 0; EX.regrips = (EX.regrips || 0) + 1; } } // a hold deadlock (no reachable next hold): re-grip from where she hangs
     CharView.st.climbDir = dir; }
   function tick(dt) { if (!EX.on) return; const G = CharView.st.gnd; if (!G) return exit(); if (EX.ride) EX.ride.sync(); markCheck(G); const [x, y] = here(), c = EX.ride ? 0 : clsAt(x, y); EX.cls = c; G.spdK = (G.exC ? 0.35 : 1) * (CharView.EXK || 1); /* speed scales with her map body scale */ /* full run speed whenever she is not on the wall (no slow band on climb-class cells near a face) */ climbState(G, c, dt); CharView.st.tool = G.exC ? 'climb' : ORE.mining || EX.pend === 'ore' ? 'pick' : 'none'; /* (climbing picks retired) only while actually on the wall: being near a climb-class cell (c === 2) used to set tool='climb' and the t772u visibility toggle brought the pick meshes back */ EX.climbing = !!G.exC;
-    CharView.exploreStep(dt); if (EX.ride) EX.ride.keep(G); else { pinGrip(G); unclip(G); slide(G); } const cm = CharView.exploreCam(EX.d, EX.tilt, EX.az), P = toMap(cm.P), L = toMap(cm.L); let gH = -1e9; for (const [ox, oz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) gH = Math.max(gH, M3.meshH(P.x + ox, P.z + oz) + 4); if (P.y < gH) P.y = gH; // out of the ground by height only - the zoom never changes for geometry
+    CharView.exploreStep(dt); if (EX.ride) EX.ride.keep(G); else { pinGrip(G); unclip(G); slide(G); } const FC = typeof FightCam !== 'undefined' ? FightCam.step(dt, EX, here(), WS) : null, cm = CharView.exploreCam(EX.d * (FC ? FC.mul : 1), EX.tilt + (FC ? FC.tilt : 0), EX.az), P = toMap(cm.P), L = toMap(cm.L); /* (fresh player) the fight camera: farther out for a big creature, over her shoulder */ let gH = -1e9; for (const [ox, oz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) gH = Math.max(gH, M3.meshH(P.x + ox, P.z + oz) + 4); if (P.y < gH) P.y = gH; // out of the ground by height only - the zoom never changes for geometry
     if (EX.climbing || G.exW > 0.05) camClear(P, L);
     M3.st.camOv = { P, L, D: Math.max(60, EX.d * WS * 3), near: 1.2, far: 30000 };
     if ((EX.vsT = (EX.vsT || 0) + dt) > 1) { EX.vsT = 0; viewSave(); }
@@ -21614,7 +21605,7 @@ const IDLE_MENU = {
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
   STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
-  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
+  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', slotHint: 'Link a drill', killsH: '≈ {n} kills/h', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     tethers: 'Tethers', idleTask: 'Idle Task',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
@@ -21749,7 +21740,7 @@ const IdleMenu = (() => {
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + (m.mode === 'mining' ? oreImg(m.kind, 'por') : creatureImg(m.kind, 'por')) + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
-    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
+    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: T.slotHint };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
   // one shared centre + radius for the plate, the 8 ring slots, the centre port, runes, glow, and Thread rings (no per-slot nudges). 0° is north, clockwise, 45° steps.
@@ -21778,7 +21769,12 @@ const IdleMenu = (() => {
     return `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`; }
   function runningChip(m) { if (!m) return '';
     const nm = m.mode === 'mining' ? T.mine : T.combat;
-    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>`; }
+    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
+  // (fresh player) the running task's own rate, right under its state: kills per hour and XP per hour for combat, ore and XP per hour for mining (the same numbers the offline pay uses)
+  function rateChips(m) { let r = null; try { r = IdleCombat.mainRate(m); } catch (e) {} if (!r || !r.ok) return '';
+    const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
+    return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
+  const taskTitle = (m) => (m ? (m.mode === 'mining' ? T.mine : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
   function listHTML() { const L = IdleCombat.nearby();
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -21818,9 +21814,9 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
-  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = centreDrill();
+  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = !m ? centreDrill() : null;
     if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
-    return `<div class="imTR"><div class="imT">${esc(T.tether)}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
+    return `<div class="imTR"><div class="imT">${esc(taskTitle(m))}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let rate = 0, oh = 0;
     try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); rate = (f && f.rate) || 0; oh = d.on ? (f.oreH || 0) : 0; } } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, rate, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -21908,6 +21904,43 @@ const IdleMenu = (() => {
   window.addEventListener('hd:beast', (e) => { if (M.on && e.detail && e.detail.why !== 'seen') { M.sig = ''; render(); } });
   window.addEventListener('hd:combat', () => { if (M.on) { M.sig = ''; render(); } });
   return { hud, open, close, select, view, render, get st() { return M; } };
+})();
+/* ---------- (Dominic 4 Dec review: 'the camera lets the golem fill the screen and hide her') THE FIGHT CAMERA. While she is in a fight on the map (her target, or a creature hunting
+   her), the follow camera of src/explore.js asks FightCam.step() each frame for two things:
+     pull-back  the camera sits farther out for a big creature (distance x mul, from its height / body width), eased in and out, never replacing the player's own zoom
+     over-the-shoulder  if the creature is on the camera's side of her (so it stands between the lens and her), the orbit angle EX.az swings round until it is behind her,
+                        so she and the creature both read; a creature already beside or behind her leaves the camera alone
+   Everything is in FIGHT_CAM. Pure maths on her map position and the creature's; nothing else in the game changes. FightCam.step(dt, ex, here, ws) -> { mul, tilt }. ---------- */
+const FIGHT_CAM = {
+  REF_SIZE_M: 1.0,        // a creature this size (m) or smaller needs no pull-back
+  PULL_PER_M: 0.4,        // extra distance (x) per metre of creature size above REF_SIZE_M
+  PULL_MAX: 1.85,         // the farthest pull-back (x the player's zoom)
+  TILT_UP: 0.12,          // extra camera tilt (rad, a higher look-down) at full pull-back
+  EASE_S: 0.45,           // seconds to ease the pull-back in / out
+  FIGHT_RANGE_M: 22,      // only a fight this close counts
+  BEHIND_DEG: 105,        // creature within this angle of the camera's side of her: it blocks the view
+  AIM_DEG: 165,           // swing until the camera is this angle away from the creature (180 = straight behind her)
+  SWING_RAD_S: 1.5,       // fastest orbit swing
+};
+const FightCam = (() => {
+  const C = FIGHT_CAM, R = { k: 1, tilt: 0, g: null, sw: 0 };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // the creature she is fighting: her engaged target if alive, else the nearest one hunting her
+  function foe(hx, hy, ws) { if (typeof WorldGolems === 'undefined' || !WorldGolems.W) return null; const W = WorldGolems.W, L = W.list; if (!L || !(W.dying <= 0 || !W.dying)) return null;
+    let best = null, bd = 1e9; const max = C.FIGHT_RANGE_M * ws;
+    for (const g of L) { if (!(g.dead <= 0) || !g.C) continue; const mine = W.eng && W.tgt === g, d = Math.hypot(g.x - hx, g.y - hy); if (!(mine || (g.hunt && d < max))) continue; if (d > max * 2) continue; const sc = mine ? d - 1e6 : d; if (sc < bd) { bd = sc; best = g; } }
+    return best; }
+  const sizeOf = (c) => Math.max(c.height || 0, 2 * (c.bodyR || 0));
+  function step(dt, ex, here, ws) {
+    const h = here && !ex.ride ? here : null, g = h ? foe(h[0], h[1], ws) : null; R.g = g;
+    const want = g ? Math.min(C.PULL_MAX, Math.max(1, 1 + C.PULL_PER_M * (sizeOf(g.C) - C.REF_SIZE_M))) : 1, k = 1 - Math.exp(-dt / C.EASE_S);
+    R.k += (want - R.k) * k; R.tilt += ((g ? C.TILT_UP * (want - 1) / Math.max(1e-6, C.PULL_MAX - 1) : 0) - R.tilt) * k;
+    R.sw = 0;
+    if (g && dt > 0) { const azG = Math.atan2(g.x - h[0], g.y - h[1]), diff = wrap(ex.az - azG), ang = Math.abs(diff), lim = C.BEHIND_DEG * Math.PI / 180, aim = C.AIM_DEG * Math.PI / 180;
+      if (ang < lim || R.swinging) { R.swinging = ang < aim - 0.05; if (R.swinging) { const dir = diff >= 0 ? 1 : -1, mv = Math.min(C.SWING_RAD_S * dt, aim - ang); ex.az = wrap(ex.az + dir * mv); R.sw = dir * mv; } } }
+    else R.swinging = false;
+    return { mul: R.k, tilt: R.tilt }; }
+  return { CFG: C, step, foe, sizeOf, get st() { return R; } };
 })();
 /* ---------- TETHER BEASTS, data (phases 1 + 2: Dominic's concept, relayed by Art, 3 Dec 2026). Every game number for beasts is here; no UI, no visuals yet.
    Spec + build plan: hd-notes/beasts/PLAN.md. The 41 species' stats come from Mia's beast_stats_v2.md (stat(L) = base + growth x (L - 1), L 1..300; HP / Strength /
@@ -22186,6 +22219,95 @@ const OwnerGrant = (() => {
   boot();
   return { CFG: G, apply, lookup, pending };
 })();
+/* ---------- (Dominic 4 Dec: 'based on your review I would clean those items up for a fresh player') the FRESH PLAYER's first minutes. Every number and every line of
+   text is in FRESH_PLAYER; nothing here touches an existing save except the owner gating, which is a CSS class.
+   FreshPlayer.seed(s)         the new-save kit, called from init() / resetSave() in src/ui.js and src/game.js (never from newState() or load()): a modest start of coins, the Ledge drill's bit and some coal, no tether
+                               coil and no tether-meter total (the tether-ports branch shelves tether meters), Real time unless this is the owner's device
+   FreshPlayer.welcomeHTML()   the Welcome modal, written for the game as it is now (the Colossus map, her Ledge, Mining, Smithing, Combat, Beasts, the Idle Menu, the Hollow)
+   FreshPlayer.owner()         the owner device (IdleSlots.owner(): the SHA-256 code check in src/idle_combat.js, never the code itself); the <html> class hdOwner shows the
+                               map's Dev view buttons, which a player never sees
+   The first goal after Begin lives in src/first_goal.js. ---------- */
+const FRESH_PLAYER = {
+  KIT: {
+    coins: 250,              // Gold coins in the backpack (the old start was 2500 + the city's crowns)
+    coal: 200,               // coal in the Ledge Vault for the Ledge drill: a bronze bit burns 2 coal/h, so 100 h
+    tetherCoilM: 0,          // metres of Bronze tether coil in the backpack (was 1500): none; src/craft.js only seeds one while S.tetherSeed is unset
+    drillsTetherM: 0,        // S.drills.tetherM, the old whole-save tether total (never read by anything); none
+  },
+  TEST_MODE: { newSave: false, ownerKeepsOn: true },   // a new save runs in real time; the owner's device still gets the x60 clock
+  OWNER_CLASS: 'hdOwner',
+  WELCOME: {
+    title: 'Welcome to Colossus Idle',
+    intro: 'You are a miner on the rim of <b>the Hollow</b>, a chasm that goes down forever. Here is what you can do:',
+    rows: [
+      ['🗺️', 'Colossus', 'the big map around the Hollow. Run about, tap anything, find ore and creatures.'],
+      ['⛏️', 'Ledge', 'your camp on the Silverseam cliff. Tap the vein to mine ore. <b>Mining</b> and <b>Smithing</b> level up as you work.'],
+      ['⚔️', 'Combat', 'tap a creature to fight it. Kills give XP and coins, and some creatures can be tamed.'],
+      ['📖', 'Beasts', 'every creature you meet is added to your Beast Book.'],
+      ['💤', 'Idle Menu', 'set her fighting or mining and she keeps going while you are away (up to 72 hours).'],
+      ['🕳️', 'The Hollow', 'the chasm at the heart of the map. Lumen, a living light, glows far below.'],
+    ],
+    kit: 'You start with <b>{coins} coins</b>, a <b>bronze drill bit</b> and a little <b>coal</b> for the Ledge drill.',
+    save: 'Your game saves in this browser. On iPhone, Share, then Add to Home Screen, keeps it safe.',
+    testNote: 'TEST MODE is on (owner): 1 game hour = 1 real minute.',
+    begin: 'Begin',
+  },
+};
+const FreshPlayer = (() => {
+  const F = FRESH_PLAYER, K = F.KIT;
+  const owner = () => { try { return typeof IdleSlots !== 'undefined' && !!IdleSlots.owner(); } catch (e) { return false; } };
+  // the new-save kit (called with the object newState() is about to return). A loaded save never comes here.
+  function seed(s) {
+    s.gold = K.coins;                                      // src/gold.js folds S.gold into the backpack's Gold coins once (Gold.migrate)
+    if (!(K.tetherCoilM > 0)) s.tetherSeed = 1;            // src/craft.js adds the 1500 m starter coil only while this is unset
+    s.drills = { left: 0, tetherM: K.drillsTetherM, list: [], nid: 1, bit: 'mithril' };   // the shape src/explore.js drillState() would have made, with this coal
+    s.res = s.res || {}; s.res.coal = Math.max(s.res.coal || 0, K.coal);
+    s.testMode = F.TEST_MODE.newSave || (F.TEST_MODE.ownerKeepsOn && owner());
+    return s; }
+  function welcomeHTML() { const W = F.WELCOME, t = typeof S !== 'undefined' && S && S.testMode;
+    return `<h2>${W.title}</h2><p>${W.intro}</p><ul class="small">` + W.rows.map(([i, n, d]) => `<li>${i} <b>${n}</b>: ${d}</li>`).join('') + `</ul>`
+      + `<p class="small">${W.kit.replace('{coins}', K.coins)}</p><p class="dim">${W.save}${t ? ' ' + W.testNote : ''}</p>`
+      + `<button class="btn" style="width:100%" data-act="close">${W.begin}</button>`; }
+  // owner gating: the map's Dev view buttons (and its camera keys) exist for the owner's device only. A saved Dev view on a non-owner device goes back to the Character view.
+  function syncOwner(late) { const on = owner(); document.documentElement.classList.toggle(F.OWNER_CLASS, on);
+    if (!on && typeof CityMap !== 'undefined' && CityMap.mapView) { try { const v = CityMap.mapView(); if (v && v.mode === 'dev') { if (late === true && CityMap.setView) CityMap.setView('char'); else v.mode = 'char'; } } catch (e) {} } return on; }
+  function init() { syncOwner(); if (typeof IdleSlots !== 'undefined' && IdleSlots.ready) IdleSlots.ready.then(() => syncOwner(true), () => syncOwner(true)); }
+  return { CFG: F, seed, welcomeHTML, owner, syncOwner, init };
+})();
+/* ---------- (Dominic 4 Dec: a new player is not dropped on a bare floor with nothing to do) THE FIRST GOAL: one light hint after Begin, "mine your first ore", shown as
+   a small card on the Colossus map and on the Ledge until some ore is mined (Mining XP above 0, by hand, by the drill or idle). Saved as S.goal = { id, done };
+   only a NEW save gets one (FirstGoal.seed, from init / resetSave), so an existing save never sees it. The card waits while the Welcome modal (or any modal) is open.
+   Every line of text and the card's place are in FIRST_GOAL. FirstGoal.show() / done() / dismiss() / state(); the game events hd:firstgoal { state: 'show' | 'done' | 'dismissed' }. ---------- */
+const FIRST_GOAL = {
+  ID: 'mine',
+  TABS: { city: 'Your first goal: mine some ore. Tap <b>Ledge</b> below, then tap the ore vein on the cliff.', home: 'Your first goal: tap the ore vein on the cliff to mine your first ore.' },
+  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set her idling from the Idle Menu.',
+  CHECK_MS: 500,
+  TOP: { city: 112, home: 58 },     // CSS px below the top of the screen (the map's info line sits at the top of the Colossus screen; the Ledge's card starts lower)
+  CSS: `#firstGoal{position:fixed;left:12px;right:12px;z-index:30;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;border:1.4px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);color:#2b1a10;font:600 13px/1.3 Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:auto}
+#firstGoal.on{display:flex}#firstGoal .fgT{flex:1}#firstGoal .fgX{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(74,46,26,.14);color:#4a2e1a;font:700 15px/26px system-ui;padding:0;cursor:pointer}`,
+};
+const FirstGoal = (() => {
+  const G = FIRST_GOAL; let el = null, tm = 0, last = '';
+  const st = () => (typeof S !== 'undefined' && S && S.goal && S.goal.id === G.ID ? S.goal : null);
+  const fire = (state) => { try { window.dispatchEvent(new CustomEvent('hd:firstgoal', { detail: { state } })); } catch (e) {} };
+  const seed = (s) => { s.goal = { id: G.ID, done: false }; return s; };
+  const mined = () => typeof Skills !== 'undefined' && Skills.xp && Skills.xp('mining') > 0;
+  function ensure() { if (el) return el; const c = document.createElement('style'); c.id = 'firstGoalCss'; c.textContent = G.CSS; document.head.appendChild(c);
+    el = document.createElement('div'); el.id = 'firstGoal'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="fgT"></span><button class="fgX" type="button" aria-label="Hide">×</button>';
+    el.querySelector('.fgX').addEventListener('click', dismiss); document.body.appendChild(el); return el; }
+  const hide = () => { if (el) el.classList.remove('on'); last = ''; };
+  function finish(state) { const g = st(); if (!g || g.done) return; g.done = true; if (state === 'done' && typeof toast === 'function') toast(G.DONE); hide(); if (typeof save === 'function') save(); fire(state); }
+  const done = () => finish('done'), dismiss = () => finish('dismissed');
+  function check() { const g = st(); if (!g || g.done) { hide(); return; }
+    if (mined()) return done();
+    const tab = typeof ui !== 'undefined' ? ui.tab : '', txt = G.TABS[tab];
+    if (!txt || (typeof ui !== 'undefined' && ui.modal)) { hide(); return; }
+    const e = ensure(), key = tab; e.style.top = `calc(env(safe-area-inset-top, 0px) + ${G.TOP[tab]}px)`;
+    if (last !== key) { e.querySelector('.fgT').innerHTML = txt; last = key; e.classList.add('on'); fire('show'); } }
+  function init() { if (tm || !st() || st().done) return; tm = setInterval(check, G.CHECK_MS); check(); }
+  return { CFG: G, seed, init, check, done, dismiss, state: () => { const g = st(); return g ? (g.done ? 'done' : 'on') : 'none'; }, get el() { return el; } };
+})();
 /* ---------- TETHER BEASTS SKILL BRANCH, data (Dominic approved v1.1). Spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md.
    Every number of the branch is in this table; the code is src/beasts/branch.js (BeastTree) and the menu is the "Tether Beasts" bunch in src/skilltree.js.
    20 nodes in four limbs (Hunt, Fang, Camp, Bond). Paid in Beast Knots only (never Combat skill points). Bond is dormant (visible, cannot be bought) until pets exist.
@@ -22358,7 +22480,7 @@ const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan 
 #bkBook .rows{display:flex;flex-direction:column;gap:8px}
 #bkBook .row{display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 8px;border:0;cursor:pointer;text-align:left;color:#f3e4c2;font:inherit}
 #bkBook .emb{flex:none;width:34px;height:34px;border-radius:50%;background:#1d1008;box-shadow:0 0 0 1.5px #b88a46;display:flex;align-items:center;justify-content:center;font-size:17px}#bkBook .emb.dim{filter:grayscale(.8) brightness(.6)}
-#bkBook .row .nm{display:block;font:700 14px/1.2 ${SER};color:#f6e7c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bkBook .row .pr{display:block;margin-top:2px;font:11px ${SER};color:#cdb592}
+#bkBook .row .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:700 14px/1.2 ${SER};color:#f6e7c4;white-space:normal;overflow:hidden}/* (fresh player: a long chapter name wraps to a second line instead of '...') */#bkBook .row .pr{display:block;margin-top:2px;font:11px ${SER};color:#cdb592}
 #bkBook .row .tx{flex:1;min-width:0}#bkBook .row .mk{flex:none;display:flex;gap:2px}#bkBook .row .mk img{width:19px;height:19px}#bkBook .row .ch{flex:none;font:700 20px ${SER};color:#e6cfa0}
 #bkBook .strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 6px;margin:8px -2px 6px}#bkBook .strip::-webkit-scrollbar{display:none}
 #bkBook .bm{flex:none;width:40px;height:46px;border:0;padding:3px 0 0;border-radius:8px;cursor:pointer;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 1.5px #b88a46,0 0 0 2.5px #5e3c14;display:flex;flex-direction:column;align-items:center;gap:2px;color:#f3e4c2;font:700 9px ${SER}}
