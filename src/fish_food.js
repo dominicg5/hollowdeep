@@ -3,7 +3,7 @@
    Raw fish on the stringer (and processed raw portions) stay raw. Only cooked portions can be eaten or fed; feed() and eat() refuse raw with why: 'raw'.
    FishFood.cook() is the hook a future Cooking skill will call (COOK table, cooking level is a placeholder and does not change yield yet). The skill and its UI are not built, so a normal session has nothing cooked, and nothing can be eaten or fed.
    No player-facing UI ships here (the placeholder Stringer screen is out of the build; Art will design it). No toasts.
-   Not built yet (Fly Fishing): the cast loop. When it exists it calls roll(species, { level, mode, rarity }) then catchFish(fish) for each landed fish, active or idle.
+   The Fishing skill (src/fishing.js) calls roll(species, { level, mode, rarity }) then catchFish(fish) for each landed fish, or catchStack(stack) for an away batch (grouped stacks).
    Bond XP: when Tether Bond is present, feeding goes through BeastBond.feed (the 500/day cap lives there, not also here). Until then XP is kept on S.fishFood.bondXp[uid] so it can be moved over. ---------- */
 const FishFood = (() => {
   const C = FISH_FOOD, R = C.RARITY;
@@ -30,6 +30,9 @@ const FishFood = (() => {
     f.rec = f.rec && typeof f.rec === 'object' && !Array.isArray(f.rec) ? f.rec : {}; for (const k of Object.keys(f.rec)) if (!SP[k]) delete f.rec[k];
     f.bondXp = f.bondXp && typeof f.bondXp === 'object' && !Array.isArray(f.bondXp) ? f.bondXp : {};
     f.fed = f.fed && typeof f.fed === 'object' && !Array.isArray(f.fed) ? f.fed : {};
+    // seen[sp] = { n: catches ever, at: first catch } (the Fish Book's caught / uncaught and counts; a stack counts its n)
+    f.seen = f.seen && typeof f.seen === 'object' && !Array.isArray(f.seen) ? f.seen : {}; for (const k of Object.keys(f.seen)) if (!SP[k] || !(f.seen[k] && f.seen[k].n > 0)) delete f.seen[k];
+    for (const k of Object.keys(f.rec)) if (!f.seen[k]) f.seen[k] = { n: 1, at: f.rec[k].at || 0 }; // (a save from before seen: its records were caught at least once)
     return f;
   }
   const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw ? f : migrate(); };
@@ -41,12 +44,19 @@ const FishFood = (() => {
   const grade = (id) => C.GRADES.find((g) => g.id === id) || null;
   const portionsOf = (gid) => { const g = grade(gid); return g ? g.portions : 0; };
   const cookedOf = (gid) => { const n = (C.COOK && C.COOK.PORTIONS && C.COOK.PORTIONS[gid]); return n != null ? n : portionsOf(gid); };
-  const roundW = (w) => (w < C.ROUND_BELOW ? Math.round(w * 10) / 10 : Math.round(w));
-  const weightAt = (sp, t) => { const d = SP[sp]; return d ? roundW(d.min + (d.max - d.min) * t) : 0; };
+  // weights are stored to a millionth of a pound (records rank by the stored value); fmtW is the display rule (two decimals under 10 lb, one from 10 lb)
+  const precW = (w) => Math.round(w * C.W_PREC) / C.W_PREC;
+  const weightAt = (sp, t) => { const d = SP[sp]; return d ? precW(d.min + (d.max - d.min) * t) : 0; };
+  const fmtW = (w) => (+w || 0).toFixed(w < C.ROUND_BELOW ? C.DEC_BELOW : C.DEC_ABOVE);
+  // the Colossal tail: U = (n + 1) / 2^64 from a 64-bit integer (crypto), or 1 - rnd() for a seeded test roll; s = min(1, -ln(U) / LAMBDA)
+  function tailU(rnd) { if (rnd) return Math.max(Number.MIN_VALUE, 1 - rnd()); try { const a = new BigUint64Array(1); crypto.getRandomValues(a); return Number(a[0] + 1n) / 18446744073709551616; } catch (e) { return Math.max(Number.MIN_VALUE, 1 - Math.random()); } }
+  const tailS = (rnd) => Math.min(1, -Math.log(tailU(rnd)) / C.TAIL.LAMBDA);
   // one catch: rarity comes from the cast (the lure) and defaults to the species' own; mode only tags the record ('active' | 'idle'). The rod, lure, rarity and mode never touch the weight roll.
   function roll(sp, o) {
-    o = o || {}; const d = SP[sp]; if (!d) return null; const L = Math.max(1, Math.floor(+(o.level != null ? o.level : level()) || 1)), u = (o.rnd || Math.random)(), t = Math.pow(u, exponent(L)), g = gradeOf(t);
-    return { id: 0, sp, r: R[o.rarity] ? o.rarity : d.rarity, w: weightAt(sp, t), g: g.id, t: Math.round(t * 1e4) / 1e4, L, m: o.mode === 'idle' ? 'idle' : 'active', at: o.now || Date.now() };
+    o = o || {}; const d = SP[sp]; if (!d) return null; const L = Math.max(1, Math.floor(+(o.level != null ? o.level : level()) || 1)), u = (o.rnd || Math.random)();
+    let t = Math.pow(u, exponent(L)), max = false; const g = gradeOf(t);
+    if (t >= C.TAIL.FLOOR) { const s = tailS(o.rnd); max = s >= 1; t = max ? 1 : C.TAIL.FLOOR + (1 - C.TAIL.FLOOR) * s; } // (the grade stays Colossal; only its spot in the band is re-rolled)
+    const q = { id: 0, sp, r: R[o.rarity] ? o.rarity : d.rarity, w: max ? d.max : weightAt(sp, t), g: g.id, t, L, m: o.mode === 'idle' ? 'idle' : 'active', at: o.now || Date.now() }; if (max) q.max = true; return q;
   }
   // exact grade odds at a Fishing level: P(t < b) = b^(1/e) since t = u^e
   function odds(L) { const e = exponent(L); let prev = 0; return C.GRADES.map((g) => { const c = Math.min(1, Math.pow(Math.min(g.below, 1), 1 / e)), p = c - prev; prev = c; return { id: g.id, p, portions: g.portions }; }); }
@@ -54,21 +64,27 @@ const FishFood = (() => {
   const expected = (L, rarity) => { const p = expectedPortions(L), r = R[rarity]; return { portions: p, bond: r ? p * r.bond : 0, heal: r ? Math.min(C.FIGHT_HEAL_CAP, p * r.heal) : 0, healUncapped: r ? p * r.heal : 0 }; };
 
   // ---- the stringer: unlimited, raw fish only
-  function catchFish(fish) {
+  const nOf = (q) => Math.max(1, Math.floor(+q.n || 1)), wSumOf = (q) => (q.wSum != null ? +q.wSum : q.w * nOf(q));
+  function catchFish(fish, o) {
     const f = st(); if (!f || !fish || !SP[fish.sp] || !R[fish.r]) return null;
     fish.id = f.nextId++; f.stringer.push(fish);
-    const old = f.rec[fish.sp], beat = !old || fish.w > old.w; if (beat) f.rec[fish.sp] = { w: fish.w, g: fish.g, L: fish.L, m: fish.m, at: fish.at, r: fish.r };
-    save_(); fire('catch', { fish, record: !!(beat && old), first: !old }); return { fish, record: !!(beat && old), first: !old };
+    const sn = f.seen[fish.sp], first = !sn; f.seen[fish.sp] = { n: (sn ? sn.n : 0) + nOf(fish), at: sn ? sn.at : (fish.at || Date.now()) };
+    const old = f.rec[fish.sp], beat = !old || fish.w > old.w; if (beat) { f.rec[fish.sp] = { w: fish.w, g: fish.g, L: fish.L, m: fish.m, at: fish.at, r: fish.r }; if (fish.max) f.rec[fish.sp].max = true; }
+    if (!o || !o.quiet) save_(); const res = { fish, record: !!(beat && old), first, max: !!fish.max }; fire('catch', res); return res;
   }
-  const gradeMix = (L) => { const m = {}; for (const q of L) m[q.g] = (m[q.g] || 0) + 1; return C.GRADES.filter((g) => m[g.id]).map((g) => ({ id: g.id, name: g.name, n: m[g.id] })); };
+  // an away batch: a grouped stack { sp, r, g, n, w (its heaviest), wSum, t (that fish's t), L, m, at, max? } lands as ONE stringer entry (no per-fish objects for a 72 h haul)
+  function catchStack(q, o) { if (!q || !(q.n >= 1)) return null; q.n = Math.floor(q.n); if (q.n === 1) delete q.n; if (q.wSum != null) q.wSum = precW(q.wSum); return catchFish(q, o); }
+  const seen = (sp) => { const f = st(); return f && f.seen[sp] ? Object.assign({}, f.seen[sp]) : null; };
+  const seenAll = () => { const f = st(), o = {}; if (f) for (const k of Object.keys(f.seen)) o[k] = Object.assign({}, f.seen[k]); return o; };
+  const gradeMix = (L) => { const m = {}; for (const q of L) m[q.g] = (m[q.g] || 0) + nOf(q); return C.GRADES.filter((g) => m[g.id]).map((g) => ({ id: g.id, name: g.name, n: m[g.id] })); };
   function groups() {
     const f = st(); if (!f) return []; const by = {}; for (const q of f.stringer) (by[q.sp] = by[q.sp] || []).push(q);
-    return ids.filter((k) => by[k]).map((k) => { const L = by[k], big = L.reduce((a, q) => (q.w > a.w ? q : a), L[0]), rar = {}; for (const q of L) rar[q.r] = (rar[q.r] || 0) + 1;
-      return { sp: k, name: SP[k].name, n: L.length, mix: gradeMix(L), biggest: { w: big.w, g: big.g }, record: f.rec[k] || null, totalLb: Math.round(L.reduce((a, q) => a + q.w, 0) * 10) / 10,
-        rarity: C.RARITY_ORDER.filter((r) => rar[r]).map((r) => ({ id: r, n: rar[r] })), mixed: Object.keys(rar).length > 1, portions: L.reduce((a, q) => a + portionsOf(q.g), 0) }; });
+    return ids.filter((k) => by[k]).map((k) => { const L = by[k], big = L.reduce((a, q) => (q.w > a.w ? q : a), L[0]), rar = {}; for (const q of L) rar[q.r] = (rar[q.r] || 0) + nOf(q);
+      return { sp: k, name: SP[k].name, n: L.reduce((a, q) => a + nOf(q), 0), mix: gradeMix(L), biggest: { w: big.w, g: big.g }, record: f.rec[k] || null, totalLb: Math.round(L.reduce((a, q) => a + wSumOf(q), 0) * 10) / 10,
+        rarity: C.RARITY_ORDER.filter((r) => rar[r]).map((r) => ({ id: r, n: rar[r] })), mixed: Object.keys(rar).length > 1, portions: L.reduce((a, q) => a + portionsOf(q.g) * nOf(q), 0) }; });
   }
   const list = (sp) => { const f = st(); return f ? f.stringer.filter((q) => q.sp === sp).sort((a, b) => b.w - a.w || a.id - b.id) : []; };
-  const count = () => { const f = st(); return f ? f.stringer.length : 0; };
+  const count = () => { const f = st(); return f ? f.stringer.reduce((a, q) => a + nOf(q), 0) : 0; }; // fish, a grouped stack counting its n
   const cooked = () => { const f = st(); return f ? Object.assign({}, f.cooked) : emptyStacks(); };
   const rawPortions = () => { const f = st(); return f ? Object.assign({}, f.raw) : emptyStacks(); };
   const pouch = () => cooked(); // the Food Pouch is cooked portions only
@@ -79,7 +95,7 @@ const FishFood = (() => {
   function process(what) {
     const f = st(); if (!f) return { fish: 0, portions: 0, got: emptyStacks() };
     const pick = pickFish(f, what), got = emptyStacks(); let n = 0;
-    for (const q of pick) { const p = portionsOf(q.g); got[q.r] += p; f.raw[q.r] = int(f.raw[q.r]) + p; n++; }
+    for (const q of pick) { const p = portionsOf(q.g) * nOf(q); got[q.r] += p; f.raw[q.r] = int(f.raw[q.r]) + p; n += nOf(q); }
     if (n) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('process', { fish: n, got }); }
     return { fish: n, got, portions: got.common + got.rare + got.super };
   }
@@ -97,7 +113,7 @@ const FishFood = (() => {
       return { ok: nRaw > 0, fish: 0, raw: nRaw, cooked: c, got, level: L, yield: y };
     }
     const pick = pickFish(f, what);
-    for (const q of pick) { const c = Math.floor(cookedOf(q.g) * y); got[q.r] += c; f.cooked[q.r] = int(f.cooked[q.r]) + c; nFish++; }
+    for (const q of pick) { const c = Math.floor(cookedOf(q.g) * nOf(q) * y); got[q.r] += c; f.cooked[q.r] = int(f.cooked[q.r]) + c; nFish += nOf(q); }
     if (nFish) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('cook', { fish: nFish, raw: 0, got, level: L }); }
     return { ok: nFish > 0, fish: nFish, raw: 0, cooked: got.common + got.rare + got.super, got, level: L, yield: y };
   }
@@ -167,6 +183,6 @@ const FishFood = (() => {
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, roll, odds, expectedPortions, expected, catchFish, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();

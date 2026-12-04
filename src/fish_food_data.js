@@ -1,9 +1,9 @@
-/* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md, 4 Dec 2026, approved by Dominic).
+/* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md; size odds, Colossal tail and weight display from Art's fish_weight_grades_v2.md, 4 Dec 2026, approved by Dominic).
    Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species; rarity sets POTENCY (Bond XP / heal per portion);
-   Fishing level only nudges the weight roll toward the heavy end (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here.
+   Fishing level alone sets the size odds (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here. A Colossal re-rolls its spot in the band on a steep tail.
    Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
    Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
-   Nothing here depends on Fly Fishing: the cast loop will call FishFood.roll() + FishFood.catchFish() later.
+   The Fishing skill (src/fishing.js) calls FishFood.roll() + FishFood.catchFish() per catch, and FishFood.catchStack() for an away batch (grouped stacks).
    SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow rim has two fish lists in the design (A and B), both on the one rim slot. ---------- */
 const FISH_FOOD = {
   SAVE: 'fishFood', V: 1,
@@ -13,9 +13,14 @@ const FISH_FOOD = {
     super: { id: 'super', name: 'Super Rare', short: 'Super', bond: 15, heal: 0.15, col: '#ffd166' },
   },
   RARITY_ORDER: ['common', 'rare', 'super'],
-  // weight roll: u uniform 0..1, t = u^e(L), e(L) = max(E_MIN, E_START - E_DROP * (L - 1) / (E_LEVEL - 1)); level E_LEVEL (40) and above sit on the ceiling
-  E_START: 2.0, E_DROP: 1.2, E_MIN: 0.8, E_LEVEL: 40,
-  ROUND_BELOW: 10, // lb: one decimal below this, whole pounds at or above
+  // weight roll (Art fish_weight_grades_v2 / fishing_skill_numbers_v2, approved by Dominic 4 Dec): Fishing level ONLY (no rod, no lure).
+  // u uniform 0..1, t = u^e(L), e(L) = max(E_MIN, E_START - E_DROP * (L - 1) / (E_LEVEL - 1)): about 0.25% Colossal at Lv 1, 0.75% at Lv 40 and above
+  E_START: 4.015, E_DROP: 2.680, E_MIN: 1.335, E_LEVEL: 40,
+  // the Colossal tail: once t >= TAIL.FLOOR, t is re-rolled as FLOOR + (1 - FLOOR) x s, s = min(1, -ln(U) / LAMBDA), U = (n + 1) / 2^64 from a 64-bit integer (double maths).
+  // s = 1 is the species' exact max (about 1 in 10 billion catches), flagged max: true. Level never changes the tail
+  TAIL: { FLOOR: 0.99, LAMBDA: 17 },
+  W_PREC: 1e6,     // stored weight: full precision to a millionth of a pound (records rank by it)
+  ROUND_BELOW: 10, DEC_BELOW: 2, DEC_ABOVE: 1, // shown: two decimals under 10 lb, one decimal from 10 lb (FishFood.fmtW)
   // grade by t (upper bound exclusive) and portions (every species): Small < .40, Medium < .75, Large < .95, Trophy < .99, Colossal >= .99
   GRADES: [
     { id: 'small', name: 'Small', below: 0.40, portions: 1 },
@@ -65,7 +70,7 @@ const FISH_FOOD = {
     ['brasswing', 'Brasswing', 'mirrorlake_docks', 'rare', 6, 15, 50],
   ],
   // the doc's check numbers, asserted by test/fishfood.js: expected portions per catch by Fishing level
-  CHECK: { levels: { 1: { e: 2.0, p: 1.73 }, 10: { e: 1.72, p: 1.83 }, 20: { e: 1.42, p: 1.97 }, 30: { e: 1.11, p: 2.18 }, 40: { e: 0.8, p: 2.51 } },
-    grades1: [0.632, 0.234, 0.109, 0.020, 0.005], grades40: [0.318, 0.380, 0.240, 0.050, 0.013] },
+  CHECK: { levels: { 1: { e: 4.015, p: 1.388 }, 10: { e: 3.397, p: 1.453 }, 20: { e: 2.709, p: 1.556 }, 30: { e: 2.022, p: 1.720 }, 40: { e: 1.335, p: 2.020 } },
+    grades1: [0.7960, 0.1349, 0.0565, 0.0102, 0.0025], grades40: [0.5034, 0.3027, 0.1562, 0.0302, 0.0075] },
   TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', pouch: 'Food Pouch', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
 };

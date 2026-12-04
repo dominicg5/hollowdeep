@@ -11,10 +11,11 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fishing' };
+  const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
-  const BOOK_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat'], COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
+  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
 
   const ORES = {
     copper: { name: 'Copper', unlock: 1, xp: 10, yield: 0.35 },
@@ -36,7 +37,7 @@ const Skills = (() => {
   const ANVIL_XP = { bronze: 18, iron: 45, steel: 80, gold: 205, mithril: 555, rune: 1310, lumen: 2990, onyx: 9110 };
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
-  const SKILL_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing'];
+  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []);
   const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
@@ -81,6 +82,7 @@ const Skills = (() => {
     if (!s.skills || typeof s.skills !== 'object') s.skills = MILL_ON ? { mining: 0, smithing: 0, tethercraft: 0 } : { mining: 0, smithing: 0 };
     s.skills.mining = clampXp(s.skills.mining);
     s.skills.smithing = clampXp(s.skills.smithing);
+    if (FISH_ON) s.skills.fishing = clampXp(s.skills.fishing); /* (a save from before Fishing starts at 0 XP) */
     if (MILL_ON) s.skills.tethercraft = clampXp(s.skills.tethercraft); else if (s.skills.tethercraft !== undefined && typeof TetherShelf !== 'undefined') TetherShelf.stashMill(); /* (shelved: its XP moves to S.shelved.tetherMill) */
     return s;
   }
@@ -96,7 +98,8 @@ const Skills = (() => {
     if (after > before && typeof toast === 'function') {
       let tail = '';
       if (skill === 'tethercraft') TETHER_LEVELS.forEach((lv, i) => { if (lv > before && lv <= after) tail = ' · ' + (BAR_NAMES[BIT_KEYS[i]] || BIT_KEYS[i]) + ' unlocked'; });
-      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
+      if (skill === 'fishing') { const u = fishUnlocks(before, after); if (u.length) tail = ' · ' + u.slice(0, 3).map((e) => e.name).join(', ') + (u.length > 3 ? ' +' + (u.length - 3) : '') + ' unlocked'; }
+      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
     }
     return after;
   }
@@ -208,6 +211,24 @@ const Skills = (() => {
   const oreName = (id) => (ORES[id] ? ORES[id].name : id);
   function equippedPickTier() { return pickTierFromGrade(typeof S !== 'undefined' && S && S.pickGrade); }
 
+  // ---- Fishing (FISHING_CFG): XP per catch and the unlock list. XP = base x (1 + k x t^pow), base = the XP band at the fish's level x its rarity (Art v2)
+  const FISH_ROW = {}; if (FISH_ON) for (const r of FISHING_CFG.FISH) FISH_ROW[r[0]] = { id: r[0], site: r[1], rarity: r[2], level: r[3], to: r[4] };
+  const fishName = (id) => (typeof FISH_FOOD !== 'undefined' && FISH_FOOD.FISH ? ((FISH_FOOD.FISH.find((r) => r[0] === id) || [])[1] || id) : id);
+  function fishBand(L) { let x = 0; if (FISH_ON) for (const [lv, b] of FISHING_CFG.XP_BANDS) if (lv <= L) x = b; return x; }
+  function fishBase(id) { const f = FISH_ROW[id]; return f ? fishBand(f.level) * (FISHING_CFG.RARITY_XP[f.rarity] || 1) : 0; }
+  function fishXp(id, t) { const b = fishBase(id), Z = FISH_ON ? FISHING_CFG.XP_SIZE : { k: 0, pow: 1 }; t = Math.max(0, Math.min(1, +t || 0)); return b * (1 + Z.k * Math.pow(t, Z.pow)); }
+  // a catch { sp, t } or a stack { sp, t, n, xp } (xp = the summed exact XP of a grouped stack); a list of them pays in ONE addXp. Returns the XP paid (whole)
+  function awardFish(f) { if (!FISH_ON || !f) return 0; const L = Array.isArray(f) ? f : [f]; let x = 0;
+    for (const q of L) { if (!q || !FISH_ROW[q.sp]) continue; x += q.xp != null ? Math.max(0, +q.xp || 0) : fishXp(q.sp, q.t) * Math.max(1, q.n || 1); }
+    x = Math.round(x); if (x > 0) addXp('fishing', x); return x; }
+  function fishEntries() { const E = []; if (!FISH_ON) return E; const C = FISHING_CFG;
+    for (const r of C.FISH) E.push({ level: r[3], kind: 'fish', name: fishName(r[0]), id: 'fish:' + r[0] });
+    for (const k in C.SITES) E.push({ level: C.SITES[k].need, kind: 'site', name: C.SITES[k].name, id: 'site:' + k });
+    for (const r of C.LURES) E.push({ level: r[2], kind: 'lure', name: r[1], id: 'lure:' + r[0] });
+    for (const g in C.ROD_NEED) { const n = typeof ROD_CFG !== 'undefined' && ROD_CFG.GRADES && ROD_CFG.GRADES[g] ? ROD_CFG.GRADES[g].need : C.ROD_NEED[g]; E.push({ level: n || 1, kind: 'use', name: (g === 'twig' ? 'Twig' : (BAR_NAMES[g] || g)) + ' rod', id: 'tool:rod_' + g }); }
+    return E; }
+  const fishUnlocks = (a, b) => fishEntries().filter((e) => e.level > a && e.level <= b && e.kind !== 'use').sort((x, y) => x.level - y.level || TYPE_ORDER[x.kind] - TYPE_ORDER[y.kind]);
+
   function awardMine(oreId, n) { n = n || 0; if (n <= 0) return; addXp('mining', oreXp(oreId) * n); }
   function awardCraft(r, count) {
     if (!r || !count) return;
@@ -247,7 +268,7 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
+  const SKILL_ICONS = { mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
   const itemSrc = (id) => id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png';
 
@@ -260,6 +281,8 @@ const Skills = (() => {
       DRILL_SLOT_LEVELS.forEach((lv, i) => { if (lv > L) cand.push({ level: lv, kind: 'slot', name: 'Drill slot ' + (i + 1), id: null }); });
     } else if (skill === 'combat') {
       const n = (Math.floor(L / COMBAT_TICK) + 1) * COMBAT_TICK; if (n <= COMBAT_MAX) cand.push({ level: n, kind: 'stat', name: '+1 Strength & Defense', id: COMBAT_SWORD });
+    } else if (skill === 'fishing') {
+      for (const e of fishEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { if (TETHER_LEVELS[i] > L) cand.push({ level: TETHER_LEVELS[i], kind: 'roll', name: (BAR_NAMES[k] || k) + ' braid', id: 'tether:' + k }); });
     } else {
@@ -277,8 +300,8 @@ const Skills = (() => {
   }
 
   // Detail screen: stand gates and milestone perks are Page proposals, so this list only uses tables already in Skills.
-  const TYPE_ORDER = { ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2 };
-  const TYPE_TAG = { ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT' };
+  const TYPE_ORDER = { ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2, fish: 0, site: 1, lure: 2 };
+  const TYPE_TAG = { ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
   const TOOL_MAKE = [
     { key: 'pick', name: 'pickaxe', icon: (k) => 'tool:pick_' + k },
     { key: 'bit', name: 'drill bit', icon: () => 'tool:bit' } // (the winch is fixed Iron: no Ledge Tether tool is made)
@@ -305,6 +328,8 @@ const Skills = (() => {
       E.push({ level: 1, kind: 'rule', name: '+1 Strength & Defense every ' + COMBAT_TICK + ' levels', id: COMBAT_SWORD });
       const L = level('combat'), n = (Math.floor(L / COMBAT_TICK) + 1) * COMBAT_TICK; // only the NEXT tick, once
       if (n <= COMBAT_MAX) E.push({ level: n, kind: 'stat', name: '+1 Strength & +1 Defense', id: COMBAT_SWORD });
+    } else if (skill === 'fishing') {
+      for (const e of fishEntries()) E.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { const tn = BAR_NAMES[k] || k, lv = TETHER_LEVELS[i];
         E.push({ level: lv, kind: 'roll', name: tn + ' braid', id: 'tether:' + k });
@@ -538,7 +563,7 @@ const Skills = (() => {
     clampXp, xpToReach, xpForLevel, levelFromXp, migrate, xp: xpOf, level, addXp, oreOf, oreUnlock, oreXp,
     yieldChance, levelSpeedBonus, swingBonus, characterOrePerHour, drillOrePerHour, characterXpPerHour, drillXpPerHour,
     bestPickTier, bestAct, tessDrillQuestDone, slotsUnlocked, nextSlotLevel, hoursToLevel, bitBurn, BIT_BURN, bitTier, pickTierFromGrade,
-    equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
+    equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
     nextUnlock, skillState, itemSrc, unlockEntries, openDetail,
     get onDetail() { return onDetail; }, set onDetail(fn) { onDetail = fn; },
     get detailSkill() { return detailSkill; },
