@@ -51,13 +51,25 @@ const IdleSlots = (() => {
   const open = (id) => id === 'c' || owner() || lv() >= need(id);
   const label = (id) => (open(id) ? '' : T.LABEL.replace('{n}', need(id)));
   const next = () => { const L = Object.keys(T.UNLOCK_LV).filter((k) => !open(k)).sort((a, b) => need(a) - need(b)); return L.length ? { id: L[0], lv: need(L[0]) } : null; };
-  // the room's brass cap (se) comes off once its level gate is met
-  function sync() { if (typeof LumenCircle === 'undefined') return; for (const s of LumenCircle.slots()) if (LUMEN_CIRCLE_CFG.SLOTS.find((q) => q.id === s.id && q.locked) && s.locked && open(s.id)) LumenCircle.unlock(s.id); }
+  // one lock state for the Idle Menu and the Ledge circle (idle slots, centre Thread sockets, active beast party slots)
+  function parseKey(a, b, c) { if (a && typeof a === 'object') return a; if (typeof a === 'string' && a.indexOf(':') >= 0) { const p = a.split(':'); if (p[0] === 'thread') return { kind: 'thread', id: p[1], i: +p[2] }; if (p[0] === 'beast') return { kind: 'beast', i: +p[1] }; }
+    if (a === 'thread') return { kind: 'thread', id: b, i: c }; if (a === 'beast') return { kind: 'beast', i: b }; if (a === 'idle') return { kind: 'idle', id: b }; if (T.UNLOCK_LV[a] != null) return { kind: 'idle', id: a }; return null; }
+  function slotState(a, b, c) { const k = parseKey(a, b, c); if (!k) return null;
+    if (k.kind === 'idle') { const id = k.id, nd = need(id), op = open(id), nx = next(); return { key: id, kind: 'idle', id, open: op, locked: !op, need: nd, label: op ? '' : T.LABEL.replace('{n}', nd), next: !!(nx && nx.id === id) }; }
+    if (k.kind === 'thread') { const id = k.id, i = k.i | 0, needs = (id === 'c' && typeof THREADS_CFG !== 'undefined') ? THREADS_CFG.CENTRE_SOCKETS : [0], nd = needs[i] != null ? needs[i] : Infinity, slotOk = id === 'c' || open(id), op = slotOk && lv() >= nd;
+      return { key: 'thread:' + id + ':' + i, kind: 'thread', id, i, open: op, locked: !op, need: nd, label: op ? '' : T.LABEL.replace('{n}', nd) }; }
+    if (k.kind === 'beast') { const i = k.i | 0, needs = (typeof Combat !== 'undefined' && Combat.BEAST_SLOT_LEVELS) || [1, 100, 220], nd = needs[i] != null ? needs[i] : Infinity, op = lv() >= nd;
+      return { key: 'beast:' + i, kind: 'beast', i, open: op, locked: !op, need: nd, label: op ? '' : T.LABEL.replace('{n}', nd) }; }
+    return null; }
+  function allStates() { const o = []; for (const id of Object.keys(T.UNLOCK_LV)) o.push(slotState(id)); const nTh = (typeof THREADS_CFG !== 'undefined' && THREADS_CFG.CENTRE_SOCKETS) ? THREADS_CFG.CENTRE_SOCKETS.length : 3; for (let i = 0; i < nTh; i++) o.push(slotState('thread', 'c', i)); const B = (typeof Combat !== 'undefined' && Combat.BEAST_SLOT_LEVELS) || [1, 100, 220]; for (let i = 0; i < B.length; i++) o.push(slotState('beast', i)); return o; }
+  // the room's brass cap (se) comes off once its level gate is met; the circle's lock runes refresh from the same state
+  function sync() { if (typeof LumenCircle === 'undefined') return; for (const s of LumenCircle.slots()) if (LUMEN_CIRCLE_CFG.SLOTS.find((q) => q.id === s.id && q.locked) && s.locked && open(s.id)) LumenCircle.unlock(s.id); if (typeof LumenCircle.refreshLook === 'function') LumenCircle.refreshLook(); }
   async function hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   async function claim(code) { if (code === 'off') { try { localStorage.removeItem(T.OWNER_KEY); } catch (e) {} return false; } if (!code || !(typeof crypto !== 'undefined' && crypto.subtle)) return false;
     const h = await hex(String(code)); if (h !== T.OWNER_HASH) return false; try { localStorage.setItem(T.OWNER_KEY, h); } catch (e) { return false; } sync(); return true; }
   try { const q = new URLSearchParams(location.search), c = q.get(T.OWNER_PARAM); if (c != null) { claim(c).then((ok) => { if (ok && typeof toast === 'function') setTimeout(() => toast('Owner device: every Idle slot is open'), 3000); }); q.delete(T.OWNER_PARAM); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } } catch (e) {}
-  return { CFG: T, open, label, need, next, owner, claim, sync };
+  window.addEventListener('hd:combat', sync);
+  return { CFG: T, open, label, need, next, owner, claim, sync, slotState, allStates };
 })();
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, dWas: false, deaths: 0, walkT: 0, tgt: null, credited: null, restOn: false };

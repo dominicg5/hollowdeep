@@ -33,8 +33,9 @@ const Combat = (() => {
   const xpTo = (L) => (typeof Skills !== 'undefined' && Skills.xpToReach ? Skills.xpToReach(L) : (L - 1) * 100);
   function levelFromXp(xp) { if (typeof Skills !== 'undefined' && Skills.levelFromXp) return Math.min(LV_MAX, Skills.levelFromXp(xp)); return Math.min(LV_MAX, 1 + Math.floor((xp || 0) / 100)); }
   function level(s) { s = sv(s); return s && s.combat ? levelFromXp(s.combat.xp) : 1; }
-  function addXp(n, s) { s = migrate(s); if (!s) return 1; const b = level(s); s.combat.xp += Math.max(0, Math.floor(+n || 0)); const a = level(s); if (a > b && typeof toast === 'function') toast('⚔️ Combat level ' + a); return a; }
-  function setLevel(L, s) { s = migrate(s); if (!s) return; L = Math.max(1, Math.min(LV_MAX, L | 0)); s.combat.xp = Math.ceil(xpTo(L)); return level(s); } // (tests / dev)
+  function emitCombat(before, after, s) { if (after === before || typeof window === 'undefined') return; if (s && typeof S !== 'undefined' && s !== S) return; try { window.dispatchEvent(new CustomEvent('hd:combat', { detail: { level: after, was: before } })); } catch (e) {} }
+  function addXp(n, s) { s = migrate(s); if (!s) return 1; const b = level(s); s.combat.xp += Math.max(0, Math.floor(+n || 0)); const a = level(s); if (a > b && typeof toast === 'function') toast('⚔️ Combat level ' + a); emitCombat(b, a, s); return a; }
+  function setLevel(L, s) { s = migrate(s); if (!s) return; const b = level(s); L = Math.max(1, Math.min(LV_MAX, L | 0)); s.combat.xp = Math.ceil(xpTo(L)); const a = level(s); emitCombat(b, a, s); return a; } // (tests / dev)
 
   // ---- skill tree: Combat branch (Might / Vitality / Spoils). cost = points per rank; req = { sub: points already in that sub-branch's open (ungated) nodes } ----
   const BRANCHES = [{ id: 'combat', name: 'Combat', subs: [{ id: 'might', name: 'Might' }, { id: 'vitality', name: 'Vitality' }, { id: 'spoils', name: 'Spoils' }] },

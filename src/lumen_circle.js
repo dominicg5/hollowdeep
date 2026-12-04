@@ -108,7 +108,37 @@ const LumenCircle = (() => {
     P.rotation.x = -Math.PI / 2; P.renderOrder = 5; P.raycast = () => {}; g.add(P); const G = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8, fog: false })); G.scale.setScalar(r * C.SIGIL.glowK); G.renderOrder = 4; G.raycast = () => {}; g.add(G);
     g.userData = { plane: P, glow: G, unit }; g.visible = false; return g; }
   function place3(g, p, t, ph) { const u = g.userData.unit, S2 = C.SIGIL; g.position.set(p.x, p.y + Math.sin(t * S2.bobHz * Math.PI * 2 + ph) * S2.bob * u, p.z); g.rotation.y = (t * S2.spin + ph) % (Math.PI * 2); g.userData.glow.material.opacity = 0.65 + 0.2 * Math.sin(t * 1.7 + ph); g.userData.at = p; g.visible = true; }
-  function mountRoom(par, slotMeshes) { SG.roomPar = par; for (const k in SG.room) { const g = SG.room[k]; if (g.parent) g.parent.remove(g); } SG.room = {}; mountPorts(par, slotMeshes || {}); }
+
+  // (Dominic 3 Dec) the floor sockets follow the Idle Menu's lock state (IdleSlots.slotState): dim + a small lock rune, no glow or strand. The se brass cap is unchanged.
+  const visLocked = (id) => typeof IdleSlots !== 'undefined' && IdleSlots.slotState ? !!IdleSlots.slotState(id).locked : locked(id);
+  const LK = { slots: {}, threads: [], tex: null, lastLv: null };
+  function lockTex() { if (LK.tex) return LK.tex; const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+    x.clearRect(0, 0, n, n); x.translate(n / 2, n / 2); x.fillStyle = '#c4a056'; x.strokeStyle = '#8a6a3e'; x.lineWidth = 4;
+    x.beginPath(); x.arc(0, -8, 10, Math.PI, 0, false); x.stroke(); // shackle
+    x.beginPath(); x.roundRect ? x.roundRect(-13, -6, 26, 22, 4) : (x.rect(-13, -6, 26, 22)); x.fill(); x.stroke();
+    x.fillStyle = '#2b1a10'; x.beginPath(); x.arc(0, 3, 3.2, 0, Math.PI * 2); x.fill(); x.fillRect(-1.4, 4, 2.8, 8); // keyhole
+    const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return (LK.tex = tex); }
+  function makeRune(size, name) { const g = new THREE.Group(); g.name = name; g.raycast = () => {};
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(size, 24), new THREE.MeshBasicMaterial({ color: 0x1a1510, transparent: true, opacity: 0.78, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.046; disc.renderOrder = 5; disc.raycast = () => {}; g.add(disc);
+    const icon = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.15, size * 1.15), new THREE.MeshBasicMaterial({ map: lockTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide })); icon.rotation.x = -Math.PI / 2; icon.position.y = 0.052; icon.renderOrder = 6; icon.raycast = () => {}; g.add(icon);
+    return g; }
+  function mountLocks(M) { for (const id in LK.slots) { const q = LK.slots[id]; if (q.rune && q.rune.parent) q.rune.parent.remove(q.rune); if (q.dim && q.dim.parent) q.dim.parent.remove(q.dim); } LK.slots = {}; LK.threads.forEach((q) => { if (q.rune && q.rune.parent) q.rune.parent.remove(q.rune); }); LK.threads = [];
+    C.SLOTS.forEach((s) => { const m = M[s.id]; if (!m || !m.g) return; const r = s.ring === 'centre' ? C.CIRCLE.centreR : C.CIRCLE.slotR;
+      const dim = new THREE.Mesh(new THREE.CircleGeometry(r + 0.02, 24), new THREE.MeshBasicMaterial({ color: 0x0c0a08, transparent: true, opacity: 0.55, depthWrite: false })); dim.rotation.x = -Math.PI / 2; dim.position.y = 0.042; dim.renderOrder = 3; dim.visible = false; dim.raycast = () => {}; dim.name = 'lumenDim:' + s.id; m.g.add(dim);
+      const rune = makeRune(r * 0.72, 'lumenLock:' + s.id); rune.visible = false; m.g.add(rune);
+      LK.slots[s.id] = { rune, dim, cap: m.cap || null }; });
+    const c = M.c && M.c.g, degs = (typeof THREAD_UI !== 'undefined' && THREAD_UI.CENTRE_DEG) ? THREAD_UI.CENTRE_DEG : [-38, 0, 38], nTh = (typeof THREADS_CFG !== 'undefined' && THREADS_CFG.CENTRE_SOCKETS) ? THREADS_CFG.CENTRE_SOCKETS.length : 3, rr = C.CIRCLE.centreR + 0.22;
+    if (c) for (let i = 0; i < nTh; i++) { const a = (degs[i] || 0) * Math.PI / 180, rune = makeRune(0.09, 'lumenThreadLock:' + i); rune.position.set(Math.sin(a) * rr, 0, -Math.cos(a) * rr); rune.visible = false; c.add(rune); LK.threads.push({ id: 'c', i, rune }); }
+    refreshLook(); }
+  function refreshLook() { if (!LK.slots || !Object.keys(LK.slots).length) return; if (typeof IdleSlots !== 'undefined') { /* se cap via IdleSlots.sync's unlock; runes from slotState */ }
+    for (const id in LK.slots) { const q = LK.slots[id], shut = visLocked(id), capOn = !!(q.cap && locked(id)); if (q.dim) q.dim.visible = shut; if (q.rune) q.rune.visible = shut && !capOn; }
+    for (const q of LK.threads) { const st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState('thread', q.id, q.i) : null; q.rune.visible = !!(st && st.locked); }
+    LK.lastLv = typeof Combat !== 'undefined' && Combat.level ? Combat.level() : LK.lastLv; }
+  function looks() { const o = { slots: {}, threads: {} }; for (const id in LK.slots) { const q = LK.slots[id], st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState(id) : { open: !locked(id), locked: locked(id) }, P = PT.list.find((x) => x.id === id);
+      o.slots[id] = { open: !!st.open, locked: !!st.locked, rune: !!(q.rune && q.rune.visible), cap: !!(q.cap && q.cap.visible), dim: !!(q.dim && q.dim.visible), glow: !!(P && P.bore && P.bore.visible && P.bore.material.opacity > 0.01) }; }
+    for (const q of LK.threads) { const st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState('thread', q.id, q.i) : null; o.threads[q.id + ':' + q.i] = { open: !!(st && st.open), locked: !!(st && st.locked), rune: !!(q.rune && q.rune.visible) }; } return o; }
+
+  function mountRoom(par, slotMeshes) { SG.roomPar = par; for (const k in SG.room) { const g = SG.room[k]; if (g.parent) g.parent.remove(g); } SG.room = {}; mountPorts(par, slotMeshes || {}); mountLocks(slotMeshes || {}); }
   // ---- lit ports + rising motes (built once per room; per frame only numbers are written) ----
   const PT = { list: [], pts: null, pos: null, col: null, lastT: null, dotTex: null };
   function dotTex() { if (PT.dotTex) return PT.dotTex; const n = C.STREAM.tex, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); PT.dotTex = new THREE.CanvasTexture(c); return PT.dotTex; }
@@ -123,7 +153,7 @@ const LumenCircle = (() => {
   const PCOL = { r: 0, g: 0, b: 0 }; // (scratch, no per-frame allocation)
   function tickPorts(t, T) { if (!PT.pts) return; const gap = PT.lastT == null || t - PT.lastT > 0.5 || t < PT.lastT, dt = gap ? 0 : t - PT.lastT; PT.lastT = t; /* (after a gap - the room not shown - levels snap to their state) */ const P = C.PORT_GLOW, SM = C.STREAM, SN = SM.n, Sg = C.SIGIL, step = P.fadeS > 0 ? dt / P.fadeS : 1;
     const cr = ((SM.col >> 16) & 255) / 255, cg = ((SM.col >> 8) & 255) / 255, cb = (SM.col & 255) / 255; let any = false;
-    const TH = threaded(); for (const q of PT.list) { const want = !!T.active[q.id] && !locked(q.id) && !!drillOf(T.task[q.id]) ? 1 : 0, wantG = want || (TH[q.id] && !locked(q.id)) ? 1 : 0; q.lv = gap ? want : q.lv + Math.max(-step, Math.min(step, want - q.lv)); q.lg = gap || q.lg == null ? wantG : q.lg + Math.max(-step, Math.min(step, wantG - q.lg)); const lv = q.lv * q.lv * (3 - 2 * q.lv), lg = q.lg * q.lg * (3 - 2 * q.lg); /* (lg: the port glow - a drill link OR a Thread in the slot; lv: the drill's rising motes) */
+    const TH = threaded(); for (const q of PT.list) { const shut = visLocked(q.id), want = !shut && !!T.active[q.id] && !locked(q.id) && !!drillOf(T.task[q.id]) ? 1 : 0, wantG = !shut && (want || (TH[q.id] && !locked(q.id))) ? 1 : 0; q.lv = gap ? want : q.lv + Math.max(-step, Math.min(step, want - q.lv)); q.lg = gap || q.lg == null ? wantG : q.lg + Math.max(-step, Math.min(step, wantG - q.lg)); const lv = q.lv * q.lv * (3 - 2 * q.lv), lg = q.lg * q.lg * (3 - 2 * q.lg); /* (lg: the port glow - a drill link OR a Thread in the slot; lv: the drill's rising motes) */
       const pu = 0.5 + 0.5 * Math.sin(t * P.pulseHz * Math.PI * 2 + q.i * 0.9); q.bore.material.opacity = lg * (P.boreMin + (P.bore - P.boreMin) * pu); q.rim.material.opacity = lg * (P.rimMin + (P.rim - P.rimMin) * pu); q.bore.visible = q.rim.visible = lg > 0.001;
       const a = slotAnchor(q.id), ph = q.i * 0.7, top = a ? a.y + Math.sin(t * Sg.bobHz * Math.PI * 2 + ph) * Sg.bob - SM.below : 1, y0 = (origin ? origin.y : 0) + SM.y0, H = Math.max(0.1, top - y0), H0 = Math.max(0.1, C.HOVER_Y - SM.below - SM.y0); /* (the phase runs on the rest height H0 so the bob never jolts the motes; their heights stretch to the bobbing circle) */
       for (let k = 0; k < SN; k++) { const j = (q.k0 + k) * 3, u = ((t * SM.speed / H0) + k / SN + q.i * 0.137) % 1, al = lv * ss01(0, SM.fadeIn, u) * (1 - ss01(1 - SM.fadeOut, 1, u)), ang = (u * SM.twist + k / SN) * Math.PI * 2 + q.i, rr = SM.sway * (0.6 + 0.4 * Math.sin(u * Math.PI));
@@ -135,13 +165,15 @@ const LumenCircle = (() => {
   // (thread_equip_v1, 3 Dec) a slot with a Thread / Braid in it also shows its levitating circle, and each Thread drifts up to it as a strand (src/threads/strands.js)
   const threaded = () => { const o = {}; if (typeof ThreadKit !== 'undefined') for (const f of ThreadKit.filled()) o[f.slot] = true; return o; };
   function strandEnds(id) { const g = SG.room[id], s = BY[id]; if (!g || !g.visible || !s || !origin) return null; const L = local(s); return { a: { x: origin.x + L.x, y: origin.y + C.STREAM.y0 - 0.02, z: origin.z + L.z }, b: { x: g.position.x, y: g.position.y - THREADS_CFG.STRAND.TOP_GAP, z: g.position.z } }; }
-  function tickRoom(t) { sync(); if (!SG.roomPar) return; const T = st(), TH = threaded(); C.SLOTS.forEach((s, i) => { const on = (!!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id])) || (!!TH[s.id] && !locked(s.id)); let g = SG.room[s.id];
+  function tickRoom(t) { sync(); if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); const lvNow = typeof Combat !== 'undefined' && Combat.level ? Combat.level() : null; if (lvNow != null && lvNow !== LK.lastLv) refreshLook(); if (!SG.roomPar) return; const T = st(), TH = threaded(); C.SLOTS.forEach((s, i) => { const on = !visLocked(s.id) && ((!!T.active[s.id] && !locked(s.id) && !!drillOf(T.task[s.id])) || (!!TH[s.id] && !locked(s.id))); let g = SG.room[s.id];
     if (!on) { if (g) g.visible = false; return; } if (!g) { g = SG.room[s.id] = makeSigil(C.SIGIL.r, 1, 'lumenSigil:' + s.id); SG.roomPar.add(g); } const a = slotAnchor(s.id); if (a) place3(g, a, t, i * 0.7); else g.visible = false; }); tickPorts(t, T); if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickRoom(SG.roomPar, t, strandEnds); }
   // links still sync while she is out on the map; no symbol circle is spawned over the drill (t857u / t858u)
   function clearMapSigils() { for (const k in SG.map) { const g = SG.map[k]; g.visible = false; if (g.parent) g.parent.remove(g); } SG.map = {}; }
   function tickMap(dt) { sync(); clearMapSigils(); }
-  window.addEventListener('hd:lumencircle', () => { const T = st(), TH = threaded(); for (const k in SG.room) if (!T.active[k] && !TH[k]) SG.room[k].visible = false; clearMapSigils(); });
+  window.addEventListener('hd:lumencircle', () => { const T = st(), TH = threaded(); for (const k in SG.room) if (!T.active[k] && !TH[k]) SG.room[k].visible = false; clearMapSigils(); refreshLook(); });
+  window.addEventListener('hd:combat', () => { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); refreshLook(); });
+  window.addEventListener('hd:threads', refreshLook);
   function sigils() { const o = { room: {}, map: {} }; for (const w of ['room', 'map']) for (const k in SG[w]) { const g = SG[w][k]; o[w][k] = { visible: g.visible, inScene: !!g.parent, pos: g.position.toArray().map((v) => +v.toFixed(3)), at: g.userData.at || null, task: g.userData.task || null }; } return o; }
   function place(p) { origin = p ? { x: p.x, y: p.y || 0, z: p.z } : null; }
-  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, ports, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
+  return { CFG: C, gated, link, unlink, linkOf, linkable, sync, drillMul, drillWorld, openPicker, mountRoom, tickRoom, tickMap, sigils, ports, looks, refreshLook, slot, slots, setActive, setTask, unlock, lock, isLocked: locked, setTaskAnchor, slotAnchor, taskAnchor, hoverAnchors, place, get origin() { return origin ? Object.assign({}, origin) : null; } };
 })();
