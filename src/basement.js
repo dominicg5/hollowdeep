@@ -11,8 +11,8 @@
    Built into CharView's Ledge scene (src/char3d.js: makeHome / iaHome / homeTick / the home render branch); this file owns the numbers, the meshes and
    the public API:
      Basement.area()            -> 'ledge' | 'basement' (saved: S.basement = { v, area } only while she is down there)
-     Basement.enter({instant})  -> cream-gold flash, then she is in the meadow (instant: switch at once); false if the Ledge isn't open / busy
-     Basement.exit({instant})   -> cream-gold flash, then she is back by the Ledge hole (instant: switch at once)
+     Basement.enter({instant})  -> walk to the Ledge ladder's foot, then a cream-gold flash into the meadow (instant: switch at once); false if the Ledge isn't open / busy
+     Basement.exit({instant})   -> walk to the sky ladder's foot, then a cream-gold flash back to the Ledge hole (instant: switch at once)
      Basement.busy()            -> a fade transition is playing
    Events on window: 'hd:basement' { detail: { area, phase: 'leave' | 'switch' | 'arrive', instant } }. ---------- */
 const BASEMENT_CFG = {
@@ -25,13 +25,14 @@ const BASEMENT_CFG = {
   HOLE: { x: 1.6, z: -5.6, r: 0.62, depth: 2.5, rim: 0.03, ringIn: 0.74, ringOut: 1.22, aureole: 1.7, column: 1.7, motes: 16 },
   LADDER: { w: 0.58, gap: 0.3, rail: 0.06, rung: 0.035, top: 1.15, back: -0.06 }, // shared by both ladders; top = how far the Ledge ladder stands up out of the hole; back = its offset behind the hole centre
   // Dominic, 3 Dec: "10x the width" (100x the floor area). SCALE multiplies the original radius R0; R / walkR / beastR / post count / exit foot all follow it.
-  // Grass and flower *budgets* stay at the original counts (one instanced mesh each) and follow her in a scatterR disc, so draw cost stays near today's.
+  // No instanced grass blades (Dominic: "the grass sticking out of the ground is unnecessary"). Flowers follow her in a scatterR disc; posts and rocks are instanced.
   SCALE: 10,
   // the meadow (its own frame, centred on the origin; the Ledge rooms are hidden while she is here)
-  MEADOW: { R0: 17, R: 17 * 10, wallH: 5.4, base: 0.55, posts: 20 * 10, lanterns: 10, seg: 240, tiles: 8, walkIn: 0.95, ground: 4, grass: 700, flowers: 90, rocks: 24, crystals: 16, sky: 420, scatterR: 16.5, beastR: 17 * 10 - 4, fog: [0xf4e2b8, 55, 230], bg: 0xf4e2b8 },
+  MEADOW: { R0: 17, R: 17 * 10, wallH: 5.4, base: 0.55, posts: 20 * 10, lanterns: 10, seg: 240, tiles: 8, walkIn: 0.95, ground: 4, flowers: 90, rocks: 24, crystals: 16, sky: 420, scatterR: 16.5, beastR: 17 * 10 - 4, fog: [0xf4e2b8, 55, 230], bg: 0xf4e2b8 },
   EXIT: { x: 0, z: -2.6 * 10, top: 7.6, r: 1.25, beam: 0.85, beamLift: 2.0 }, // the sky ladder's foot (scaled with the meadow) and the opening; beamLift keeps the shaft off the grass
-  // her arrival spots (personal-scale, not multiplied): she stands in front of the hole / the sky ladder
-  SPOT: { ledge: 0.42, meadow: 0.62 },
+  // her arrival spots (personal-scale, not multiplied): she stands in front of the hole / the sky ladder, at its foot (not on the ladder).
+  // arrive = how close she must be to that foot before the flash (Dominic: walk up to the ladder first; already there = skip right away)
+  SPOT: { ledge: 0.42, meadow: 0.62, arrive: 0.35 },
   // cream-gold flash only (seconds); she does not climb or sink
   CLIMB: { flashOut: 0.4, flashIn: 0.5 },
   CAM: { el: 0.3, d: 9.5, dMax: 85, far: 700, ledgeEl: 0.75, ledgeD: 12, wallPad: 1.2 },
@@ -113,20 +114,17 @@ const Basement = (() => {
     { const top = K.toon(C.COL.brassL), above = mergeBoxes(ladderBoxes(-0.02, L.top, L)), below = mergeBoxes(ladderBoxes(-H.depth + 0.05, 0.0, L), fadeToLight(C.COL.brassD, -H.depth + 0.05, 1.5, -1));
       const mt = K.part(lad, above, top, [0, 0, 0], null, null, { shadow: true }); mt.name = 'basementLadderTop'; for (const s of [-1, 1]) K.part(lad, new THREE.SphereGeometry(L.rail * 0.75, 10, 8), top, [s * L.w / 2, L.top, 0]);
       const mb = new THREE.Mesh(below, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); mb.name = 'basementLadderDeep'; lad.add(mb); }
-    // the bright gold rim, the floor aureole (the sky opening's colour), the flat teal rune ring, the column of light and the motes
-    { const rim = new THREE.Mesh(new THREE.TorusGeometry(H.r + H.rim * 0.4, H.rim, 8, 56), new THREE.MeshBasicMaterial({ color: C.COL.rim, fog: false })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.004; rim.name = 'basementRim'; rim.castShadow = false; g.add(rim); }
-    const aur = new THREE.Mesh(new THREE.RingGeometry(H.r * 0.98, H.aureole, 48, 1), new THREE.MeshBasicMaterial({ map: aureoleTex(H.r / H.aureole), color: C.COL.gold, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    ringUV(aur.geometry, H.aureole); aur.rotation.x = -Math.PI / 2; aur.position.y = 0.003; aur.renderOrder = 2; aur.raycast = () => {}; aur.name = 'basementAureole'; g.add(aur);
+    // a quiet brass lip on the hole (not a glowing white ring), the flat teal rune ring on the floor, a soft glow with no ring edge, and motes
+    { const rim = new THREE.Mesh(new THREE.TorusGeometry(H.r + H.rim * 0.4, H.rim, 8, 56), new THREE.MeshBasicMaterial({ color: C.COL.brassD, fog: false })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.004; rim.name = 'basementRim'; rim.castShadow = false; g.add(rim); }
     const runes = runeRing(H.ringOut, 1); runes.rotation.x = -Math.PI / 2; runes.position.y = 0.006; g.add(runes);
-    const col = lightColumn(H.r * 0.92, H.r * 1.25, H.column, C.COL.light, 0.36, false); col.position.y = H.column / 2 - 0.05; g.add(col);
+    const col = glow(g, C.COL.light, H.r * 2.1, 0.55, new THREE.Vector3(0, 0.28, 0)); col.name = 'basementHoleGlow'; // soft billboard, no ring/torus/cylinder edge
     const mo = motes(H.motes, 77, C.COL.light, 0.06); g.add(mo);
     // a tap target over the hole (invisible) so tapping the light / ladder / ring all work
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(H.ringOut, H.ringOut, L.top + 0.2, 16), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = (L.top + 0.2) / 2; hit.name = 'basementHit'; g.add(hit);
     if (obs) obs.push({ x: H.x, z: H.z, r: H.r + 0.05, bsHole: true });
-    const E = { g, lad, runes, aur, col, mo, bloom, bloom2, hit, cx: H.x, cz: H.z, ladZ: H.z + L.back };
+    const E = { g, lad, runes, col, mo, bloom, bloom2, hit, cx: H.x, cz: H.z, ladZ: H.z + L.back };
     E.spot = { x: H.x, z: H.z + H.r + C.SPOT.ledge }; return E; }
-  function tickEntrance(E, t) { if (!E) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); E.runes.material.opacity = 0.82 + 0.18 * pu; E.aur.material.opacity = 0.8 + 0.15 * pu; E.col.material.opacity = 0.85 + 0.15 * Math.sin(t * 2.6);
-    E.bloom.material.opacity = 0.85 + 0.12 * pu; tickMotes(E.mo, t, C.HOLE.r * 0.9, 1.6, -0.2, 1); }
+  function tickEntrance(E, t) { if (!E) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); E.runes.material.opacity = 0.82 + 0.18 * pu; E.col.material.opacity = 0.45 + 0.12 * pu; E.bloom.material.opacity = 0.85 + 0.12 * pu; tickMotes(E.mo, t, C.HOLE.r * 0.9, 1.6, -0.2, 1); }
   // the shaft's inside: smooth dark bronze under the rim, darkest a little way down, then warming into the cream-gold light at the bottom; faint rings + streaks so it reads as a deep round wall
   let SHAFT_TX = null;
   function shaftTex() { if (SHAFT_TX) return SHAFT_TX; const r = rnd(808); SHAFT_TX = canvasTex(256, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); /* canvas top = v 1 = the rim */
@@ -153,14 +151,10 @@ const Basement = (() => {
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; m.raycast = () => {}; m.name = 'basementSky'; g.add(m); }
     const sunDir = new THREE.Vector3(-0.55, 0.62, -0.56).normalize(), sunS = M.sky / 85; glow(g, 0xfff3c4, 22 * sunS, 0.95, sunDir.clone().multiplyScalar(M.sky * 0.9)).renderOrder = -9; glow(g, 0xffffff, 7 * sunS, 1, sunDir.clone().multiplyScalar(M.sky * 0.89)).renderOrder = -9;
     { const ct = cloudTex(); for (let i = 0; i < 9; i++) { const a = r() * TAU, el = 0.16 + r() * 0.3, d = M.sky * 0.85, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.92, depthWrite: false, fog: false })); s.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d); const sc = (14 + r() * 14) * sunS; s.scale.set(sc, sc * 0.42, 1); s.renderOrder = -8; s.raycast = () => {}; g.add(s); } }
-    // the ground: a grass disc a little past the wall, tufts and flowers (instanced), a few rocks (solid to her), teal crystals at the wall foot
+    // the ground: a grass-texture disc a little past the wall (no sticking-up blades), flowers (instanced), a few rocks (solid to her), teal crystals at the wall foot
     { const tx = new THREE.TextureLoader().load('assets/t_grass.webp'); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(M.R / 2.2, M.R / 2.2); tx.anisotropy = 4;
       const gm = new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(0xd6ef9a) }); const gd = new THREE.Mesh(new THREE.CircleGeometry(M.R + M.ground, 160), gm); gd.rotation.x = -Math.PI / 2; gd.receiveShadow = true; gd.name = 'basementGround'; g.add(gd); }
-    { const blade = new THREE.BufferGeometry(), v = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI + 0.3, s = Math.sin(a), c = Math.cos(a), w = 0.035, h = 0.18 + (k % 2) * 0.07, lean = 0.05 * (k - 2); v.push(-c * w, 0, -s * w, c * w, 0, s * w, lean * c, h, lean * s); } blade.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); blade.computeVertexNormals();
-      const tm = K.toon(0x6f9a3c, null, { side: THREE.DoubleSide }), im = new THREE.InstancedMesh(blade, tm, M.grass), o = new THREE.Object3D(), cc = new THREE.Color();
-      const seeds = []; // placed in a scatterR disc around the exit ladder, then follow her (same budget as the old 17 m meadow)
-      for (let i = 0; i < M.grass; i++) { let x, z; do { const a = r() * TAU, rr = Math.sqrt(r()) * M.scatterR; x = X.x + Math.cos(a) * rr; z = X.z + Math.sin(a) * rr; } while (Math.hypot(x - X.x, z - X.z) < 0.6 || Math.hypot(x, z) > M.R - 0.3); const rot = r() * TAU, s = 0.7 + r() * 0.9, sy = s * (0.8 + r() * 0.6); seeds.push({ rot, s, sy }); o.position.set(x, 0, z); o.rotation.set(0, rot, 0); o.scale.set(s, sy, s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.15, 0.3 + r() * 0.14)); }
-      im.instanceMatrix.needsUpdate = true; im.raycast = () => {}; im.castShadow = false; im.frustumCulled = false; im.name = 'basementGrass'; im.userData.seeds = seeds; g.add(im);
+    { const o = new THREE.Object3D(), cc = new THREE.Color();
       const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), M.flowers), fseeds = [];
       for (let i = 0; i < M.flowers; i++) { let x, z; do { const a = r() * TAU, rr = Math.sqrt(r()) * M.scatterR; x = X.x + Math.cos(a) * rr; z = X.z + Math.sin(a) * rr; } while (Math.hypot(x - X.x, z - X.z) < 0.7 || Math.hypot(x, z) > M.R - 0.5); const s = 0.8 + r() * 0.7, y = 0.11 + r() * 0.06; fseeds.push({ s, y }); o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(s); o.updateMatrix(); fl.setMatrixAt(i, o.matrix); fl.setColorAt(i, cc.set([0xf3d34a, 0xfff6e8, 0xf0a640, 0xe8e0ff][i % 4])); }
       fl.raycast = () => {}; fl.castShadow = false; fl.frustumCulled = false; fl.name = 'basementFlowers'; fl.userData.seeds = fseeds; g.add(fl); }
@@ -202,16 +196,13 @@ const Basement = (() => {
     const walkR = M.R - M.walkIn, Mo = { g, wall, ex, sBloom, beam, smo, disc, hit, obs, walkR, R: M.R, beastR: M.beastR, fog: new THREE.Fog(M.fog[0], M.fog[1], M.fog[2]), bg: new THREE.Color(M.bg), ladZ: X.z };
     Mo.spot = { x: X.x, z: X.z + C.SPOT.meadow }; return Mo; }
   function tickMeadow(Mo, t, gnd) { if (!Mo) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); Mo.sBloom.material.opacity = 0.38 + 0.1 * pu; Mo.beam.material.opacity = 0.75 + 0.15 * Math.sin(t * 2.3); tickMotes(Mo.smo, t, 0.7, C.EXIT.top - (C.EXIT.beamLift || 2) - 0.4, (C.EXIT.beamLift || 2), 1); if (gnd) tickScatter(Mo, gnd.x, gnd.z); }
-  // keep the grass / flower budget around her (a disc of radius scatterR, same density as the original 17 m meadow)
-  function tickScatter(Mo, px, pz) { const M = C.MEADOW, X = C.EXIT, o = new THREE.Object3D(), rad = M.scatterR, lim = M.R - 0.3;
-    const recyc = (im, kind, far) => { if (!im) return; const sd = im.userData.seeds; let moved = 0;
-      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, o.matrix); const x0 = o.matrix.elements[12], z0 = o.matrix.elements[14]; if (Math.hypot(x0 - px, z0 - pz) < far) continue;
-        let x, z, k = 0; do { const a = Math.random() * TAU, rr = rad * (0.25 + Math.random() * 0.75); x = px + Math.cos(a) * rr; z = pz + Math.sin(a) * rr; } while ((Math.hypot(x - X.x, z - X.z) < 0.6 || Math.hypot(x, z) > lim) && ++k < 8);
-        if (k >= 8) continue; const s = sd && sd[i]; o.position.set(x, kind === 'fl' ? (s && s.y || 0.12) : 0, z);
-        if (kind === 'fl') { o.rotation.set(0, 0, 0); o.scale.setScalar(s && s.s || 1); } else { o.rotation.set(0, s && s.rot || 0, 0); o.scale.set(s && s.s || 1, s && s.sy || 1, s && s.s || 1); }
-        o.updateMatrix(); im.setMatrixAt(i, o.matrix); moved++; }
-      if (moved) im.instanceMatrix.needsUpdate = true; };
-    recyc(Mo.g.getObjectByName('basementGrass'), 'gr', rad * 1.2); recyc(Mo.g.getObjectByName('basementFlowers'), 'fl', rad * 1.2); }
+  // keep the flower budget around her (a disc of radius scatterR); no instanced grass blades
+  function tickScatter(Mo, px, pz) { const M = C.MEADOW, X = C.EXIT, o = new THREE.Object3D(), rad = M.scatterR, lim = M.R - 0.3, im = Mo.g.getObjectByName('basementFlowers');
+    if (!im) return; const sd = im.userData.seeds; let moved = 0;
+    for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, o.matrix); const x0 = o.matrix.elements[12], z0 = o.matrix.elements[14]; if (Math.hypot(x0 - px, z0 - pz) < rad * 1.2) continue;
+      let x, z, k = 0; do { const a = Math.random() * TAU, rr = rad * (0.25 + Math.random() * 0.75); x = px + Math.cos(a) * rr; z = pz + Math.sin(a) * rr; } while ((Math.hypot(x - X.x, z - X.z) < 0.6 || Math.hypot(x, z) > lim) && ++k < 8);
+      if (k >= 8) continue; const s = sd && sd[i]; o.position.set(x, s && s.y || 0.12, z); o.rotation.set(0, 0, 0); o.scale.setScalar(s && s.s || 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); moved++; }
+    if (moved) im.instanceMatrix.needsUpdate = true; }
   let CLOUD_TX = null;
   function cloudTex() { if (CLOUD_TX) return CLOUD_TX; const r = rnd(55); CLOUD_TX = canvasTex(256, 128, (x, w, h) => { for (let i = 0; i < 16; i++) { const cx = 40 + r() * 176, cy = 60 + (r() - 0.3) * 30, rr = 18 + r() * 30, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.6, 'rgba(255,250,240,0.55)'); g.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'source-atop'; const sh = x.createLinearGradient(0, 40, 0, 110); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(214,180,150,0.45)'); x.fillStyle = sh; x.fillRect(0, 0, w, h); }); CLOUD_TX.wrapS = CLOUD_TX.wrapT = THREE.ClampToEdgeWrapping; return CLOUD_TX; }
   // one tile of the painted wall: a sunset field (sky, sun, clouds, far purple mountains, a tree line, green fields), brush streaks, plank seams, peeling paint low down
