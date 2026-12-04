@@ -16,6 +16,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const C = CREVICE_MIST_CFG, I = CreviceMist.info(), B = CreviceMist.band(), G = CreviceMist.group, out = { I, B, n: C.LAYERS.length, outside: 0, verts: 0, vis0: G.visible, seaOpaque: true, bankSoft: true };
       for (const m of G.children) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { out.verts++; if (hollowDist(P.getX(i), P.getZ(i)) > 0) out.outside++; } }
       for (const s of CreviceMist.sheets) { if (s.L.kind === 'sea') { if (s.m.transparent) out.seaOpaque = false; } else if (!s.m.transparent) out.bankSoft = false; }
+      out.tris = G.children.reduce((a, m) => a + m.geometry.index.count / 3, 0); const u0 = CreviceMist.sheets[0].m.uniforms, T = W.heartwood; out.keepY = u0.uKeepY.value; out.treeBase = T.base; out.keepOk = !!T && Math.abs(u0.uKeep.value.x - T.x) < 1 && Math.abs(u0.uKeep.value.y - T.y) < 1 && u0.uKeepY.value < T.base;
       // the bottom must be hidden: march a ray from many rim-height viewpoints to points on the pit floor / lower wall; it has to meet cloud before it reaches them.
       const t = performance.now() / 1000, rimY = C.PIT_TOP + 10, seen = [], hid = [];
       const t0 = (typeof CreviceMist.clock === 'function') ? CreviceMist.clock() : undefined;
@@ -36,9 +37,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       CreviceMist.setEnabled(false); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); out.offVis = G.visible; CreviceMist.setEnabled(true); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); out.onAgain = CreviceMist.enabled;
       return out; });
     const B = r.B; console.log(JSON.stringify({ band: B, verts: r.verts, drift: r.drift, rays: [r.visible, r.total], worstCover: r.worstCover, relief: r.relief, moves: r.moves }));
-    ok(r.I.built && r.I.sheets === r.n && r.n >= 3, `one cloud layer per data-table row, at least three (${r.I.sheets}/${r.n})`);
+    ok(r.I.built && r.I.sheets === r.n && r.n >= 5, `one cloud layer per data-table row, a fuller stack of at least five (${r.I.sheets}/${r.n})`);
+    ok(B.seaBase >= 300 && B.cloudTop >= 1300, `the deck is raised up out of the Hollow: sea base ${B.seaBase.toFixed(0)} (>= 300), highest top ${B.cloudTop.toFixed(0)} (>= 1300) on a rim at 1800`);
+    ok(r.tris <= 45000 && r.n <= 6, `mobile budget: ${r.n} meshes, ${r.tris} triangles (<= 45000)`);
+    ok(r.keepOk, `the Lumen Tree keep-out is set: clouds capped at ${r.keepY} under its trunk base ${r.treeBase}`);
     ok(B.cloudTop <= B.safeTop, `every cloud top stays under the rim safety line (${B.cloudTop.toFixed(0)} <= ${B.safeTop.toFixed(0)})`);
-    ok(B.layers.length >= 3 && new Set(B.layers.map((l) => Math.round(l.base / 100))).size >= 3, 'layers sit at clearly different heights');
+    ok(B.layers.length >= 5 && new Set(B.layers.map((l) => Math.round(l.base / 100))).size >= 5, 'layers sit at clearly different heights');
     ok(r.outside === 0, 'every vertex is inside the Hollow outline (over the pit, none out over the plateau or valley)');
     ok(r.seaOpaque && r.bankSoft, 'the sea is an opaque surface and the banks are soft-edged');
     ok(r.total > 50 && r.visible === 0, `the bottom is hidden: no sight line from a rim viewpoint reaches the floor (${r.visible} of ${r.total} reach it)`);
