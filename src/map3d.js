@@ -184,7 +184,7 @@ const M3 = (() => {
   /* the fishing sites (fishing_sites.js): each opening gets the crevice look - a grassy rounded lip, then strata rock bulging and receding down into fog-dark depths and a
      closed floor - its own mesh (not a creviceChunk), cut from the ground by crevMask */
   let fishMesh = null;
-  function fishShafts() { if (fishMesh) { scene.remove(fishMesh); fishMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); fishMesh = null; }
+  function fishShafts() { if (fishMesh) { scene.remove(fishMesh); fishMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.name === 'fishCloud') o.material.dispose(); }); fishMesh = null; }
     if (typeof FishSites === 'undefined') return;
     const pos = [], col = [], uv = [], idx = [];
     const PROFS = [[1.0, 3.5, -1], [1.0, 0, 0.012], [0.985, 0, 0.04], [0.95, 0, 0.1], [0.9, 0, 0.22], [0.84, 0, 0.38], [0.77, 0, 0.58], [0.68, 0, 0.8], [0.58, 0, 1]];
@@ -202,7 +202,86 @@ const M3 = (() => {
     const mat = new THREE.MeshLambertMaterial({ map: strataTex(), vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
     fishMesh = new THREE.Group(); fishMesh.name = 'fishShafts';
     for (const g of splitGeo(geo, 8000)) { g.computeBoundingSphere(); hdFreeGeo(g); const m = new THREE.Mesh(g, mat); m.name = 'fishShaft'; m.receiveShadow = true; m.castShadow = true; fishMesh.add(m); }
-    geo.dispose(); scene.add(fishMesh); }
+    geo.dispose(); fishClouds(fishMesh); scene.add(fishMesh); }
+  /* (Dominic) a wavy ocean of white clouds inside each opening, stacked higher and lower so the shaft has no visible floor - the fish will live in it */
+  function fishClouds(grp) {
+    const VS = [
+      'uniform float uTime, uAmp, uPh;',
+      'attribute float aIn;',
+      'varying float vIn, vH;',
+      'varying vec2 vUv;',
+      'varying vec3 vW;',
+      '#include <common>',
+      '#include <fog_pars_vertex>',
+      'float wave(vec2 p, float t) {',
+      '  float w = 1.15 * sin(p.x * 0.012 + t * 0.28 + uPh) * cos(p.y * 0.011 + t * 0.20);',
+      '  w += 0.7 * sin(p.x * 0.028 - t * 0.24 + 1.7 + uPh) * sin(p.y * 0.025 + t * 0.17);',
+      '  w += 0.35 * sin((p.x + p.y) * 0.05 + t * 0.38 + uPh * 1.3);',
+      '  w += 0.18 * sin(p.x * 0.07 - p.y * 0.06 + t * 0.5);',
+      '  return w;',
+      '}',
+      'void main() {',
+      '  vUv = uv; vIn = aIn;',
+      '  float h = uAmp * wave(position.xz, uTime); vH = h;',
+      '  vec3 p = position + vec3(0.0, h, 0.0);',
+      '  vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;',
+      '  vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;',
+      '  #include <fog_vertex>',
+      '}'
+    ].join('\n');
+    const FS = [
+      'uniform float uTime, uSoft, uAmp;',
+      'uniform vec3 uLit, uShade;',
+      'varying float vIn, vH;',
+      'varying vec2 vUv;',
+      '#include <common>',
+      '#include <fog_pars_fragment>',
+      'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }',
+      'float fbm(vec2 p) { return n2(p) * 0.6 + n2(p * 2.17) * 0.3 + n2(p * 4.3) * 0.1; }',
+      'void main() {',
+      '  float fluff = fbm(vUv * 4.2 + vec2(uTime * 0.035, -uTime * 0.028));',
+      '  float hN = clamp(0.5 + 0.55 * vH / max(uAmp, 1.0), 0.0, 1.0);',
+      '  vec3 col = mix(uShade, uLit, 0.28 + 0.72 * hN);',
+      '  col = mix(col, uLit, 0.18 * fluff);',
+      '  float edge = smoothstep(0.0, 0.2, vIn);',
+      '  float islands = smoothstep(uSoft * 0.35, uSoft * 0.35 + 0.28, fluff + 0.35 * hN);',
+      '  float alpha = edge * mix(0.98, islands, clamp(uSoft * 1.15, 0.0, 1.0));',
+      '  if (alpha < 0.08) discard;',
+      '  gl_FragColor = vec4(col, alpha);',
+      '  #include <fog_fragment>',
+      '}'
+    ].join('\n');
+    const mkMat = (soft, write, ph, amp) => new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        uTime: { value: 0 }, uAmp: { value: amp }, uPh: { value: ph }, uSoft: { value: soft },
+        uLit: { value: new THREE.Color(1.0, 1.0, 1.0) }, uShade: { value: new THREE.Color(0.58, 0.68, 0.84) }
+      }]),
+      vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: write, depthTest: true, side: THREE.DoubleSide, fog: true
+    });
+    const profAt = (dz) => { const P = [[0, 1], [0.04, 0.985], [0.1, 0.95], [0.22, 0.9], [0.38, 0.84], [0.58, 0.77], [0.8, 0.68], [1, 0.58]];
+      for (let i = 1; i < P.length; i++) if (dz <= P[i][0]) { const t = (dz - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t; } return 0.58; };
+    // four decks: a deep opaque sea that hides the floor, a rolling mid ocean, a bank above it, and high broken wisps
+    const LAYERS = [
+      { dz: 0.28, amp: 70, soft: 0.04, write: true,  ph: 0.2,  inset: 0.95 },
+      { dz: 0.16, amp: 90, soft: 0.12, write: true,  ph: 1.1,  inset: 0.90 },
+      { dz: 0.10, amp: 64, soft: 0.55, write: false, ph: 2.4,  inset: 0.78 },
+      { dz: 0.06, amp: 48, soft: 0.82, write: false, ph: 3.6,  inset: 0.64 }
+    ];
+    for (const s of FishSites.TABLE) {
+      const top = meshH(s.x, s.y), D = s.depth * 6.35, n = s.kind === 'slot' ? 80 : 64, rings = 16, ring = FishSites.outline(s, n);
+      for (const L of LAYERS) {
+        const rad = s.hw * profAt(L.dz) * L.inset, y0 = top - 1.6 - D * L.dz;
+        const pos = [], uv = [], ain = [], idx = [];
+        for (let r = 0; r <= rings; r++) { const f = r / rings;
+          for (let i = 0; i < n; i++) { const p = ring[i], x = p.sx + p.ox * rad * f, z = p.sy + p.oy * rad * f;
+            pos.push(x, y0, z); uv.push(f * Math.cos(i / n * Math.PI * 2), f * Math.sin(i / n * Math.PI * 2)); ain.push(1 - f); } }
+        for (let r = 0; r < rings; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + i, d = (r + 1) * n + j; idx.push(a, c, b, b, c, d); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aIn', new THREE.Float32BufferAttribute(ain, 1)); g.setIndex(idx); g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, mkMat(L.soft, L.write, L.ph + s.x * 0.001, L.amp)); m.name = 'fishCloud'; m.frustumCulled = true; grp.add(m);
+      }
+    }
+  }
   function buildCrevices() { if (CRV.mesh) { scene.remove(CRV.mesh); CRV.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const pos = [], col = [], uv = [], idx = []; let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     // wall profile across the crack, from the left lip down to the floor and up to the right lip: [offset as a fraction of the half-width (+ extra units), depth fraction]
@@ -1186,6 +1265,7 @@ diffuseColor *= sdc;
     ringGlow.position.set(h.x, gy + w * 0.3, h.y); ringGlow.scale.setScalar(w * 2.4); ringGlow.material.opacity = 0.35 + 0.2 * p2; ring.visible = !st.camOv; ringGlow.visible = false; /* Explore: no map-scale 'your home' ring and glow orb hovering round the house at character scale */
     // mole
     const mole = currentMole(); moleSpr.visible = !!mole; if (mole) moleSpr.position.set(mole.x, meshH(mole.x, mole.y) + Math.sin(t * 3) * 3, mole.y);
+    if (fishMesh) fishMesh.traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uTime) u.uTime.value = t; }); // the fishing-site cloud ocean rolls slowly
     // clouds drift high above
     const wx = weatherNow(t); for (const c of clouds) { const u = c.userData, a = u.a + t * u.sp * 0.1; c.position.set(Math.cos(a) * u.r, 2600 + u.sz * 0.2, Math.sin(a) * u.r); c.material.opacity = (wx.type === 'cloud' ? 0.55 : 0.32) * (1 - night * 0.6) * clamp((D - 1500) / 4000, 0, 1); }
     updateModels(t, cam, night, pulse, LC);

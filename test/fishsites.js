@@ -17,7 +17,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   const R = await p.evaluate(() => {
     Explore.build();
-    const WS = FishSites.WS, out = { crev: CITY.crevices, n: FishSites.list().length, sites: {}, fishCells: Explore.NV.fishCells, cracks0: !!(W.cracks && W.cracks[0] && W.cracks[0].overlay) };
+    let clouds = 0; M3.scene.traverse((o) => { if (o.name === 'fishCloud') clouds++; });
+    const WS = FishSites.WS, out = { crev: CITY.crevices, n: FishSites.list().length, sites: {}, fishCells: Explore.NV.fishCells, clouds, cracks0: !!(W.cracks && W.cracks[0] && W.cracks[0].overlay) };
     const from = [0, 3200];
     for (const s of FishSites.list()) {
       const rec = { id: s.id, spot: s.spot, kind: s.kind, x: s.x, z: s.z, r: s.r || null, len: s.len || null, wid: s.wid || null, bearing: s.bearing || null, lip: s.lip, fishN: (FishSites.fish(s.id) || []).length, placeholder: (FishSites.fish(s.id) || []).length === 3 && (FishSites.fish(s.id) || []).every((f) => f && f.placeholder), frozen: !!(s.fish && Object.isFrozen && Object.isFrozen(s.fish)) };
@@ -72,6 +73,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   });
 
   ok(R.crev === false, 'CITY.crevices stays false');
+  ok(R.clouds >= 16, 'each opening holds a stacked cloud ocean (' + R.clouds + ' decks)');
   ok(R.n === 4 && R.fishCells > 0, 'four sites in the table, openings painted into the walk grid (' + R.fishCells + ' cells)');
   const want = {
     emberwound: { x: 9038.9, z: -2647.4, r: 28, lip: 8, spot: 'fish_emberwound' },
