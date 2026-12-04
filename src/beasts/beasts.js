@@ -1,7 +1,8 @@
 /* ---------- TETHER BEASTS (phases 1 + 2 + the Beast book): the roster, capture + pity, beast XP / level, active + idle assignment, binding spares into Beast Knots,
    the book's per-species seen / kills. Numbers: BEAST_CFG / BEAST_STATS (src/beasts/data.js); the book UI: src/beasts/book.js. Plan: hd-notes/beasts/PLAN.md.
-   State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
+   State: S.beasts = { v, bondAt, owned:[{uid,id,xp,at,bond,feed,nm}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
    knots, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
+   Tether Bond (pet_bond_v3.md): src/beasts/bond_data.js + bond.js (BeastBond) own the stars; stats() applies the pack + personal bonus, release() reports the stars lost.
    Hooks: WorldGolems.die -> onKill (every map kill), IdleCombat.settle -> settle (offline), load() -> migrate, Equip.state reads activeUid.
    Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'knots' | 'seen', ... }. Public API (the only place beast state is read or changed):
      owned() get(uid) count(id) name(id) info(id) level(b) xpToNext(b) stats(b|id, L)             the roster + a beast's maths
@@ -26,9 +27,11 @@ const Beasts = (() => {
   const down = new Set(); // uids passed out right now (not saved: a passed-out beast stands back up on reload)
 
   // ---- state + migration ----
+  const bondRow = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.clean(q) : { bond: 0 }); // Tether Bond fields of a row (src/beasts/bond.js): bond XP, today's feed ledger, a pet's name
+  const bondFlush = () => { try { if (typeof BeastBond !== 'undefined' && has()) BeastBond.accrue(Date.now()); } catch (e) {} }; // pay the idle Bond earned so far before an assignment changes
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
     const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
-    const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }); }
+    const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push(Object.assign({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }, bondRow(q))); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
     const m = {}; if (b.meter && typeof b.meter === 'object') for (const id of Object.keys(b.meter)) if (T[id] && !T[id].boss) m[id] = Math.max(0, Math.min(TOTAL - 1, +b.meter[id] || 0)); b.meter = m;
     const v1 = !(b.v >= 2), num = (o) => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const id of Object.keys(o)) if (T[id] && +o[id] > 0) r[id] = Math.floor(+o[id]); return r; };
@@ -36,7 +39,7 @@ const Beasts = (() => {
     if (v1) { b.caught = num(b.seen); b.seen = {}; if (b.knots == null) b.knots = Math.round(Math.max(0, +b.threads || 0) / C.KNOTS_FROM_THREADS); }
     b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
     for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
-    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
+    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V; b.bondAt = Math.max(0, Math.floor(+b.bondAt || 0));
     b.tree = typeof BeastTree !== 'undefined' ? BeastTree.clean(b.tree) : (b.tree && typeof b.tree === 'object' && !Array.isArray(b.tree) ? b.tree : {}); // (skill branch ranks: src/beasts/branch.js)
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
@@ -55,7 +58,9 @@ const Beasts = (() => {
   // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
   function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
-    const f = (i, k) => Math.round((d.base[i] + d.growth[i] * (L - 1)) * (1 + (bt ? bt.statBonus(k, ctx) : 0))); return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
+    // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
+    const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
+    const f = (i, k) => { let v = d.base[i] + d.growth[i] * (L - 1); if (pk && pk.T > 0) v = (v + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); if (ps) v *= 1 + ps; return Math.round(v * (1 + (bt ? bt.statBonus(k, ctx) : 0))); }; return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }
@@ -67,10 +72,10 @@ const Beasts = (() => {
   function unassign(uid) { const b = st(), w = where(uid); if (!w) return false; if (w.mode === 'active') b.active[w.slot] = null; else delete b.idle[w.slot]; return true; }
   const activeOpen = () => Math.min(C.ACTIVE_SLOTS, CB() && CB().beastSlots ? CB().beastSlots() : 1);
   const openIdleSlots = () => idleIds().filter(idleOpen);
-  function equipActive(uid, i) { const b = st(); if (!get(uid) || !(i >= 0 && i < activeOpen())) return false; unassign(uid); b.active[i] = uid; save_(); fire('assign', { uid, mode: 'active', slot: i }); return true; }
-  function unequipActive(i) { const b = st(), u = b.active[i]; if (u == null) return false; b.active[i] = null; save_(); fire('assign', { uid: u, mode: null }); return true; }
-  function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
-  function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
+  function equipActive(uid, i) { const b = st(); if (!get(uid) || !(i >= 0 && i < activeOpen())) return false; bondFlush(); unassign(uid); b.active[i] = uid; save_(); fire('assign', { uid, mode: 'active', slot: i }); return true; }
+  function unequipActive(i) { const b = st(), u = b.active[i]; if (u == null) return false; bondFlush(); b.active[i] = null; save_(); fire('assign', { uid: u, mode: null }); return true; }
+  function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; bondFlush(); unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
+  function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; bondFlush(); delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
   const activeUid = (i) => (i >= 0 && i < activeOpen() ? st().active[i] || null : null);
   const activeBeasts = () => st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean);
   const idleBeasts = () => { const b = st(); return openIdleSlots().map((k) => (b.idle[k] == null ? null : get(b.idle[k]))).filter(Boolean); };
@@ -91,7 +96,7 @@ const Beasts = (() => {
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
-  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
+  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now(), bond: 0 }; /* a catch starts at 0 Bond stars */ b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
   function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; const p0 = T[k.id] ? chance(k.id, src) : 0; tally(k.id, 1); // (the chance is read before this kill joins the run)
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
@@ -108,11 +113,11 @@ const Beasts = (() => {
     const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
   // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
-  const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
+  const bondXp = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.xpOf(q) : 0), worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
   function release(uid) { const b = st(), q = get(uid); if (!q) return { ok: false, why: 'none' }; if (where(uid)) return { ok: false, why: 'assigned' }; if (C.KEEP_LAST_COPY && count(q.id) < 2) return { ok: false, why: 'last' };
-    const lv = level(q); b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv }; }
-  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-level copy that is not out in a slot; none when it is the last copy or every spare is out
-  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
+    const lv = level(q), sr = bondXp(q) ? BeastBond.starsOf(q) : 0; b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, stars: sr, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv, stars: sr }; }
+  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-Bond, then lowest-level copy that is not out in a slot (a raised copy is kept); none when it is the last copy or every spare is out
+  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => bondXp(a) - bondXp(b) || a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
   function bind(id) { const q = spare(id); return q ? release(q.uid) : { ok: false, why: count(id) < 2 ? 'last' : 'assigned' }; }
   const knots = () => st().knots;
   function addKnots(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().knots += n; fire('knots', { n }); return n; }

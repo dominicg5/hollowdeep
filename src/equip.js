@@ -114,7 +114,7 @@ const Equip = (() => {
     return ''; }
   // (Beast book v2) a beast in its slot: Art has no filled beast slot yet, so the empty frame (slot_empty) + the beast's icon, the knot badge and its level (Art's mock 04)
   function petFull(uid, i) { const q = Beasts.get(uid), nm = Beasts.name(q.id), lv = Beasts.level(q);
-    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
+    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${typeof BeastBond !== 'undefined' ? BeastBond.starsHtml(BeastBond.xpOf(q)) : ''}${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
   function cmpHTML(c) { const L = C.LABEL, lab = `<b class="meLab">${L.companion}</b>`;
     if (!c) return `<button class="meSlot mePet meCmp" data-mecmp="1" aria-label="Pet: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
     const ico = c.icon ? `<img class="bkIc" src="${c.icon}" alt="" draggable="false">` : `<span class="meIco">\ud83d\udc3e</span>`;
