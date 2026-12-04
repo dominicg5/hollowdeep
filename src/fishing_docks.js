@@ -65,6 +65,8 @@ const FishDocks = (() => {
   // height (m, above the dock's base) of a part at local (u, v), or null if outside it; pad shrinks the part
   function partH(P, u, v, pad) { if (u < P.u[0] + pad || u > P.u[1] - pad || v < P.v[0] + pad || v > P.v[1] - pad) return null; if (P.kind === 'deck') return P.h[0]; const t = P.axis === 'v' ? (v - P.v[0]) / (P.v[1] - P.v[0]) : (u - P.u[0]) / (P.u[1] - P.u[0]); return P.h[0] + (P.h[1] - P.h[0]) * Math.max(0, Math.min(1, t)); }
   function localH(u, v, pad) { for (const P of C.PARTS) { const h = partH(P, u, v, pad || 0); if (h != null) return h; } return null; }
+  // the same, but eroded: the point must have deck on all sides within pad (the union's outer edge shrinks by pad; seams between parts stay open so the walk grid joins there)
+  function innerH(u, v, pad) { const h = localH(u, v, 0); if (h == null) return null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) if (localH(u + a * pad, v + b * pad, 0) == null) return null; return h; }
   // ---- walking: deck height under a point (world units), or null
   function deckAt(x, y) { if (!C.ON || !D) return null; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y), h = localH(u, v, 0); if (h != null) return d.h0 + h * WS; } return null; }
   function hit(x, y, pad) { if (!C.ON || !ensure()) return false; pad = pad || 0; const pm = pad / WS; for (const d of D) { if (Math.abs(x - d.cx) > d.reach + 400 + pad || Math.abs(y - d.cy) > d.reach + 400 + pad) continue; const [u, v] = local(d, x, y);
@@ -73,7 +75,7 @@ const FishDocks = (() => {
   // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
   function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = localH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
     return n; }
   // ---- the rails as solid circles (r 0.3 m, every 0.45 m): she cannot step off a deck or through a rail
   let COLS = null;
@@ -170,5 +172,5 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, list: () => ensure() || [], tick, deckAt, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
