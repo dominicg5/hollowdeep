@@ -66,19 +66,36 @@ const BeastBond = (() => {
   const nameOf = (x) => { const q = row(x); return q ? (q.nm && xpOf(q) >= MAX ? q.nm : Beasts.name(q.id)) : ''; };
   function rename(uid, name) { const q = row(uid); if (!q || xpOf(q) < MAX) return false; const t = String(name == null ? '' : name).replace(/[<>&"']/g, '').trim().slice(0, C.NAME_MAX); if (t) q.nm = t; else delete q.nm; fire('name', { uid: q.uid, id: q.id, stars: 5, src: 'name' }); return true; }
 
-  // ---- placeholder UI (Art draws the real stars: BOND_CFG.STAR_ART.src swaps them in) ----
+  // ---- star rows (Art's bond_stars_v1, via BOND_CFG.STAR_ART): only earned stars, centred; Bond 0 is empty; a partial shows progress to the next star ----
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sub = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
-  function css() { if (typeof document === 'undefined' || !document.head || document.getElementById('bdCss')) return; const A = C.STAR_ART, s = document.createElement('style'); s.id = 'bdCss';
-    s.textContent = `.bdSt{display:inline-flex;gap:1px;vertical-align:middle;line-height:1;font-size:12px;pointer-events:none}.bdSt i{font-style:normal;color:${A.color.empty}}.bdSt i.f{color:${A.color.full}}.bdSt.pet i{color:${A.color.pet}}.bdSt img{width:12px;height:12px;display:block}`
-      + `.bdP{margin:8px 0 0;padding:6px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px Georgia,serif;color:#f3e4c2}.bdP .bdSt{font-size:17px}.bdP .bdSt img{width:17px;height:17px}.bdP b{font:700 12px Georgia,serif;color:#f6e7c4}.bdP span.n{margin-left:auto;color:#cdb592}`
-      + `#meEq .mePet.full .bdSt{position:absolute;left:4px;bottom:4px}`; document.head.appendChild(s); }
-  function starsHtml(xp, o) { css(); const A = C.STAR_ART, n = stars(xp), pet = n >= C.STAR_AT.length, one = (st) => (A.src ? `<img src="${esc(A.src.replace('{state}', st))}" alt="" draggable="false">` : A.glyph[st]);
-    let h = ''; for (let i = 0; i < C.STAR_AT.length; i++) { const st = i < n ? (pet && i === C.STAR_AT.length - 1 ? 'pet' : 'full') : 'empty'; h += `<i class="${i < n ? 'f' : ''}">${one(st)}</i>`; }
-    return `<span class="bdSt${pet ? ' pet' : ''}" data-stars="${n}" role="img" aria-label="${sub(C.TEXT.stars, { n })}">${h}</span>`; }
+  function css() { if (typeof document === 'undefined' || !document.head || document.getElementById('bdCss')) return; const s = document.createElement('style'); s.id = 'bdCss';
+    s.textContent = `.bdSt{display:inline-flex;align-items:center;justify-content:center;gap:1px;vertical-align:middle;line-height:0;pointer-events:none}.bdSt i{display:block;font-style:normal}.bdSt img{width:var(--bdSz,16px);height:var(--bdSz,16px);display:block;object-fit:contain}`
+      + `.bdSt[data-stars="0"]{display:none!important}.bdP{margin:8px 0 0;padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:12px Georgia,serif;color:#f3e4c2;text-align:center}.bdP .bdSt{--bdSz:20px}.bdP b{font:700 12px Georgia,serif;color:#f6e7c4}.bdP span.n{margin-left:auto;color:#cdb592}`
+      + `#meEq .mePet.full .bdSt{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);--bdSz:14px}`
+      + `#bkBook .big .bdSt{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);--bdSz:18px}#bkBook .cell .bdSt{--bdSz:12px;margin:1px 0 0}`
+      + `.hbBond{display:flex;justify-content:center;margin:2px 0 3px}.hbBond .bdSt{--bdSz:16px}`
+      + `.bdTag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;z-index:8;text-shadow:0 1px 2px rgba(0,0,0,.7)}.bdTag .lv{font:700 11px/1 Georgia,serif;color:#f6e7c4;background:rgba(20,12,6,.55);border-radius:8px;padding:1px 6px}.bdTag .bdSt{--bdSz:14px}`
+      + `.bdTile{width:110px;padding:8px 6px 7px;border-radius:10px;background:linear-gradient(#f7ecd4,#e8d4ae);box-shadow:0 0 0 1.5px #8a6234,0 2px 6px rgba(0,0,0,.35);text-align:center;color:#2b1a10;font:12px Georgia,serif}.bdTile img.ic{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 2px}.bdTile .nm{font:700 12px/1.15 Georgia,serif}.bdTile .lv{font:700 11px Georgia,serif;color:#5f4a33;margin:2px 0 3px}.bdTile .bdSt{--bdSz:16px}`;
+    document.head.appendChild(s); }
+  // one Art asset: @3x is the iPhone source, with a 1x/2x/3x srcset
+  function artImg(kind) { const A = C.STAR_ART, f = A.files[kind]; if (!A.dir || !f) return ''; const src = `${A.dir}${f}@${A.prefer || 3}x${A.ext}`, set = (A.scales || [1, 2, 3]).map((n) => `${A.dir}${f}@${n}x${A.ext} ${n}x`).join(', ');
+    return `<img src="${esc(src)}" srcset="${esc(set)}" alt="" draggable="false">`; }
+  function starsHtml(xp, o) { css(); const p = progress(xp), n = p.stars, pet = n >= C.STAR_AT.length, mid = !pet && p.into > 0, kinds = [];
+    if (!(n > 0 || mid)) return `<span class="bdSt" data-stars="0"></span>`; // Bond 0, no progress: nothing drawn (the empty span is hidden)
+    for (let i = 0; i < n; i++) kinds.push(pet ? (i === C.STAR_AT.length - 1 ? 'badge' : 'pet') : 'filled');
+    if (mid) kinds.push('partial');
+    const h = kinds.map((k) => `<i data-k="${k}">${artImg(k)}</i>`).join('');
+    const sz = o && o.size ? ` style="--bdSz:${o.size}px"` : '';
+    return `<span class="bdSt${pet ? ' pet' : ''}" data-stars="${n}" data-partial="${mid ? 1 : 0}" role="img" aria-label="${sub(C.TEXT.stars, { n })}"${sz}>${h}</span>`; }
   // the species page's Bond panel for one copy: its stars, the progress to the next star, today's feeding
   function panelHtml(x) { const q = row(x); if (!q) return ''; const xp = xpOf(q), p = progress(xp), T = C.TEXT;
-    return `<div class="bdP well" data-bond="${q.uid}">${starsHtml(xp)}<b>${p.next ? sub(T.xp, { a: p.into, b: p.need }) : T.max}</b><span class="n">${sub(T.fed, { a: Math.floor(fedToday(q)), b: F.dailyCap })}</span></div>`; }
+    return `<div class="bdP well" data-bond="${q.uid}">${starsHtml(xp, { size: 20 })}<b>${p.next ? sub(T.xp, { a: p.into, b: p.need }) : T.max}</b><span class="n">${sub(T.fed, { a: Math.floor(fedToday(q)), b: F.dailyCap })}</span></div>`; }
+  // a Basement roster tile (no health bar): icon, name, Combat level, stars
+  function tileHtml(x) { const q = row(x); if (!q || typeof Beasts === 'undefined') return ''; css();
+    return `<div class="bdTile" data-bond-tile="${q.uid}"><img class="ic" src="assets/ui/creatures/${esc(q.id)}.webp" alt=""><div class="nm">${esc(nameOf(q))}</div><div class="lv">Lv ${Beasts.level(q)}</div>${starsHtml(xpOf(q), { size: 16 })}</div>`; }
+  // a battle nameplate body: level + name, stars, then the caller supplies the health bar
+  function plateStars(x) { const q = row(x); return q ? starsHtml(xpOf(q), { size: 16 }) : ''; }
 
   function text() { const p = pack(); return `Bond: ${p.T} pack tokens (+${p.flatHp.toFixed(1)} HP, +${p.flat.toFixed(1)} flat, +${(p.might * 100).toFixed(1)}%)\n` + Beasts.owned().map((q) => `#${q.uid} ${Beasts.name(q.id)} ${starsOf(q)}* ${xpOf(q).toFixed(1)} xp, fed ${fedToday(q).toFixed(0)}/${F.dailyCap}`).join('\n'); }
 
@@ -86,5 +103,5 @@ const BeastBond = (() => {
     const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
   if (typeof document !== 'undefined' && document.head) css();
-  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, text };
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
 })();

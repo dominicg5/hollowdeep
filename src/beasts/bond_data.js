@@ -19,8 +19,8 @@ const BOND_CFG = {
   // flat on every owned beast = HP 16 x T/(T+K), Strength / Defense / Accuracy 4 x T/(T+K); percent = 20% x T/(T+K); applied: level stats, flats, percent, personal stars, then Fang
   PACK: { K: 40, flatHp: 16, flatOther: 4, might: 0.20, tokens: { regular: 1, boss: 3 } },
   NAME_MAX: 16,             // a pet can be named (5 stars); default = the species name
-  // THE ART HOOK (Art is drawing the Bond stars + tags): set STAR_ART.src to an image path template with {state} = empty | full | pet, e.g. 'assets/ui/bond/star_{state}.webp',
-  // and every star row in the game uses it. Until then the plain glyphs below are drawn. Nothing else needs to change.
-  STAR_ART: { src: null, glyph: { empty: '\u2606', full: '\u2605', pet: '\u2605' }, color: { empty: 'rgba(214,180,120,.55)', full: '#e9b947', pet: '#46e0c8' } },
+  // THE ART HOOK (Art's bond_stars_v1, in assets/ui/bond/): every star row reads these files. {kind} is filled | partial | pet | badge; @3x is the iPhone source (srcset 1x/2x/3x).
+  // Empty stars are never drawn. A fresh catch (0 XP) shows nothing; a partial is progress toward the next star; at 5 the row is teal star_pet and the last is badge_pet.
+  STAR_ART: { dir: 'assets/ui/bond/', files: { filled: 'star_filled', partial: 'star_partial', pet: 'star_pet', badge: 'badge_pet' }, ext: '.png', scales: [1, 2, 3], prefer: 3, sizePx: 16 },
   TEXT: { bond: 'Tether Bond', xp: '{a} / {b} Bond XP', max: 'Tethered Pet', fed: 'Fed today {a} / {b}', lose: 'Loses its Bond: {n} of 5 stars', stars: '{n} of 5 Bond stars', pet: 'Tethered Pet' },
 };

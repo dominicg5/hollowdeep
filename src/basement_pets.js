@@ -119,6 +119,23 @@ const BasementPets = (() => {
   function pins() { return list().map((e) => { const r = R[e.key]; return r ? { uid: e.key, id: e.id, name: e.name, x: r.x, z: r.z, boss: !!e.boss } : null; }).filter(Boolean); }
   function state(key) { const r = R[key]; return { want: list().some((e) => e.key === key), built: !!(r && r.g), visible: !!(r && r.g && r.g.parent && r.g.parent.visible), shown: !!(r && r.shown), x: r ? r.x : null, z: r ? r.z : null, h: r ? r.h : null, clip: r && r.I ? r.I.key : null, mode: r ? r.mode : null, scale: r && r.g ? r.scale : null, spot: r ? r.spot : null, parent: r && r.g && r.g.parent ? r.g.parent.name : null }; }
   function stats() { const rs = Object.values(R); return { n: rs.length, built: rs.filter((r) => r.g).length, species: Object.keys(TPL).length, fetching, loading: Object.keys(LOADING).filter((k) => LOADING[k] === 1).length, walking: rs.filter((r) => r.mode === 'walk').length, stepped: ST.stepped, hidden: ST.hidden, shown: ST.shown }; }
+  // Combat level + Bond stars above each beast (no health bar). Bound to the home canvas; dropped when she leaves the meadow.
+  function tags(rs, cam) { let L = document.getElementById('bdTags');
+    const on = !!(typeof Basement !== 'undefined' && Basement.area && Basement.area() === 'basement' && cam);
+    if (!on) { if (L) L.remove(); return; }
+    if (!L) { L = document.createElement('div'); L.id = 'bdTags'; L.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:8'; const w = document.getElementById('charWrap') || document.body; w.appendChild(L); if (w !== document.body && getComputedStyle(w).position === 'static') w.style.position = 'relative'; }
+    const cv = (L.parentNode && L.parentNode.querySelector('canvas')) || document.querySelector('#charWrap canvas'), cr = cv && cv.getBoundingClientRect(), hr = L.parentNode.getBoundingClientRect();
+    if (!cr) return; const ox = cr.left - hr.left, oy = cr.top - hr.top, seen = new Set();
+    for (const r of rs) { if (r.kind !== 'beast' || !r.shown || !r.g) continue; const p = new THREE.Vector3(r.x, (r.h || 1) + 0.18, r.z).project(cam); if (p.z > 1 || p.z < -1) continue;
+      const x = ox + (p.x + 1) / 2 * cr.width, y = oy + (1 - p.y) / 2 * cr.height, key = r.key; seen.add(key);
+      let el = L.querySelector('[data-tag="'+key+'"]'); if (!el) { el = document.createElement('div'); el.className = 'bdTag'; el.dataset.tag = key; L.appendChild(el); }
+      const lv = r.lv != null ? r.lv : (typeof Beasts !== 'undefined' && r.uid ? Beasts.level(r.uid) : '');
+      const stars = (typeof BeastBond !== 'undefined' && r.uid) ? BeastBond.starsHtml(BeastBond.xpOf(r.uid), { size: 14 }) : '';
+      const html = `<span class="lv">Lv ${lv}</span>${stars}`; if (el._h !== html) { el._h = html; el.innerHTML = html; }
+      el.style.left = x.toFixed(1)+'px'; el.style.top = y.toFixed(1)+'px'; }
+    for (const el of [...L.children]) if (!seen.has(el.dataset.tag)) el.remove(); }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
-  return { CFG: C, tick, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
+  const tick0 = tick; // wrap: draw tags after the models have been posed this frame
+  function tickAll(Mo, dt, gnd, cam) { tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
+  return { CFG: C, tick: tickAll, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();

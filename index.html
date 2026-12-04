@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='187a0739';
+<script>window.HD_BUILD='af0d021c';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 187a0739</div>
-<script src="assets/vendor/three.min.js?v=187a0739"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build af0d021c</div>
+<script src="assets/vendor/three.min.js?v=af0d021c"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -12681,7 +12681,7 @@ const HealthBars = (() => {
   let css = false;
   function style() { if (css) return; css = true; const T = D(), el = document.createElement('style'), o = T.NAME_OUTLINE_PX, ol = (c, k) => [[-k, -k], [k, -k], [-k, k], [k, k], [-k, 0], [k, 0], [0, -k], [0, k]].map(([x, y]) => `${x}px ${y}px 0 ${c}`).join(','); el.id = 'hbStyle';
     el.textContent = `.hbLayer{pointer-events:none;overflow:visible}.hbPlate{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);will-change:left,top;font-family:${T.FONT}}`
-      + `.hbRow{display:flex;align-items:center;justify-content:center;gap:${T.ROW_GAP_PX}px;white-space:nowrap}.hbRow+.hbBar{margin-top:${T.STACK_GAP_PX}px}`
+      + `.hbRow{display:flex;align-items:center;justify-content:center;gap:${T.ROW_GAP_PX}px;white-space:nowrap}.hbBond{display:flex;justify-content:center;min-height:0}.hbBond:empty{display:none}.hbRow+.hbBar,.hbBond+.hbBar{margin-top:${T.STACK_GAP_PX}px}`
       + `.hbName{font-weight:700;font-size:${T.NAME_PX}px;line-height:1.15;color:${T.NAME};text-shadow:${ol(T.NAME_OUTLINE, o)}}`
       + `.hbLv{font-weight:700;font-size:${T.BADGE_PX}px;line-height:1.2;background:${T.BADGE_BG};border:1px solid ${T.BADGE_BORDER};border-radius:999px;padding:${T.BADGE_PAD}}.hbLv.lower{color:${T.LV_LOWER}}.hbLv.even{color:${T.LV_EVEN}}.hbLv.higher{color:${T.LV_HIGHER}}.hbLv.much{color:${T.LV_MUCH}}`
       + `.hbBar{position:relative;box-sizing:border-box;height:${T.H_PX + 2 * T.FRAME_PX}px;border:${T.FRAME_PX}px solid ${T.FRAME};border-radius:${T.RADIUS_PX}px;box-shadow:${T.SHADOW},inset 0 0 0 1px ${T.INNER};background:${T.TRACK}}.hbTrack{position:absolute;inset:0;overflow:hidden;border-radius:1px}`
@@ -12703,9 +12703,9 @@ const HealthBars = (() => {
     L.style.cssText = (host === document.body ? 'position:fixed;' : 'position:absolute;') + 'left:0;top:0;width:0;height:0;z-index:' + (host === document.body ? 60 : 4); host.appendChild(L);
     return (S[id] = { host, L, bars: {}, members: new Set(), named: [], fight: false, t: 1e9, op: 0, cover: false }); }
   function plate(s, key, me) { let b = s.bars[key]; if (b) return b; const el = document.createElement('div'); el.className = 'hbPlate'; el.dataset.key = key;
-    el.innerHTML = `<div class="hbRow"><span class="hbLv"></span><span class="hbName"></span></div><div class="hbBar ${me ? 'me' : 'mob'}"><div class="hbTrack"><i class="hbTrail"></i><i class="hbFill"></i></div><b></b></div>`; s.L.appendChild(el);
-    const row = el.children[0], bar = el.children[1];
-    return (s.bars[key] = { el, row, lv: row.children[0], nm: row.children[1], bar, tr: bar.children[0].children[0], fl: bar.children[0].children[1], num: bar.children[1], me, f: -1, trail: -1, hold: 0, hp: null, max: null, txt: '', name: '', lvTxt: '', lvCls: '', x: 0, y: 0, w: 0, vis: false, rowOn: null, barOn: null }); }
+    el.innerHTML = `<div class="hbRow"><span class="hbLv"></span><span class="hbName"></span></div><div class="hbBond"></div><div class="hbBar ${me ? 'me' : 'mob'}"><div class="hbTrack"><i class="hbTrail"></i><i class="hbFill"></i></div><b></b></div>`; s.L.appendChild(el);
+    const row = el.children[0], bond = el.children[1], bar = el.children[2];
+    return (s.bars[key] = { el, row, bond, lv: row.children[0], nm: row.children[1], bar, tr: bar.children[0].children[0], fl: bar.children[0].children[1], num: bar.children[1], me, f: -1, trail: -1, hold: 0, hp: null, max: null, txt: '', name: '', lvTxt: '', lvCls: '', bondH: null, x: 0, y: 0, w: 0, vis: false, rowOn: null, barOn: null }); }
   function setW(e, u) { e.style.width = 'calc(' + (u * 100).toFixed(2) + '% - 2px)'; }
   const show = (e, on) => { e.style.display = on ? '' : 'none'; };
   function lvClass(lv, my) { const d = (lv || 1) - (my || 1); return d < 0 ? 'lower' : d === 0 ? 'even' : d < D().LV_MUCH_D ? 'higher' : 'much'; }
@@ -12729,6 +12729,8 @@ const HealthBars = (() => {
     for (const q of items) { const rowOn = named.has(q.key), barOn = s.members.has(q.key) && s.op > 0; let b = s.bars[q.key]; if (!rowOn && !barOn) { if (b) { b.el.remove(); delete s.bars[q.key]; } continue; }
       seen.add(q.key); b = b || plate(s, q.key, !!q.me); if (b.rowOn !== rowOn) { show(b.row, rowOn); b.rowOn = rowOn; } if (b.barOn !== barOn) { show(b.bar, barOn); b.barOn = barOn; if (!barOn) b.f = -1; } b.bar.style.opacity = barOn ? String(s.op) : '';
       if (rowOn) { const nm = q.name || '', lt = 'Lv ' + (q.level || 1), lc = lvClass(q.level, o.myLevel); if (nm !== b.name) { b.name = nm; b.nm.textContent = nm; } if (lt !== b.lvTxt) { b.lvTxt = lt; b.lv.textContent = lt; } if (lc !== b.lvCls) { if (b.lvCls) b.lv.classList.remove(b.lvCls); b.lv.classList.add(lc); b.lvCls = lc; } }
+      // Tether Bond (pet_bond_v3): stars sit above the health bar for an owned beast (item.bondXp or item.uid). Never drawn for her. Bond 0 shows nothing.
+      if (!q.me && typeof BeastBond !== 'undefined' && (q.bondXp != null || q.uid != null)) { const xp = q.bondXp != null ? q.bondXp : BeastBond.xpOf(q.uid), h = BeastBond.starsHtml(xp, { size: 16 }); if (h !== b.bondH) { b.bondH = h; b.bond.innerHTML = h; } show(b.bond, !!(h && h.indexOf('data-stars="0"') < 0) && (rowOn || barOn)); } else if (b.bondH) { b.bondH = ''; b.bond.innerHTML = ''; show(b.bond, false); }
       // HP: a drop leaves the parchment trail behind (it catches up TRAIL_DELAY_S after the last hit); a heal fills at once
       const max = Math.max(1, q.max || 1), hp = Math.max(0, Math.min(max, q.hp || 0)), f = hp / max;
       if (barOn) { if (b.f < 0) { b.f = b.trail = f; b.hold = 0; b.tr.classList.remove('go'); setW(b.fl, f); setW(b.tr, f); }
@@ -14131,8 +14133,25 @@ const BasementPets = (() => {
   function pins() { return list().map((e) => { const r = R[e.key]; return r ? { uid: e.key, id: e.id, name: e.name, x: r.x, z: r.z, boss: !!e.boss } : null; }).filter(Boolean); }
   function state(key) { const r = R[key]; return { want: list().some((e) => e.key === key), built: !!(r && r.g), visible: !!(r && r.g && r.g.parent && r.g.parent.visible), shown: !!(r && r.shown), x: r ? r.x : null, z: r ? r.z : null, h: r ? r.h : null, clip: r && r.I ? r.I.key : null, mode: r ? r.mode : null, scale: r && r.g ? r.scale : null, spot: r ? r.spot : null, parent: r && r.g && r.g.parent ? r.g.parent.name : null }; }
   function stats() { const rs = Object.values(R); return { n: rs.length, built: rs.filter((r) => r.g).length, species: Object.keys(TPL).length, fetching, loading: Object.keys(LOADING).filter((k) => LOADING[k] === 1).length, walking: rs.filter((r) => r.mode === 'walk').length, stepped: ST.stepped, hidden: ST.hidden, shown: ST.shown }; }
+  // Combat level + Bond stars above each beast (no health bar). Bound to the home canvas; dropped when she leaves the meadow.
+  function tags(rs, cam) { let L = document.getElementById('bdTags');
+    const on = !!(typeof Basement !== 'undefined' && Basement.area && Basement.area() === 'basement' && cam);
+    if (!on) { if (L) L.remove(); return; }
+    if (!L) { L = document.createElement('div'); L.id = 'bdTags'; L.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:8'; const w = document.getElementById('charWrap') || document.body; w.appendChild(L); if (w !== document.body && getComputedStyle(w).position === 'static') w.style.position = 'relative'; }
+    const cv = (L.parentNode && L.parentNode.querySelector('canvas')) || document.querySelector('#charWrap canvas'), cr = cv && cv.getBoundingClientRect(), hr = L.parentNode.getBoundingClientRect();
+    if (!cr) return; const ox = cr.left - hr.left, oy = cr.top - hr.top, seen = new Set();
+    for (const r of rs) { if (r.kind !== 'beast' || !r.shown || !r.g) continue; const p = new THREE.Vector3(r.x, (r.h || 1) + 0.18, r.z).project(cam); if (p.z > 1 || p.z < -1) continue;
+      const x = ox + (p.x + 1) / 2 * cr.width, y = oy + (1 - p.y) / 2 * cr.height, key = r.key; seen.add(key);
+      let el = L.querySelector('[data-tag="'+key+'"]'); if (!el) { el = document.createElement('div'); el.className = 'bdTag'; el.dataset.tag = key; L.appendChild(el); }
+      const lv = r.lv != null ? r.lv : (typeof Beasts !== 'undefined' && r.uid ? Beasts.level(r.uid) : '');
+      const stars = (typeof BeastBond !== 'undefined' && r.uid) ? BeastBond.starsHtml(BeastBond.xpOf(r.uid), { size: 14 }) : '';
+      const html = `<span class="lv">Lv ${lv}</span>${stars}`; if (el._h !== html) { el._h = html; el.innerHTML = html; }
+      el.style.left = x.toFixed(1)+'px'; el.style.top = y.toFixed(1)+'px'; }
+    for (const el of [...L.children]) if (!seen.has(el.dataset.tag)) el.remove(); }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
-  return { CFG: C, tick, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
+  const tick0 = tick; // wrap: draw tags after the models have been posed this frame
+  function tickAll(Mo, dt, gnd, cam) { tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
+  return { CFG: C, tick: tickAll, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();
 /* ============================================================
    CHARACTER TAB: the player's delver on a warm little stage.
@@ -22566,9 +22585,9 @@ const BOND_CFG = {
   // flat on every owned beast = HP 16 x T/(T+K), Strength / Defense / Accuracy 4 x T/(T+K); percent = 20% x T/(T+K); applied: level stats, flats, percent, personal stars, then Fang
   PACK: { K: 40, flatHp: 16, flatOther: 4, might: 0.20, tokens: { regular: 1, boss: 3 } },
   NAME_MAX: 16,             // a pet can be named (5 stars); default = the species name
-  // THE ART HOOK (Art is drawing the Bond stars + tags): set STAR_ART.src to an image path template with {state} = empty | full | pet, e.g. 'assets/ui/bond/star_{state}.webp',
-  // and every star row in the game uses it. Until then the plain glyphs below are drawn. Nothing else needs to change.
-  STAR_ART: { src: null, glyph: { empty: '\u2606', full: '\u2605', pet: '\u2605' }, color: { empty: 'rgba(214,180,120,.55)', full: '#e9b947', pet: '#46e0c8' } },
+  // THE ART HOOK (Art's bond_stars_v1, in assets/ui/bond/): every star row reads these files. {kind} is filled | partial | pet | badge; @3x is the iPhone source (srcset 1x/2x/3x).
+  // Empty stars are never drawn. A fresh catch (0 XP) shows nothing; a partial is progress toward the next star; at 5 the row is teal star_pet and the last is badge_pet.
+  STAR_ART: { dir: 'assets/ui/bond/', files: { filled: 'star_filled', partial: 'star_partial', pet: 'star_pet', badge: 'badge_pet' }, ext: '.png', scales: [1, 2, 3], prefer: 3, sizePx: 16 },
   TEXT: { bond: 'Tether Bond', xp: '{a} / {b} Bond XP', max: 'Tethered Pet', fed: 'Fed today {a} / {b}', lose: 'Loses its Bond: {n} of 5 stars', stars: '{n} of 5 Bond stars', pet: 'Tethered Pet' },
 };
 /* ---------- TETHER BEASTS (phases 1 + 2 + the Beast book): the roster, capture + pity, beast XP / level, active + idle assignment, binding spares into Beast Knots,
@@ -22779,19 +22798,36 @@ const BeastBond = (() => {
   const nameOf = (x) => { const q = row(x); return q ? (q.nm && xpOf(q) >= MAX ? q.nm : Beasts.name(q.id)) : ''; };
   function rename(uid, name) { const q = row(uid); if (!q || xpOf(q) < MAX) return false; const t = String(name == null ? '' : name).replace(/[<>&"']/g, '').trim().slice(0, C.NAME_MAX); if (t) q.nm = t; else delete q.nm; fire('name', { uid: q.uid, id: q.id, stars: 5, src: 'name' }); return true; }
 
-  // ---- placeholder UI (Art draws the real stars: BOND_CFG.STAR_ART.src swaps them in) ----
+  // ---- star rows (Art's bond_stars_v1, via BOND_CFG.STAR_ART): only earned stars, centred; Bond 0 is empty; a partial shows progress to the next star ----
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sub = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
-  function css() { if (typeof document === 'undefined' || !document.head || document.getElementById('bdCss')) return; const A = C.STAR_ART, s = document.createElement('style'); s.id = 'bdCss';
-    s.textContent = `.bdSt{display:inline-flex;gap:1px;vertical-align:middle;line-height:1;font-size:12px;pointer-events:none}.bdSt i{font-style:normal;color:${A.color.empty}}.bdSt i.f{color:${A.color.full}}.bdSt.pet i{color:${A.color.pet}}.bdSt img{width:12px;height:12px;display:block}`
-      + `.bdP{margin:8px 0 0;padding:6px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px Georgia,serif;color:#f3e4c2}.bdP .bdSt{font-size:17px}.bdP .bdSt img{width:17px;height:17px}.bdP b{font:700 12px Georgia,serif;color:#f6e7c4}.bdP span.n{margin-left:auto;color:#cdb592}`
-      + `#meEq .mePet.full .bdSt{position:absolute;left:4px;bottom:4px}`; document.head.appendChild(s); }
-  function starsHtml(xp, o) { css(); const A = C.STAR_ART, n = stars(xp), pet = n >= C.STAR_AT.length, one = (st) => (A.src ? `<img src="${esc(A.src.replace('{state}', st))}" alt="" draggable="false">` : A.glyph[st]);
-    let h = ''; for (let i = 0; i < C.STAR_AT.length; i++) { const st = i < n ? (pet && i === C.STAR_AT.length - 1 ? 'pet' : 'full') : 'empty'; h += `<i class="${i < n ? 'f' : ''}">${one(st)}</i>`; }
-    return `<span class="bdSt${pet ? ' pet' : ''}" data-stars="${n}" role="img" aria-label="${sub(C.TEXT.stars, { n })}">${h}</span>`; }
+  function css() { if (typeof document === 'undefined' || !document.head || document.getElementById('bdCss')) return; const s = document.createElement('style'); s.id = 'bdCss';
+    s.textContent = `.bdSt{display:inline-flex;align-items:center;justify-content:center;gap:1px;vertical-align:middle;line-height:0;pointer-events:none}.bdSt i{display:block;font-style:normal}.bdSt img{width:var(--bdSz,16px);height:var(--bdSz,16px);display:block;object-fit:contain}`
+      + `.bdSt[data-stars="0"]{display:none!important}.bdP{margin:8px 0 0;padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:12px Georgia,serif;color:#f3e4c2;text-align:center}.bdP .bdSt{--bdSz:20px}.bdP b{font:700 12px Georgia,serif;color:#f6e7c4}.bdP span.n{margin-left:auto;color:#cdb592}`
+      + `#meEq .mePet.full .bdSt{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);--bdSz:14px}`
+      + `#bkBook .big .bdSt{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);--bdSz:18px}#bkBook .cell .bdSt{--bdSz:12px;margin:1px 0 0}`
+      + `.hbBond{display:flex;justify-content:center;margin:2px 0 3px}.hbBond .bdSt{--bdSz:16px}`
+      + `.bdTag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;z-index:8;text-shadow:0 1px 2px rgba(0,0,0,.7)}.bdTag .lv{font:700 11px/1 Georgia,serif;color:#f6e7c4;background:rgba(20,12,6,.55);border-radius:8px;padding:1px 6px}.bdTag .bdSt{--bdSz:14px}`
+      + `.bdTile{width:110px;padding:8px 6px 7px;border-radius:10px;background:linear-gradient(#f7ecd4,#e8d4ae);box-shadow:0 0 0 1.5px #8a6234,0 2px 6px rgba(0,0,0,.35);text-align:center;color:#2b1a10;font:12px Georgia,serif}.bdTile img.ic{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 2px}.bdTile .nm{font:700 12px/1.15 Georgia,serif}.bdTile .lv{font:700 11px Georgia,serif;color:#5f4a33;margin:2px 0 3px}.bdTile .bdSt{--bdSz:16px}`;
+    document.head.appendChild(s); }
+  // one Art asset: @3x is the iPhone source, with a 1x/2x/3x srcset
+  function artImg(kind) { const A = C.STAR_ART, f = A.files[kind]; if (!A.dir || !f) return ''; const src = `${A.dir}${f}@${A.prefer || 3}x${A.ext}`, set = (A.scales || [1, 2, 3]).map((n) => `${A.dir}${f}@${n}x${A.ext} ${n}x`).join(', ');
+    return `<img src="${esc(src)}" srcset="${esc(set)}" alt="" draggable="false">`; }
+  function starsHtml(xp, o) { css(); const p = progress(xp), n = p.stars, pet = n >= C.STAR_AT.length, mid = !pet && p.into > 0, kinds = [];
+    if (!(n > 0 || mid)) return `<span class="bdSt" data-stars="0"></span>`; // Bond 0, no progress: nothing drawn (the empty span is hidden)
+    for (let i = 0; i < n; i++) kinds.push(pet ? (i === C.STAR_AT.length - 1 ? 'badge' : 'pet') : 'filled');
+    if (mid) kinds.push('partial');
+    const h = kinds.map((k) => `<i data-k="${k}">${artImg(k)}</i>`).join('');
+    const sz = o && o.size ? ` style="--bdSz:${o.size}px"` : '';
+    return `<span class="bdSt${pet ? ' pet' : ''}" data-stars="${n}" data-partial="${mid ? 1 : 0}" role="img" aria-label="${sub(C.TEXT.stars, { n })}"${sz}>${h}</span>`; }
   // the species page's Bond panel for one copy: its stars, the progress to the next star, today's feeding
   function panelHtml(x) { const q = row(x); if (!q) return ''; const xp = xpOf(q), p = progress(xp), T = C.TEXT;
-    return `<div class="bdP well" data-bond="${q.uid}">${starsHtml(xp)}<b>${p.next ? sub(T.xp, { a: p.into, b: p.need }) : T.max}</b><span class="n">${sub(T.fed, { a: Math.floor(fedToday(q)), b: F.dailyCap })}</span></div>`; }
+    return `<div class="bdP well" data-bond="${q.uid}">${starsHtml(xp, { size: 20 })}<b>${p.next ? sub(T.xp, { a: p.into, b: p.need }) : T.max}</b><span class="n">${sub(T.fed, { a: Math.floor(fedToday(q)), b: F.dailyCap })}</span></div>`; }
+  // a Basement roster tile (no health bar): icon, name, Combat level, stars
+  function tileHtml(x) { const q = row(x); if (!q || typeof Beasts === 'undefined') return ''; css();
+    return `<div class="bdTile" data-bond-tile="${q.uid}"><img class="ic" src="assets/ui/creatures/${esc(q.id)}.webp" alt=""><div class="nm">${esc(nameOf(q))}</div><div class="lv">Lv ${Beasts.level(q)}</div>${starsHtml(xpOf(q), { size: 16 })}</div>`; }
+  // a battle nameplate body: level + name, stars, then the caller supplies the health bar
+  function plateStars(x) { const q = row(x); return q ? starsHtml(xpOf(q), { size: 16 }) : ''; }
 
   function text() { const p = pack(); return `Bond: ${p.T} pack tokens (+${p.flatHp.toFixed(1)} HP, +${p.flat.toFixed(1)} flat, +${(p.might * 100).toFixed(1)}%)\n` + Beasts.owned().map((q) => `#${q.uid} ${Beasts.name(q.id)} ${starsOf(q)}* ${xpOf(q).toFixed(1)} xp, fed ${fedToday(q).toFixed(0)}/${F.dailyCap}`).join('\n'); }
 
@@ -22799,7 +22835,7 @@ const BeastBond = (() => {
     const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
   if (typeof document !== 'undefined' && document.head) css();
-  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, text };
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
 })();
 /* ---------- Owner-only one-shot grants. Dominic's save lives in iPhone Safari localStorage, so a grant has to be applied in-game.
    Open the game with ?owner=<code>&grant=<id> (or ?grant=<id> if the owner flag is already on the device). The code itself is never
@@ -23241,7 +23277,8 @@ const BeastBook = (() => {
   function cellHTML(id) { const d = info(id), s = B().status(id), k = B().kills(id), n = B().count(id), dark = Bk.DARK.includes(id), ore = Bk.ORE_CHIP[id];
     const cls = `cell well ${s}${d.boss ? ' boss' : ''}${dark ? ' dark' : ''}`, nm = s === 'unseen' ? X.unseen : esc(d.name);
     const q = s === 'captured' ? `<span class="q cap">×${n}</span>` : s === 'killed' ? `<span class="q">⚔ ${fmt(k)}</span>` : s === 'seen' ? `<span class="q sn">${X.seen}</span>` : '';
-    return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
+    const stars = s === 'captured' && BB() && bondBest(id) ? BB().starsHtml(BB().xpOf(bondBest(id)), { size: 12 }) : '';
+    return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}${stars}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
   function chapterHTML(n) { const c = Bk.CHAPTERS[n - 1], p = prog(c);
     return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>${strip(n)}`
       + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.n} captured</span></div>`
@@ -23252,7 +23289,7 @@ const BeastBook = (() => {
     const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
     const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';
     return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button class="kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}">‹</button></div>`
-      + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` : ''}</div>`
+      + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` + (BB() && q ? BB().starsHtml(BB().xpOf(q), { size: 18 }) : '') : ''}</div>`
       + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div>`
       + (n >= 1 && BB() ? BB().panelHtml(bondBest(id)) : '')
       + `<div class="duo"><div class="sw well">${X.kills}<b>${fmtN(B().kills(id))}</b></div><div class="sw well">${X.owned}<b class="v">×${n}</b></div></div>`

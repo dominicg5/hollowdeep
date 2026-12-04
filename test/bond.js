@@ -13,10 +13,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const shot = async (name) => { if (!SHOTS) return; await p.evaluate(() => Promise.all([...document.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))))); await p.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 70 }); };
 
   // A. the numbers: the five thresholds, stars, progress (400 / 800 toward star 1), the hook is empty until Art's art arrives
-  const A = await p.evaluate(() => { const B = BeastBond, C = BOND_CFG; return { at: C.STAR_AT.join(), s: [0, 799, 800, 1999, 2000, 3800, 6399, 6400, 9999, 10000].map((x) => B.stars(x)).join(), p: JSON.stringify(B.progress(400)), p3: JSON.stringify(B.progress(2500)), p5: JSON.stringify(B.progress(10000)), rates: [C.IDLE_XP_H, C.COMBAT_XP_H, C.FEED.dailyCap, C.FEED.gulp].join(), art: C.STAR_ART.src, tz: C.FEED.tz, cum: [800, 1200, 1800, 2600, 3600].every((d, i) => C.STAR_AT[i] - (C.STAR_AT[i - 1] || 0) === d) }; });
+  const A = await p.evaluate(() => { const B = BeastBond, C = BOND_CFG; return { at: C.STAR_AT.join(), s: [0, 799, 800, 1999, 2000, 3800, 6399, 6400, 9999, 10000].map((x) => B.stars(x)).join(), p: JSON.stringify(B.progress(400)), p3: JSON.stringify(B.progress(2500)), p5: JSON.stringify(B.progress(10000)), rates: [C.IDLE_XP_H, C.COMBAT_XP_H, C.FEED.dailyCap, C.FEED.gulp].join(), art: C.STAR_ART, tz: C.FEED.tz, cum: [800, 1200, 1800, 2600, 3600].every((d, i) => C.STAR_AT[i] - (C.STAR_AT[i - 1] || 0) === d) }; });
   ok(A.at === '800,2000,3800,6400,10000' && A.cum && A.s === '0,0,1,1,2,3,3,4,4,5', 'XP per star 800 / 1,200 / 1,800 / 2,600 / 3,600 = 10,000 to a pet; stars from XP ' + A.s);
   ok(A.p === '{"stars":0,"into":400,"need":800,"next":1}' && A.p3 === '{"stars":2,"into":500,"need":1800,"next":3}' && A.p5 === '{"stars":5,"into":0,"need":0,"next":0}', 'progress reads 400 / 800 toward star 1, 500 / 1800 toward star 3, none at 5');
-  ok(A.rates === '25,50,500,10' && A.tz === 'America/Chicago' && A.art === null, 'idle 25 / combat 50 per hour, feed cap 500 per day (America/Chicago), gulp 10; the star-art hook is unset (glyph placeholder)');
+  ok(A.rates === '25,50,500,10' && A.tz === 'America/Chicago' && A.art && A.art.dir === 'assets/ui/bond/' && A.art.files.filled === 'star_filled' && A.art.files.badge === 'badge_pet' && A.art.prefer === 3, 'idle 25 / combat 50 per hour, feed cap 500 per day (America/Chicago), gulp 10; STAR_ART points at Art\'s 3x Bond stars');
 
   // a clean save: Combat 100 (2 party slots, idle slots open to the first ring), a few beasts
   const S0 = await p.evaluate(() => { BeastBond.hold(true); S.combat.xp = Math.ceil(Combat.xpTo(100)); S.beasts = null; Beasts.migrate(S); const bb = S.beasts, g = (id) => Beasts.dev.grant(id).uid;
@@ -94,23 +94,27 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // H. the placeholder UI + the single art hook
   await p.evaluate(() => { const B = BeastBond; B.addXp(U.popbug, 100); B.addXp(U.mush, 0); S.beasts.owned.find((q) => q.uid === U.crab).bond = 2500; Beasts.equipActive(U.crab, 0); Beasts.assignIdle(U.popbug, 'c'); Beasts.unassign(U.hog); Beasts.equipActive(U.hog, 1); save(); });
   await p.click('nav#tabs [data-tab=beasts]'); await p.waitForSelector('#bkBook [data-page=cover]');
-  const U1 = await p.evaluate(async (id) => { BeastBook.detail(id); for (let i = 0; i < 60 && !document.querySelector('#bkBook .bdP'); i++) await new Promise((r) => requestAnimationFrame(r)); const e = document.querySelector('#bkBook .bdP'); return e ? { txt: e.textContent.replace(/\s+/g, ' ').trim(), n: e.querySelectorAll('.bdSt i').length, f: e.querySelectorAll('.bdSt i.f').length, uid: e.dataset.bond } : null; }, 'reed_crab');
-  ok(U1 && U1.n === 5 && U1.f === 2 && /500 \/ 1800 Bond XP/.test(U1.txt) && /Fed today \d+ \/ 500/.test(U1.txt), 'the species page shows five stars (2 filled) and 500 / 1800 Bond XP toward star 3 ' + JSON.stringify(U1));
+  const U1 = await p.evaluate(async (id) => { BeastBook.detail(id); for (let i = 0; i < 60 && !document.querySelector('#bkBook .bdP'); i++) await new Promise((r) => requestAnimationFrame(r)); const e = document.querySelector('#bkBook .bdP'), st = e && e.querySelector('.bdSt'), big = document.querySelector('#bkBook .big .bdSt');
+    return e ? { txt: e.textContent.replace(/\s+/g, ' ').trim(), n: st ? st.querySelectorAll('i').length : 0, kinds: st ? [...st.querySelectorAll('i')].map((i) => i.dataset.k).join() : '', stars: st && st.dataset.stars, partial: st && st.dataset.partial, uid: e.dataset.bond, big: !!(big && big.querySelectorAll('i').length === 3), src3: !!(st && [...st.querySelectorAll('img')].every((i) => /@3x\.png/.test(i.getAttribute('src')))) } : null; }, 'reed_crab');
+  ok(U1 && U1.n === 3 && U1.kinds === 'filled,filled,partial' && U1.stars === '2' && U1.partial === '1' && U1.big && U1.src3 && /500 \/ 1800 Bond XP/.test(U1.txt) && /Fed today \d+ \/ 500/.test(U1.txt), 'the species page shows 2 filled stars + a partial (3x Art assets), and 500 / 1800 Bond XP toward star 3 ' + JSON.stringify(U1));
   await shot('species_page');
-  const U2 = await p.evaluate(async () => { BeastBook.picker(0); for (let i = 0; i < 60 && !document.querySelector('#bkSheet .pr'); i++) await new Promise((r) => requestAnimationFrame(r)); const rows = [...document.querySelectorAll('#bkSheet .pr')]; return { n: rows.length, withStars: rows.filter((r) => r.querySelectorAll('.bdSt i').length === 5).length }; });
-  ok(U2.n >= 5 && U2.withStars === U2.n, 'every beast in the picker shows its five-star row ' + JSON.stringify(U2));
+  const U2 = await p.evaluate(async () => { const fresh = Beasts.dev.grant('galehare').uid; BeastBook.picker(0); for (let i = 0; i < 60 && !document.querySelector('#bkSheet .pr'); i++) await new Promise((r) => requestAnimationFrame(r)); const rows = [...document.querySelectorAll('#bkSheet .pr')];
+    return { n: rows.length, rows: rows.map((r) => { const st = r.querySelector('.bdSt'); return st ? { stars: +st.dataset.stars, n: st.querySelectorAll('i').length, hidden: getComputedStyle(st).display === 'none' } : null; }) }; });
+  ok(U2.n >= 5 && U2.rows.every((r) => r) && U2.rows.some((r) => r.stars === 0 && r.n === 0) && U2.rows.some((r) => r.stars >= 1 && r.n >= 1), 'the picker shows only earned stars (Bond 0 is hidden) ' + JSON.stringify(U2));
   await shot('picker'); await p.evaluate(() => BeastBook.close());
   const U3 = await p.evaluate(async () => { BeastBook.detail('stonehide_hog'); for (let i = 0; i < 60 && !document.querySelector('#bkBook .bdP'); i++) await new Promise((r) => requestAnimationFrame(r)); const pet = document.querySelector('#bkBook .bdP .bdSt'), t = document.querySelector('#bkBook .bdP b').textContent;
-    BeastBook.detail('reed_crab'); return { pet: pet.classList.contains('pet'), f: pet.querySelectorAll('i.f').length, t }; });
-  ok(U3.pet && U3.f === 5 && U3.t === 'Tethered Pet', 'five filled stars read Tethered Pet (the row turns pet-coloured)');
+    const kinds = pet ? [...pet.querySelectorAll('i')].map((i) => i.dataset.k).join() : '';
+    BeastBook.detail('reed_crab'); return { pet: pet && pet.classList.contains('pet'), n: pet && pet.querySelectorAll('i').length, kinds, t }; });
+  ok(U3.pet && U3.n === 5 && U3.kinds === 'pet,pet,pet,pet,badge' && U3.t === 'Tethered Pet', 'a Tethered Pet uses four teal star_pet icons and badge_pet for the fifth ' + JSON.stringify(U3));
   await p.evaluate(() => { BeastBook.close(); Beasts.unequipActive(1); Beasts.equipActive(U.popbug, 1); }); // (popbug leaves its idle slot for the party)
   await p.click('nav#tabs [data-tab=me]'); await p.waitForSelector('#meEq .mePet.full');
-  const U4 = await p.evaluate(() => { const s = [...document.querySelectorAll('#meEq .mePet.full[data-mepet]')]; return { n: s.length, stars: s.map((e) => e.querySelectorAll('.bdSt i').length).join() }; });
-  ok(U4.n === 2 && U4.stars === '5,5', 'the Character screen\'s filled beast slots carry the star row ' + JSON.stringify(U4));
+  const U4 = await p.evaluate(() => { const s = [...document.querySelectorAll('#meEq .mePet.full[data-mepet]')]; return { n: s.length, kinds: s.map((e) => [...e.querySelectorAll('.bdSt i')].map((i) => i.dataset.k).join()).join('|') }; });
+  ok(U4.n === 2 && U4.kinds.split('|').every((k) => k.length), 'the Character screen\'s filled beast slots carry their earned-star rows ' + JSON.stringify(U4));
   await shot('character_slots');
-  const Hk = await p.evaluate(() => { const A = BOND_CFG.STAR_ART, o = A.src; A.src = 'assets/ui/bond/star_{state}.webp'; const h = BeastBond.starsHtml(10000) + BeastBond.starsHtml(1000); A.src = o; const m = [...h.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);
-    return { m, glyph: BeastBond.starsHtml(0).includes('\u2606') }; });
-  ok(Hk.m.slice(0, 5).join() === 'assets/ui/bond/star_full.webp,assets/ui/bond/star_full.webp,assets/ui/bond/star_full.webp,assets/ui/bond/star_full.webp,assets/ui/bond/star_pet.webp' && Hk.m[5] === 'assets/ui/bond/star_full.webp' && Hk.m[6] === 'assets/ui/bond/star_empty.webp' && Hk.glyph, 'BOND_CFG.STAR_ART.src swaps every star for Art\'s image (full / empty / pet); unset = the glyph placeholder ' + JSON.stringify(Hk.m));
+  const Hk = await p.evaluate(() => { const zero = BeastBond.starsHtml(0), mid = BeastBond.starsHtml(400), pet = BeastBond.starsHtml(10000);
+    const src = (h) => [...h.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);
+    return { zero: /data-stars="0"/.test(zero) && !zero.includes('<img'), mid: [...mid.matchAll(/data-k="([^"]+)"/g)].map((x) => x[1]).join(), pet: [...pet.matchAll(/data-k="([^"]+)"/g)].map((x) => x[1]).join(), midSrc: src(mid)[0], petSrc: src(pet).slice(-1)[0] }; });
+  ok(Hk.zero && Hk.mid === 'partial' && Hk.pet === 'pet,pet,pet,pet,badge' && /star_partial@3x\.png$/.test(Hk.midSrc) && /badge_pet@3x\.png$/.test(Hk.petSrc), 'Bond 0 shows nothing; a first-star start is one partial; a pet is four star_pet + badge_pet, from the 3x Art files ' + JSON.stringify(Hk));
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   } finally { console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0); }
 })();

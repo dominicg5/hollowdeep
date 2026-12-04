@@ -13,7 +13,7 @@ const HealthBars = (() => {
   let css = false;
   function style() { if (css) return; css = true; const T = D(), el = document.createElement('style'), o = T.NAME_OUTLINE_PX, ol = (c, k) => [[-k, -k], [k, -k], [-k, k], [k, k], [-k, 0], [k, 0], [0, -k], [0, k]].map(([x, y]) => `${x}px ${y}px 0 ${c}`).join(','); el.id = 'hbStyle';
     el.textContent = `.hbLayer{pointer-events:none;overflow:visible}.hbPlate{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);will-change:left,top;font-family:${T.FONT}}`
-      + `.hbRow{display:flex;align-items:center;justify-content:center;gap:${T.ROW_GAP_PX}px;white-space:nowrap}.hbRow+.hbBar{margin-top:${T.STACK_GAP_PX}px}`
+      + `.hbRow{display:flex;align-items:center;justify-content:center;gap:${T.ROW_GAP_PX}px;white-space:nowrap}.hbBond{display:flex;justify-content:center;min-height:0}.hbBond:empty{display:none}.hbRow+.hbBar,.hbBond+.hbBar{margin-top:${T.STACK_GAP_PX}px}`
       + `.hbName{font-weight:700;font-size:${T.NAME_PX}px;line-height:1.15;color:${T.NAME};text-shadow:${ol(T.NAME_OUTLINE, o)}}`
       + `.hbLv{font-weight:700;font-size:${T.BADGE_PX}px;line-height:1.2;background:${T.BADGE_BG};border:1px solid ${T.BADGE_BORDER};border-radius:999px;padding:${T.BADGE_PAD}}.hbLv.lower{color:${T.LV_LOWER}}.hbLv.even{color:${T.LV_EVEN}}.hbLv.higher{color:${T.LV_HIGHER}}.hbLv.much{color:${T.LV_MUCH}}`
       + `.hbBar{position:relative;box-sizing:border-box;height:${T.H_PX + 2 * T.FRAME_PX}px;border:${T.FRAME_PX}px solid ${T.FRAME};border-radius:${T.RADIUS_PX}px;box-shadow:${T.SHADOW},inset 0 0 0 1px ${T.INNER};background:${T.TRACK}}.hbTrack{position:absolute;inset:0;overflow:hidden;border-radius:1px}`
@@ -35,9 +35,9 @@ const HealthBars = (() => {
     L.style.cssText = (host === document.body ? 'position:fixed;' : 'position:absolute;') + 'left:0;top:0;width:0;height:0;z-index:' + (host === document.body ? 60 : 4); host.appendChild(L);
     return (S[id] = { host, L, bars: {}, members: new Set(), named: [], fight: false, t: 1e9, op: 0, cover: false }); }
   function plate(s, key, me) { let b = s.bars[key]; if (b) return b; const el = document.createElement('div'); el.className = 'hbPlate'; el.dataset.key = key;
-    el.innerHTML = `<div class="hbRow"><span class="hbLv"></span><span class="hbName"></span></div><div class="hbBar ${me ? 'me' : 'mob'}"><div class="hbTrack"><i class="hbTrail"></i><i class="hbFill"></i></div><b></b></div>`; s.L.appendChild(el);
-    const row = el.children[0], bar = el.children[1];
-    return (s.bars[key] = { el, row, lv: row.children[0], nm: row.children[1], bar, tr: bar.children[0].children[0], fl: bar.children[0].children[1], num: bar.children[1], me, f: -1, trail: -1, hold: 0, hp: null, max: null, txt: '', name: '', lvTxt: '', lvCls: '', x: 0, y: 0, w: 0, vis: false, rowOn: null, barOn: null }); }
+    el.innerHTML = `<div class="hbRow"><span class="hbLv"></span><span class="hbName"></span></div><div class="hbBond"></div><div class="hbBar ${me ? 'me' : 'mob'}"><div class="hbTrack"><i class="hbTrail"></i><i class="hbFill"></i></div><b></b></div>`; s.L.appendChild(el);
+    const row = el.children[0], bond = el.children[1], bar = el.children[2];
+    return (s.bars[key] = { el, row, bond, lv: row.children[0], nm: row.children[1], bar, tr: bar.children[0].children[0], fl: bar.children[0].children[1], num: bar.children[1], me, f: -1, trail: -1, hold: 0, hp: null, max: null, txt: '', name: '', lvTxt: '', lvCls: '', bondH: null, x: 0, y: 0, w: 0, vis: false, rowOn: null, barOn: null }); }
   function setW(e, u) { e.style.width = 'calc(' + (u * 100).toFixed(2) + '% - 2px)'; }
   const show = (e, on) => { e.style.display = on ? '' : 'none'; };
   function lvClass(lv, my) { const d = (lv || 1) - (my || 1); return d < 0 ? 'lower' : d === 0 ? 'even' : d < D().LV_MUCH_D ? 'higher' : 'much'; }
@@ -61,6 +61,8 @@ const HealthBars = (() => {
     for (const q of items) { const rowOn = named.has(q.key), barOn = s.members.has(q.key) && s.op > 0; let b = s.bars[q.key]; if (!rowOn && !barOn) { if (b) { b.el.remove(); delete s.bars[q.key]; } continue; }
       seen.add(q.key); b = b || plate(s, q.key, !!q.me); if (b.rowOn !== rowOn) { show(b.row, rowOn); b.rowOn = rowOn; } if (b.barOn !== barOn) { show(b.bar, barOn); b.barOn = barOn; if (!barOn) b.f = -1; } b.bar.style.opacity = barOn ? String(s.op) : '';
       if (rowOn) { const nm = q.name || '', lt = 'Lv ' + (q.level || 1), lc = lvClass(q.level, o.myLevel); if (nm !== b.name) { b.name = nm; b.nm.textContent = nm; } if (lt !== b.lvTxt) { b.lvTxt = lt; b.lv.textContent = lt; } if (lc !== b.lvCls) { if (b.lvCls) b.lv.classList.remove(b.lvCls); b.lv.classList.add(lc); b.lvCls = lc; } }
+      // Tether Bond (pet_bond_v3): stars sit above the health bar for an owned beast (item.bondXp or item.uid). Never drawn for her. Bond 0 shows nothing.
+      if (!q.me && typeof BeastBond !== 'undefined' && (q.bondXp != null || q.uid != null)) { const xp = q.bondXp != null ? q.bondXp : BeastBond.xpOf(q.uid), h = BeastBond.starsHtml(xp, { size: 16 }); if (h !== b.bondH) { b.bondH = h; b.bond.innerHTML = h; } show(b.bond, !!(h && h.indexOf('data-stars="0"') < 0) && (rowOn || barOn)); } else if (b.bondH) { b.bondH = ''; b.bond.innerHTML = ''; show(b.bond, false); }
       // HP: a drop leaves the parchment trail behind (it catches up TRAIL_DELAY_S after the last hit); a heal fills at once
       const max = Math.max(1, q.max || 1), hp = Math.max(0, Math.min(max, q.hp || 0)), f = hp / max;
       if (barOn) { if (b.f < 0) { b.f = b.trail = f; b.hold = 0; b.tr.classList.remove('go'); setW(b.fl, f); setW(b.tr, f); }

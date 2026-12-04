@@ -118,7 +118,8 @@ const BeastBook = (() => {
   function cellHTML(id) { const d = info(id), s = B().status(id), k = B().kills(id), n = B().count(id), dark = Bk.DARK.includes(id), ore = Bk.ORE_CHIP[id];
     const cls = `cell well ${s}${d.boss ? ' boss' : ''}${dark ? ' dark' : ''}`, nm = s === 'unseen' ? X.unseen : esc(d.name);
     const q = s === 'captured' ? `<span class="q cap">×${n}</span>` : s === 'killed' ? `<span class="q">⚔ ${fmt(k)}</span>` : s === 'seen' ? `<span class="q sn">${X.seen}</span>` : '';
-    return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
+    const stars = s === 'captured' && BB() && bondBest(id) ? BB().starsHtml(BB().xpOf(bondBest(id)), { size: 12 }) : '';
+    return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}${stars}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
   function chapterHTML(n) { const c = Bk.CHAPTERS[n - 1], p = prog(c);
     return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>${strip(n)}`
       + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.n} captured</span></div>`
@@ -129,7 +130,7 @@ const BeastBook = (() => {
     const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
     const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';
     return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button class="kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}">‹</button></div>`
-      + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` : ''}</div>`
+      + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` + (BB() && q ? BB().starsHtml(BB().xpOf(q), { size: 18 }) : '') : ''}</div>`
       + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div>`
       + (n >= 1 && BB() ? BB().panelHtml(bondBest(id)) : '')
       + `<div class="duo"><div class="sw well">${X.kills}<b>${fmtN(B().kills(id))}</b></div><div class="sw well">${X.owned}<b class="v">×${n}</b></div></div>`
