@@ -374,13 +374,12 @@ const SOP28_FX = {
     atk: { bones: { jaw: [[0, 0, 0, 0], [0.35, 30, 0, 0], [0.55, 40, 0, 0], [0.6, 0, 0, 0], [0.9, 10, 0, 0], [1.1, 0, 0, 0]],
       'spine.f01': [[0, 0, 0, 0], [0.45, -10, 0, 0], [0.6, 12, 0, 0], [1.1, 0, 0, 0]] },
       root: [[0, 0, 0], [0.45, -0.25, 0.08, -12, 0], [0.6, 0.75, -0.08, 14, 0], [0.85, 0.3, 0, 0, 0], [1.1, 0, 0]] } },
-  caldera_snail: { atk: { bones: { // (t843u) clenches - head and front end pull in, the whole body squashes down - then lets go at the hit, and the fireball leaves the cauldron
-      'spine.f01': [[0, 0, 0, 0], [0.3, 16, 0, 0], [0.55, 22, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
-      'spine.f02': [[0, 0, 0, 0], [0.3, 14, 0, 0], [0.55, 20, 0, 0], [0.6, -10, 0, 0], [0.9, -2, 0, 0], [1.2, 0, 0, 0]],
-      head: [[0, 0, 0, 0], [0.3, 22, 0, 0], [0.55, 30, 0, 0], [0.6, -14, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
-      'spine.b01': [[0, 0, 0, 0], [0.3, -10, 0, 0], [0.55, -14, 0, 0], [0.6, 6, 0, 0], [1.2, 0, 0, 0]] },
-      sq: [[0, 1], [0.3, 0.93], [0.55, 0.87], [0.6, 1.05], [0.8, 0.99], [1.2, 1]],
-      root: [[0, 0, 0], [0.55, -0.05, 0], [0.6, 0.06, 0.01], [1.2, 0, 0]] } },
+  caldera_snail: { atk: { bones: { // (snailcast) stay upright: no pitch on spine.f01 (it carries the shell - the old 22 deg model-x wind-up tipped the whole snail onto its side). Head and front tuck in, a short squash, a small lift as the fireball leaves.
+      'spine.f02': [[0, 0, 0, 0], [0.35, 8, 0, 0], [0.55, 10, 0, 0], [0.6, -4, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
+      head: [[0, 0, 0, 0], [0.35, 10, 0, 0], [0.55, 12, 0, 0], [0.6, -6, 0, 0], [0.9, 0, 0, 0], [1.2, 0, 0, 0]],
+      'spine.b01': [[0, 0, 0, 0], [0.35, -4, 0, 0], [0.55, -6, 0, 0], [0.6, 2, 0, 0], [1.2, 0, 0, 0]] },
+      sq: [[0, 1], [0.3, 0.97], [0.55, 0.95], [0.6, 1.02], [0.85, 1], [1.2, 1]],
+      root: [[0, 0, 0], [0.55, -0.02, 0], [0.6, 0.02, 0.01], [1.2, 0, 0]] } },
   sunspot_leopard: { gait: { strip: ['*'], bobM: 0.012, // (t845u, t848u) the walk rebuilt as a lateral-sequence big-cat walk, driven by the metres walked:
       // quad: feet land BL, FL, BR, FR a quarter cycle apart; each hip sweeps A deg either side at one steady rate through the stance (duty of the cycle), so the planted paw moves with the ground,
       // then swings forward eased, lifting liftF / liftH m (the paw folds pawF / pawH deg). Each leg is solved by two-bone IK in the side plane so the ankle holds its standing height and moves back at the ground's speed in the stance: a planted paw cannot slide. h = the half-stroke (m at size 1); one cycle = 2h / duty of ground.
