@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='ac3803ef';
+<script>window.HD_BUILD='ba5bdf25';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ac3803ef</div>
-<script src="assets/vendor/three.min.js?v=ac3803ef"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ba5bdf25</div>
+<script src="assets/vendor/three.min.js?v=ba5bdf25"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3750,7 +3750,7 @@ const Equip = (() => {
     return ''; }
   // (Beast book v2) a beast in its slot: Art has no filled beast slot yet, so the empty frame (slot_empty) + the beast's icon, the knot badge and its level (Art's mock 04)
   function petFull(uid, i) { const q = Beasts.get(uid), nm = Beasts.name(q.id), lv = Beasts.level(q);
-    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
+    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${typeof BeastBond !== 'undefined' ? BeastBond.starsHtml(BeastBond.xpOf(q)) : ''}${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
   function cmpHTML(c) { const L = C.LABEL, lab = `<b class="meLab">${L.companion}</b>`;
     if (!c) return `<button class="meSlot mePet meCmp" data-mecmp="1" aria-label="Pet: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
     const ico = c.icon ? `<img class="bkIc" src="${c.icon}" alt="" draggable="false">` : `<span class="meIco">\ud83d\udc3e</span>`;
@@ -22545,10 +22545,37 @@ const BEAST_STATS = {
   lodestone_horse: { name: 'Lodestone Horse', role: 'allrounder', bloom: 'mid', boss: false, base: [32, 3, 5, 25], growth: [1.792, 0.325, 0.335, 0.385] },
 };
 // <<< BEAST_STATS
+/* ---------- TETHER BOND LEVEL, data (Dominic via Art, 4 Dec 2026: pet_bond_v3.md, fish_size_food_v3.md). Every Bond number is here; the rules live in src/beasts/bond.js.
+   Five Bond stars per owned copy (S.beasts.owned[].bond = Bond XP, 0 .. MAX). Five filled stars = a Tethered Pet. Sources: idle tasks (25 XP/h), combat training (50 XP/h) - both uncapped - and feeding fish
+   (capped per beast per day, America/Chicago). A beast's own stars boost only that beast; a species' first pet adds pack tokens that boost every owned beast (never her). ---------- */
+const BOND_CFG = {
+  V: 1,
+  // cumulative Bond XP at which star 1..5 is reached (800 / +1,200 / +1,800 / +2,600 / +3,600); the last is the pet
+  STAR_AT: [800, 2000, 3800, 6400, 10000],
+  // sources (XP per hour). idle = an open idle slot whose task is running (idle combat, idle mining, a drill link, a chore); offline uses the same rate. combat = in her ACTIVE party, awake, while she is fighting
+  IDLE_XP_H: 25,
+  COMBAT_XP_H: 50,
+  OFFLINE_CAP_H: 0,         // 0 = none (spec assumption: time away pays in full). Set e.g. 72 to follow the idle-combat away cap (open question 4)
+  COMBAT_DT_MAX_S: 2,       // one combat tick counts at most this many seconds (a throttled / hidden page does not bank a long fight)
+  CLOCK_MS: 1000,           // how often the Bond clock runs while the page is up
+  // feeding. portionXp = Bond XP per portion by fish rarity; gulp = most portions in one feed action; dailyCap = Bond XP from food per beast per calendar day (after Sweet Tooth)
+  FEED: { portionXp: { common: 2, rare: 6, super: 15 }, order: ['common', 'rare', 'super'], gulp: 10, dailyCap: 500, tz: 'America/Chicago', sweetNode: 'sweet_tooth', sweetPer: 0.10 },
+  // a beast's own bonus to its HP / Strength / Defense / Accuracy by filled stars (0..5); star 5 = +10%
+  PERSONAL: [0, 0.02, 0.04, 0.06, 0.08, 0.10],
+  // pack boost from Tethered Pets (never to her): T = tokens, 1 per regular species with a pet, 3 per boss species.
+  // flat on every owned beast = HP 16 x T/(T+K), Strength / Defense / Accuracy 4 x T/(T+K); percent = 20% x T/(T+K); applied: level stats, flats, percent, personal stars, then Fang
+  PACK: { K: 40, flatHp: 16, flatOther: 4, might: 0.20, tokens: { regular: 1, boss: 3 } },
+  NAME_MAX: 16,             // a pet can be named (5 stars); default = the species name
+  // THE ART HOOK (Art is drawing the Bond stars + tags): set STAR_ART.src to an image path template with {state} = empty | full | pet, e.g. 'assets/ui/bond/star_{state}.webp',
+  // and every star row in the game uses it. Until then the plain glyphs below are drawn. Nothing else needs to change.
+  STAR_ART: { src: null, glyph: { empty: '\u2606', full: '\u2605', pet: '\u2605' }, color: { empty: 'rgba(214,180,120,.55)', full: '#e9b947', pet: '#46e0c8' } },
+  TEXT: { bond: 'Tether Bond', xp: '{a} / {b} Bond XP', max: 'Tethered Pet', fed: 'Fed today {a} / {b}', lose: 'Loses its Bond: {n} of 5 stars', stars: '{n} of 5 Bond stars', pet: 'Tethered Pet' },
+};
 /* ---------- TETHER BEASTS (phases 1 + 2 + the Beast book): the roster, capture + pity, beast XP / level, active + idle assignment, binding spares into Beast Knots,
    the book's per-species seen / kills. Numbers: BEAST_CFG / BEAST_STATS (src/beasts/data.js); the book UI: src/beasts/book.js. Plan: hd-notes/beasts/PLAN.md.
-   State: S.beasts = { v, owned:[{uid,id,xp,at}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
+   State: S.beasts = { v, bondAt, owned:[{uid,id,xp,at,bond,feed,nm}], active:[uid|null x3], idle:{slotId:uid}, meter:{id:units}, seen:{id:firstSeenMs}, kills:{id:n}, caught:{id:n},
    knots, nextUid, lost }. A beast's level comes from its XP on her own curve (Combat.levelFromXp), capped at her Combat level; a catch starts at Lv 1 (xp 0).
+   Tether Bond (pet_bond_v3.md): src/beasts/bond_data.js + bond.js (BeastBond) own the stars; stats() applies the pack + personal bonus, release() reports the stars lost.
    Hooks: WorldGolems.die -> onKill (every map kill), IdleCombat.settle -> settle (offline), load() -> migrate, Equip.state reads activeUid.
    Events: window 'hd:beast' { why: 'caught' | 'level' | 'assign' | 'release' | 'knots' | 'seen', ... }. Public API (the only place beast state is read or changed):
      owned() get(uid) count(id) name(id) info(id) level(b) xpToNext(b) stats(b|id, L)             the roster + a beast's maths
@@ -22573,9 +22600,11 @@ const Beasts = (() => {
   const down = new Set(); // uids passed out right now (not saved: a passed-out beast stands back up on reload)
 
   // ---- state + migration ----
+  const bondRow = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.clean(q) : { bond: 0 }); // Tether Bond fields of a row (src/beasts/bond.js): bond XP, today's feed ledger, a pet's name
+  const bondFlush = () => { try { if (typeof BeastBond !== 'undefined' && has()) BeastBond.accrue(Date.now()); } catch (e) {} }; // pay the idle Bond earned so far before an assignment changes
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
     const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
-    const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }); }
+    const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push(Object.assign({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }, bondRow(q))); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
     const m = {}; if (b.meter && typeof b.meter === 'object') for (const id of Object.keys(b.meter)) if (T[id] && !T[id].boss) m[id] = Math.max(0, Math.min(TOTAL - 1, +b.meter[id] || 0)); b.meter = m;
     const v1 = !(b.v >= 2), num = (o) => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const id of Object.keys(o)) if (T[id] && +o[id] > 0) r[id] = Math.floor(+o[id]); return r; };
@@ -22583,7 +22612,7 @@ const Beasts = (() => {
     if (v1) { b.caught = num(b.seen); b.seen = {}; if (b.knots == null) b.knots = Math.round(Math.max(0, +b.threads || 0) / C.KNOTS_FROM_THREADS); }
     b.caught = num(b.caught); b.kills = num(b.kills); b.seen = num(b.seen); delete b.threads;
     for (const q of own) { if (!b.caught[q.id]) b.caught[q.id] = 1; if (!b.seen[q.id]) b.seen[q.id] = q.at || 1; } for (const id of Object.keys(b.kills)) if (!b.seen[id]) b.seen[id] = 1;
-    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V;
+    b.knots = Math.max(0, Math.floor(+b.knots || 0)); b.v = C.V; b.bondAt = Math.max(0, Math.floor(+b.bondAt || 0));
     b.tree = typeof BeastTree !== 'undefined' ? BeastTree.clean(b.tree) : (b.tree && typeof b.tree === 'object' && !Array.isArray(b.tree) ? b.tree : {}); // (skill branch ranks: src/beasts/branch.js)
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
@@ -22602,7 +22631,9 @@ const Beasts = (() => {
   // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
   function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
-    const f = (i, k) => Math.round((d.base[i] + d.growth[i] * (L - 1)) * (1 + (bt ? bt.statBonus(k, ctx) : 0))); return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
+    // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
+    const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
+    const f = (i, k) => { let v = d.base[i] + d.growth[i] * (L - 1); if (pk && pk.T > 0) v = (v + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); if (ps) v *= 1 + ps; return Math.round(v * (1 + (bt ? bt.statBonus(k, ctx) : 0))); }; return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }
@@ -22614,10 +22645,10 @@ const Beasts = (() => {
   function unassign(uid) { const b = st(), w = where(uid); if (!w) return false; if (w.mode === 'active') b.active[w.slot] = null; else delete b.idle[w.slot]; return true; }
   const activeOpen = () => Math.min(C.ACTIVE_SLOTS, CB() && CB().beastSlots ? CB().beastSlots() : 1);
   const openIdleSlots = () => idleIds().filter(idleOpen);
-  function equipActive(uid, i) { const b = st(); if (!get(uid) || !(i >= 0 && i < activeOpen())) return false; unassign(uid); b.active[i] = uid; save_(); fire('assign', { uid, mode: 'active', slot: i }); return true; }
-  function unequipActive(i) { const b = st(), u = b.active[i]; if (u == null) return false; b.active[i] = null; save_(); fire('assign', { uid: u, mode: null }); return true; }
-  function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
-  function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
+  function equipActive(uid, i) { const b = st(); if (!get(uid) || !(i >= 0 && i < activeOpen())) return false; bondFlush(); unassign(uid); b.active[i] = uid; save_(); fire('assign', { uid, mode: 'active', slot: i }); return true; }
+  function unequipActive(i) { const b = st(), u = b.active[i]; if (u == null) return false; bondFlush(); b.active[i] = null; save_(); fire('assign', { uid: u, mode: null }); return true; }
+  function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; bondFlush(); unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
+  function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; bondFlush(); delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
   const activeUid = (i) => (i >= 0 && i < activeOpen() ? st().active[i] || null : null);
   const activeBeasts = () => st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean);
   const idleBeasts = () => { const b = st(); return openIdleSlots().map((k) => (b.idle[k] == null ? null : get(b.idle[k]))).filter(Boolean); };
@@ -22638,7 +22669,7 @@ const Beasts = (() => {
   function roll(id, source, p) { const d = T[id], b = st(); let hit = rng() < p, pity = false;
     if (!d.boss) { const m = (b.meter[id] || 0) + UNIT[source === 'idle' ? 'idle' : 'active']; if (!hit && m >= TOTAL - 1e-9) { hit = true; pity = true; } b.meter[id] = hit ? 0 : m; }
     return { hit, pity }; }
-  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now() }; b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
+  function add(id, inf) { if (!T[id] || !has()) return null; const b = st(), q = { uid: b.nextUid++, id, xp: 0, at: Date.now(), bond: 0 }; /* a catch starts at 0 Bond stars */ b.owned.push(q); b.caught[id] = (b.caught[id] || 0) + 1; if (!b.seen[id]) b.seen[id] = q.at; fire('caught', Object.assign({ uid: q.uid, id, name: T[id].name, boss: T[id].boss }, inf || {})); return q; }
   // a kill (map die(), after her XP): XP to the beasts that fight now, then the capture roll. source 'idle' when idle combat is running, else 'active'
   function onKill(k) { if (!has() || !k) return null; const src = k.source || mode(), xp = Math.floor((+k.xp || 0) * C.XP_SHARE), gave = []; const p0 = T[k.id] ? chance(k.id, src) : 0; tally(k.id, 1); // (the chance is read before this kill joins the run)
     if (xp > 0) for (const q of party(src)) if (awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) });
@@ -22655,11 +22686,11 @@ const Beasts = (() => {
     const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
   // ---- bind into Beast Knots (an extra copy only; never an assigned beast) ----
-  const worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
+  const bondXp = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.xpOf(q) : 0), worth = (id) => C.KNOTS[T[id] && T[id].boss ? 'boss' : 'regular'];
   function release(uid) { const b = st(), q = get(uid); if (!q) return { ok: false, why: 'none' }; if (where(uid)) return { ok: false, why: 'assigned' }; if (C.KEEP_LAST_COPY && count(q.id) < 2) return { ok: false, why: 'last' };
-    const lv = level(q); b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv }; }
-  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-level copy that is not out in a slot; none when it is the last copy or every spare is out
-  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
+    const lv = level(q), sr = bondXp(q) ? BeastBond.starsOf(q) : 0; b.owned.splice(b.owned.indexOf(q), 1); down.delete(uid); const n = worth(q.id); b.knots += n; save_(); fire('release', { uid, id: q.id, name: T[q.id].name, knots: n, level: lv, stars: sr, total: b.knots }); return { ok: true, knots: n, id: q.id, level: lv, stars: sr }; }
+  // the copy a Bind takes (Art's rule, an assumption in her notes): the lowest-Bond, then lowest-level copy that is not out in a slot (a raised copy is kept); none when it is the last copy or every spare is out
+  function spare(id) { const L = st().owned.filter((q) => q.id === id); if (C.KEEP_LAST_COPY && L.length < 2) return null; const free = L.filter((q) => !where(q.uid)).sort((a, b) => bondXp(a) - bondXp(b) || a.xp - b.xp || b.uid - a.uid); return free[0] || null; }
   function bind(id) { const q = spare(id); return q ? release(q.uid) : { ok: false, why: count(id) < 2 ? 'last' : 'assigned' }; }
   const knots = () => st().knots;
   function addKnots(n) { n = Math.floor(+n || 0); if (n <= 0 || !has()) return 0; st().knots += n; fire('knots', { n }); return n; }
@@ -22679,6 +22710,96 @@ const Beasts = (() => {
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
+})();
+/* ---------- TETHER BOND LEVEL (pet_bond_v3.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
+   nm (a pet's own name); S.beasts.bondAt = the last idle accrual (ms). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
+   Events: window 'hd:bond' { uid, id, stars, gained, src } on every XP gain (quiet: nothing redraws on it); window 'hd:beast' { why: 'star' | 'pet' | 'name', uid, id, stars, from?, src } when stars change.
+   API: stars(x) progress(x) xpOf(uid) starsOf(uid) isPet(uid) | addXp(uid, n, src) accrue(now) combat(dt) hold(on) | feed(uid, rarity, n) feedToCap(uid, pool) fedToday(uid) capLeft(uid) dayKey(now)
+        pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
+const BeastBond = (() => {
+  const C = BOND_CFG, F = C.FEED, MAX = C.STAR_AT[C.STAR_AT.length - 1], R = { hold: false, last: 0 };
+  const has = () => typeof S !== 'undefined' && !!S && typeof Beasts !== 'undefined';
+  const num = (v) => (Number.isFinite(+v) ? +v : 0);
+  const fire = (why, extra) => { try { window.dispatchEvent(new CustomEvent('hd:beast', { detail: Object.assign({ why }, extra || {}) })); } catch (e) {} };
+  const row = (x) => (typeof x === 'number' ? Beasts.get(x) : x);
+  const xpOf = (x) => { const q = row(x); return q ? Math.max(0, Math.min(MAX, num(q.bond))) : 0; };
+
+  // ---- stars from XP ----
+  const stars = (xp) => { let n = 0; for (const t of C.STAR_AT) if (xp >= t - 1e-9) n++; return n; };
+  const starsOf = (x) => stars(xpOf(x)), isPet = (x) => starsOf(x) >= C.STAR_AT.length;
+  // toward the next star: { stars, into, need, next } (for example 400 / 800 toward star 1); a pet reads { stars: 5, into: 0, need: 0, next: 0 }
+  function progress(xp) { const s = stars(xp), lo = s ? C.STAR_AT[s - 1] : 0, hi = C.STAR_AT[s]; return hi == null ? { stars: s, into: 0, need: 0, next: 0 } : { stars: s, into: Math.floor(xp - lo + 1e-9), need: hi - lo, next: s + 1 }; }
+
+  // ---- save: clean a row's Bond fields (Beasts.migrate) ----
+  function clean(q) { const o = { bond: Math.max(0, Math.min(MAX, num(q.bond))) }, f = q.feed;
+    if (f && typeof f === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(f.d)) && num(f.x) > 0) o.feed = { d: String(f.d), x: Math.min(F.dailyCap, num(f.x)) };
+    if (typeof q.nm === 'string' && q.nm.trim() && o.bond >= MAX) o.nm = q.nm.trim().slice(0, C.NAME_MAX); return o; }
+
+  // ---- XP in ----
+  function addXp(uid, n, src) { const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
+    q.bond = before + g; const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
+    try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
+     for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
+
+  // idle: every beast on an OPEN idle slot whose task is running earns IDLE_XP_H per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
+  const slotWorking = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return !!(s && s.active); } return id === 'c' && typeof IdleCombat !== 'undefined' && !!IdleCombat.main(); };
+  function idleWorkers() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push(q); } } return out; }
+  function accrue(now) { if (!has()) return 0; const b = Beasts.st(); now = now || Date.now(); if (!(b.bondAt > 0)) { b.bondAt = now; return 0; }
+    let ms = now - b.bondAt; if (ms <= 0) { b.bondAt = now; return 0; } if (C.OFFLINE_CAP_H > 0) ms = Math.min(ms, C.OFFLINE_CAP_H * 3600e3); b.bondAt = now;
+    let t = 0; for (const q of idleWorkers()) t += addXp(q, C.IDLE_XP_H * ms / 3600e3, 'idle'); return t; }
+  // combat training: the active party's awake beasts earn COMBAT_XP_H per hour while she is in a fight (dt seconds per call); a Train session (not built) would call credit() at the same rate
+  const fighting = () => { if (typeof WorldGolems === 'undefined' || !WorldGolems.W) return false; const w = WorldGolems.W; return !!(w.eng && w.tgt && w.fought && !(w.dying > 0) && !(typeof IdleCombat !== 'undefined' && IdleCombat.main()) && Beasts.mode() === 'active'); };
+  function combat(dt, force) { if (!has() || !(dt > 0) || !(force || fighting())) return 0; dt = Math.min(dt, C.COMBAT_DT_MAX_S); let t = 0; for (const q of Beasts.activeBeasts()) if (Beasts.awake(q.uid)) t += addXp(q, C.COMBAT_XP_H * dt / 3600, 'combat'); return t; }
+  const credit = (uid, src, hours) => addXp(uid, (src === 'combat' ? C.COMBAT_XP_H : C.IDLE_XP_H) * hours, src);
+  function clock() { if (R.hold || !has()) return; const now = Date.now(), dt = R.last ? (now - R.last) / 1000 : 0; R.last = now; try { accrue(now); combat(dt); } catch (e) { console.error(e); } }
+  const hold = (on) => { R.hold = !!on; return R.hold; }; // tests drive accrue(now) / combat(dt, true) by hand
+
+  // ---- feeding ----
+  const dayKey = (now) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
+  const fedToday = (x, now) => { const q = row(x), f = q && q.feed; return f && f.d === dayKey(now) ? Math.min(F.dailyCap, num(f.x)) : 0; };
+  const capLeft = (x, now) => Math.max(0, F.dailyCap - fedToday(x, now));
+  const sweet = () => (typeof BeastTree !== 'undefined' && BeastTree.rank ? BeastTree.rank(F.sweetNode) * F.sweetPer : 0);
+  const portionXp = (rarity) => (F.portionXp[rarity] || 0) * (1 + sweet());
+  // one feed action: up to `gulp` portions of one rarity. Sweet Tooth first, then the daily cap, so the cap cannot be bypassed. Food that cannot go in is not used: { ok, used, left, gained, capLeft, why }
+  function feed(uid, rarity, n, now) { const q = row(uid), p = portionXp(rarity); n = Math.floor(num(n));
+    if (!q || !(p > 0) || n < 1) return { ok: false, why: 'none', used: 0, left: Math.max(0, n), gained: 0, capLeft: q ? capLeft(q, now) : 0 };
+    const room = Math.min(capLeft(q, now), MAX - xpOf(q)); if (!(room > 1e-9)) return { ok: false, why: xpOf(q) >= MAX ? 'max' : 'cap', used: 0, left: n, gained: 0, capLeft: capLeft(q, now) };
+    const used = Math.min(n, F.gulp, Math.ceil(room / p - 1e-9)), g = Math.min(used * p, room), d = dayKey(now); // (the last portion that overshoots the cap is eaten for what room is left)
+    addXp(q, g, 'feed'); q.feed = { d, x: Math.min(F.dailyCap, fedToday(q, now) + g) }; return { ok: true, used, left: n - used, gained: g, capLeft: capLeft(q, now), why: '' }; }
+  // 'Feed up to cap': gulps of the pool { common, rare, super } (cheapest food first) until the day's cap is full or the food runs out -> { used, left, gained, actions, capLeft }
+  function feedToCap(uid, pool, now) { const left = Object.assign({}, pool), used = {}; let gained = 0, actions = 0;
+    for (const r of F.order) { used[r] = 0; for (let guard = 0; guard < 1000 && (left[r] | 0) > 0; guard++) { const x = feed(uid, r, left[r], now); if (!x.ok) break; left[r] -= x.used; used[r] += x.used; gained += x.gained; actions++; } }
+    return { used, left, gained, actions, capLeft: capLeft(uid, now) }; }
+
+  // ---- bonuses ----
+  // pack: one token per regular species with a Tethered Pet (first copy at 5 stars counts), three per boss species
+  function pack() { const P = C.PACK, seen = new Set(); let T = 0; if (has()) for (const q of Beasts.owned()) if (xpOf(q) >= MAX && !seen.has(q.id)) { seen.add(q.id); T += P.tokens[Beasts.STATS[q.id] && Beasts.STATS[q.id].boss ? 'boss' : 'regular']; }
+    const k = T / (T + P.K); return { T, species: [...seen], flatHp: P.flatHp * k, flat: P.flatOther * k, might: P.might * k }; }
+  const personal = (x) => C.PERSONAL[Math.min(starsOf(x), C.PERSONAL.length - 1)] || 0;
+  const nameOf = (x) => { const q = row(x); return q ? (q.nm && xpOf(q) >= MAX ? q.nm : Beasts.name(q.id)) : ''; };
+  function rename(uid, name) { const q = row(uid); if (!q || xpOf(q) < MAX) return false; const t = String(name == null ? '' : name).replace(/[<>&"']/g, '').trim().slice(0, C.NAME_MAX); if (t) q.nm = t; else delete q.nm; fire('name', { uid: q.uid, id: q.id, stars: 5, src: 'name' }); return true; }
+
+  // ---- placeholder UI (Art draws the real stars: BOND_CFG.STAR_ART.src swaps them in) ----
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sub = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
+  function css() { if (typeof document === 'undefined' || !document.head || document.getElementById('bdCss')) return; const A = C.STAR_ART, s = document.createElement('style'); s.id = 'bdCss';
+    s.textContent = `.bdSt{display:inline-flex;gap:1px;vertical-align:middle;line-height:1;font-size:12px;pointer-events:none}.bdSt i{font-style:normal;color:${A.color.empty}}.bdSt i.f{color:${A.color.full}}.bdSt.pet i{color:${A.color.pet}}.bdSt img{width:12px;height:12px;display:block}`
+      + `.bdP{margin:8px 0 0;padding:6px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px Georgia,serif;color:#f3e4c2}.bdP .bdSt{font-size:17px}.bdP .bdSt img{width:17px;height:17px}.bdP b{font:700 12px Georgia,serif;color:#f6e7c4}.bdP span.n{margin-left:auto;color:#cdb592}`
+      + `#meEq .mePet.full .bdSt{position:absolute;left:4px;bottom:4px}`; document.head.appendChild(s); }
+  function starsHtml(xp, o) { css(); const A = C.STAR_ART, n = stars(xp), pet = n >= C.STAR_AT.length, one = (st) => (A.src ? `<img src="${esc(A.src.replace('{state}', st))}" alt="" draggable="false">` : A.glyph[st]);
+    let h = ''; for (let i = 0; i < C.STAR_AT.length; i++) { const st = i < n ? (pet && i === C.STAR_AT.length - 1 ? 'pet' : 'full') : 'empty'; h += `<i class="${i < n ? 'f' : ''}">${one(st)}</i>`; }
+    return `<span class="bdSt${pet ? ' pet' : ''}" data-stars="${n}" role="img" aria-label="${sub(C.TEXT.stars, { n })}">${h}</span>`; }
+  // the species page's Bond panel for one copy: its stars, the progress to the next star, today's feeding
+  function panelHtml(x) { const q = row(x); if (!q) return ''; const xp = xpOf(q), p = progress(xp), T = C.TEXT;
+    return `<div class="bdP well" data-bond="${q.uid}">${starsHtml(xp)}<b>${p.next ? sub(T.xp, { a: p.into, b: p.need }) : T.max}</b><span class="n">${sub(T.fed, { a: Math.floor(fedToday(q)), b: F.dailyCap })}</span></div>`; }
+
+  function text() { const p = pack(); return `Bond: ${p.T} pack tokens (+${p.flatHp.toFixed(1)} HP, +${p.flat.toFixed(1)} flat, +${(p.might * 100).toFixed(1)}%)\n` + Beasts.owned().map((q) => `#${q.uid} ${Beasts.name(q.id)} ${starsOf(q)}* ${xpOf(q).toFixed(1)} xp, fed ${fedToday(q).toFixed(0)}/${F.dailyCap}`).join('\n'); }
+
+  if (typeof window !== 'undefined' && !window.__hdBondClock) { window.__hdBondClock = true; setInterval(clock, C.CLOCK_MS);
+    const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
+  if (typeof document !== 'undefined' && document.head) css();
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, text };
 })();
 /* ---------- Owner-only one-shot grants. Dominic's save lives in iPhone Safari localStorage, so a grant has to be applied in-game.
    Open the game with ?owner=<code>&grant=<id> (or ?grant=<id> if the owner flag is already on the device). The code itself is never
@@ -23106,6 +23227,7 @@ const BeastBook = (() => {
   function totals() { const ids = B().ids, st = (id) => B().status(id), regs = ids.filter((id) => !info(id).boss), boss = ids.filter((id) => info(id).boss);
     return { n: ids.length, seen: ids.filter((id) => st(id) !== 'unseen').length, killed: ids.filter((id) => st(id) === 'killed' || st(id) === 'captured').length, cap: ids.filter((id) => st(id) === 'captured').length, regs: regs.length, bosses: boss.filter((id) => st(id) === 'captured').length, nb: boss.length }; }
   const mark = (c, k, on) => im(art(on ? `mark_${c.n}_${k}` : `mark_${c.n}_off`), '');
+  const BB = () => (typeof BeastBond !== 'undefined' ? BeastBond : null), bondBest = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length && BB() ? L.reduce((a, q) => (BB().xpOf(q) > BB().xpOf(a) ? q : a), L[0]) : null; }; // (Tether Bond: the species page shows the most-raised copy)
   const best = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length ? L.reduce((a, q) => (B().level(q) > B().level(a) ? q : a), L[0]) : null; };
   // ---- pages ----
   function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.n], bosses: [t.bosses, t.nb] };
@@ -23132,6 +23254,7 @@ const BeastBook = (() => {
     return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button class="kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}">‹</button></div>`
       + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` : ''}</div>`
       + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div>`
+      + (n >= 1 && BB() ? BB().panelHtml(bondBest(id)) : '')
       + `<div class="duo"><div class="sw well">${X.kills}<b>${fmtN(B().kills(id))}</b></div><div class="sw well">${X.owned}<b class="v">×${n}</b></div></div>`
       + (d.boss ? `<div class="pity"><div class="h"><span>${X.noPity}</span></div></div>` : `<div class="pity"><div class="h"><span>${sub(X.pity, { p: pity })}</span><small>${sub(X.pityCaps, { a: fmtN(C.PITY.active), i: fmtN(C.PITY.idle) })}</small></div><div class="bar well"><i style="width:calc(${pity}% - 6px)"></i>${ticks}</div></div>`)
       + (n >= 1 ? `<button class="bind" data-bk="bindq" data-id="${id}"${bindOn ? '' : ' disabled'}><span>${X.bind}</span><span class="pl">+${fmtN(C.KNOTS[d.boss ? 'boss' : 'regular'])} ${im(art('knot'))}</span></button>${why ? `<div class="note">${why}</div>` : ''}` : `<div class="note">${X.notCaught}</div>`) + `</div>`; }
@@ -23147,14 +23270,14 @@ const BeastBook = (() => {
   function showSheet(h, kind) { const d = sheetEl(); d.innerHTML = h; d.classList.add('on'); d.dataset.k = kind; P.sheet = kind; fire('sheet', { kind }); }
   function bindSheet(id) { const q = B().spare(id); if (!q) return false; const d = info(id), C = B().CFG, n = C.KNOTS[d.boss ? 'boss' : 'regular'], k0 = B().knots(), others = B().owned().filter((o) => o.id === id && o.uid !== q.uid);
     const keep = others.length === 1 ? sub(X.keep, { n: B().level(others[0]) }) : sub(X.keepN, { n: others.length });
-    showSheet(`<div class="cs conf" data-uid="${q.uid}"><h3>${sub(X.bindQ, { name: esc(d.name) })}</h3><div class="hr"></div><div class="it"><span class="ic">${im(icon(id))}</span><div><b>${sub(X.lowest, { n: B().level(q) })}</b><span>${keep}</span></div></div><div class="hr"></div>`
+    showSheet(`<div class="cs conf" data-uid="${q.uid}"><h3>${sub(X.bindQ, { name: esc(d.name) })}</h3><div class="hr"></div><div class="it"><span class="ic">${im(icon(id))}</span><div><b>${sub(X.lowest, { n: B().level(q) })}</b><span>${keep}</span>${BB() && BB().starsOf(q) ? `<span class="bdLose">${BB().starsHtml(BB().xpOf(q))} ${sub(BOND_CFG.TEXT.lose, { n: BB().starsOf(q) })}</span>` : ''}</div></div><div class="hr"></div>`
       + `<div class="pay">${im(art('knot_badge'))}<div><b>+${fmtN(n)}</b><span>${X.knots}</span></div></div><div class="bal">${im(art('knot'))}${X.yourKnots}<b>${fmtN(k0)} → ${fmtN(k0 + n)}</b></div>`
       + `<div class="btns"><button class="b0" data-bk="x">${X.cancel}</button><button class="b1" data-bk="bind" data-id="${id}" data-uid="${q.uid}">${X.bindBtn}</button></div></div>`, 'bind'); return true; }
   const whereChip = (uid) => { const w = B().where(uid); if (!w) return `<i class="chip f">${X.where.free}</i>`; if (w.mode === 'active') return `<i class="chip a">${im(art('knot'))}${sub(X.where.active, { n: w.slot + 1 })}</i>`; const nm = (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES && LUMEN_CIRCLE_CFG.NAMES[w.slot]) || w.slot; return `<i class="chip i">${sub(X.where.idle, { s: esc(nm) })}</i>`; };
   // the Character screen's beast slot i: every owned beast, the one in this slot first (Unequip), then highest level first (Equip into an empty slot, Swap into a full one)
   function pickRows(cur) { const L = B().owned().slice().sort((a, b) => (b.uid === cur) - (a.uid === cur) || B().level(b) - B().level(a) || a.uid - b.uid); return L; }
   function picker(i) { if (typeof Beasts === 'undefined') return false; const cur = B().activeUid(i), L = pickRows(cur);
-    const rows = L.map((q) => { const d = info(q.id), on = q.uid === cur; return `<div class="pr${on ? ' on' : ''}" data-uid="${q.uid}"><span class="ic">${im(icon(q.id))}</span><div class="tx"><b>${esc(d.name)}</b><span>${sub(X.lv, { n: B().level(q) })} · ${esc(X.roles[d.role] || d.role)} ${whereChip(q.uid)}</span></div>`
+    const rows = L.map((q) => { const d = info(q.id), on = q.uid === cur; return `<div class="pr${on ? ' on' : ''}" data-uid="${q.uid}"><span class="ic">${im(icon(q.id))}</span><div class="tx"><b>${esc(BB() ? BB().nameOf(q) : d.name)}</b><span>${sub(X.lv, { n: B().level(q) })} · ${esc(X.roles[d.role] || d.role)} ${whereChip(q.uid)}</span>${BB() ? BB().starsHtml(BB().xpOf(q)) : ''}</div>`
       + `<button class="pb${on ? ' un' : ''}" data-bk="${on ? 'uneq' : 'eq'}" data-slot="${i}" data-uid="${q.uid}">${on ? X.unequip : cur != null ? X.swap : X.equip}</button></div>`; }).join('');
     showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button class="x" data-bk="x" aria-label="${X.back}">✕</button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
   function onClick(e) { const t = e.target.closest('[data-bk]'); if (!t || t.disabled) return; const a = t.dataset.bk, id = t.dataset.id;

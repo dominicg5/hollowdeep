@@ -105,7 +105,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(U3.pet && U3.f === 5 && U3.t === 'Tethered Pet', 'five filled stars read Tethered Pet (the row turns pet-coloured)');
   await p.evaluate(() => { BeastBook.close(); Beasts.unequipActive(1); Beasts.equipActive(U.popbug, 1); }); // (popbug leaves its idle slot for the party)
   await p.click('nav#tabs [data-tab=me]'); await p.waitForSelector('#meEq .mePet.full');
-  const U4 = await p.evaluate(() => { const s = [...document.querySelectorAll('#meEq .mePet.full')]; return { n: s.length, stars: s.map((e) => e.querySelectorAll('.bdSt i').length).join() }; });
+  const U4 = await p.evaluate(() => { const s = [...document.querySelectorAll('#meEq .mePet.full[data-mepet]')]; return { n: s.length, stars: s.map((e) => e.querySelectorAll('.bdSt i').length).join() }; });
   ok(U4.n === 2 && U4.stars === '5,5', 'the Character screen\'s filled beast slots carry the star row ' + JSON.stringify(U4));
   await shot('character_slots');
   const Hk = await p.evaluate(() => { const A = BOND_CFG.STAR_ART, o = A.src; A.src = 'assets/ui/bond/star_{state}.webp'; const h = BeastBond.starsHtml(10000) + BeastBond.starsHtml(1000); A.src = o; const m = [...h.matchAll(/src="([^"]+)"/g)].map((x) => x[1]);
