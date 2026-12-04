@@ -30,7 +30,7 @@ const CREVICE_MIST_CFG = {
   EDGE_IN: 1.04,        // the cloud surfaces reach this far past the wall radius at their base height (tucked into the rock)
   NEAR_FADE_M: [40, 120], // banks fade out near the camera so the lens never clouds over (metres)
   COL_LIT: [1.0, 0.99, 0.96],       // sunlit tops (times the live sun colour)
-  COL_SHADE: [0.66, 0.74, 0.88],  // shaded sides and undersides (blended toward the live sky / fog colour)
+  COL_SHADE: [0.55, 0.65, 0.84],  // shaded sides and undersides (blended toward the live sky / fog colour)
   COL_WARM: [1.0, 0.80, 0.56],    // the Hollow's Lumen glow, in the deep creases between billows
   BRIGHT: 1.05,         // overall brightness (the renderer tone-maps, so whites need a little push)
   SKY_MIX: 0.30,        // blend of the live sky / fog colour into the shade colour
@@ -78,9 +78,9 @@ const CreviceMist = (() => {
       float a = 1.0;
       if (uSea < 0.5) { a = smoothstep(0.0, 0.34, vM + (fine - 0.5) * 0.40) * uOp * (1.0 - smoothstep(uEdge, 1.0, vRad)) * smoothstep(uNear.x, uNear.y, vView); if (a < 0.02) discard; }
       vec3 N = normalize(vN + vec3((fine - 0.5) * 0.35, 0.0, (fine - 0.5) * 0.25));
-      float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.40, 0.72, ndl * 0.5 + 0.5);
+      float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.36, 0.64, ndl * 0.5 + 0.5);
       float ao = smoothstep(0.10, 0.75, vH + (fine - 0.5) * 0.25);
-      vec3 col = mix(uShade, uLit, lit) * mix(0.58, 1.0, ao);
+      vec3 col = mix(uShade, uLit, lit) * mix(0.46, 1.0, ao);
       col += uWarm * (1.0 - ao) * uWarmAmt * (1.0 - lit * 0.6);
       col *= uBright;
       gl_FragColor = vec4(col * uTint, a);
