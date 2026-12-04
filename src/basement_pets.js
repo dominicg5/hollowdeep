@@ -3,7 +3,7 @@
    The Basement meadow (src/basement.js) is where kept pets and captured beasts live. Who is there:
      - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's Pet slot, and
      - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except the one equipped in the Pet slot ('beast:<uid>'); no cap (BEASTS.ceiling is a safety stop only).
-       Being in an active or idle beast slot does NOT hide a beast (nothing else in the game draws one); BEASTS.hideAssigned = true switches that rule.
+       A beast in an idle slot does NOT hide (nothing else draws one); the Pet slot's beast and the beasts in the Beast slots follow her on the Explore map (src/companion.js) so they are NOT here (BEASTS.hideFollowers; hideAssigned = true hides idle ones too).
    Every resident is simulated all the time she is in the meadow (a position, a heading, a hop target: a few numbers, no model), and ROAMS the whole walkable meadow: it idles a few
    seconds, then walks a hop (ROAM.hop metres) to a random point inside the painted wall, round the ladder and the rocks, keeping apart from the others, on its Walk / Idle clips;
    it turns to face her when she is near. Starting places: the first START.near sit in rings round the arrival spot (stable per beast, none on the ladder), the rest are scattered
@@ -22,7 +22,7 @@ const BASEMENT_PETS = {
     mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true, roam: false },
   },
   // the tamed Tether Beasts (Beasts.owned()); ceiling = a safety stop, not a game limit
-  BEASTS: { on: true, ceiling: 60, hideEquipped: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
+  BEASTS: { on: true, ceiling: 60, hideEquipped: true, hideFollowers: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
   // metres tall in the meadow: a species is clamped to [minH, maxH] (bosses to bossMaxH); the creature rows' own heights are the map's sizes
   SIZE: { minH: 0.5, maxH: 1.5, bossMaxH: 1.9 },
   // where they start: the first `near` beasts in rings round the arrival spot (centre = metres from it; ring k has radius r0 + k * dR and a spot every `gap` m), spots inside a
@@ -49,9 +49,9 @@ const BasementPets = (() => {
   function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // who should be in the meadow now: [{ key, kind: 'pet' | 'beast', id (creature), name, boss, lv, uid }]; recomputed only when the roster changes
   function list() { const B = typeof Beasts !== 'undefined' ? Beasts : null, eq = eqId(), own = B && C.BEASTS.on ? B.owned() : [];
-    const s = [eq, C.BEASTS.ceiling, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
+    const fl = C.BEASTS.hideFollowers && typeof Companion !== 'undefined' ? Companion.ids() : [], s = [eq, C.BEASTS.ceiling, fl.join(','), ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
     const out = Object.keys(C.RESIDENTS).filter(want).map((id) => ({ key: 'pet:' + id, kind: 'pet', id: C.RESIDENTS[id].creature, name: C.RESIDENTS[id].name, comp: id }));
-    const bs = own.filter((q) => !(C.BEASTS.hideEquipped && eq === 'beast:' + q.uid) && !(C.BEASTS.hideAssigned && B.where(q.uid))).map((q) => ({ key: 'beast:' + q.uid, kind: 'beast', id: q.id, uid: q.uid, name: B.name(q.id), boss: !!(B.STATS[q.id] && B.STATS[q.id].boss), lv: B.level(q) }));
+    const bs = own.filter((q) => !(C.BEASTS.hideEquipped && eq === 'beast:' + q.uid) && !fl.includes(q.uid) && !(C.BEASTS.hideAssigned && B.where(q.uid))).map((q) => ({ key: 'beast:' + q.uid, kind: 'beast', id: q.id, uid: q.uid, name: B.name(q.id), boss: !!(B.STATS[q.id] && B.STATS[q.id].boss), lv: B.level(q) }));
     const ord = { boss: (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0), level: (a, b) => b.lv - a.lv, uid: (a, b) => a.uid - b.uid };
     bs.sort((a, b) => { for (const k of C.BEASTS.order) { const d = ord[k](a, b); if (d) return d; } return 0; });
     LIST = out.concat(bs.slice(0, Math.max(0, C.BEASTS.ceiling))); return LIST; }
