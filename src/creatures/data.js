@@ -707,7 +707,7 @@ const THEUS_RIG = {
   // the old rig's body plan (design m: FORGE.BP) fitted to Art's skeleton (his joints and fist / sole reach, x1.3 = his metres), so the old IK swings, reaches and
   // steps with his proportions: shoulders (shA upper, shB lower: from the chest pivot at hip + chestUp), arm lengths (+ the old 4.3 fist / 1.8 rein offsets = his
   // arm bones' reach), hips and legs (thigh + shin + ankle = his leg's reach); sho: the right shoulder's extra offset (none: his own shoulder)
-  bodyPlan: { hipW: 6.57, thigh: 16, shin: 14.4, ankle: 1.4, shA: [18.24, 19.8, 0], armA: [14.3, 12.8], shB: [16.41, 9.24, 0], armB: [12.6, 11.8], sho: 0 },
+  bodyPlan: { hipW: 8.28, thigh: 11.25, shin: 19.3, ankle: 5.21, chestUp: 15.1, torso: 19.3, head: [0, 0, 1.5], shA: [12.56, 10.0, -3.2], armA: [7.7, 12.1], shB: [12.4, 0.66, -4.2], armB: [12.5, 8.8], sho: 0 }, // (v3 refit, measured off his bind pose in design m: hips 31.7 / chest 46.8 / shoulders and elbows / ankle 5.2 high; arm reach to the fist's middle, 4.3 of the old fist offset kept in armA[1] / armB[1])
   strikeAlong: 6, // (design m) where the blows fall along the laid bar from its jaws end (the old 17.5 is past his arm + hammer's reach)
   hammer: { bone: 'armU.R.hand' }, tongs: { bone: 'armL.R.hand', bone2: 'armL.L.hand' }, handBandM: 1.2, // his fists: the hand bones of the v3 rig (lowest handBandM GLB m of each hand's vertices in bind)
   clipHit: 0.60, // Strike: the blow is at 0.60 s (corr_shoulder_raise has already risen and fallen by then)
@@ -725,18 +725,20 @@ const THEUS_POSE = {
   source: '65d9810 (first Theus: setPose motion, 7 blows, tongs on the reins)',
   // the torso through a blow: the old setPose folded the chest 7 deg on the drive and twisted it (-3 / +7 dip, +4 / -1.5 twist); Dominic: "he's tilting when he's swinging". The arm does the
   // swing, the torso keeps nearly still: share of the old fold / twist / weight shift / knee flex kept (1 = the first Theus's)
-  swing: { dipK: 0.25, twK: 0.2, fwK: 0.4, knK: 0.5 },
+  swing: { dipK: 0.25, twK: 0.2, fwK: 0.2, knK: 3.5 },
+  // Art's arms reach 25 design m to the fist (the first Theus's ape: 36): the tongs are held that much nearer his body (every TG key's forward z), and the blows fall nearer the jaws
+  layout: { tongsZ: -18, strikeAlong: 8 },
   neckK: 0.5, // the neck takes this share of the head's turn
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
   shoulder: { upL: 14, upR: 14, lowL: 10, lowR: 10, hammerRaise: -22 },
   legs: { ankleLift: 0, stretch: 0.12 }, // a planted foot may lengthen the leg up to 12% (as the first retarget)
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
-  hammer: { gripAt: 0.17, gripRot: [0, 0, 0], rollDeg: 0, poleAdd: [0, 0, 0] },
+  hammer: { gripAt: 0.17, tiltDeg: 30, toward: [1, 0, 0], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
-  tongs: { reinL: 2.5, reinR: 8.5, gripRotL: [0, 0, 0], gripRotR: [0, 0, 0], poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  tongs: { reinL: 2.5, reinR: 8.5, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
-  freeHand: { gripRot: [0, 0, 0], fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
+  freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
   fistLen: { 'armU.R.hand': 0.85 },
   morphK: 1.0, // corr_shoulder_raise (Art's shoulder correction) follows the hammer shoulder's rise
