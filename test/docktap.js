@@ -18,13 +18,15 @@ const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 2
     await p.evaluate(() => {
       Explore.build();
       const WS = DOCKS_CFG.M;
+      // a real tap there reaches the game's touch layer (the map's input canvas over the 3D canvas)
+      window.__canvas = (el) => !!el && (el === M3.renderer.domElement || el.id === 'cityCanvas');
       // which part (with slack, m) a world point lies on
       window.__partAt = (d, x, z, sl) => { const [u, v] = FishDocks.local(d, x, z); for (const P of DOCKS_CFG.PARTS) if (u >= P.u[0] - sl && u <= P.u[1] + sl && v >= P.v[0] - sl && v <= P.v[1] + sl) return P.id; return null; };
       window.__put = (k, u, v) => { const d = FishDocks.list()[k], [x, , z] = FishDocks.world(d, u, v, 0); Explore.enter(x, z); for (let i = 0; i < 4; i++) Explore.tick(1 / 30); };
       // swing the camera until the target point is on screen, over the canvas, and not hidden behind terrain; return its screen point
       window.__aim = (k, u, v) => { const d = FishDocks.list()[k], [x, y, z] = FishDocks.world(d, u, v, FishDocks.localH(u, v, 0)), E = Explore.EX, el = M3.renderer.domElement; let best = null;
-        for (const [dz, tl] of [[7.6, 0.3], [11, 0.45], [15, 0.6]]) for (let a = 0; a < 16; a++) { E.d = dz; E.tilt = tl; E.az = a * Math.PI / 8; for (let i = 0; i < 2; i++) Explore.tick(1 / 30); M3.place(CityMap.cam, 'keep');
-          const q = M3.project(x, z, y, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 140 || q[1] > innerHeight * 0.72) continue; const top = document.elementFromPoint(q[0], q[1]); if (top !== el) continue;
+        for (const [dz, tl] of [[7.6, 0.2], [12, 0.2], [18, 0.25], [25, 0.3]]) for (let a = 0; a < 32; a++) { E.d = dz; E.tilt = tl; E.az = a * Math.PI / 16; for (let i = 0; i < 2; i++) Explore.tick(1 / 30); M3.place(CityMap.cam, 'keep');
+          const q = M3.project(x, z, y, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 60 || q[1] > innerHeight * 0.8) continue; const top = document.elementFromPoint(q[0], q[1]); if (!__canvas(top)) continue;
           const g = M3.unproject(q[0], q[1], true), cp = M3.camera.position, dT = Math.hypot(cp.x - x, cp.y - y, cp.z - z), dG = Math.hypot(cp.x - g[0], cp.y - M3.meshH(g[0], g[1]), cp.z - g[1]); if (dG < dT - WS * 0.5) continue; /* terrain in front of it */
           const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45) + dz * 4; if (!best || sc < best.sc) best = { sc, dz, tl, az: E.az, q }; }
         if (!best) return null; E.d = best.dz; E.tilt = best.tl; E.az = best.az; for (let i = 0; i < 10; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, y, true);
@@ -47,8 +49,8 @@ const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 2
       for (const [id, u, v] of [PARTS[2], PARTS[3], PARTS[4], PARTS[5], PARTS[3], PARTS[1], PARTS[0]]) { const r = await tap(k, u, v); res.push(Object.assign({ k, from: 'dock', id }, r)); console.log(JSON.stringify(res[res.length - 1])); }
       // past the lower deck's far edge, over the drop: she must stay on the planks
       await p.evaluate(([k]) => __put(k, 24, 12.5), [k]); { const T = await p.evaluate(([k]) => { const d = FishDocks.list()[k], [x, , z] = FishDocks.world(d, 24, 18, 0.3), E = Explore.EX; let best = null;
-          for (let a = 0; a < 16; a++) { E.d = 9; E.tilt = 0.5; E.az = a * Math.PI / 8; Explore.tick(1 / 30); Explore.tick(1 / 30); M3.place(CityMap.cam, 'keep'); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 140 || q[1] > innerHeight * 0.72 || document.elementFromPoint(q[0], q[1]) !== M3.renderer.domElement) continue; const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45); if (!best || sc < best.sc) best = { sc, az: E.az }; }
-          if (!best) return null; E.az = best.az; for (let i = 0; i < 10; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); return { sx: q[0], sy: q[1], x, z, n0: Explore.EX.arrived || 0 }; }, [k]);
+          for (const [dz, tl] of [[7.6, 0.2], [12, 0.25], [18, 0.3]]) for (let a = 0; a < 32; a++) { E.d = dz; E.tilt = tl; E.az = a * Math.PI / 16; Explore.tick(1 / 30); Explore.tick(1 / 30); M3.place(CityMap.cam, 'keep'); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 60 || q[1] > innerHeight * 0.8 || !__canvas(document.elementFromPoint(q[0], q[1]))) continue; const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45) + dz * 4; if (!best || sc < best.sc) best = { sc, az: E.az, dz, tl }; }
+          if (!best) return null; E.az = best.az; E.d = best.dz; E.tilt = best.tl; for (let i = 0; i < 10; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); return { sx: q[0], sy: q[1], x, z, n0: Explore.EX.arrived || 0 }; }, [k]);
         if (T) { await p.touchscreen.tap(T.sx, T.sy); await p.waitForFunction((n0) => (Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal, T.n0, { timeout: 240000, polling: 250 }).catch(() => {}); }
         const r = T ? await p.evaluate(([k, T]) => __after(k, T), [k, T]) : null; res.push({ k, from: 'dock', id: 'pastEdge', aim: !!T, edge: true, on: r && r.on, ground: r && r.ground, part: r && r.part }); console.log(JSON.stringify(res[res.length - 1])); }
     }
