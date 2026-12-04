@@ -18,6 +18,7 @@ const IDLE_MENU = {
   HUD_POLL_MS: 1000, REFRESH_MS: 1000,
   // the lower panel (imCard): top under the circle, bottom above the Close button. It is the one scroller: a running drill's stats + Tethers / Idle Task are taller than this box.
   CARD: { top: 392, bottom: 52 },
+  DRILL: { tileGap: 6, tileMt: 4, btnMt: 6, btnPt: 2 },  // tighter gaps so Pause / Change / Unlink / Tethers / Idle Task sit up under the Running tile
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
   STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
@@ -27,6 +28,7 @@ const IDLE_MENU = {
     tethers: 'Tethers', idleTask: 'Idle Task',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
     rateToVault: 'ore/h → vault · status', slotsInUse: '{a} / {b} slots in use', drillNow: '{n} running · {r} ore/h now · vault coal {c}', nextSlot: 'Next slot: Mining {n}', allSlots: 'All 9 slots unlocked (last at Mining 90)', miningLv: 'Mining Lv {n}',
+    oreHr: '{n} ore/hr',  // (Dominic 4 Dec) one plain rate on the drill panel, not the old two-number 'rate → vault' tile
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
     states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
@@ -88,7 +90,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
 #idleMenu .wk{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;background:#e4f2ea;border:.9px solid #7fae9f;color:#1e5a4e;font:700 11px/16px Georgia,serif;vertical-align:middle}
 #idleMenu .imEmpty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5f4a33;font:13.5px ${BODY}}#idleMenu .imEmpty img{width:30px;height:30px;opacity:.75}
-#idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#idleMenu .imTiles[data-drill-stats]{gap:8px}#idleMenu .imDrillMeta{font:12.5px ${BODY};color:#5f4a33;margin:5px 0 0;line-height:1.35}
+#idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#idleMenu .imTiles[data-drill-stats]{gap:${Q.DRILL.tileGap}px;margin-top:${Q.DRILL.tileMt}px}#idleMenu .imTiles[data-drill-stats]+.imBtns{margin-top:${Q.DRILL.btnMt}px;padding-top:${Q.DRILL.btnPt}px}#idleMenu .imDrillMeta{font:12.5px ${BODY};color:#5f4a33;margin:5px 0 0;line-height:1.35}
 #idleMenu .tile{height:34px;border-radius:8px;border:1px solid #b9996a;background:#fff8ea;display:flex;align-items:center;justify-content:center;font:15px ${BREE};color:#2b1a10;padding:0 6px;text-align:center}#idleMenu .tile.flow{font-size:13px}
 #idleMenu .tile.running{background:#d4efe5;border-color:#7fae9f}#idleMenu .tile.stalled{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}#idleMenu .tile.paused{background:#e3dfd2;border-color:#a9a28f;color:#6a6a66}
 #idleMenu .imLock{display:flex;align-items:center;gap:8px;font:17px ${BREE};margin:4px 0 10px}#idleMenu .imLock img{width:28px;height:28px}
@@ -177,6 +179,7 @@ const IdleMenu = (() => {
   const mineTotals = (o) => `<span class="chip">${oreImg(o.kind, '')}${T.oreChip.replace('{n}', fmt(o.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} Mining XP</span>`;
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
+  const fmtOreHr = (r) => { const n = Math.round((Number(r) || 0) * 10) / 10; return n % 1 ? n.toFixed(1) : String(Math.round(n)); };  // 120, or 16.5 if it is not a whole number
   const vaultCoal = () => (typeof S !== 'undefined' && S && S.res && S.res.coal) || 0;
   const homeBtns = () => `<div class="imBtns imHome"><button class="imB teal" data-act="tethers" style="flex:1">${T.tethers}</button><button class="imB teal" data-act="task" data-idle-task="1" style="flex:1">${T.idleTask}</button></div>`;
   const combatRate = (m) => (typeof IdleCombat.mainRate === 'function' ? IdleCombat.mainRate(m) : (m && IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind })));
@@ -240,12 +243,9 @@ const IdleMenu = (() => {
   function drillSum() { const L = drills(), slots = typeof Skills !== 'undefined' ? Skills.slotsUnlocked() : 0, nxt = typeof Skills !== 'undefined' ? Skills.nextSlotLevel() : null, lv = typeof Skills !== 'undefined' ? Skills.level('mining') : 0;
     let tot = 0; for (const d of L) { try { if (d.on && typeof Explore !== 'undefined' && Explore.drillFlow) tot += Explore.drillFlow(d).oreH || 0; } catch (e) {} }
     return { used: L.length, slots, nxt, lv, nrun: L.filter((d) => d.on).length, tot, coal: Math.floor(vaultCoal()), nextTxt: nxt ? T.nextSlot.replace('{n}', nxt) : T.allSlots }; }
-  function drillStatsHTML(cur, name) { const x = drillLine(cur), s = drillSum();
+  function drillStatsHTML(cur, name) { const x = drillLine(cur), hr = x.k === 'running' ? x.oh : x.rate;
     return `<div class="imT">${oreImg(cur.type, 'g')}${name ? esc(name) + ' · ' : ''}${esc(cur.name || x.ore + ' drill')}</div>`
-      + `<div class="imSub">${T.rateToVault}</div>`
-      + `<div class="imTiles" data-drill-stats data-drill-id="${esc(cur.id)}"><div class="tile" data-k="ore">${esc(x.ore)}</div><div class="tile" data-k="bit">${esc(x.bit)}</div><div class="tile flow" data-k="rate">${fmtOreH(x.rate)} → ${fmtOreH(x.oh)} ore/h</div><div class="tile ${x.k}" data-k="stat">${esc(x.st)}</div></div>`
-      + `<div class="imDrillMeta" data-drill-sum>${esc(T.slotsInUse.replace('{a}', s.used).replace('{b}', s.slots))} · ${esc(T.drillNow.replace('{n}', s.nrun).replace('{r}', fmtOreH(s.tot)).replace('{c}', s.coal))}</div>`
-      + `<div class="imDrillMeta" data-drill-next>${esc(s.nextTxt)} · ${esc(T.miningLv.replace('{n}', s.lv))}</div>`
+      + `<div class="imTiles" data-drill-stats data-drill-id="${esc(cur.id)}"><div class="tile" data-k="ore">${esc(x.ore)}</div><div class="tile" data-k="bit">${esc(x.bit)}</div><div class="tile flow" data-k="rate">${esc(T.oreHr.replace('{n}', fmtOreHr(hr)))}</div><div class="tile ${x.k}" data-k="stat">${esc(x.st)}</div></div>`
       + `<div class="imBtns"><button class="imB teal" data-act="toggle" data-id="${esc(cur.id)}" style="flex:1">${cur.off ? T.resume : T.pause}</button><button class="imB" data-act="relink" style="flex:1.3;padding:0 10px">${T.changeDrill}</button><button class="imB ghost" data-act="unlink" style="flex:1">${T.unlink}</button></div>`
       + homeBtns(); }
   function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
