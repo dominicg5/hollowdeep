@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='888f79a5';
+<script>window.HD_BUILD='44b03d61';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 888f79a5</div>
-<script src="assets/vendor/three.min.js?v=888f79a5"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 44b03d61</div>
+<script src="assets/vendor/three.min.js?v=44b03d61"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -15846,13 +15846,22 @@ const CharView = (() => {
   const PICK_CARRY = { at: [0.04, -0.12, 0.21], dir: [0, 0.62, -0.78], w0: 0.6 };
   const SWG = { R: null, L: null, w: 0, at: null, q: 0, n: 0, ip: 0, tw: false }, SW_GUARD = { P: [0.11, -0.42, 0.1], D: [0.1, -0.32, 0.94], E: [0.25, -0.15, -1] }; // (t596u) the hold: arms relaxed at her sides, elbows a little bent, blades hanging low, tips down and forward
   SW_ANIM.clips[0].cap = Math.PI / 2; // (t596u) the slash turns her hips / chest at most ~90 deg, so it reads as a cut, not a spin
-  SW_ANIM.clips[2].cap = Math.PI / 2; // (t851u) rising: same — without this her hips spin ~175 deg with the feet planted, and the ankle clamp then turns the toes off the SW_FEET stance (t817u)
+  /* (spin, Dominic t956u: 'one of the attacks she's supposed to spin in a circle but she never does') 'rising' (Sword_Regular_C) is the clip authored as a 360 spin cut: her pelvis turns
+     -20 -> +393 deg and her upper spine -96 -> +446 deg about the vertical in 0.7 s. t851u capped its hips / chest at +-90 deg (so her feet, planted in a fixed stance, did not wring), but that
+     cap clamps the *wrapped* yaw, so as the spin passed 180 deg the body snapped from +90 to -90 in one frame and then stood at -90 - never a circle. It is uncapped now and her footwork
+     is keyed for a real pivot instead (swordBody: SW_SPIN) - she pivots on her back foot (planted, turning with her hips: no twist against them), the front foot lifts and orbits round it
+     with her body and lands back in its stance, and her weight moves over the pivot foot. Rotation only on her own bones: no mesh, weights, proportions or materials change. */
+  SW_ANIM.clips[2].spin = true;
+  const SW_SPIN = { LIFT: 0.12, UP: [0.1, 0.22], DOWN: [0.62, 0.8], T_UP: 0.16, WRAP: 0.9, SHIFT: [0, 0.14], BACK: [0.9, 1.5], HEAD: [0.1, 0.2, 0.5, 0.75] }; /* (seconds of the clip: the free foot's lift-off / landing, where its orbit starts, when the unwrapped yaw is read as wrapped, the weight shift onto the pivot foot and back, the head following the turn) */
+  function swSpinYaw(i, t) { const C = swClip(i), N = SW_ANIM.N; if (!C.yu) { C.yu = new Float32Array(C.n); let pv = 0; for (let j = 0; j < C.n; j++) { const x = C.f[j * N + 3], y = C.f[j * N + 4], z = C.f[j * N + 5], w = C.f[j * N + 6], m = x * x + y * y + z * z + w * w || 1; let a = Math.atan2(2 * (x * z + w * y) / m, 1 - 2 * (x * x + y * y) / m); if (j) { while (a - pv > Math.PI) a -= Math.PI * 2; while (a - pv < -Math.PI) a += Math.PI * 2; } C.yu[j] = a; pv = a; } }
+    const x = clamp(t, 0, C.T) * SW_ANIM.FPS, a = Math.min(C.n - 1, Math.floor(x)), b = Math.min(C.n - 1, a + 1); return lerp(C.yu[a], C.yu[b], x - a); } // (the clip's pelvis yaw about the vertical, radians, unwrapped through its turns)
   const SWINGS = SW_ANIM.clips; // (names, lengths: one per Attack press, cycling)
   const _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
   function swClip(i) { const C = SW_ANIM.clips[i]; if (!C.f) { const bs = atob(C.b64), u8 = new Uint8Array(bs.length); for (let k = 0; k < bs.length; k++) u8[k] = bs.charCodeAt(k); const q = new Int16Array(u8.buffer), f = new Float32Array(q.length); for (let k = 0; k < q.length; k++) f[k] = q[k] / SW_ANIM.K; C.f = f; } return C; }
   const SW_MX = [0, 11, 14, 19, 22, 27, 30, 33, 36, 39, 42]; // vector starts that flip x when mirrored
   function swFrame(i, t, mir) { const C = swClip(i), N = SW_ANIM.N, x = clamp(t, 0, C.T) * SW_ANIM.FPS, a = Math.min(C.n - 1, Math.floor(x)), b = Math.min(C.n - 1, a + 1), u = x - a, F = new Float32Array(N);
     for (let k = 0; k < N; k++) F[k] = C.f[a * N + k] * (1 - u) + C.f[b * N + k] * u;
+    for (const o of [3, 7]) { let d = 0; for (let k = 0; k < 4; k++) d += C.f[a * N + o + k] * C.f[b * N + o + k]; if (d < 0) for (let k = 0; k < 4; k++) F[o + k] = C.f[a * N + o + k] * (1 - u) - C.f[b * N + o + k] * u; } /* (spin) the pelvis / spine turns are quaternions baked frame by frame, and the 360 spin's flip sign between two frames (q and -q are the same turn): a plain lerp across that pair passes through ~0 and normalises to a random turn for one frame - her body flipped ~150 deg at 0.43 s and 0.50 s of 'rising' (hidden before by the +-90 cap) */
     if (mir) { const G = F.slice(); for (let k = 0; k < 8; k++) { G[11 + k] = F[19 + k]; G[19 + k] = F[11 + k]; } for (let k = 0; k < 9; k++) { G[27 + k] = F[36 + k]; G[36 + k] = F[27 + k]; }
       for (const o of SW_MX) G[o] = -G[o]; for (const o of [4, 5, 8, 9]) G[o] = -G[o]; G[17] = -G[17]; G[25] = -G[25]; return G; } // (a mirror in x: quaternion y, z and the foot yaw flip)
     return F; }
@@ -16153,6 +16162,7 @@ const CharView = (() => {
       const qe = RQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Sf.p, Sf.y, 0, 'YXZ'))), Tr = Sf.a.clone().add(V(0, oy, 0)); if (Sf.lift != null) Tr.y = Sf.lift + soleOff(c, k, qe, rS) + 0.002;
       GL[k] = { Sf, th, sn: A['sn' + k], ft: A['ft' + k], o, planted, qe, Tr }; }
     if (!c._hipStand && A.hips && c.artRest) c._hipStand = A.hips.parent.localToWorld(c.artRest.hips.clone()).y;
+    if (f.swF.spin && f.swF.spin.lam > 0 && A.hips) { const sp = f.swF.spin, hp = A.hips, pw = hp.getWorldPosition(V(0, 0, 0)), Aw = sp.A.clone().applyMatrix4(root.matrixWorld); pw.x += (Aw.x - pw.x) * sp.lam; pw.z += (Aw.z - pw.z) * sp.lam; hp.position.copy(hp.parent.worldToLocal(pw)); root.updateMatrixWorld(true); } /* (spin) her weight over the pivot foot, so the turn is about it (the hips' own axis passes over that ankle) */
     /* (hipFit) her pelvis only goes as low as her planted feet need: lower it until every foot target is within ~99.5 % of her leg's reach from its hip joint (never below SWF_FLOOR of standing) */
     { const hp = A.hips, k0 = Object.keys(GL); if (hp && k0.length && c._hipStand) { let dn = 0; const MW = root.matrixWorld;
         for (const k of k0) { const g = GL[k], J = g.th.getWorldPosition(V(0, 0, 0)), reach = (J.distanceTo(g.sn.getWorldPosition(_v3)) + _v3.distanceTo(g.ft.getWorldPosition(V(0, 0, 0)))) * 0.995, T = g.Tr.clone().applyMatrix4(MW), hx = Math.hypot(J.x - T.x, J.z - T.z), need = Math.sqrt(Math.max(0, reach * reach - hx * hx)); dn = Math.max(dn, (J.y - T.y) - need); }
@@ -16197,9 +16207,17 @@ const CharView = (() => {
     const qp = I.clone().slerp(yc(new THREE.Quaternion(F[3], F[4], F[5], F[6]).normalize()), e1), qs = I.clone().slerp(yc(new THREE.Quaternion(F[7], F[8], F[9], F[10]).normalize()), e1), toW = (q) => RW.clone().multiply(q).multiply(RWi);
     const legS = (c.HY - 0.115) / SW_ANIM.leg, Hq = wq(B.hips), Sq = wq(B.spine), Cq = wq(B.chest), Dq = wq(B.head);
     const setW = (o, q) => { o.parent.updateMatrixWorld(true); o.quaternion.copy(wq(o.parent).invert().multiply(q)); o.updateMatrixWorld(true); };
-    B.hips.position.add(V(F[0], F[1] * SWF_DROP, F[2]).multiplyScalar(legS * e1)); /* (legs2: the clip's squat is SWF_DROP of itself; see hipFit) */ setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1)); /* (t596u) the head keeps ~60% toward where she faced */ root.updateMatrixWorld(true);
+    B.hips.position.add(V(F[0], F[1] * SWF_DROP, F[2]).multiplyScalar(legS * e1)); /* (legs2: the clip's squat is SWF_DROP of itself; see hipFit) */ setW(B.hips, toW(qp).multiply(Hq)); setW(B.spine, toW(qp.clone().slerp(qs, 0.5)).multiply(Sq)); setW(B.chest, toW(qs).multiply(Cq)); const SPC = SW_ANIM.clips[A.v].spin, hF = SPC ? clamp((1 - ss(SW_SPIN.HEAD[0], SW_SPIN.HEAD[1], A.t)) + ss(SW_SPIN.HEAD[2], SW_SPIN.HEAD[3], A.t), 0, 1) : 1; setW(B.head, wq(B.head).slerp(Dq, 0.6 * e1 * hF)); /* (t596u) the head keeps ~60% toward where she faced; (spin) but not through the turn - it goes round with her chest, since a slerp back to where she faced flips the long way round past 180 deg */ root.updateMatrixWorld(true);
     const ft = (o) => ({ a: V(F[o] * legS, 0.08 + (F[o + 1] - SW_ANIM.foot0) * legS, F[o + 2] * legS), kp: V(F[o + 3], F[o + 4], F[o + 5]), y: F[o + 6], p: F[o + 7] });
-    f.swF = { w: e1, L: ft(11), R: ft(19) }; { const FK = SW_FEET[SW_ANIM.clips[A.v].name]; if (FK) { const CT = SW_ANIM.clips[A.v].T; f.swF.wF = w; for (const k of ['R', 'L']) f.swF[k] = swFoot(FK, clamp(A.t / CT, 0, 1), k, mir); } } /* (t817u) her footwork from the SW_FEET table, on the lead clip's own time (A.T runs on past it with two swords; the table steps her back to her idle feet by the clip's end, one foot at a time, and holds them there), at full weight for the whole swing (the envelope fading there snapped her feet 8-10 cm in a frame; easing positions to idle instead slid planted feet 1.2 cm a frame) */
+    f.swF = { w: e1, L: ft(11), R: ft(19) }; { const FK = SW_FEET[SW_ANIM.clips[A.v].name]; if (FK) { const CT = SW_ANIM.clips[A.v].T; f.swF.wF = w; for (const k of ['R', 'L']) f.swF[k] = swFoot(FK, clamp(A.t / CT, 0, 1), k, mir); } }
+    if (SW_ANIM.clips[A.v].spin && f.swF.wF != null) { /* (spin) the pivot: see SW_SPIN */
+      const sg = mir ? -1 : 1, t = A.t, yu = swSpinYaw(A.v, t), psi = e1 * (t > SW_SPIN.WRAP ? yu - Math.PI * 2 : yu), piv = mir ? 'R' : 'L', fre = mir ? 'L' : 'R', FK2 = SW_FEET.rising;
+      const al = (tt) => clamp(swEnv(A.v, tt) * swSpinYaw(A.v, tt), 0, Math.PI * 2), a0 = al(SW_SPIN.T_UP), aF = t > SW_SPIN.WRAP ? 0 : Math.PI * 2 * clamp((clamp(psi, 0, Math.PI * 2) - a0) / (Math.PI * 2 - a0), 0, 1);
+      const P0 = swFoot(FK2, 0, piv, mir), F0 = swFoot(FK2, 0, fre, mir), mk = (a, y, p, lift) => ({ a, lift, kp: V(Math.sin(y), 0, Math.cos(y)).add(V(0, 0.2, 0)), y, p });
+      const lv = SW_SPIN.LIFT * ss(SW_SPIN.UP[0], SW_SPIN.UP[1], t) * (1 - ss(SW_SPIN.DOWN[0], SW_SPIN.DOWN[1], t)), be = sg * aF, rx = F0.a.x - P0.a.x, rz = F0.a.z - P0.a.z;
+      f.swF[piv] = mk(P0.a.clone(), P0.y + sg * psi, P0.p, 0);
+      f.swF[fre] = mk(V(P0.a.x + rx * Math.cos(be) + rz * Math.sin(be), 0.08 + lv, P0.a.z - rx * Math.sin(be) + rz * Math.cos(be)), F0.y + be + sg * e1 * (yu - Math.PI * 2) * ss(SW_SPIN.DOWN[0], SW_SPIN.DOWN[1], t), F0.p + 0.3 * lv / SW_SPIN.LIFT, lv); /* (landed, it turns with her hips like the pivot foot: no wringing of the thigh as the hips settle) */
+      f.swF.spin = { A: P0.a.clone(), lam: ss(SW_SPIN.SHIFT[0], SW_SPIN.SHIFT[1], t) * (1 - ss(SW_SPIN.BACK[0], SW_SPIN.BACK[1], t)) * w }; } /* (t817u) her footwork from the SW_FEET table, on the lead clip's own time (A.T runs on past it with two swords; the table steps her back to her idle feet by the clip's end, one foot at a time, and holds them there), at full weight for the whole swing (the envelope fading there snapped her feet 8-10 cm in a frame; easing positions to idle instead slid planted feet 1.2 cm a frame) */
     const hd = (G, o, e) => ({ g: V(G[o], G[o + 1], G[o + 2]), d: V(G[o + 3], G[o + 4], G[o + 5]).normalize(), el: V(G[o + 6], G[o + 7], G[o + 8]).normalize(), e }), H = { q: qs, R: null, L: null };
     if (A.lead === 'R') { H.R = hd(F, 27, e1); if (sw.L) { const t2 = A.t - A.lag; H.L = hd(swFrame(A.v2, t2, true), 36, swEnv(A.v2, t2) * w); } else H.L = hd(F, 36, e1); }
     else { H.L = hd(F, 36, e1); H.R = hd(F, 27, e1); }
