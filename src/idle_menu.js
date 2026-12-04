@@ -14,14 +14,15 @@ const IDLE_MENU = {
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
   REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
-  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', dead: '#7a2a2a', paused: '#6a6a66' },
-  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', allDrills: 'All drills', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
+    mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', sendHint: 'Fights beside her in idle combat', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -138,7 +139,7 @@ const IdleMenu = (() => {
   function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
-    return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + creatureImg(m.kind, 'por') + img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
+    return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + (m.mode === 'mining' ? oreImg(m.kind, 'por') : creatureImg(m.kind, 'por')) + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
@@ -153,9 +154,24 @@ const IdleMenu = (() => {
     const TH = TUI() ? TUI().circle({ c, slots: slots.map((s) => ({ id: s.id, angle: s.angle || 0, x: s.id === 'c' ? c : c + Math.sin((s.angle || 0) * Math.PI / 180) * C.R, y: s.id === 'c' ? c : c - Math.cos((s.angle || 0) * Math.PI / 180) * C.R })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
-  const why = (r) => (r && r.why === 'nosword' ? T.noSword : T.strong);
+  const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
+  const bdg = (s, cls) => (s === 'mining' ? '' : img('badge_' + (s === 'dead' ? 'ko' : Q.STATE_COL[s] ? s : 'fighting'), cls)); // (mining: no badge, the ore in the socket says it)
+  const mineTotals = (o) => `<span class="chip">${oreImg(o.kind, '')}${T.oreChip.replace('{n}', fmt(o.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} Mining XP</span>`;
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
+  function mineListHTML() { const L = typeof IdleMine !== 'undefined' ? IdleMine.nearby() : [];
+    return `<div class="imTR"><div class="imT">${T.pickOre}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+      return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med ore">${oreImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
+        + `<div class="dl">${T.veins.replace('{n}', b.alive)} · ${ok ? `${T.oreH.replace('{n}', fmt(b.est.oreH))} · ${T.xpH.replace('{n}', fmt(b.est.xpH))}` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
+        + `<button class="go" data-act="mgo" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
+      : `<div class="imEmpty">${img('g_title', '')}<span>${T.noOre}</span></div>`); }
+  function mineRunHTML(m) { const r = IdleMine.mainRate(m);
+    return `<div class="imT">${oreImg(m.kind, 'g')}${T.mine} · ${esc(m.name)}</div>`
+      + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}</div>`
+      + thRows('c', { compact: true }) + `<div class="imChips">${mineTotals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmt(r.oreH))}</span><span class="chip rate">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + `<div class="imBtns"><button class="imB" data-act="mlist" style="width:172px">${T.changeOre}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function centreHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
+    if (M.view === 'mlist') return mineListHTML();
+    if (m && m.mode === 'mining') return mineRunHTML(m);
     if (M.view === 'list') { const L = IdleCombat.nearby();
       return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
         return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -163,8 +179,8 @@ const IdleMenu = (() => {
           + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
         : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
-      return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
-        + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
+      return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? (last.mode === 'mining' ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span></div>` : `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`) : '')
+        + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1">${img('g_swords_btn', '')}${T.combat}</button><button class="imB teal" data-act="mlist" data-mine-btn="1" style="flex:1">${oreImg('copper', '')}${T.mine}</button></div>`; }
     const r = IdleCombat.mainRate(m); // (3 Dec) the one rate the timer pays
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
@@ -214,6 +230,7 @@ const IdleMenu = (() => {
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view(''); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view(''); }
     if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view(''); }
+    if (a === 'mlist') return view('mlist'); if (a === 'mgo') { if (IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return render(); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
@@ -223,9 +240,10 @@ const IdleMenu = (() => {
   // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
   const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
     for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
-  function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
-      c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+  function away(L) { if (!L || !(L.kills > 0 || L.ore > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+      const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
+        + (mn ? `${L.ore > 0 ? `<div class="imChips">${mineTotals(L)}</div>` : ''}${L.reason ? `<div class="imChips"><span class="chip bad">${why({ why: L.reason })}</span></div>` : ''}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.oreLost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`
+          : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });

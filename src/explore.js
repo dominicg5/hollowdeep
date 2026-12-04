@@ -874,7 +874,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     D.bit = bit; D.list.push(d); syncLeft(D); drillHud(); if (typeof save === 'function') save(); return d; }
   // a landed strike's ore goes to the backpack, as much as fits (500 per slot); when it is full she stops with a clear message (the rest of that strike stays in the rock)
   const BAG_FULL = '🎒 Backpack full: stash ore in the Ledge Vault to keep mining';
-  function mineGive(type, k) { const id = 'ore:' + type, got = typeof Craft !== 'undefined' ? (Craft.addUpTo ? Craft.addUpTo('bag', id, k) : Craft.add('bag', id, k)) : 0;
+  function mineGive(type, k) { if (typeof IdleMine !== 'undefined' && IdleMine.visualOnly()) return k; /* idle mining: the swings are only the picture, the idle timer pays (src/idle_mine.js) */ const id = 'ore:' + type, got = typeof Craft !== 'undefined' ? (Craft.addUpTo ? Craft.addUpTo('bag', id, k) : Craft.add('bag', id, k)) : 0;
     if (got > 0) { ORE.mined = (ORE.mined || 0) + got; if (typeof Skills !== 'undefined') Skills.awardMine(type, got); if (typeof save === 'function') save(); if (typeof toast === 'function' && got === k && ORE.mined % 3 === 0) toast('+' + ORE.mined + ' ' + ORE_LOOK[type].name + ' ore'); }
     if (got < k) { if (typeof toast === 'function') toast(BAG_FULL); mineStop(); } return got; }
   function drillPickUp(d) { if (!d) return false; const D = drillState(); if (d.camp) return false;
