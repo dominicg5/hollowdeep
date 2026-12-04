@@ -157,6 +157,11 @@ body.cvSolo #cityWrap{display:none}
 #meEq .meLab{position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;font:700 10px Georgia,serif;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:9px;padding:1px 8px;pointer-events:none}/* (t800u) every slot's label above its box, Tool 2 too */#meEq .meL{gap:40px}
 #meEq .me2h{display:block;position:relative;width:40px;height:22px;margin:-22px 0;pointer-events:none}#meEq .me2h::before{content:'';position:absolute;left:50%;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:linear-gradient(#d9b46a,#8a6128);border-radius:2px;box-shadow:0 1px 2px rgba(40,20,8,.4)}#meEq .me2h b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 9px system-ui;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:7px;padding:0 5px}
 #meEq .meTeth{cursor:default;margin-top:8px}#meEq .meBag{position:absolute;right:10px;bottom:34px;--ms:clamp(60px,17vw,78px)}#meEq .meBag .meLab{top:auto;bottom:-15px}
+.cpHint{font:600 12px system-ui;color:#7a5a2e;margin:-2px 0 8px}.cpGrid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px;max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px}
+.cpTile{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:var(--tile,88px);padding:6px 4px 5px;border:2px solid #a87b3c;border-radius:12px;background:linear-gradient(#f6e8c4,#e8d29c);color:#3a2212;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit}.cpTile:active{transform:scale(.96)}
+.cpTile .cpIc{width:var(--cpic,56px);height:var(--cpic,56px);display:flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 50% 40%,#5a4026,#33210f)}.cpTile .cpIc img{width:86%;height:86%;object-fit:contain}.cpTile .cpPh{font-size:26px;color:#f3dfb2}
+.cpTile b{font:700 11px Georgia,serif;line-height:1.1;text-align:center;max-width:100%;overflow-wrap:anywhere}.cpTile small{font:600 9px system-ui;color:#7a5a2e}
+.cpTile.on{border-color:#2f6f6a;background:linear-gradient(#e2f3e0,#bfe0c0);box-shadow:0 0 0 2px rgba(63,240,228,.55)}.cpTile.on::after{content:'\2713';position:absolute;top:3px;right:5px;font:700 12px system-ui;color:#2f6f6a}.cpTile.un{border-style:dashed;background:linear-gradient(#efe3cc,#dccaa4)}
 .meCur{font:600 14px system-ui;margin:4px 0 8px}.meCur .tag2h,.meCur.tag2h{font:700 10px system-ui;background:#f3dfb2;border:1px solid #a87b3c;border-radius:6px;padding:0 4px;margin-left:4px}.meOpts{gap:6px}
 #pvBtn,#pvPanel{display:none}#charWrap.solo #pvBtn{display:block;position:absolute;top:120px;left:12px;z-index:3;height:40px;border:0;border-radius:18px;background:rgba(74,46,26,.85);color:#ffe9c4;font:600 13px system-ui;padding:0 14px;cursor:pointer}#charWrap.solo #pvBtn.on{background:#4a2e1a}
 #charWrap.solo.pv #pvPanel{display:block;position:absolute;left:8px;right:8px;bottom:8px;z-index:4;padding:8px;border-radius:14px;background:rgba(255,248,236,.95);box-shadow:0 4px 14px rgba(0,0,0,.25)}#charWrap.solo.pv #charPick,#charWrap.solo.pv #charHint{display:none}
@@ -973,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='11a40128';
+<script>window.HD_BUILD='bd7ba9b5';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 11a40128</div>
-<script src="assets/vendor/three.min.js?v=11a40128"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build bd7ba9b5</div>
+<script src="assets/vendor/three.min.js?v=bd7ba9b5"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3646,13 +3651,17 @@ const EQUIP_CFG = {
   START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
   // companion pets (the Pet slot, not a beast slot). icon: 128 x 128 transparent WebP, same as assets/ui/creatures/<id>.webp (object-fit contain at 76% of the slot)
   COMPANIONS: {
-    mole: { id: 'mole', name: 'Mole', icon: 'assets/ui/creatures/mole_pet.webp', starter: true }
+    mole: { id: 'mole', name: 'Mole', icon: 'assets/ui/creatures/mole_pet.webp', starter: true, kind: 'pet', basement: true } // basement: while unequipped he stands in the Basement (src/basement_pets.js, BASEMENT_PETS.RESIDENTS)
   },
+  // (Dominic 4 Dec) the Pet slot's picker: an icon grid of every pet she owns (COMPANIONS with starter / equipped) and every tamed Tether Beast (Beasts.owned(), one tile per copy,
+  // id 'beast:<uid>', the creature icon assets/ui/creatures/<species>.webp). A tile's icon missing -> the paw placeholder. A not-yet-owned pet is not listed (the Beast book shows those).
+  PICKER: { cols: 3, tile: 88, icon: 56, beastId: 'beast:{uid}', beastIcon: 'assets/ui/creatures/{id}.webp', paw: '\ud83d\udc3e', un: '\u2715', chipKinds: { pet: 'Pet', beast: 'Beast' },
+    T: { title: 'Pet', unequip: 'Unequip', none: 'No pets yet', hint: 'Tap a pet to equip it', lv: 'Lv {n}', on: 'Equipped', slot: 'Slot {n}', idle: 'Idle' } },
   DEFAULT_COMPANION: 'mole', // a new game, and any v1 save that had not dismissed him, starts with the Mole equipped
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
   LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Beast', companion: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
-  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e Mole is coming with you', companionOff: '\ud83d\udc3e Mole is staying home' },
+  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e {name} is coming with you', companionOff: '\ud83d\udc3e {name} is staying home', companionBasement: '\ud83d\udc3e {name} is waiting in the Basement' },
 };
 const Equip = (() => {
   const C = EQUIP_CFG, has = () => typeof S !== 'undefined' && !!S, toast_ = (m) => { if (typeof toast === 'function') toast(m); };
@@ -3677,15 +3686,21 @@ const Equip = (() => {
     if (W().pick && !E.pick) { E.pick = true; } // (a real pickaxe put in her hand by any path - Theus, the dev chooser - is equipped)
     if (E.pick && (S.swordR || S.swordL)) { if (W().pick) { S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; } else E.pick = false; } // (never both: a real pickaxe wins, else the swords)
     if (E.companion === undefined) { E.companion = (S.mole && S.mole.out === false) ? null : (C.DEFAULT_COMPANION || null); S.mole = Object.assign(S.mole || {}, { out: E.companion === 'mole' }); }
+    if (E.companion && !compInfo(E.companion)) E.companion = null; // (a beast she released is no longer her pet)
     return E; }
   const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL));
   const canMine = () => pickOn();
   function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
   const pickName = () => { const id = W().pick, c = Cr(); return id && c ? c.nm(id) : 'Stickaxe'; };
+  // a companion id -> { id, name, icon, kind, uid? } : a COMPANIONS row, or 'beast:<uid>' for a tamed Tether Beast she owns; null for anything else (a released beast, an unknown id)
+  const beastUid = (id) => { const m = /^beast:(\d+)$/.exec(id || ''); return m ? +m[1] : null; };
+  function compInfo(id) { if (!id) return null; const d = C.COMPANIONS[id]; if (d) return { id, name: d.name, icon: d.icon, kind: d.kind || 'pet', basement: !!d.basement };
+    const uid = beastUid(id), q = uid != null && typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(uid) : null; if (!q) return null;
+    return { id, uid, name: Beasts.name(q.id), icon: C.PICKER.beastIcon.replace('{id}', q.id), kind: 'beast', species: q.id, lv: Beasts.level(q) }; }
   function state() { const E = eq(), sw = swords(), p = pickOn(), cb = typeof Combat !== 'undefined' ? Combat : null, lock = (i) => !(cb && cb.beastSlots ? i < cb.beastSlots() : i < 1);
     const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
     return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : swS(sw[1], 'L'), tether: null,
-      companion: E.companion && C.COMPANIONS[E.companion] ? { id: E.companion, name: C.COMPANIONS[E.companion].name, icon: C.COMPANIONS[E.companion].icon } : null,
+      companion: compInfo(E.companion),
       pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
   const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
@@ -3714,12 +3729,14 @@ const Equip = (() => {
     return O; }
   // ---------- the Pet slot (companion: the Mole). Source of truth is S.eq.companion; Mole.start / stop keep the follower in sync.
   const companionOn = (id) => { const c = eq().companion || null; return id ? c === id : !!c; };
-  function applyCompanion(id) { if (!has()) return; const E = eq(), next = id || null; if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
-  function setCompanion(id, quiet) { if (!has()) return false; const E = eq(), next = (id && C.COMPANIONS[id]) ? id : null, prev = E.companion || null; if (prev === next) return true; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
+  function applyCompanion(id) { if (!has()) return; const E = eq(), next = id || null; if (next == null && E.companion && E.companion !== 'mole') return; /* (Mole.stop: only clears the Mole, never another pet) */ if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
+  function setCompanion(id, quiet) { if (!has()) return false; const E = eq(), next = compInfo(id) ? id : null, prev = E.companion || null; if (prev === next) return true; const pi = compInfo(prev); E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
     if (next === 'mole' && typeof Mole !== 'undefined' && Mole.start) Mole.start(); else if (prev === 'mole' && next !== 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop();
-    save_(); if (!quiet) { toast_(next ? C.MSG.companionOn : C.MSG.companionOff); notify('companion'); } else render(); return true; }
+    save_(); if (!quiet) { const ni = compInfo(next); toast_(ni ? C.MSG.companionOn.replace('{name}', ni.name) : (pi ? (pi.basement ? C.MSG.companionBasement : C.MSG.companionOff).replace('{name}', pi.name) : '')); notify('companion'); } else render(); return true; }
   const equipCompanion = (id) => setCompanion(id); const unequipCompanion = () => setCompanion(null);
   function ownedCompanions() { return Object.values(C.COMPANIONS).filter((d) => d.starter || companionOn(d.id)); }
+  // everything the Pet picker lists: the owned pets, then the tamed beasts (a copy each)
+  function pickerList() { const out = ownedCompanions().map((d) => compInfo(d.id)); if (typeof Beasts !== 'undefined' && Beasts.owned) for (const q of Beasts.owned()) out.push(compInfo(C.PICKER.beastId.replace('{uid}', q.uid))); return out.filter(Boolean); }
   // ---------- the Character tab's equipment overlay (Art's slots, as-is) ----------
   const img = (n, cls, alt) => `<img class="${cls || ''}" src="${C.ART}256/${n}_256.png" srcset="${C.ART}256/${n}_256.png 1x, ${C.ART}512/${n}_512.png ${C.ART_2X_DPR}x" alt="${alt || ''}" draggable="false">`;
   const ico = (id) => { const c = Cr(); try { return c && c.pic ? c.pic(id, 1) : ''; } catch (e) { return ''; } };
@@ -3748,10 +3765,13 @@ const Equip = (() => {
     const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>` : '<div class="meCur dim">Empty</div>';
     const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
     openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
-  function chooserCompanion() { if (typeof openModal !== 'function') return; const st = state(), x = st.companion, L = C.LABEL;
-    const cur = x ? `<div class="meCur">${x.name} (equipped)</div><button class="btn sm ghost" data-mex="uncmp">Unequip</button>` : '<div class="meCur dim">Empty</div>';
-    const list = ownedCompanions().filter((d) => !x || d.id !== x.id).map((d) => `<button class="btn sm alt" data-mex="eqcmp" data-id="${d.id}">${d.name}</button>`).join('');
-    openModal(`<h2>${L.companion}</h2>${cur}<div class="wrapgap meOpts">${list || (x ? '' : '<span class="dim">No pets to equip</span>')}</div><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
+  // (Dominic 4 Dec: "a full selection of beasts/pets to equip ... with the icons rather than a button") an icon tile per pet / tamed beast; the equipped one is highlighted; Unequip is a tile too
+  const tileIcon = (c) => c.icon ? `<img src="${c.icon}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cpPh',textContent:'${C.PICKER.paw}'}))">` : `<span class="cpPh">${C.PICKER.paw}</span>`;
+  function chooserCompanion() { if (typeof openModal !== 'function') return; const st = state(), x = st.companion, P = C.PICKER, T = P.T, list = pickerList();
+    const tile = (c) => { const on = !!x && x.id === c.id, sub = c.kind === 'beast' && c.lv ? T.lv.replace('{n}', c.lv) : P.chipKinds[c.kind] || '';
+      return `<button class="cpTile${on ? ' on' : ''}" data-mex="eqcmp" data-id="${c.id}" aria-label="${c.name}${on ? ' (' + T.on + ')' : ''}" aria-pressed="${on}"><span class="cpIc">${tileIcon(c)}</span><b>${c.name}</b><small>${sub}</small></button>`; };
+    const un = x ? `<button class="cpTile un" data-mex="uncmp" aria-label="${T.unequip}"><span class="cpIc"><span class="cpPh">${P.un}</span></span><b>${T.unequip}</b><small>${x.name}</small></button>` : '';
+    openModal(`<h2>${C.LABEL.companion}</h2><div class="cpHint">${T.hint}</div><div class="cpGrid" style="--cols:${P.cols};--tile:${P.tile}px;--cpic:${P.icon}px">${list.map(tile).join('')}${un}</div>${list.length ? '' : `<div class="meCur dim">${T.none}</div>`}<button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-meslot],[data-mepet],[data-mecmp],[data-mebag],[data-mex]'); if (!t) return; const c = Cr();
     if (t.dataset.mebag) { if (typeof closeModalQuiet === 'function') closeModalQuiet(); if (c && c.sheet) c.sheet(true); else if (c && c.open) c.open('bag'); return; } // (t800u) the same backpack as on the map: its sheet, no title / count gauge
     if (t.dataset.mecmp != null) { return chooserCompanion(); }
@@ -3761,7 +3781,7 @@ const Equip = (() => {
     if (a === 'uncmp') ok = unequipCompanion(); else if (a === 'eqcmp') ok = equipCompanion(id);
     else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
     if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
-  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
 /* ---------- (Dominic, t575s2576 / Art's chat 2574: 'Gold coins should be separate as an inventory item and nothing in game should be outside that') gold = the
    'Gold coins' backpack item (Craft ITEMS 'coin:gold', one slot, no stack limit) and nothing else: no purse / balance anywhere. Every price (the Lumen Crystal shop,
@@ -13785,6 +13805,48 @@ const BasementMap = (() => {
 
   return { CFG: Q, radius, ladder, here, beasts, setReader, seedBeasts, clearSeed, open, close, sync, draw, refresh, W2S, S2W, marks, get openOn() { return st.open; } };
 })();
+/* ---------- Pets in the Basement (Dominic 4 Dec 2026: "First I should see my mole in the basement when he is unequipped") ----------
+   The Basement meadow (src/basement.js) is where kept pets live. A companion that is owned but NOT equipped in the Character tab's Pet slot stands there,
+   idling with his own model and Idle clip; equip him and he is gone from it (he follows her on the map instead). Today the only resident is the Mole
+   (EQUIP_CFG.COMPANIONS.mole). Tamed Tether Beasts are not placed in the Basement yet; BASEMENT_PETS.RESIDENTS is the table to add them to.
+   One independent GLB instance per resident (Creatures.make, the same builder the Mole uses on the map), built the first time she is in the meadow with him
+   unequipped and added to the meadow's group, so it is hidden with the meadow and costs nothing before the Basement is ever opened.
+   Hooks: CharView's meadow frame calls BasementPets.tick(meadow, dt, her); BasementMap reads the pins from BasementPets.pins() (setReader below).
+   API: BasementPets.tick(Mo, dt, gnd) / pins() / state(id) / want(id) / CFG. ---------- */
+const BASEMENT_PETS = {
+  V: 1,
+  // companion id (a key of EQUIP_CFG.COMPANIONS) -> where and how he stands in the meadow. at = metres from her arrival spot (the sky ladder's foot, +x right, +z into the meadow)
+  RESIDENTS: {
+    mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true },
+  },
+  LOOK_R: 16,      // m: within this he turns to look at her; further away he keeps his last heading
+  TURN: 2.6,       // rad / s he turns at
+  SHADOW: true,
+};
+const BasementPets = (() => {
+  const C = BASEMENT_PETS, R = {}; // R[id] = { g, I, x, z, yaw, built }
+  const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id);
+  function build(id, Mo) { const D = C.RESIDENTS[id]; if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined' || typeof THREE === 'undefined') return null;
+    NpcModels.make(D.creature); /* registers the row and starts the load */ if (!Creatures.ready(D.creature)) return null;
+    const I = Creatures.make(D.creature, { screenEnc: true }); if (!I) return null; I.root.traverse((n) => { if (n.isMesh) { n.castShadow = !!C.SHADOW; n.receiveShadow = false; } }); I.key = null;
+    const g = new THREE.Group(); g.name = 'basementPet_' + id; g.add(I.root); g.scale.setScalar(D.scale || 1); Mo.g.add(g); NpcModels.play(I, D.clip || 'idle');
+    return { g, I, x: Mo.spot.x + D.at.dx, z: Mo.spot.z + D.at.dz, yaw: Math.PI, built: true }; }
+  function tick(Mo, dt, gnd) { if (!Mo || !Mo.spot) return;
+    for (const id in C.RESIDENTS) { const D = C.RESIDENTS[id], w = want(id); let r = R[id];
+      if (r && r.g.parent !== Mo.g) { delete R[id]; r = null; }
+      if (!w) { if (r) r.g.visible = false; continue; }
+      if (!r) { r = build(id, Mo); if (!r) continue; R[id] = r; }
+      r.g.visible = true;
+      if (D.lookAtHer && gnd && isFinite(gnd.x)) { const dx = gnd.x - r.x, dz = gnd.z - r.z; if (Math.hypot(dx, dz) < C.LOOK_R) { let d = Math.atan2(dx, dz) - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += Math.max(-C.TURN * dt, Math.min(C.TURN * dt, d)); } }
+      r.g.position.set(r.x, 0, r.z); r.g.rotation.y = r.yaw;
+      if (typeof Mole !== 'undefined' && Mole.mix) Mole.mix(r.I, dt); else r.I.mixer.update(dt); } }
+  // the Basement map's pins: who is standing in the meadow right now (a saved, built or not yet built resident alike)
+  function pins() { const HM = typeof CharView !== 'undefined' && CharView.HM, Mo = HM && HM.bsM; if (!Mo || !Mo.spot) return []; const out = [];
+    for (const id in C.RESIDENTS) if (want(id)) { const D = C.RESIDENTS[id], r = R[id]; out.push({ uid: 'pet:' + id, id: D.creature, name: D.name, x: r ? r.x : Mo.spot.x + D.at.dx, z: r ? r.z : Mo.spot.z + D.at.dz }); } return out; }
+  function state(id) { const r = R[id]; return { want: want(id), built: !!r, visible: !!(r && r.g.visible && r.g.parent && r.g.parent.visible), x: r ? r.x : null, z: r ? r.z : null, clip: r && r.I ? r.I.key : null, parent: r && r.g.parent ? r.g.parent.name : null }; }
+  if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
+  return { CFG: C, tick, pins, state, want };
+})();
 /* ============================================================
    CHARACTER TAB: the player's delver on a warm little stage.
    Procedural, stylised (Ghibli-ish) male and female delvers from concept/char-male.jpg and char-female.jpg,
@@ -17705,7 +17767,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     else { const u = Math.min(1, A.t / (CL.flashIn || 0.5)); HM.fade = 1 - ss(0, 1, u); if (u >= 1) { G = st.gnd; G.y = 0; delete G.hy; G.obs = down ? HM.bsM.obs : HM.obs; HM.anim = null; HM.fade = 0; HM.fadeCol = null; Basement.emit(A.to, 'arrive', false); } } }
   function bsCam(cf) { return cf; }
   function bsFrame(dt, o) { const M = HM.bsM; camPose(bsCam(sceneFollow('home', dt)), o.d, o.tilt || 0, o.az, 1, HM.bsIn); HM.tgt = st.camLook; if (st.homeCam) st.homeCam(cam);
-    for (const c of HM.g.children) if (c !== M.g && c.visible) { c.visible = false; (HM.bsHid || (HM.bsHid = new Set())).add(c); } homeLights(false); occFade(null, dt); if (st.gnd) bsKey(st.gnd); Basement.tickMeadow(M, HM.t || 0, st.gnd); }
+    for (const c of HM.g.children) if (c !== M.g && c.visible) { c.visible = false; (HM.bsHid || (HM.bsHid = new Set())).add(c); } homeLights(false); occFade(null, dt); if (st.gnd) bsKey(st.gnd); Basement.tickMeadow(M, HM.t || 0, st.gnd); if (typeof BasementPets !== 'undefined') BasementPets.tick(M, dt, st.gnd); }
   function homeTick(dt) { const A = HM.anim, G = st.gnd; HM.t = (HM.t || 0) + dt; iaHome(); iaTick(dt); smithTick(dt); globeTick(dt); skillRoomTick();
     // fade transition (0.32 s out, switch scenes, 0.32 s in); the door leaf stays shut
     if (A && A.k === 'bs') bsAnim(A, dt); else if (A) { A.t += dt; if (A.k === 'fade') { const F = 0.32; if (A.t >= F && !A.sw) { A.sw = true; setHomeMode(A.to); HM.anim = A; } HM.fade = A.t < F ? ss(0, F, A.t) : 1 - ss(F, 2 * F, A.t); if (A.t >= 2 * F) { HM.anim = null; HM.fade = 0; } } }
@@ -19930,7 +19992,7 @@ const Mole = (() => {
     Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { M.haul = false; S.mole = Object.assign(S.mole || {}, { on: false, haul: false });
       const want = (typeof Equip !== 'undefined' && Equip.companionOn) ? Equip.companionOn('mole') : S.mole.out !== false;
       S.mole.out = !!want; if (want) { if (!M.on) { M.on = true; M.st = 'follow'; M.cool = 0.5; } } else if (M.on) stop(); bar(); } return r; }; }
-  return { M, SC, tethers, flowCheck, flowFix, setTask, moleHit, bubble, openScreen, start, stop, task, untask, get haul() { return M.haul; }, tick, build, nearestTether, routes, haulN, get on() { return M.on; } };
+  return { M, SC, mix, tethers, flowCheck, flowFix, setTask, moleHit, bubble, openScreen, start, stop, task, untask, get haul() { return M.haul; }, tick, build, nearestTether, routes, haulN, get on() { return M.on; } };
 })();
 /* ---------- (Dominic via Art, 1 Dec 2026: 'plan the same quantities of each creature as we did with the golems. We should be spawning creatures around the hollow
    not in it'; 'Bosses should be tiered from level 15 then 25 then 35') the wild creatures on the overworld map: WILD_SPAWNS (src/creatures/wild_spawns.js) zones,

@@ -15,13 +15,17 @@ const EQUIP_CFG = {
   START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
   // companion pets (the Pet slot, not a beast slot). icon: 128 x 128 transparent WebP, same as assets/ui/creatures/<id>.webp (object-fit contain at 76% of the slot)
   COMPANIONS: {
-    mole: { id: 'mole', name: 'Mole', icon: 'assets/ui/creatures/mole_pet.webp', starter: true }
+    mole: { id: 'mole', name: 'Mole', icon: 'assets/ui/creatures/mole_pet.webp', starter: true, kind: 'pet', basement: true } // basement: while unequipped he stands in the Basement (src/basement_pets.js, BASEMENT_PETS.RESIDENTS)
   },
+  // (Dominic 4 Dec) the Pet slot's picker: an icon grid of every pet she owns (COMPANIONS with starter / equipped) and every tamed Tether Beast (Beasts.owned(), one tile per copy,
+  // id 'beast:<uid>', the creature icon assets/ui/creatures/<species>.webp). A tile's icon missing -> the paw placeholder. A not-yet-owned pet is not listed (the Beast book shows those).
+  PICKER: { cols: 3, tile: 88, icon: 56, beastId: 'beast:{uid}', beastIcon: 'assets/ui/creatures/{id}.webp', paw: '\ud83d\udc3e', un: '\u2715', chipKinds: { pet: 'Pet', beast: 'Beast' },
+    T: { title: 'Pet', unequip: 'Unequip', none: 'No pets yet', hint: 'Tap a pet to equip it', lv: 'Lv {n}', on: 'Equipped', slot: 'Slot {n}', idle: 'Idle' } },
   DEFAULT_COMPANION: 'mole', // a new game, and any v1 save that had not dismissed him, starts with the Mole equipped
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
   LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Beast', companion: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
-  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e Mole is coming with you', companionOff: '\ud83d\udc3e Mole is staying home' },
+  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e {name} is coming with you', companionOff: '\ud83d\udc3e {name} is staying home', companionBasement: '\ud83d\udc3e {name} is waiting in the Basement' },
 };
 const Equip = (() => {
   const C = EQUIP_CFG, has = () => typeof S !== 'undefined' && !!S, toast_ = (m) => { if (typeof toast === 'function') toast(m); };
@@ -46,15 +50,21 @@ const Equip = (() => {
     if (W().pick && !E.pick) { E.pick = true; } // (a real pickaxe put in her hand by any path - Theus, the dev chooser - is equipped)
     if (E.pick && (S.swordR || S.swordL)) { if (W().pick) { S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; } else E.pick = false; } // (never both: a real pickaxe wins, else the swords)
     if (E.companion === undefined) { E.companion = (S.mole && S.mole.out === false) ? null : (C.DEFAULT_COMPANION || null); S.mole = Object.assign(S.mole || {}, { out: E.companion === 'mole' }); }
+    if (E.companion && !compInfo(E.companion)) E.companion = null; // (a beast she released is no longer her pet)
     return E; }
   const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL));
   const canMine = () => pickOn();
   function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
   const pickName = () => { const id = W().pick, c = Cr(); return id && c ? c.nm(id) : 'Stickaxe'; };
+  // a companion id -> { id, name, icon, kind, uid? } : a COMPANIONS row, or 'beast:<uid>' for a tamed Tether Beast she owns; null for anything else (a released beast, an unknown id)
+  const beastUid = (id) => { const m = /^beast:(\d+)$/.exec(id || ''); return m ? +m[1] : null; };
+  function compInfo(id) { if (!id) return null; const d = C.COMPANIONS[id]; if (d) return { id, name: d.name, icon: d.icon, kind: d.kind || 'pet', basement: !!d.basement };
+    const uid = beastUid(id), q = uid != null && typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(uid) : null; if (!q) return null;
+    return { id, uid, name: Beasts.name(q.id), icon: C.PICKER.beastIcon.replace('{id}', q.id), kind: 'beast', species: q.id, lv: Beasts.level(q) }; }
   function state() { const E = eq(), sw = swords(), p = pickOn(), cb = typeof Combat !== 'undefined' ? Combat : null, lock = (i) => !(cb && cb.beastSlots ? i < cb.beastSlots() : i < 1);
     const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
     return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : swS(sw[1], 'L'), tether: null,
-      companion: E.companion && C.COMPANIONS[E.companion] ? { id: E.companion, name: C.COMPANIONS[E.companion].name, icon: C.COMPANIONS[E.companion].icon } : null,
+      companion: compInfo(E.companion),
       pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
   const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
@@ -83,12 +93,14 @@ const Equip = (() => {
     return O; }
   // ---------- the Pet slot (companion: the Mole). Source of truth is S.eq.companion; Mole.start / stop keep the follower in sync.
   const companionOn = (id) => { const c = eq().companion || null; return id ? c === id : !!c; };
-  function applyCompanion(id) { if (!has()) return; const E = eq(), next = id || null; if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
-  function setCompanion(id, quiet) { if (!has()) return false; const E = eq(), next = (id && C.COMPANIONS[id]) ? id : null, prev = E.companion || null; if (prev === next) return true; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
+  function applyCompanion(id) { if (!has()) return; const E = eq(), next = id || null; if (next == null && E.companion && E.companion !== 'mole') return; /* (Mole.stop: only clears the Mole, never another pet) */ if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
+  function setCompanion(id, quiet) { if (!has()) return false; const E = eq(), next = compInfo(id) ? id : null, prev = E.companion || null; if (prev === next) return true; const pi = compInfo(prev); E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
     if (next === 'mole' && typeof Mole !== 'undefined' && Mole.start) Mole.start(); else if (prev === 'mole' && next !== 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop();
-    save_(); if (!quiet) { toast_(next ? C.MSG.companionOn : C.MSG.companionOff); notify('companion'); } else render(); return true; }
+    save_(); if (!quiet) { const ni = compInfo(next); toast_(ni ? C.MSG.companionOn.replace('{name}', ni.name) : (pi ? (pi.basement ? C.MSG.companionBasement : C.MSG.companionOff).replace('{name}', pi.name) : '')); notify('companion'); } else render(); return true; }
   const equipCompanion = (id) => setCompanion(id); const unequipCompanion = () => setCompanion(null);
   function ownedCompanions() { return Object.values(C.COMPANIONS).filter((d) => d.starter || companionOn(d.id)); }
+  // everything the Pet picker lists: the owned pets, then the tamed beasts (a copy each)
+  function pickerList() { const out = ownedCompanions().map((d) => compInfo(d.id)); if (typeof Beasts !== 'undefined' && Beasts.owned) for (const q of Beasts.owned()) out.push(compInfo(C.PICKER.beastId.replace('{uid}', q.uid))); return out.filter(Boolean); }
   // ---------- the Character tab's equipment overlay (Art's slots, as-is) ----------
   const img = (n, cls, alt) => `<img class="${cls || ''}" src="${C.ART}256/${n}_256.png" srcset="${C.ART}256/${n}_256.png 1x, ${C.ART}512/${n}_512.png ${C.ART_2X_DPR}x" alt="${alt || ''}" draggable="false">`;
   const ico = (id) => { const c = Cr(); try { return c && c.pic ? c.pic(id, 1) : ''; } catch (e) { return ''; } };
@@ -117,10 +129,13 @@ const Equip = (() => {
     const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>` : '<div class="meCur dim">Empty</div>';
     const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
     openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
-  function chooserCompanion() { if (typeof openModal !== 'function') return; const st = state(), x = st.companion, L = C.LABEL;
-    const cur = x ? `<div class="meCur">${x.name} (equipped)</div><button class="btn sm ghost" data-mex="uncmp">Unequip</button>` : '<div class="meCur dim">Empty</div>';
-    const list = ownedCompanions().filter((d) => !x || d.id !== x.id).map((d) => `<button class="btn sm alt" data-mex="eqcmp" data-id="${d.id}">${d.name}</button>`).join('');
-    openModal(`<h2>${L.companion}</h2>${cur}<div class="wrapgap meOpts">${list || (x ? '' : '<span class="dim">No pets to equip</span>')}</div><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
+  // (Dominic 4 Dec: "a full selection of beasts/pets to equip ... with the icons rather than a button") an icon tile per pet / tamed beast; the equipped one is highlighted; Unequip is a tile too
+  const tileIcon = (c) => c.icon ? `<img src="${c.icon}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cpPh',textContent:'${C.PICKER.paw}'}))">` : `<span class="cpPh">${C.PICKER.paw}</span>`;
+  function chooserCompanion() { if (typeof openModal !== 'function') return; const st = state(), x = st.companion, P = C.PICKER, T = P.T, list = pickerList();
+    const tile = (c) => { const on = !!x && x.id === c.id, sub = c.kind === 'beast' && c.lv ? T.lv.replace('{n}', c.lv) : P.chipKinds[c.kind] || '';
+      return `<button class="cpTile${on ? ' on' : ''}" data-mex="eqcmp" data-id="${c.id}" aria-label="${c.name}${on ? ' (' + T.on + ')' : ''}" aria-pressed="${on}"><span class="cpIc">${tileIcon(c)}</span><b>${c.name}</b><small>${sub}</small></button>`; };
+    const un = x ? `<button class="cpTile un" data-mex="uncmp" aria-label="${T.unequip}"><span class="cpIc"><span class="cpPh">${P.un}</span></span><b>${T.unequip}</b><small>${x.name}</small></button>` : '';
+    openModal(`<h2>${C.LABEL.companion}</h2><div class="cpHint">${T.hint}</div><div class="cpGrid" style="--cols:${P.cols};--tile:${P.tile}px;--cpic:${P.icon}px">${list.map(tile).join('')}${un}</div>${list.length ? '' : `<div class="meCur dim">${T.none}</div>`}<button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-meslot],[data-mepet],[data-mecmp],[data-mebag],[data-mex]'); if (!t) return; const c = Cr();
     if (t.dataset.mebag) { if (typeof closeModalQuiet === 'function') closeModalQuiet(); if (c && c.sheet) c.sheet(true); else if (c && c.open) c.open('bag'); return; } // (t800u) the same backpack as on the map: its sheet, no title / count gauge
     if (t.dataset.mecmp != null) { return chooserCompanion(); }
@@ -130,5 +145,5 @@ const Equip = (() => {
     if (a === 'uncmp') ok = unequipCompanion(); else if (a === 'eqcmp') ok = equipCompanion(id);
     else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
     if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
-  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();

@@ -10,7 +10,7 @@ const BASEMENT_PETS = {
   V: 1,
   // companion id (a key of EQUIP_CFG.COMPANIONS) -> where and how he stands in the meadow. at = metres from her arrival spot (the sky ladder's foot, +x right, +z into the meadow)
   RESIDENTS: {
-    mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 1.7, dz: 2.6 }, scale: 1, clip: 'idle', lookAtHer: true },
+    mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true },
   },
   LOOK_R: 16,      // m: within this he turns to look at her; further away he keeps his last heading
   TURN: 2.6,       // rad / s he turns at
