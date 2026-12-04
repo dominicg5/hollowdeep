@@ -16,6 +16,8 @@ const IDLE_MENU = {
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
   LAB_Y: 31, LAB_Y_C: 42,                                 // label top is this far below the slot's centre (under the visible disc, not the hit-box edge; Safari's button box can grow past SLOT/CENTRE)
   HUD_POLL_MS: 1000, REFRESH_MS: 1000,
+  // the lower panel (imCard): top under the circle, bottom above the Close button. It is the one scroller: a running drill's stats + Tethers / Idle Task are taller than this box.
+  CARD: { top: 392, bottom: 52 },
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
   STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
@@ -60,7 +62,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot .lab{position:absolute;left:50%;top:50%;margin-top:${Q.LAB_Y}px;transform:translate(-50%,0);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
 #idleMenu .imSlot.c .lab{margin-top:${Q.LAB_Y_C}px}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
 #idleMenu .imSlot.sel::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
-#idleMenu .imCard{position:absolute;left:12px;right:12px;top:392px;width:auto;max-width:none;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
+#idleMenu .imCard{position:absolute;left:12px;right:12px;top:${Q.CARD.top}px;bottom:${Q.CARD.bottom}px;width:auto;height:auto;max-height:none;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px;display:flex;flex-direction:column;overflow:hidden}
 #idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
@@ -75,7 +77,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
 #idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
 #idleMenu button.imB.sm{height:28px;padding:0 10px;border-radius:9px;font-size:13px}#idleMenu button.imB.row{height:32px;padding:0 12px;font-size:13.5px;flex:none}
-#idleMenu .imList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#idleMenu .imScroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}#idleMenu .imList{min-height:0}
 #idleMenu .imRow{position:relative;display:flex;align-items:center;gap:10px;min-height:50px;padding:4px 2px;border-bottom:1px solid rgba(122,90,46,.3)}
 #idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
 #idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
@@ -276,10 +278,12 @@ const IdleMenu = (() => {
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
-      + `<div class="imCard imPanel" data-slot-panel="${M.sel}" data-view="${M.view || 'home'}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}>${panelHTML()}</div>`
+      + `<div class="imCard imPanel" data-slot-panel="${M.sel}" data-view="${M.view || 'home'}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}><div class="imScroll">${panelHTML()}</div></div>`
       + `<div class="imFoot"><button class="imB" data-act="close">${T.close}</button></div>${card}</div></div></div>`;
-    if (html === M.sig) return; const list = d.querySelector('.imList'), y = list ? list.scrollTop : 0; d.innerHTML = html; M.sig = html; const l2 = d.querySelector('.imList'); if (l2 && y) l2.scrollTop = y;
-    if (M.titem && l2) { const row = l2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
+    if (html === M.sig) return;
+    const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
+    d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
+    if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
   function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
