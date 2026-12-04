@@ -22,7 +22,7 @@ const SKYFISH_CFG = {
   DUR_S: [1.9, 2.8],       // time in the air (seconds; the part above the cloud top)
   HEIGHT: [150, 420],      // apex above the cloud top (world units; 6.35 = 1 m)
   RUN: [520, 1100],        // horizontal distance covered per leap (world units)
-  SIZE: [110, 165],        // card width (world units): about 25 px on an iPhone at the far side
+  SIZE: [150, 220],        // card width (world units): about 30-35 px on an iPhone at the far side
   SUB: 70,                 // the arc starts and ends this far under the cloud top
   MIN_DIST: 3700, MAX_DIST: 6400, // distance from the camera, world units: past the Hollow's middle (the cloud sea is ~4800 across; she stands ~3300 from its centre)
   IN_VIEW: 0.85,           // share of leaps placed inside the current view
@@ -45,7 +45,7 @@ const SKYFISH_CFG = {
   PITCH_MAX: 1.15,         // radians: the steepest the nose turns
   DRAG: 0.16,              // horizontal ease: a little quicker out of the cloud than into it
   FOG_K: 0.55,             // share of the scene haze applied (the cloud sea itself is unfogged)
-  PUFF: { SIZE: 1.9, GROW: 1.9, LIFE: 1.5, RISE: 55, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 1.0 }, // size x the fish card; wisps trail the fish briefly
+  PUFF: { SIZE: 1.25, GROW: 1.7, LIFE: 1.5, RISE: 30, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 1.0 }, // size x the fish card; wisps trail the fish briefly
   SHOW_R: 12000,           // camera within this of the Hollow centre
   RENDER_ORDER: 2,         // fish before the mist banks (so a nearer bank veils them); puffs after
   SEED: 0, T0: 0           // tests pin these
@@ -161,7 +161,7 @@ const SkyFish = (() => {
     }
     maxAir = Math.max(maxAir, air);
     for (const P of puffs) { if (!P.live) continue; P.t += dt; const k = P.t / P.life; if (k >= 1) { P.live = false; P.mesh.visible = false; continue; }
-      const gr = 1 - Math.pow(1 - k, 2.2), sc = P.s * (0.45 + (C.PUFF.GROW - 0.45) * gr); P.mesh.position.set(P.x, P.y + P.rise * gr + sc * 0.22, P.z);
+      const gr = 1 - Math.pow(1 - k, 2.2), sc = P.s * (0.45 + (C.PUFF.GROW - 0.45) * gr); P.mesh.position.set(P.x, P.y + P.rise * gr + sc * 0.30, P.z);
       P.u.uSize.value.set(sc, sc * 0.78); P.u.uOp.value = P.op * sstep(0, 0.07, k) * (1 - sstep(0.35, 1, k)); }
   }
   const info = () => ({ built, on: on && C.ON, shown, pool: fish.length, puffs: puffs.length, air: fish.filter((F) => F.st === 1).length, live: puffs.filter((P) => P.live).length, leaps, maxAir, species: fish.filter((F) => F.st === 1).map((F) => F.id) });

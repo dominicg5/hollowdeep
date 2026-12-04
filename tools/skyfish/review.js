@@ -31,8 +31,8 @@ const fs = require('fs'); fs.mkdirSync(OUT, { recursive: true });
     if (process.env.FORCE) await p.evaluate((n) => SkyFish.force(n), +process.env.FORCE);
     const dt = 1000 / FPS; for (let i = 0; i < WARM * FPS; i++) await p.evaluate((ms) => __vt.step(ms), dt);
     const N = Math.round(SECS * FPS), log = [];
-    for (let i = 0; i < N; i++) { const inf = await p.evaluate((ms) => { __vt.step(ms); return SkyFish.info(); }, dt);
-      const t0 = Date.now(); await p.screenshot({ path: `${OUT}/f${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92, timeout: 180000 }); if (i < 3) console.error('shot', i, Date.now() - t0, 'ms'); log.push(inf.air + ':' + inf.species.join('/')); }
+    for (let i = 0; i < N; i++) { const inf = await p.evaluate((ms) => { __vt.step(ms); const I = SkyFish.info(); I.scr = []; SkyFish.group.children.forEach((m) => { if (m.visible && /Fish/.test(m.name)) { const q = m.position.clone().project(M3.camera); I.scr.push(Math.round((q.x + 1) * 195) + ',' + Math.round((1 - q.y) * 422)); } }); return I; }, dt);
+      const t0 = Date.now(); await p.screenshot({ path: `${OUT}/f${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92, timeout: 180000 }); if (i < 3) console.error('shot', i, Date.now() - t0, 'ms'); log.push(inf.air + ':' + inf.species.join('/') + '@' + inf.scr.join(' ')); }
     console.log(JSON.stringify({ pos, info: await p.evaluate(() => SkyFish.info()), errs: errs.slice(0, 5), air: log.filter((_, i) => i % Math.max(1, Math.round(FPS / 2)) === 0).join(' ') }));
   } finally { await b.close(); }
 })();

@@ -43,7 +43,7 @@ const CREVICE_MIST_CFG = {
   NIGHT_DIM: 0.62,      // how much night darkens it
   SHOW_R: 12000,        // only drawn while the camera is within this of the Hollow centre (world units)
   MIN_BELOW_RIM_M: 25,  // safety: no cloud top nearer the rim than this (metres), so the walkable lip, ladders and Wren are never inside it
-  BANK_SOLID: 0.55,     // (sky fish) a bank counts as solid cloud top where its coverage is over this
+  BANK_SOLID: 0.15,     // (sky fish) a bank counts as cloud top where its coverage is over this (it starts to show at about 0.1)
   NA: 144, NR: 34, NOISE: 256, RENDER_ORDER: 3, T0: 0 // T0: clock offset, seconds (tests pin the drift phase for stills)
 };
 const CreviceMist = (() => {
