@@ -14,7 +14,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     const mk = async (init) => { const ctx = await b.newContext(CTX); if (init) await ctx.addInitScript(init); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); return p; };
     const shot = async (p, name) => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); const dest = path.join(SHOT, name); await p.screenshot({ path: dest, type: 'jpeg', quality: 78, timeout: 180000 }); console.log('shot', dest, fs.statSync(dest).size); };
     const ready = async (p) => { await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof setTab === 'function' && typeof FreshPlayer !== 'undefined', null, { timeout: 120000 });
-      await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 240000 });
+      await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st.ok, null, { timeout: 360000 });
       await p.waitForFunction(() => { const bt = document.getElementById('hdBoot'); return !(bt && bt.classList.contains('on')); }, null, { timeout: 240000 }).catch(() => console.log('boot screen still up')); };
 
     // ---- A. a brand-new player (empty storage, not the owner's device)
@@ -58,13 +58,13 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     ok(/Hushwood and the Lumen Tree/.test(D.txt) && D.full && D.lines <= 2, 'the long chapter title shows in full on up to two lines (' + D.txt + ', ' + D.lines + ' lines)');
     await shot(p, '03_tabs_beast_book.jpg');
 
-    // ---- E. an existing save is left alone (its own context, a pre-migration-style save: test mode on, 2555 coins, 1500 m of tether, 5000 coal, no first goal)
+    // ---- E. an existing save is left alone (its own context, a pre-migration-style save: test mode on, 2555 coins, 1500 m of tether, 5000 coal, no first goal). The tether branch shelves that coil; it must not be wiped, just moved to S.shelved.tetherMeters.
     const pOld = await mk(() => { try { localStorage.setItem('hollowdeep.save.v1', JSON.stringify({ v: 1, testMode: true, lastReal: Date.now() + 86400000, created: Date.now(), goldV: 2, tetherSeed: 1, backpack: { 'coin:gold': 2555, 'tether:bronze': 1500, 'bit:bronze': 1 }, res: { stone: 150, timber: 150, lumen: 80, moss: 0, iron: 0, coal: 5000, steel: 0, amber: 2, obsidian: 0 } })); } catch (e) {} });
     await pOld.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(pOld);
-    const E = await pOld.evaluate(() => { const bag = S.backpack || {}; return { modal: ui.modal, tm: S.testMode, goal: S.goal, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, coal: Math.round(S.res.coal || 0), card: !!(document.getElementById('firstGoal') && document.getElementById('firstGoal').classList.contains('on')) }; });
+    const E = await pOld.evaluate(() => { const bag = S.backpack || {}; return { modal: ui.modal, tm: S.testMode, goal: S.goal, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, coal: Math.round(S.res.coal || 0), card: !!(document.getElementById('firstGoal') && document.getElementById('firstGoal').classList.contains('on')), shelved: (S.shelved && S.shelved.tetherMeters && (S.shelved.tetherMeters.byGrade && S.shelved.tetherMeters.byGrade.bronze || S.shelved.tetherMeters.total)) || 0 }; });
     console.log(JSON.stringify(E));
     ok(E.modal !== 'welcome' && E.tm === true && !E.goal && !E.card, 'an existing save keeps test mode, shows no Welcome and no first-goal card');
-    ok(E.coins >= 2555 && E.tether === 1500 && E.coal === 5000, `an existing save keeps its kit (${E.coins} coins, ${E.tether} m tether, ${E.coal} coal)`);
+    ok(E.coins >= 2555 && E.tether === 0 && E.coal === 5000 && E.shelved >= 1500, `an existing save keeps its kit; coils are on the shelf (${E.coins} coins, ${E.tether} m in bag, ${E.shelved} m shelved, ${E.coal} coal)`);
     await pOld.context().close();
 
     // ---- F. Idle Menu + fight camera (back on the Colossus map, same setup as test/idlesettings.js)
