@@ -1211,10 +1211,13 @@ diffuseColor *= sdc;
           if (py < meshH(px, pz) + 60) continue; const b = sightBlocked(x, th, y, px, py, pz); if (!b || (soft && b === 'leaves')) return { rot, tilt, z: z * zk, clear: !b }; } } }
     return { rot: rot0, tilt: 70, z: z * 2.3, clear: false }; }
   function project(x, y, up, abs) { const p = v3().set(x, (abs ? 0 : meshH(x, y)) + (up || 0), y).project(camera); if (p.z > 1) return [-9999, -9999]; return [((p.x + 1) / 2) * cssW, ((1 - p.y) / 2) * cssH]; }
-  function unproject(sx, sy) {
+  function unproject(sx, sy, ground) { // ground: terrain only (ignore the docks' planks)
     const o = camera.position.clone(), d = v3().set((sx / cssW) * 2 - 1, -(sy / cssH) * 2 + 1, 0.5).unproject(camera).sub(o).normalize();
     let t = 0, prev = 0; const maxT = camera.far, step0 = Math.max(10, o.y / 300);
-    for (let i = 0; i < 600 && t < maxT; i++) { const step = step0 * (1 + t / 4000); t += step; const p = o.clone().addScaledVector(d, t); if (p.y <= meshH(p.x, p.z)) { let a = prev, b = t; for (let k = 0; k < 14; k++) { const m = (a + b) / 2, q = o.clone().addScaledVector(d, m); if (q.y <= meshH(q.x, q.z)) b = m; else a = m; } const q = o.clone().addScaledVector(d, b); return [q.x, q.z]; } prev = t; }
+    // the fishing docks' planks and stairs stand over the drop, off the terrain mesh: the ray meets them first (src/fishing_docks.js FishDocks.ray), else a tap on a deck fell through to the clouds
+    const dk = (!ground && typeof FishDocks !== 'undefined' && FishDocks.ray) ? FishDocks.ray(o.x, o.y, o.z, d.x, d.y, d.z, maxT) : null;
+    for (let i = 0; i < 600 && t < maxT; i++) { const step = step0 * (1 + t / 4000); t += step; const p = o.clone().addScaledVector(d, t); if (p.y <= meshH(p.x, p.z)) { let a = prev, b = t; for (let k = 0; k < 14; k++) { const m = (a + b) / 2, q = o.clone().addScaledVector(d, m); if (q.y <= meshH(q.x, q.z)) b = m; else a = m; } if (dk && dk.t < b) return [dk.x, dk.z]; const q = o.clone().addScaledVector(d, b); return [q.x, q.z]; } if (dk && dk.t <= t) return [dk.x, dk.z]; prev = t; }
+    if (dk) return [dk.x, dk.z];
     if (d.y < 0) { const tt = (o.y - P_H * 0) / -d.y; const q = o.clone().addScaledVector(d, tt); return [q.x, q.z]; } return [T.x, T.y];
   }
   function viewBox() { const pts = [[0, 0], [cssW, 0], [0, cssH], [cssW, cssH], [cssW / 2, cssH / 2]].map(([a, b]) => unproject(a, b)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } const R = CITY.R + 1500; return { x0: Math.max(x0, -R), y0: Math.max(y0, -R), x1: Math.min(x1, R), y1: Math.min(y1, R), pts }; }

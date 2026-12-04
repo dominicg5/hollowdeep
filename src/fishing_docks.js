@@ -8,7 +8,7 @@
    lies on the rim's own walkable ground, so it joins the rim walk), FishDocks.cols() are invisible collision circles along the old rail line (she cannot step off; the visible railing is off), and FishDocks.hit() keeps trees, rocks and ore
    off the footprint. Look and cost: one merged wood mesh, one foliage mesh, one lantern mesh and a few glow sprites per dock (about 8k triangles each), no lights, built lazily
    when the camera is near (FishDocks.tick, once per frame from M3.render) and hidden when it is far. The Lumen Tree (CREVICE_MIST_CFG.KEEP) is far from all three: DOCKS_CFG.KEEP
-   checks it. Public API: tick(o), deckAt(x, y), nav(cls, h, nx, ny, REG, C), cols(), hit(x, y, pad), list(), info(), CFG.
+   checks it. Public API: tick(o), deckAt(x, y), ray(o, d) (taps: M3.unproject asks it so a tap on a plank lands on the plank), nav(cls, h, nx, ny, REG, C), cols(), hit(x, y, pad), list(), info(), CFG.
    ===================================================================== */
 const DOCKS_CFG = {
   ON: true,
@@ -16,7 +16,8 @@ const DOCKS_CFG = {
   COUNT: 3, START_DEG: 32,    // dock k stands at START_DEG + k * 360 / COUNT degrees round the Hollow: 120 deg apart; 32 / 152 / 272 clear of every house, the Lumen Tree's trunk and every one of its roots
   KEEP: { TREE_MIN_U: 1400, ROOT_MIN_U: 300, HOME_MIN_U: 260 }, // the closest a dock may come to the Heartwood's trunk and to a house (map units); test/docks.js checks both
   BUILD_R: 4200, SHOW_R: 6500, // map units: built when the camera is nearer than BUILD_R to a dock, hidden past SHOW_R
-  NAV_PAD: 0.3,           // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
+  NAV_PAD: 0.3, TAP_PAD: 0.35, // TAP_PAD m: a tap this close outside a plank's edge still counts as on it (FishDocks.ray)
+            // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
   DECK_T: 0.3, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
   POST_BOTTOM_Y: 845,         // world height the posts end at (inside the cloud sea: CreviceMist sea top ~ 834)
   // the walkable parts (local metres). deck = level; stair = a ramp along `axis` from h[0] to h[1] (visible steps, walked as a smooth ramp). rim = the rim line, u = 0.
@@ -73,6 +74,16 @@ const FishDocks = (() => {
   function innerH(u, v, pad) { const h = localH(u, v, 0); if (h == null) return null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) if (localH(u + a * pad, v + b * pad, 0) == null) return null; return h; }
   // ---- walking: deck height under a point (world units), or null
   function deckAt(x, y) { if (!C.ON || !D) return null; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y), h = localH(u, v, 0); if (h != null) return d.h0 + h * WS; } return null; }
+  // ---- taps: the nearest walkable plank a camera ray meets (Dominic 4 Dec: "I can't seem to tap on the dock to walk on it" - M3.unproject marched the ray against the terrain only,
+  //      so a tap on a deck over the drop fell straight through to the cloud / crevice floor far below and she walked somewhere else). Only docks that are built and shown catch taps.
+  //      Analytic: each deck is a level plane and each stair a sloped plane in the dock's local frame; TAP_PAD (m) forgives taps just past a plank's edge. Returns { t, x, z, y, dock, part } or null.
+  function ray(ox, oy, oz, dx, dy, dz, tMax) { if (!C.ON || !D) return null; let best = null; const pad = C.TAP_PAD || 0;
+    for (const d of D) { if (!d.g || !d.g.visible) continue; const [u0, v0] = local(d, ox, oz), y0 = (oy - d.h0) / WS, du = (dx * d.Ux + dz * d.Uy) / WS, dv = (dx * d.Vx + dz * d.Vy) / WS, dyl = dy / WS;
+      for (const P of C.PARTS) { let t; if (P.kind === 'deck') { if (dyl >= 0) continue; t = (P.h[0] - y0) / dyl; } else { const s0 = P.axis === 'v' ? v0 : u0, ds = P.axis === 'v' ? dv : du, a0 = P.axis === 'v' ? P.v[0] : P.u[0], a1 = P.axis === 'v' ? P.v[1] : P.u[1], b = (P.h[1] - P.h[0]) / (a1 - a0), den = dyl - b * ds; if (Math.abs(den) < 1e-9) continue; t = (P.h[0] + b * (s0 - a0) - y0) / den; }
+        if (!(t > 0) || (tMax != null && t > tMax) || (best && t >= best.t)) continue; const u = u0 + du * t, v = v0 + dv * t; if (u < P.u[0] - pad || u > P.u[1] + pad || v < P.v[0] - pad || v > P.v[1] + pad) continue;
+        // a tap in the pad strip lands on the nearest point of the plank itself
+        const uc = Math.max(P.u[0], Math.min(P.u[1], u)), vc = Math.max(P.v[0], Math.min(P.v[1], v)), [x, , z] = world(d, uc, vc, 0); best = { t, x, z, y: oy + dy * t, dock: d.id, part: P.id }; } }
+    return best; }
   function hit(x, y, pad) { if (!C.ON || !ensure()) return false; pad = pad || 0; const pm = pad / WS; for (const d of D) { if (Math.abs(x - d.cx) > d.reach + 400 + pad || Math.abs(y - d.cy) > d.reach + 400 + pad) continue; const [u, v] = local(d, x, y);
       for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
       if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
@@ -179,5 +190,5 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
