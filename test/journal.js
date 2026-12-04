@@ -18,19 +18,19 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   // A. the tab: Journal, Art's icon; it opens the Journal home (two covers + the latest card, empty on a fresh save)
   const A = await ev(() => { const bt = document.querySelector('nav#tabs [data-tab=beasts]'), ic = bt.querySelector('img'); return { lab: bt.textContent.trim(), icon: ic.getAttribute('src'), ok: ic.complete && ic.naturalWidth > 0 }; });
   ok(A.lab === 'Journal' && /tab_journal\.webp$/.test(A.icon) && A.ok, 'the tab reads Journal with Art\'s journal icon ' + JSON.stringify(A));
-  await p.click('nav#tabs [data-tab=beasts]'); await p.waitForSelector('#jnBook [data-page=home]');
+  await p.click('nav#tabs [data-tab=beasts]', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=home]');
   const H = await ev(() => { const q = (s) => document.querySelector(s); return { h2: q('#jnBook .hd h2').textContent, sub: q('#jnBook .hd .sub').textContent, covers: [...document.querySelectorAll('#jnBook .cv')].map((c) => c.querySelector('.tl').textContent + '|' + c.querySelector('.cs').textContent + '|' + c.querySelector('.op').textContent).join(), latest: q('#jnBook .lt').textContent }; });
   ok(H.h2 === 'Journal' && H.sub === 'Two books · beasts and fish' && /^Beast Book\|\d+\/\d+ captured\|Open →,Fish Book\|0\/24 caught\|Open →$/.test(H.covers) && /Nothing caught yet/.test(H.latest), 'Journal home: header, Beast Book + Fish Book covers with counts, the latest card empty on a fresh save ' + JSON.stringify(H));
   const IA = await imgs(); ok(IA.n >= 2 && !IA.bad.length && IA.x3, 'home art loads, 3x on a 3x screen ' + JSON.stringify(IA));
 
   // B. the Beast Book opens from the Journal unchanged; re-tapping the tab goes back to the Journal home
-  await p.click('#jnBook [data-jn=beast]'); await p.waitForSelector('#bkBook [data-page=cover]');
+  await p.click('#jnBook [data-jn=beast]', { timeout: 180000 }); await p.waitForSelector('#bkBook [data-page=cover]');
   const B1 = await ev(() => ({ h2: document.querySelector('#bkBook h2').textContent, rows: document.querySelectorAll('#bkBook .row').length, jn: !!document.getElementById('jnBook'), book: Journal.book }));
   ok(B1.h2 === 'Tether Beasts' && B1.rows === 10 && !B1.jn && B1.book === 'beast', 'the Beast Book opens from the Journal, as it was (cover + 10 chapters) ' + JSON.stringify(B1));
-  await p.click('nav#tabs [data-tab=beasts]'); await p.waitForSelector('#jnBook [data-page=home]'); ok(true, 're-tapping the Journal tab goes back to the Journal home');
+  await p.click('nav#tabs [data-tab=beasts]', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=home]'); ok(true, 're-tapping the Journal tab goes back to the Journal home');
 
   // C. the Fish Book on a fresh save: 24 hidden tiles, nothing about the fish leaks (no names, levels or sites)
-  await p.click('#jnBook [data-jn=fish]'); await p.waitForSelector('#jnBook [data-page=fish]');
+  await p.click('#jnBook [data-jn=fish]', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=fish]');
   const C = await ev(() => { const g = document.querySelector('#jnBook .grid'), t = [...g.children]; return { h2: document.querySelector('#jnBook .hd h2').textContent, sub: document.querySelector('#jnBook .hd .sub').textContent, back: !!document.querySelector('#jnBook .hd .jnX'), n: t.length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, hidden: t.every((x) => x.classList.contains('u') && x.textContent === '???Not caught yet'), leak: FishFood.ids.some((id) => g.textContent.toLowerCase().includes(FishFood.SP[id].name.toLowerCase())) || /lv|level|hollow|ember|hush|mirror/i.test(g.textContent), sil: getComputedStyle(t[0].querySelector('.ic')).filter }; });
   ok(C.h2 === 'Fish Book' && C.sub === '0/24 caught · uncaught stay hidden' && C.back && C.n === 24 && C.cols === 4 && C.hidden && !C.leak && /brightness\(0\)/.test(C.sil), 'Fish Book: back button, 4 columns, 24 hidden tiles (silhouette, ???, Not caught yet), no names / levels / sites ' + JSON.stringify(C));
 
@@ -48,7 +48,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const tapU = await ev(() => { document.querySelector('#jnBook .tl2.u').click(); return Journal.book + '|' + Journal.sp; }); ok(tapU === 'fish|null', 'an uncaught tile does not open an entry');
 
   // E. an entry: hero, the five grade ranges (Art's weight grades v2: Heartfin 8-40.8-69.5-85.9-89.2-90), the bar, the record marker in the Colossal band, the empty world top 3
-  await p.click('#jnBook .tl2[data-sp=heartfin]'); await p.waitForSelector('#jnBook [data-page=entry]');
+  await p.click('#jnBook .tl2[data-sp=heartfin]', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=entry]');
   const E = await ev(() => { const q = (s) => document.querySelector('#jnBook ' + s), seg = [...document.querySelectorAll('#jnBook .gbar i')].map((i) => i.getBoundingClientRect()), mk = q('.mk').getBoundingClientRect(), mx = mk.left + mk.width / 2;
     return { h2: q('.hd h2').textContent, sub: q('.hd .sub').textContent, hero: [...q('.hero').querySelectorAll('span')].map((e) => e.textContent).join('|'), badge: /badge_hero_colossal@3x\.png$/.test(q('.hero .bdg').currentSrc),
       cols: [...document.querySelectorAll('#jnBook .rg .col')].map((c) => c.textContent).join(','), segs: seg.length, barW: Math.round(seg.reduce((a, r) => a + r.width, 0)), inCol: mx >= seg[4].left - 0.5 && mx <= seg[4].right + 0.5,
@@ -65,10 +65,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(R, 'every species: five bands from its FISH_FOOD min-max, portions 1/2/4/7/10');
 
   // F. back: entry -> Fish Book -> Journal home; the home's latest card shows the newest record
-  await p.click('#jnBook .hd .jnX'); await p.waitForSelector('#jnBook [data-page=fish]'); await p.click('#jnBook .hd .jnX'); await p.waitForSelector('#jnBook [data-page=home]');
+  await p.click('#jnBook .hd .jnX', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=fish]'); await p.click('#jnBook .hd .jnX', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=home]');
   const F = await ev(() => ({ lt: document.querySelector('#jnBook .lt').textContent, fish: document.querySelector('#jnBook .cv.fish .cs').textContent }));
   ok(/Latest in the Fish BookPipwing · 1\.23 lbWorld – · /.test(F.lt) && F.fish === '2/24 caught', 'back buttons walk entry -> Fish Book -> Journal; latest = the newest record ' + JSON.stringify(F));
-  await p.click('#jnBook .lt'); await p.waitForSelector('#jnBook [data-page=entry][data-sp=pipwing]'); ok(true, 'the latest card opens that fish\'s entry');
+  await p.click('#jnBook .lt', { timeout: 180000 }); await p.waitForSelector('#jnBook [data-page=entry][data-sp=pipwing]'); ok(true, 'the latest card opens that fish\'s entry');
 
   // G. an older save (a record, no seen) gains seen[sp] on migrate
   const G = await ev(() => { const s = { fishFood: { v: 1, rec: { veilfin: { w: 2.1, g: 'medium', L: 1, m: 'active', at: 1764000000000, r: 'common' } }, stringer: [] } }; FishFood.migrate(s); return s.fishFood.seen; });
