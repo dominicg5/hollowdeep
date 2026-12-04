@@ -13,6 +13,9 @@ const BASEMENT_MAP = {
   BEASTS: 'Beasts',
   EMPTY: 'No beasts in the Basement',
   SPAN: '{n} m across',
+  SPAN_ZOOM: '{n} m across · zoom x{z}',
+  HINT: 'Tap the map to walk there · pinch or +/- to zoom · drag to pan',
+  ZOOM_IN: 'Zoom in', ZOOM_OUT: 'Zoom out', FIT: 'Show the whole Basement', ME: 'Centre on me',
   ICON_CREATURE: 'assets/ui/creatures/{id}.webp',
   ICON_YOU: 'assets/ui/icons/map_player.webp',
   ICON_BTN: 'assets/ui/icons/btn_map_idle.webp',
@@ -39,6 +42,9 @@ const BASEMENT_MAP = {
     dim: 'rgba(4,8,12,.78)', shadow: 'rgba(0,0,0,.5)',
   },
   MARK: { pin: 28, beast: 30, you: 36, labelH: 14, pad: 28 }, // pin ~ ExMap; pad = canvas room around the circle
+  // zoom: x1 shows the whole meadow; the +/- buttons multiply by step, a pinch / the wheel by the finger / wheel ratio; drag pans once zoomed in.
+  // A touch that moves less than tapPx is a tap = walk there. Beast pins shrink to smallPin and lose their name chips while zoom < labelAt and more than labelMax are in the meadow.
+  ZOOM: { min: 1, max: 16, step: 1.6, wheel: 0.0015, tapPx: 8, labelAt: 2.2, labelMax: 8, smallPin: 20 },
   REFRESH_MS: 200,         // live redraw while open
   Z: 80,
 };
@@ -58,7 +64,10 @@ html:has(#skillTree.on) #bsMapBtn,html:has(#idleMenu.on) #bsMapBtn,html:has(#hdB
 #bsMap .bsCard{border-radius:11px;border:1.3px solid ${C.line};background:linear-gradient(${C.cream},${C.cream2});box-shadow:0 2px 6px rgba(0,0,0,.35);padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:${S.gap}px}
 #bsMap .bsStage{position:relative;width:100%;max-width:${S.map}px;aspect-ratio:1;margin:0 auto}
 #bsMap .bsStage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:50%}
-#bsMap .bsSpan{margin:0;font:700 ${T.legend}px ${Q.BODY};color:${C.inkDim}}
+#bsMap .bsZoom{display:flex;gap:8px;justify-content:center}
+#bsMap .bsZoom button{min-width:44px;height:34px;padding:0 10px;border-radius:9px;border:1.3px solid ${C.leather};background:linear-gradient(${C.btnTop},${C.btnBot});color:${C.paper};font:700 17px ${Q.FONT};line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#bsMap .bsZoom button:active{filter:brightness(1.25)}
+#bsMap .bsSpan{text-align:center;margin:0;font:700 ${T.legend}px ${Q.BODY};color:${C.inkDim}}
 #bsMap .bsLeg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;width:100%}
 #bsMap .bsLeg i{display:inline-flex;align-items:center;gap:5px;font:700 ${T.legend}px ${Q.BODY};color:${C.ink}}
 #bsMap .bsLeg i::before{content:'';width:11px;height:11px;border-radius:50%;border:1px solid ${C.ink};box-sizing:border-box;background:var(--c)}
@@ -67,7 +76,7 @@ html:has(#skillTree.on) #bsMapBtn,html:has(#idleMenu.on) #bsMapBtn,html:has(#hdB
 
 const BasementMap = (() => {
   const Q = BASEMENT_MAP, C = Q.COL, TAU = Math.PI * 2;
-  const st = { open: false, el: null, btn: null, cv: null, view: null, tm: null, seed: null, reader: null, marks: {}, bound: false };
+  const st = { open: false, el: null, btn: null, cv: null, view: null, tm: null, zoom: 1, vx: 0, vz: 0, seed: null, reader: null, marks: {}, bound: false };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function css() { if (document.getElementById('basementMapCss')) return; const s = document.createElement('style'); s.id = 'basementMapCss'; s.textContent = BASEMENT_MAP_CSS; document.head.appendChild(s); }
   function bootOn() { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }
@@ -101,7 +110,9 @@ const BasementMap = (() => {
   function label(g, x, y, t) { if (!t) return; g.save(); g.font = '700 ' + Q.TYPE.chip + 'px ' + Q.BODY; g.textAlign = 'center'; g.textBaseline = 'top'; const w = Math.min(90, g.measureText(t).width + 8), h = Q.MARK.labelH; g.fillStyle = 'rgba(244,232,200,.94)'; g.strokeStyle = C.ink; g.lineWidth = 0.8; const lx = x - w / 2, ly = y + 4; g.beginPath(); if (g.roundRect) g.roundRect(lx, ly, w, h, 5); else g.rect(lx, ly, w, h); g.fill(); g.stroke(); g.fillStyle = C.ink; g.fillText(t, x, ly + 1.5, w - 6); g.restore(); }
   function drawLadder(g, x, y) { const r = pin(g, x, y, C.ladder, Q.MARK.pin); g.save(); g.strokeStyle = C.ink; g.lineWidth = 1.4; g.lineCap = 'round'; const h = r * 1.05, w = r * 0.7; g.beginPath(); g.moveTo(x - w * 0.35, y - h * 0.4); g.lineTo(x - w * 0.35, y + h * 0.4); g.moveTo(x + w * 0.35, y - h * 0.4); g.lineTo(x + w * 0.35, y + h * 0.4); for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 + i * h * 0.28; g.moveTo(x - w * 0.35, yy); g.lineTo(x + w * 0.35, yy); } g.stroke(); g.restore(); }
 
-  function layout() { const cv = st.cv; if (!cv) return null; const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, r.width), H = Math.max(1, r.height); if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } const R = radius(), pad = Q.MARK.pad, s = Math.min(W, H) / 2 - pad; return st.view = { W, H, dpr, cx: W / 2, cy: H / 2, s: Math.max(8, s) / R, R }; }
+  function layout() { const cv = st.cv; if (!cv) return null; const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(1, r.width), H = Math.max(1, r.height); if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } const R = radius(), pad = Q.MARK.pad, s = Math.min(W, H) / 2 - pad, base = Math.max(8, s) / R, k = st.zoom, sc = base * k; clampView(R, k); return st.view = { W, H, dpr, cx: W / 2 - st.vx * sc, cy: H / 2 - st.vz * sc, s: sc, base, zoom: k, R }; }
+  // the view centre (vx, vz = a meadow point) stays inside the disc that keeps the view on the meadow
+  function clampView(R, k) { R = R || radius(); k = k || st.zoom; const m = R * (1 - 1 / k), d = Math.hypot(st.vx, st.vz); if (d > m) { st.vx *= m / d; st.vz *= m / d; } }
   function W2S(x, z, v) { v = v || st.view; if (!v) return [0, 0]; return [v.cx + x * v.s, v.cy + z * v.s]; }
   function S2W(sx, sy, v) { v = v || st.view; if (!v) return [0, 0]; return [(sx - v.cx) / v.s, (sy - v.cy) / v.s]; }
 
@@ -111,24 +122,44 @@ const BasementMap = (() => {
     g.save(); g.beginPath(); g.arc(cx, cy, pr + 7, 0, TAU); g.fillStyle = C.wallCap; g.fill(); g.beginPath(); g.arc(cx, cy, pr + 5, 0, TAU); const wall = g.createRadialGradient(cx, cy, pr, cx, cy, pr + 5); wall.addColorStop(0, C.wall); wall.addColorStop(1, C.wallLite); g.fillStyle = wall; g.fill();
     g.beginPath(); g.arc(cx, cy, pr, 0, TAU); const grass = g.createRadialGradient(cx, cy, 0, cx, cy, pr); grass.addColorStop(0, C.grassIn); grass.addColorStop(0.62, C.grassMid); grass.addColorStop(1, C.grassOut); g.fillStyle = grass; g.fill();
     // a little stipple so the disc does not read as flat paint
-    g.beginPath(); g.arc(cx, cy, pr, 0, TAU); g.clip(); g.globalAlpha = 0.18; g.fillStyle = C.grassOut; const step = 9; for (let y = cy - pr; y < cy + pr; y += step) for (let x = cx - pr + (Math.floor(y / step) % 2) * (step / 2); x < cx + pr; x += step) { g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill(); } g.restore();
+    g.beginPath(); g.arc(cx, cy, pr, 0, TAU); g.clip(); g.globalAlpha = 0.18; g.fillStyle = C.grassOut; const step = 9, ox = cx - pr, oy = cy - pr, i0 = Math.max(0, Math.floor(-oy / step)), i1 = Math.min(Math.ceil(pr * 2 / step), Math.ceil((v.H - oy) / step)), j0 = Math.max(0, Math.floor(-ox / step) - 1), j1 = Math.min(Math.ceil(pr * 2 / step), Math.ceil((v.W - ox) / step)); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const x = ox + j * step + (i % 2) * (step / 2), y = oy + i * step; g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill(); } g.restore();
     g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, pr + 7, 0, TAU); g.stroke(); }
 
   function draw() { const cv = st.cv; if (!cv || !st.open) return; const v = layout(); if (!v) return; const g = cv.getContext('2d'); g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); drawMeadow(g, v);
     const L = ladder(), [lx, ly] = W2S(L.x, L.z, v); drawLadder(g, lx, ly); label(g, lx, ly + Q.MARK.pin / 2, Q.LADDER);
-    for (const b of beasts()) { const [x, y] = W2S(b.x, b.z, v), src = iconFor(b.id); pin(g, x, y, C.paper, Q.MARK.beast); if (!blit(g, src, x, y, Q.MARK.beast - 6)) { g.fillStyle = C.beast; g.font = '700 11px ' + Q.FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((b.name || '?').slice(0, 1), x, y + 0.5); } label(g, x, y + Q.MARK.beast / 2, b.name); }
+    const bl = beasts(), Z = Q.ZOOM, few = bl.length <= Z.labelMax || v.zoom >= Z.labelAt, ps = few ? Q.MARK.beast : Z.smallPin;
+    for (const b of bl) { const [x, y] = W2S(b.x, b.z, v); if (x < -ps || y < -ps || x > v.W + ps || y > v.H + ps) continue; const src = iconFor(b.id); pin(g, x, y, C.paper, ps); if (!blit(g, src, x, y, ps - 6)) { g.fillStyle = C.beast; g.font = '700 11px ' + Q.FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((b.name || '?').slice(0, 1), x, y + 0.5); } if (few) label(g, x, y + ps / 2, b.name); }
     const me = here(); if (me) { const [x, y] = W2S(me.x, me.z, v); if (!blit(g, Q.ICON_YOU, x, y, Q.MARK.you)) pin(g, x, y, C.you, Q.MARK.pin); label(g, x, y + Q.MARK.you / 2 - 2, Q.YOU); } }
 
-  function spanText() { const n = Math.round(radius() * 2); return Q.SPAN.replace('{n}', String(n)); }
+  function spanText() { const v = st.view, k = st.zoom, n = Math.round(k > 1 && v ? v.W / v.s : radius() * 2); return (k > 1 ? Q.SPAN_ZOOM : Q.SPAN).replace('{n}', String(n)).replace('{z}', String(Math.round(k * 10) / 10)); }
   function legendHTML() { const L = [{ c: C.you, t: Q.YOU }, { c: C.ladder, t: Q.LADDER }, { c: C.beast, t: Q.BEASTS }]; return L.map((q) => `<i style="--c:${q.c}">${esc(q.t)}</i>`).join(''); }
-  function el() { if (st.el) return st.el; css(); const d = st.el = document.createElement('div'); d.id = 'bsMap'; d.innerHTML = `<div class="bsSheet"><div class="bsLeather"><div class="bsHead"><h2>${esc(Q.TITLE)}</h2><button class="bsX" data-act="close" aria-label="${esc(Q.CLOSE)}"></button></div><div class="bsCard"><div class="bsStage"><canvas></canvas></div><p class="bsSpan"></p><div class="bsLeg">${legendHTML()}</div><p class="bsEmpty" hidden></p></div></div></div>`;
+  function el() { if (st.el) return st.el; css(); const d = st.el = document.createElement('div'); d.id = 'bsMap'; d.innerHTML = `<div class="bsSheet"><div class="bsLeather"><div class="bsHead"><h2>${esc(Q.TITLE)}</h2><button class="bsX" data-act="close" aria-label="${esc(Q.CLOSE)}"></button></div><div class="bsCard"><div class="bsStage"><canvas></canvas></div><div class="bsZoom"><button type="button" data-act="out" aria-label="${esc(Q.ZOOM_OUT)}">−</button><button type="button" data-act="fit" aria-label="${esc(Q.FIT)}">⤢</button><button type="button" data-act="me" aria-label="${esc(Q.ME)}">◎</button><button type="button" data-act="in" aria-label="${esc(Q.ZOOM_IN)}">+</button></div><p class="bsSpan"></p><p class="bsSpan bsHint"></p><div class="bsLeg">${legendHTML()}</div><p class="bsEmpty" hidden></p></div></div></div>`;
     document.body.appendChild(d); st.cv = d.querySelector('canvas');
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-act=close]')) close(); });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-act=close]')) { close(); return; } const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act; if (k === 'in') zoomBy(Q.ZOOM.step); else if (k === 'out') zoomBy(1 / Q.ZOOM.step); else if (k === 'fit') setView({ zoom: 1, x: 0, z: 0 }); else if (k === 'me') { const me = here(); if (me) centerOn(me.x, me.z); } });
+    pointers(st.cv);
     for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(ev, (e) => { if (e.target !== d) e.stopPropagation(); }, { passive: true });
     window.addEventListener('resize', () => { if (st.open) draw(); }); return d; }
-  function renderMeta() { if (!st.el) return; const d = st.el, empty = !beasts().length, e = d.querySelector('.bsEmpty'), s = d.querySelector('.bsSpan'); if (s) s.textContent = spanText(); if (e) { e.hidden = !empty; e.textContent = empty ? Q.EMPTY : ''; } }
+  // ---- zoom / pan / tap
+  function zoomTo(k, sx, sz) { const Z = Q.ZOOM, v = st.view || layout(); if (!v) return; k = Math.max(Z.min, Math.min(Z.max, k)); if (sx == null) { sx = v.W / 2; sz = v.H / 2; } const [wx, wz] = S2W(sx, sz, v); st.zoom = k; const sc = v.base * k; st.vx = wx - (sx - v.W / 2) / sc; st.vz = wz - (sz - v.H / 2) / sc; clampView(); refresh(); }
+  function zoomBy(f, sx, sz) { zoomTo(st.zoom * f, sx, sz); }
+  function setView(o) { o = o || {}; if (o.zoom != null) st.zoom = Math.max(Q.ZOOM.min, Math.min(Q.ZOOM.max, o.zoom)); if (o.x != null) st.vx = o.x; if (o.z != null) st.vz = o.z; clampView(); refresh(); return viewInfo(); }
+  function centerOn(x, z) { st.vx = x; st.vz = z; clampView(); refresh(); }
+  function panPx(dx, dy) { const v = st.view; if (!v || st.zoom <= 1) return; st.vx -= dx / v.s; st.vz -= dy / v.s; clampView(); draw(); }
+  function viewInfo() { const v = st.view || layout(); return { zoom: st.zoom, x: st.vx, z: st.vz, s: v ? v.s : 0, base: v ? v.base : 0 }; }
+  // a tap on the map at a meadow point: she walks there (CharView.bsWalkTo clamps it inside the wall and round the ladder) and the map closes
+  function tapAt(wx, wz) { if (Math.hypot(wx, wz) > radius()) return null; const W = typeof CharView !== 'undefined' && CharView.bsWalkTo; const r = W ? CharView.bsWalkTo(wx, wz) : null; if (r) close(); return r; }
+  function pointers(cv) { const P = new Map(); let g = null; const loc = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const dist = () => { const a = [...P.values()]; return a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0; }, mid = () => { const a = [...P.values()]; return [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; };
+    cv.addEventListener('pointerdown', (e) => { const p = loc(e); P.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (P.size === 1) g = { x0: p[0], y0: p[1], moved: false, pinch: false }; else if (g) { g.pinch = true; g.d0 = dist(); g.k0 = st.zoom; } e.preventDefault(); });
+    cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId) || !g) return; const p = loc(e), o = P.get(e.pointerId); P.set(e.pointerId, p);
+      if (P.size > 1) { const d = dist(); if (d > 4 && g.d0) { const m = mid(); zoomTo(g.k0 * d / g.d0, m[0], m[1]); g.moved = true; } return; }
+      if (!g.moved && Math.hypot(p[0] - g.x0, p[1] - g.y0) < Q.ZOOM.tapPx) return; g.moved = true; panPx(p[0] - o[0], p[1] - o[1]); });
+    const up = (e) => { if (!P.has(e.pointerId)) return; const p = loc(e), was = g; P.delete(e.pointerId); if (!P.size) { g = null; if (was && !was.moved && !was.pinch && e.type === 'pointerup') { const v = st.view || layout(), [wx, wz] = S2W(p[0], p[1], v); tapAt(wx, wz); } } else if (g) { g.d0 = 0; g.moved = true; } };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = loc(e); zoomBy(Math.exp(-e.deltaY * Q.ZOOM.wheel * (e.deltaMode === 1 ? 16 : 1)), p[0], p[1]); }, { passive: false }); }
+  function renderMeta() { if (!st.el) return; const d = st.el, empty = !beasts().length, e = d.querySelector('.bsEmpty'), s = d.querySelector('.bsSpan'); if (s) s.textContent = spanText(); const hn = d.querySelector('.bsHint'); if (hn) hn.textContent = Q.HINT; if (e) { e.hidden = !empty; e.textContent = empty ? Q.EMPTY : ''; } }
   function refresh() { renderMeta(); draw(); }
-  function open() { if (!inMeadow()) return false; el().classList.add('on'); st.open = true; if (st.btn) st.btn.classList.add('sel'); refresh(); clearInterval(st.tm); st.tm = setInterval(() => { if (st.open) refresh(); }, Q.REFRESH_MS); return true; }
+  function open() { if (!inMeadow()) return false; st.zoom = 1; st.vx = st.vz = 0; el().classList.add('on'); st.open = true; if (st.btn) st.btn.classList.add('sel'); refresh(); clearInterval(st.tm); st.tm = setInterval(() => { if (st.open) refresh(); }, Q.REFRESH_MS); return true; }
   function close() { if (st.el) st.el.classList.remove('on'); st.open = false; if (st.btn) st.btn.classList.remove('sel'); clearInterval(st.tm); st.tm = null; }
   function sync() {
     css(); bind(); const show = buttonOn();
@@ -145,5 +176,5 @@ const BasementMap = (() => {
   const kick = () => { try { sync(); } catch (e) {} };
   if (typeof window !== 'undefined') { window.addEventListener('load', kick); setTimeout(kick, 0); setInterval(kick, 500); }
 
-  return { CFG: Q, radius, ladder, here, beasts, setReader, seedBeasts, clearSeed, open, close, sync, draw, refresh, W2S, S2W, marks, get openOn() { return st.open; } };
+  return { CFG: Q, zoomBy, zoomTo, setView, centerOn, panPx, tapAt, view: viewInfo, radius, ladder, here, beasts, setReader, seedBeasts, clearSeed, open, close, sync, draw, refresh, W2S, S2W, marks, get openOn() { return st.open; } };
 })();
