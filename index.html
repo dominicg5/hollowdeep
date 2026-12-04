@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='3aded724';
+<script>window.HD_BUILD='1537cdef';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 3aded724</div>
-<script src="assets/vendor/three.min.js?v=3aded724"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1537cdef</div>
+<script src="assets/vendor/three.min.js?v=1537cdef"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -4721,6 +4721,66 @@ function queryObjs(x0, y0, x1, y1, pad, ext) {
     const arr = W.buckets.get(gx + ',' + gy); if (!arr) continue; for (const o of arr) { const r = Math.max(o.r || 20, ext); if (o.x + r >= x0 && o.x - r <= x1 && o.y + r >= y0 && o.y - r <= y1) out.push(o); } }
   return out;
 }
+/* =====================================================================
+   FISHING SITES (Dominic 4 Dec: "Build the fishing sites as drawn"). Four places on the map where the coming Fly Fishing skill will cast a lumen line
+   into open air: three walkable-lip sinkholes in the valley (the Emberwound 28 m, Hushwood 20 m, Mirrorlake Docks 28 m) and one short slot on the Hollow
+   rim (43 x 12 m, NNE-SSW, beside the Lumen Tree). The numbers are the approved plan (/workspace/hd-notes/sinkholes/candidates.json), as world x / z
+   (z is the map's y). Each site carries a fishing-spot id and its own PLACEHOLDER fish table; the skill itself is not built here.
+   The map layers read this one table: the ground is cut over every opening and a rock shaft drops into darkness (map3d crevMask / buildCrevices), the walk
+   grid blocks the opening and keeps the lip walkable (explore.js build), she cannot step in (collide), scenery stays off the opening and its lip, and the
+   2D map (ExMap) pins each site by its table name.
+   CITY.crevices stays false: nothing here brings the old crack overlay back, and nothing here is part of world generation (no rnd() is drawn).
+   ===================================================================== */
+const FishSites = (() => {
+  const WS = 6.35; // map units per metre
+  const PLACEHOLDER = (id, n) => Array.from({ length: n }, (_, i) => ({ id: `${id}_${i + 1}`, name: `${id.replace(/_/g, ' ')} fish ${i + 1}`, tier: i + 1, placeholder: true })); // names and odds come with the skill
+  // the table: kind 'sinkhole' = round opening of radius r (m); kind 'slot' = rounded slot len x wid (m) tip to tip, long axis at `bearing` degrees clockwise from north
+  const TABLE = [
+    { id: 'emberwound', spot: 'fish_emberwound', name: 'The Emberwound sinkhole', kind: 'sinkhole', x: 9038.9, z: -2647.4, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('emberwound', 3) },
+    { id: 'hushwood', spot: 'fish_hushwood', name: 'Hushwood sinkhole', kind: 'sinkhole', x: -2653.0, z: 7858.0, r: 20, lip: 7, depth: 140, fish: PLACEHOLDER('hushwood', 3) },
+    { id: 'mirrorlake_docks', spot: 'fish_mirrorlake_docks', name: 'Mirrorlake Docks sinkhole', kind: 'sinkhole', x: -10416.8, z: -2585.1, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('mirrorlake_docks', 3) },
+    { id: 'hollow_rim', spot: 'fish_hollow_rim', name: 'Hollow rim crevice', kind: 'slot', x: 757.1, z: -2678.9, len: 43, wid: 12, bearing: 14.6, lip: 10, depth: 110, fish: PLACEHOLDER('hollow_rim', 3) },
+  ];
+  const GUARD_M = 1.2, BLOCK_U = 8; // she keeps this far (m) from an opening's edge; the walk grid blocks its cells out to this many units past the edge
+  // derived geometry in map units: the spine (a circle's centre, or the slot's two cap centres) and the opening's half-width about it
+  for (const s of TABLE) {
+    s.y = s.z; s.hw = (s.kind === 'slot' ? s.wid : s.r * 2) / 2 * WS; s.lipU = s.lip * WS;
+    if (s.kind === 'slot') { const b = s.bearing * Math.PI / 180, ux = Math.sin(b), uy = -Math.cos(b), h = Math.max(0, s.len / 2 * WS - s.hw); s.ux = ux; s.uy = uy; s.ax = s.x - ux * h; s.ay = s.y - uy * h; s.bx = s.x + ux * h; s.by = s.y + uy * h; }
+    else { s.ax = s.bx = s.x; s.ay = s.by = s.y; s.ux = 1; s.uy = 0; }
+    s.reach = Math.hypot(s.bx - s.ax, s.by - s.ay) / 2 + s.hw + s.lipU; Object.freeze(s.fish); Object.freeze(s);
+  }
+  const byId = new Map(TABLE.map((s) => [s.id, s])), bySpot = new Map(TABLE.map((s) => [s.spot, s]));
+  // the nearest point on a site's spine, and the signed distance (map units) from a point to the opening's edge (< 0 inside the opening)
+  function spine(s, x, y) { const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy; const t = l2 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2)) : 0; return [s.ax + dx * t, s.ay + dy * t]; }
+  function sd(s, x, y) { const [px, py] = spine(s, x, y); return Math.hypot(x - px, y - py) - s.hw; }
+  const near = (s, x, y, pad) => Math.abs(x - s.x) < s.reach + (pad || 0) && Math.abs(y - s.y) < s.reach + (pad || 0);
+  // nearest site to a point: { site, d } with d the signed distance (map units) to its opening's edge
+  function edge(x, y) { let best = null; for (const s of TABLE) { const d = sd(s, x, y); if (!best || d < best.d) best = { site: s, d }; } return best; }
+  // which site a point is at, and whether it stands in the opening or on the lip ring around it (pad widens the lip, map units)
+  function at(x, y, pad) { for (const s of TABLE) { if (!near(s, x, y, pad)) continue; const d = sd(s, x, y); if (d < 0) return { site: s, zone: 'opening', d }; if (d < s.lipU + (pad || 0)) return { site: s, zone: 'lip', d }; } return null; }
+  // scenery keep-off: true on an opening or its lip (plus pad map units); trees, rocks, props and scatter use it like Town.hit
+  const hit = (x, y, pad) => !!at(x, y, pad);
+  const inOpening = (x, y, pad) => { for (const s of TABLE) if (near(s, x, y, pad) && sd(s, x, y) < (pad || 0)) return s; return null; };
+  // the guard: a body of radius r at (x, y) pushed out of any opening plus GUARD_M; returns [x, y] or null when it is clear (collide() in explore.js applies it)
+  function push(x, y, r) { for (const s of TABLE) { if (!near(s, x, y, r + GUARD_M * WS)) continue; const g = GUARD_M * WS + (r || 0), [px, py] = spine(s, x, y); let dx = x - px, dy = y - py, d = Math.hypot(dx, dy); if (d >= s.hw + g) continue; if (d < 1e-4) { dx = -s.uy; dy = s.ux; d = 1; } const k = (s.hw + g + 0.05) / d; return [px + dx * k, py + dy * k]; } return null; }
+  // the walk grid: every cell in an opening (plus a hair) is not walkable and not a tether lay; the lip is left as the ground's own walkable cells
+  function nav(cls, nx, ny, REG, C, tb) { let n = 0; for (const s of TABLE) { const R = s.reach - s.lipU + BLOCK_U, i0 = Math.max(0, Math.floor((s.x - R - REG.X0) / C)), i1 = Math.min(nx - 1, Math.ceil((s.x + R - REG.X0) / C)), j0 = Math.max(0, Math.floor((s.y - R - REG.Y0) / C)), j1 = Math.min(ny - 1, Math.ceil((s.y + R - REG.Y0) / C));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (sd(s, REG.X0 + i * C, REG.Y0 + j * C) < BLOCK_U) { const k = j * nx + i; cls[k] = 0; if (tb) tb[k] = 0; n++; } } return n; }
+  // standing spots on the lip for the skill and tests: k of them round the opening, ~3 m outside its edge (the middle of the guard's reach and the lip)
+  function stand(id, k) { const s = byId.get(id); if (!s) return []; const out = [], N = k || 8, off = s.hw + 3 * WS; if (s.kind === 'sinkhole') { for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; out.push({ x: s.x + Math.cos(a) * off, y: s.y + Math.sin(a) * off, face: Math.atan2(-Math.sin(a), -Math.cos(a)) }); } return out; }
+    const nx = -s.uy, ny = s.ux; for (let i = 0; i < N; i++) { const t = i / N, a = t * Math.PI * 2, px = s.x + Math.cos(a) * (s.len / 2 * WS + 3 * WS) * s.ux + Math.sin(a) * off * nx, py = s.y + Math.cos(a) * (s.len / 2 * WS + 3 * WS) * s.uy + Math.sin(a) * off * ny; const q = spine(s, px, py), dd = Math.hypot(px - q[0], py - q[1]); const f = dd > 1e-6 ? (s.hw + 3 * WS) / dd : 1; const x = q[0] + (px - q[0]) * f, y = q[1] + (py - q[1]) * f; out.push({ x, y, face: Math.atan2(q[1] - y, q[0] - x) }); } return out; }
+  // the opening's outline for the ground-cut mask and the rock shaft: closed loop of n points { x, y, ox, oy (outward unit), sx, sy (nearest spine point) } from the edge
+  function outline(s, n) { const out = [], hw = s.hw, L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (s.kind === 'sinkhole' || L < 1e-6) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, ox = Math.cos(a), oy = Math.sin(a); out.push({ x: s.x + ox * hw, y: s.y + oy * hw, ox, oy, sx: s.x, sy: s.y }); } return out; }
+    const nx = -s.uy, ny = s.ux, per = 2 * L + 2 * Math.PI * hw; for (let i = 0; i < n; i++) { let d = i / n * per, x, y, ox, oy, sx, sy;
+      if (d < L) { sx = s.ax + s.ux * d; sy = s.ay + s.uy * d; ox = nx; oy = ny; } else if ((d -= L) < Math.PI * hw) { const a = d / hw, c = Math.cos(a), sn = Math.sin(a); sx = s.bx; sy = s.by; ox = nx * c + s.ux * sn; oy = ny * c + s.uy * sn; } else if ((d -= Math.PI * hw) < L) { sx = s.bx - s.ux * d; sy = s.by - s.uy * d; ox = -nx; oy = -ny; } else { d -= L; const a = d / hw, c = Math.cos(a), sn = Math.sin(a); sx = s.ax; sy = s.ay; ox = -nx * c - s.ux * sn; oy = -ny * c - s.uy * sn; }
+      x = sx + ox * hw; y = sy + oy * hw; out.push({ x, y, ox, oy, sx, sy }); } return out; }
+  // paints every opening (red) into the ground-cut mask's 2D context (the map3d crevMask transform is already set; world units) - a hair inside the edge, like the cracks
+  function paint(g, x0, y0, S) { g.fillStyle = '#f00'; for (const s of TABLE) { if (s.x + s.reach < x0 - 200 || s.x - s.reach > x0 + S + 200 || s.y + s.reach < y0 - 200 || s.y - s.reach > y0 + S + 200) continue; const o = outline(s, s.kind === 'slot' ? 96 : 72); g.beginPath(); o.forEach((p, i) => { const x = p.sx + p.ox * (s.hw - 1.2), y = p.sy + p.oy * (s.hw - 1.2); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); } }
+  const list = () => TABLE.slice(), get = (id) => byId.get(id) || bySpot.get(id) || null, fish = (id) => { const s = get(id); return s ? s.fish.slice() : []; };
+  // 2D map pins (ExMap): one row per site, names from this table, same disc-and-label style as the other key places
+  const pins = () => TABLE.map((s) => ({ id: s.id, x: s.x, y: s.y, t: '🕳️ ' + s.name, k: 'fish' }));
+  return { WS, TABLE, GUARD_M, list, get, fish, pins, spotId: (id) => { const s = get(id); return s ? s.spot : null; }, edge, at, hit, inOpening, push, nav, stand, outline, paint, sd };
+})();
 
 /* =====================================================================
    COLOSSUS — static painting (cached in tiles)
@@ -8412,6 +8472,107 @@ const M3 = (() => {
     const out = []; for (const L of B.values()) { const map = new Map(), ni = []; for (const t of L) for (let k = 0; k < 3; k++) { const v = idx ? idx[t * 3 + k] : t * 3 + k; let j = map.get(v); if (j === undefined) { j = map.size; map.set(v, j); } ni.push(j); }
       const g = new THREE.BufferGeometry(), src = [...map.keys()]; for (const n in geo.attributes) { const a = geo.attributes[n], s = a.itemSize, arr = new a.array.constructor(src.length * s); src.forEach((v, j) => { for (let q = 0; q < s; q++) arr[j * s + q] = a.array[v * s + q]; }); g.setAttribute(n, new THREE.BufferAttribute(arr, s, a.normalized)); }
       g.setIndex(ni); g.computeBoundingSphere(); out.push(g); } return out; }
+  /* the fishing sites (fishing_sites.js): each opening gets the crevice look - a grassy rounded lip, then strata rock bulging and receding down into fog-dark depths and a
+     closed floor - its own mesh (not a creviceChunk), cut from the ground by crevMask */
+  let fishMesh = null;
+  function fishShafts() { if (fishMesh) { scene.remove(fishMesh); fishMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.name === 'fishCloud') o.material.dispose(); }); fishMesh = null; }
+    if (typeof FishSites === 'undefined') return;
+    const pos = [], col = [], uv = [], idx = [];
+    const PROFS = [[1.0, 3.5, -1], [1.0, 0, 0.012], [0.985, 0, 0.04], [0.95, 0, 0.1], [0.9, 0, 0.22], [0.84, 0, 0.38], [0.77, 0, 0.58], [0.68, 0, 0.8], [0.58, 0, 1]];
+    for (const s of FishSites.TABLE) { const n = s.kind === 'slot' ? 96 : 72, ring = FishSites.outline(s, n), D = s.depth * 6.35, K = PROFS.length, base0 = pos.length / 3; let arc = 0;
+      for (let k = 0; k < K; k++) { const [f, ex, dz] = PROFS[k]; for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + n - 1) % n]; if (k === 0 && i) arc += Math.hypot(p.x - q.x, p.y - q.y); const a = k === 0 ? arc : uv[(base0 + i) * 2] * 70;
+          const mid = dz > 0.02 && dz < 0.99, rel = mid ? (vnoise(a / 22 + 7, dz * 5) - 0.5) * 0.4 + (vnoise(a / 7, dz * 14 + 3) - 0.5) * 0.14 : 0, o = s.hw * f * (1 + rel) + ex, x = p.sx + p.ox * o, y = p.sy + p.oy * o, top = meshH(p.x + p.ox * 1, p.y + p.oy * 1);
+          const yy = dz < 0 ? meshH(x, y) - 0.5 : top - 1.6 - D * dz + (mid ? (vnoise(a / 15, dz * 9) - 0.5) * D * 0.04 : 0), kk = Math.pow(clamp(dz, 0, 1), 0.45), br = (1 - 0.9 * kk) * (0.85 + 0.3 * vnoise(a / 9, dz * 11 + 1));
+          let c3 = [br, br * 0.97, br * 0.93]; if (dz < 0) c3 = [0.44, 0.58, 0.26]; else if (dz < 0.02) c3 = [0.5, 0.56, 0.32]; else { const fg = clamp((dz - 0.3) / 0.7, 0, 1) * 0.85; c3 = c3.map((v, qq) => v * (1 - fg) + [0.05, 0.06, 0.09][qq] * fg); if (dz < 0.1) c3 = c3.map((v, qq) => v * 0.7 + [0.4, 0.5, 0.26][qq] * 0.3); }
+          pos.push(x, yy, y); col.push(c3[0], c3[1], c3[2]); uv.push(a / 70, (top - yy) / 90); } }
+      for (let k = 0; k + 1 < K; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a0 = base0 + k * n + i, b0 = base0 + k * n + j, c0 = base0 + (k + 1) * n + i, d0 = base0 + (k + 1) * n + j; idx.push(a0, c0, b0, b0, c0, d0); }
+      /* the floor: a fan closing the last ring (fog-dark, so the shaft reads as bottomless) */ const cb = pos.length / 3; let mx = 0, my = 0, mz = 0; for (let i = 0; i < n; i++) { const v = base0 + (K - 1) * n + i; mx += pos[v * 3]; my += pos[v * 3 + 1]; mz += pos[v * 3 + 2]; } pos.push(mx / n, my / n - 4, mz / n); col.push(0.05, 0.06, 0.09); uv.push(0, 0);
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(cb, base0 + (K - 1) * n + j, base0 + (K - 1) * n + i); } }
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const mat = new THREE.MeshLambertMaterial({ map: strataTex(), vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
+    fishMesh = new THREE.Group(); fishMesh.name = 'fishShafts';
+    for (const g of splitGeo(geo, 8000)) { g.computeBoundingSphere(); hdFreeGeo(g); const m = new THREE.Mesh(g, mat); m.name = 'fishShaft'; m.receiveShadow = true; m.castShadow = true; fishMesh.add(m); }
+    geo.dispose(); fishClouds(fishMesh); scene.add(fishMesh); }
+  /* (Dominic) a wavy ocean of white clouds inside each opening, stacked higher and lower so the shaft has no visible floor - the fish will live in it */
+  function fishClouds(grp) {
+    const VS = [
+      'uniform float uTime, uAmp, uPh;',
+      'attribute float aIn;',
+      'varying float vIn, vH;',
+      'varying vec2 vUv;',
+      'varying vec3 vW;',
+      '#include <common>',
+      '#include <fog_pars_vertex>',
+      'float wave(vec2 p, float t) {',
+      '  float w = 1.15 * sin(p.x * 0.012 + t * 0.28 + uPh) * cos(p.y * 0.011 + t * 0.20);',
+      '  w += 0.7 * sin(p.x * 0.028 - t * 0.24 + 1.7 + uPh) * sin(p.y * 0.025 + t * 0.17);',
+      '  w += 0.35 * sin((p.x + p.y) * 0.05 + t * 0.38 + uPh * 1.3);',
+      '  w += 0.18 * sin(p.x * 0.07 - p.y * 0.06 + t * 0.5);',
+      '  return w;',
+      '}',
+      'void main() {',
+      '  vUv = uv; vIn = aIn;',
+      '  float h = uAmp * wave(position.xz, uTime); vH = h;',
+      '  vec3 p = position + vec3(0.0, h, 0.0);',
+      '  vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;',
+      '  vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;',
+      '  #include <fog_vertex>',
+      '}'
+    ].join('\n');
+    const FS = [
+      'uniform float uTime, uSoft, uAmp;',
+      'uniform vec3 uLit, uShade;',
+      'varying float vIn, vH;',
+      'varying vec2 vUv;',
+      '#include <common>',
+      '#include <fog_pars_fragment>',
+      'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }',
+      'float fbm(vec2 p) { return n2(p) * 0.6 + n2(p * 2.17) * 0.3 + n2(p * 4.3) * 0.1; }',
+      'void main() {',
+      '  float fluff = fbm(vUv * 4.2 + vec2(uTime * 0.035, -uTime * 0.028));',
+      '  float hN = clamp(0.5 + 0.55 * vH / max(uAmp, 1.0), 0.0, 1.0);',
+      '  vec3 col = mix(uShade, uLit, 0.28 + 0.72 * hN);',
+      '  col = mix(col, uLit, 0.18 * fluff);',
+      '  float edge = smoothstep(0.0, 0.2, vIn);',
+      '  float islands = smoothstep(uSoft * 0.35, uSoft * 0.35 + 0.28, fluff + 0.35 * hN);',
+      '  float alpha = edge * mix(0.98, islands, clamp(uSoft * 1.15, 0.0, 1.0));',
+      '  if (alpha < 0.08) discard;',
+      '  gl_FragColor = vec4(col, alpha);',
+      '  #include <fog_fragment>',
+      '}'
+    ].join('\n');
+    const mkMat = (soft, write, ph, amp) => new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        uTime: { value: 0 }, uAmp: { value: amp }, uPh: { value: ph }, uSoft: { value: soft },
+        uLit: { value: new THREE.Color(1.0, 1.0, 1.0) }, uShade: { value: new THREE.Color(0.58, 0.68, 0.84) }
+      }]),
+      vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: write, depthTest: true, side: THREE.DoubleSide, fog: true
+    });
+    const profAt = (dz) => { const P = [[0, 1], [0.04, 0.985], [0.1, 0.95], [0.22, 0.9], [0.38, 0.84], [0.58, 0.77], [0.8, 0.68], [1, 0.58]];
+      for (let i = 1; i < P.length; i++) if (dz <= P[i][0]) { const t = (dz - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t; } return 0.58; };
+    // four decks: a deep opaque sea that hides the floor, a rolling mid ocean, a bank above it, and high broken wisps
+    const LAYERS = [
+      { dz: 0.28, amp: 70, soft: 0.04, write: true,  ph: 0.2,  inset: 0.95 },
+      { dz: 0.16, amp: 90, soft: 0.12, write: true,  ph: 1.1,  inset: 0.90 },
+      { dz: 0.10, amp: 64, soft: 0.55, write: false, ph: 2.4,  inset: 0.78 },
+      { dz: 0.06, amp: 48, soft: 0.82, write: false, ph: 3.6,  inset: 0.64 }
+    ];
+    for (const s of FishSites.TABLE) {
+      const top = meshH(s.x, s.y), D = s.depth * 6.35, n = s.kind === 'slot' ? 80 : 64, rings = 16, ring = FishSites.outline(s, n);
+      for (const L of LAYERS) {
+        const rad = s.hw * profAt(L.dz) * L.inset, y0 = top - 1.6 - D * L.dz;
+        const pos = [], uv = [], ain = [], idx = [];
+        for (let r = 0; r <= rings; r++) { const f = r / rings;
+          for (let i = 0; i < n; i++) { const p = ring[i], x = p.sx + p.ox * rad * f, z = p.sy + p.oy * rad * f;
+            pos.push(x, y0, z); uv.push(f * Math.cos(i / n * Math.PI * 2), f * Math.sin(i / n * Math.PI * 2)); ain.push(1 - f); } }
+        for (let r = 0; r < rings; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + i, d = (r + 1) * n + j; idx.push(a, c, b, b, c, d); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aIn', new THREE.Float32BufferAttribute(ain, 1)); g.setIndex(idx); g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, mkMat(L.soft, L.write, L.ph + s.x * 0.001, L.amp)); m.name = 'fishCloud'; m.frustumCulled = true; grp.add(m);
+      }
+    }
+  }
   function buildCrevices() { if (CRV.mesh) { scene.remove(CRV.mesh); CRV.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const pos = [], col = [], uv = [], idx = []; let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     // wall profile across the crack, from the left lip down to the floor and up to the right lip: [offset as a fraction of the half-width (+ extra units), depth fraction]
@@ -8429,6 +8590,7 @@ const M3 = (() => {
         prev = base; } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
     const mat = new THREE.MeshLambertMaterial({ map: strataTex(), vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2; CRV.mesh = new THREE.Group(); CRV.mesh.name = 'crevices'; for (const g of splitGeo(geo, CRV_CELL)) { g.computeBoundingSphere(); hdFreeGeo(g); const m = new THREE.Mesh(g, mat); m.name = 'creviceChunk'; m.receiveShadow = true; m.castShadow = true; CRV.mesh.add(m); } geo.dispose(); /* the walls shade their own depths */ scene.add(CRV.mesh);
+    if (typeof FishSites !== 'undefined') fishShafts();
     CRV.maskCv = document.createElement('canvas'); CRV.maskCv.width = CRV.maskCv.height = QUALITY.name === 'mobile' ? 1024 : 2048; /* (t577u iOS memory: 4 MB not 16 on a phone) */ CRV.tex = new THREE.CanvasTexture(CRV.maskCv); CRV.tex.flipY = false; CRV.tex.generateMipmaps = false; CRV.tex.minFilter = THREE.LinearFilter; CRV.win = null; }
   /* perf (draw calls): a crevice chunk is only drawn where it can show - inside the ground-cut window (outside it the uncut ground covers the walls; margin for the
      lips) and nearer than the fog's far plane (past it a chunk is pure fog colour). Coarser cells (2400 u) also halve the chunks a view touches. */
@@ -8456,6 +8618,7 @@ const M3 = (() => {
     g.strokeStyle = '#f00';
     for (const c of W.cracks || []) { const P = c.pts; let inb = false; for (const p of P) if (p[0] > x0 - 200 && p[0] < x0 + S + 200 && p[1] > y0 - 200 && p[1] < y0 + S + 200) { inb = true; break; } if (!inb) continue;
       for (let i = 0; i + 1 < P.length; i++) { if (hollowDist(P[i][0], P[i][1]) < 30) continue; const endA = i === 0 || hollowDist(P[i - 1][0], P[i - 1][1]) < 30, endB = i + 2 >= P.length || hollowDist(P[i + 2][0], P[i + 2][1]) < 30; g.lineCap = endA || endB ? 'butt' : 'round'; g.lineWidth = Math.max(5, (c.ws[i] + c.ws[i + 1]) / 2 - 1.5); g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[i + 1][0], P[i + 1][1]); g.stroke(); } }
+    if (typeof FishSites !== 'undefined') FishSites.paint(g, x0, y0, S); /* the fishing sites' openings are cut the same way */
     CRV.tex.needsUpdate = true; U.tK.value = CRV.tex; U.uK.value.set(x0, y0, S, S); CRV.win = [cx, cy, S]; }
   /* the lightly stoned tread texture of the two remaining route treads (the E-basin rock scramble and the forge switchback, buildVR) */
   function stoneTex() { return hwCanvasTex(128, 512, (g, w, h) => { let sd = 53; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -9177,7 +9340,7 @@ diffuseColor *= sdc;
   function buildModelScene() { if (!MD || !scene) return;
     for (const s2 of IM.all) for (const m of s2.meshes.concat(s2.ns ? [s2.ns] : [])) { scene.remove(m); m.geometry.dispose(); } IM.all = []; IM.homes = []; IM.trees = []; for (const G of MG.values()) if (G.mesh) { scene.remove(G.mesh); G.mesh.geometry.dispose(); } MG.clear();
     PR.box = []; PR.cyl = []; PR.lamp = []; PR.smoke = []; PR.glow = [];
-    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof rampHit === 'function' && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && rampHit(o.x, o.z, k.startsWith('t_') ? 60 : 20)) return; /* (t782u) nor the plateau ramps */ if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
+    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof rampHit === 'function' && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && rampHit(o.x, o.z, k.startsWith('t_') ? 60 : 20)) return; /* (t782u) nor the plateau ramps */ if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FishSites !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && FishSites.hit(o.x, o.z, k.startsWith('t_') ? 40 : 14)) return; /* nor a fishing site's opening and lip (trees stand a trunk's width back) */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
     W.homes.forEach((h, i) => { const tier = tierOf(h); let key = HOUSE_KIT.keyFor(tier, hash1(i * 3.71 + 0.3)), w = homeW(h, tier) * 0.95 * (1 + 0.06 * (tier % 2)), rot = (h.isPlayer ? 0.4 : hash1(i * 7.13 + 1) * TAU);
       if (h.isPlayer && /^h\d/.test(key) && HOUSE_KIT.variant) { const pk = key + 'P' + Math.round(w * 10); if (!MD[pk]) { const raw = HOUSE_KIT.variant(key, 1), d0 = raw.doors[0]; MD[pk] = d0 ? HOUSE_KIT.variant(key, HOUSE_KIT.DOOR_H / (d0.h * w), true) : raw; } key = pk; } // the player's larger home: its door still the one world size
       h._rot = rot; h._key = key; h._w = w; if (h.away) return; /* on Mosby's back: the plot stands empty */ const y = homeElev(h); push(key, { x: h.x, y: y - (h.elev != null ? 0 : 2), z: h.y, rot, s: w, c: h.isPlayer ? [1.05, 1, 0.95] : tintFor(i + 1, 1 + (tier % 2)), lum: lumAt(h.x, h.y) * 0.9, h }); yardProps(h, i, key, w); });
@@ -9393,6 +9556,7 @@ diffuseColor *= sdc;
     ringGlow.position.set(h.x, gy + w * 0.3, h.y); ringGlow.scale.setScalar(w * 2.4); ringGlow.material.opacity = 0.35 + 0.2 * p2; ring.visible = !st.camOv; ringGlow.visible = false; /* Explore: no map-scale 'your home' ring and glow orb hovering round the house at character scale */
     // mole
     const mole = currentMole(); moleSpr.visible = !!mole; if (mole) moleSpr.position.set(mole.x, meshH(mole.x, mole.y) + Math.sin(t * 3) * 3, mole.y);
+    if (fishMesh) fishMesh.traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uTime) u.uTime.value = t; }); // the fishing-site cloud ocean rolls slowly
     // clouds drift high above
     const wx = weatherNow(t); for (const c of clouds) { const u = c.userData, a = u.a + t * u.sp * 0.1; c.position.set(Math.cos(a) * u.r, 2600 + u.sz * 0.2, Math.sin(a) * u.r); c.material.opacity = (wx.type === 'cloud' ? 0.55 : 0.32) * (1 - night * 0.6) * clamp((D - 1500) / 4000, 0, 1); }
     updateModels(t, cam, night, pulse, LC);
@@ -18664,6 +18828,7 @@ const Explore = (() => {
     // every crack is a real crevice (rock walls into darkness, the ground cut away): its cells and a lip margin are not walked - bridges cross them
     for (const cr of W.cracks || []) for (let q = 0; q + 1 < cr.pts.length; q++) { const [ax, ay] = cr.pts[q], [bx, by] = cr.pts[q + 1], m = Math.max(9, Math.max(cr.ws[q], cr.ws[q + 1]) / 2 + 4), i0 = Math.max(0, Math.floor((Math.min(ax, bx) - m - REG.X0) / C)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + m - REG.X0) / C)), j0 = Math.max(0, Math.floor((Math.min(ay, by) - m - REG.Y0) / C)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, by) + m - REG.Y0) / C)), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * C, y = REG.Y0 + j * C, t = clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1), w = cr.ws[q] + (cr.ws[q + 1] - cr.ws[q]) * t; if (Math.hypot(x - ax - dx * t, y - ay - dy * t) < Math.max(9, w / 2 + 4)) cls[j * nx + i] = 0; } }
+    if (typeof FishSites !== 'undefined') NV.fishCells = FishSites.nav(cls, nx, ny, REG, C, tb); // the fishing sites' openings are not walked or laid over; their lips stay the ground's own walkable cells
     // houses are solid: every home's footprint is blocked (she walks round them, up to the door)
     NV.solids = 0; if (M3.solids) for (const S of M3.solids()) { const R = Math.max(Math.abs(S.b[0]), Math.abs(S.b[1]), Math.abs(S.b[2]), Math.abs(S.b[3])) * S.w * 1.42, i0 = Math.max(0, Math.floor((S.x - R - REG.X0) / C)), i1 = Math.min(nx - 1, Math.ceil((S.x + R - REG.X0) / C)), j0 = Math.max(0, Math.floor((S.y - R - REG.Y0) / C)), j1 = Math.min(ny - 1, Math.ceil((S.y + R - REG.Y0) / C));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = REG.X0 + i * C - S.x, dy = REG.Y0 + j * C - S.y, cx = (dx * S.cs - dy * S.sn) / S.w, cz = (dx * S.sn + dy * S.cs) / S.w; const e = C * 0.35 / S.w; if (cx > S.b[0] - e && cx < S.b[1] + e && cz > S.b[2] - e && cz < S.b[3] + e) { cls[j * nx + i] = 0; tb[j * nx + i] = 0; NV.solids++; } /* padded by her body so she never cuts a wall corner between cells */ } }
@@ -18734,7 +18899,7 @@ const Explore = (() => {
   function colNear(x, y, r) { const m = colHash(), S = COLH.S, out = []; for (let j = Math.floor((y - r) / S); j <= Math.floor((y + r) / S); j++) for (let i = Math.floor((x - r) / S); i <= Math.floor((x + r) / S); i++) { const a = m.get(i * 73856093 ^ j * 19349663); if (a) for (const c of a) if (!out.includes(c)) out.push(c); } for (const c of COLH.dyn) if (Math.abs(c.x - x) < c.r + r && Math.abs(c.y - y) < c.r + r) out.push(c); if (!COLH.extOff) for (const c of COLH.ext) if (Math.abs(c.x - x) < c.r + r && Math.abs(c.y - y) < c.r + r) out.push(c); return out; }
   // moving solids (Mosby): circles owned by their creature, updated in place as it walks; extOff lets a mover test its own path without hitting itself
   function addSolid(list) { for (const c of list) COLH.ext.push(c); return list; } function solidsOff(v) { COLH.extOff = !!v; }
-  function collide(x, y, r) { let px = x, py = y, hit = 0; const L = colNear(x, y, r + WS * 8); for (let pass = 0; pass < 3; pass++) { let moved = false; for (const c of L) { const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), m = c.r + r; if (d >= m) continue; hit++; const ux = d > 1e-4 ? dx / d : 1, uy = d > 1e-4 ? dy / d : 0; px = c.x + ux * (m + 0.05); py = c.y + uy * (m + 0.05); moved = true; } if (!moved) break; } return [px, py, hit]; }
+  function collide(x, y, r) { let px = x, py = y, hit = 0; const L = colNear(x, y, r + WS * 8); for (let pass = 0; pass < 3; pass++) { let moved = false; for (const c of L) { const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), m = c.r + r; if (d >= m) continue; hit++; const ux = d > 1e-4 ? dx / d : 1, uy = d > 1e-4 ? dy / d : 0; px = c.x + ux * (m + 0.05); py = c.y + uy * (m + 0.05); moved = true; } if (!moved) break; } if (typeof FishSites !== 'undefined') { const q = FishSites.push(px, py, r); if (q) { px = q[0]; py = q[1]; hit++; } } /* the fishing sites' guard: she is never walked or slid into an opening */ return [px, py, hit]; }
   const BODY_R = 0.3 * 6.35;
   function solidAt(x, y, r) { for (const c of colNear(x, y, r || 0)) if (Math.hypot(x - c.x, y - c.y) < c.r + (r || 0)) return c; return null; }
   function clsAt(x, y) { build(); if (onBridge(x, y, 0)) return 3; const [i, j] = cellOf(x, y); return NV.cls[j * NV.nx + i]; }
@@ -18944,12 +19109,12 @@ const Explore = (() => {
   function fdBuild() { FD.grp = new THREE.Group(); FD.grp.name = 'groundDetail'; const G = fdGeos(); for (const k in G) { const [g, m, n] = G[k], im = new THREE.InstancedMesh(g, m, n); im.count = 0; im.frustumCulled = false; im.castShadow = k === 'boulder'; im.receiveShadow = true; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.userData.cap = n; im.name = 'fd_' + k; FD.M[k] = im; FD.grp.add(im); } return FD.grp; }
   // field boulders: a sparse, fixed scatter of rock outcrops over open ground (focal points of their own; the big ones are solid in nav)
   function focalRocks() { if (FD.rocks) return FD.rocks; const out = [], CELL = 340, S = (typeof CITY !== 'undefined' ? CITY.R : 11000) - 400; for (let gx = -S; gx < S; gx += CELL) for (let gy = -S; gy < S; gy += CELL) { const i = Math.round(gx / CELL), j = Math.round(gy / CELL); if (fh(i, j, 31) > 0.11) continue;
-      const x = gx + fh(i, j, 32) * CELL, y = gy + fh(i, j, 33) * CELL, s = WS * (0.7 + 1.1 * Math.pow(fh(i, j, 34), 1.6)); if (Math.hypot(x, y) < 3300 || (typeof rampHit === 'function' && rampHit(x, y, s + 20)) || (typeof Town !== 'undefined' && Town.hit(x, y, 40)) || (typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, 40)) || oreDirt(x, y) > 0.02) continue;
+      const x = gx + fh(i, j, 32) * CELL, y = gy + fh(i, j, 33) * CELL, s = WS * (0.7 + 1.1 * Math.pow(fh(i, j, 34), 1.6)); if (Math.hypot(x, y) < 3300 || (typeof rampHit === 'function' && rampHit(x, y, s + 20)) || (typeof Town !== 'undefined' && Town.hit(x, y, 40)) || (typeof FishSites !== 'undefined' && FishSites.hit(x, y, s + 20)) || (typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, 40)) || oreDirt(x, y) > 0.02) continue;
       const h0 = mH(x, y); if (Math.abs(mH(x + 30, y) - h0) > 14 || Math.abs(mH(x, y + 30) - h0) > 14) continue; if (W.objs.some((o) => o.type === 'tree' && Math.abs(o.x - x) < 60 && Math.abs(o.y - y) < 60)) continue; if (M3.solids && M3.solids().some((q) => Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 90)) continue; out.push({ x, y, s, sd: fh(i, j, 35) * 1000 }); }
     return (FD.rocks = out); }
   const WSX = WS; function fdPlace(cx, cy) { COLH.dyn = []; const M = FD.M, R = FD.R, n = { patch: 0, boulder: 0, pebble: 0, tuft: 0, flower: 0, fern: 0 }, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
     const wet = (x, y) => typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, 3);
-    const put = (k, x, y, s, sy, tint, sink, tilt) => { const im = M[k]; if (n[k] >= im.userData.cap) return; const d = Math.hypot(x - cx, y - cy); if (d > R) return; if (typeof Town !== 'undefined' && Town.hit(x, y, 0)) return; const f = 1 - smoothstepJS(R * 0.72, R, d); if (f < 0.05) return; if (k !== 'boulder' && k !== 'patch' && wet(x, y)) return; if (k === 'pebble' || k === 'boulder') { const bw = biomeFast(x, y), od = oreDirt(x, y), kc = Math.max(bw.coal, od * (bw.coal > 0.2 ? 1 : 0)); if (kc > 0.05 || bw.copper > 0.05) tint = tint.map((u, i) => u * (1 - 0.68 * kc) * (i ? 1 - 0.25 * bw.copper : 1)); } /* soot-dark stones on the coal ground, rust-warm on the copper */
+    const put = (k, x, y, s, sy, tint, sink, tilt) => { const im = M[k]; if (n[k] >= im.userData.cap) return; const d = Math.hypot(x - cx, y - cy); if (d > R) return; if (typeof Town !== 'undefined' && Town.hit(x, y, 0)) return; if (typeof FishSites !== 'undefined' && FishSites.hit(x, y, 6)) return; const f = 1 - smoothstepJS(R * 0.72, R, d); if (f < 0.05) return; if (k !== 'boulder' && k !== 'patch' && wet(x, y)) return; if (k === 'pebble' || k === 'boulder') { const bw = biomeFast(x, y), od = oreDirt(x, y), kc = Math.max(bw.coal, od * (bw.coal > 0.2 ? 1 : 0)); if (kc > 0.05 || bw.copper > 0.05) tint = tint.map((u, i) => u * (1 - 0.68 * kc) * (i ? 1 - 0.25 * bw.copper : 1)); } /* soot-dark stones on the coal ground, rust-warm on the copper */
       e.set((tilt || 0) * (fh(x, y, 5) - 0.5), fh(x, y, 6) * 6.283, (tilt || 0) * (fh(x, y, 7) - 0.5)); q.setFromEuler(e); v.set(x, mH(x, y) - (sink || 0) * s, y); sc.set(s * f, s * (sy || 1) * f, s * f); m4.compose(v, q, sc); im.setMatrixAt(n[k], m4); col.setRGB(tint[0], tint[1], tint[2]); im.setColorAt(n[k], col); n[k]++; if (k === 'boulder' && s * f * ((sy || 1) - (sink || 0)) > WS * 0.9) COLH.dyn.push({ x, y, r: s * f * 0.8, key: 'fdBoulder' }); }; /* waist-high cluster boulders are solid too */
     const PAL = [[1.0, 0.22, 0.5], [1.0, 0.45, 0.04], [0.22, 0.42, 1.0], [1.0, 0.82, 0.06], [1.0, 0.32, 0.62], [1.0, 0.58, 0.1]]; /* saturated pink, orange, blue, yellow (Mia's meadow) */
     // one cluster: R0 = size of its centre object, rich = how lush (1 tree foot, 0.7 rock, 0.4 house corner, 0.25 ore rim)
@@ -19905,9 +20070,14 @@ const ExMap = (() => {
     g.putImageData(img, 0, 0); return (st.base = { cv, bw, bh, K }); }
   // ---- view transform (world <-> screen)
   const W2S = (x, y) => { const v = st.view; return [(x - v.cx) * v.s + v.W / 2, (y - v.cy) * v.s + v.H / 2]; }, S2W = (sx, sy) => { const v = st.view; return [(sx - v.W / 2) / v.s + v.cx, (sy - v.H / 2) / v.s + v.cy]; };
+  // static 2D map pins (Explore.places ids). The Colossus town pin is left off (the place and the orb teleport stay). The old Silverseam portaledge pin is left off too: "paarledge" was read as that typo, and that hanging-camp pin is the stale ledge-style mark on this map; the climb, the camp, and the tether still exist.
+  const PLACE_PINS = [
+    { id: 'ledge', t: '🏠 Your Ledge', k: 'home' },
+    { id: 'tree', t: '🌳 Lumen Tree', k: 'tree' },
+  ];
   function labels() { const L = [], P = Explore.places(), by = (id) => P.find((q) => q.id === id);
-    const ledge = by('ledge'); if (ledge) L.push({ x: ledge.ox, y: ledge.oy, t: '🏠 Your Ledge', k: 'home' }); const tr = by('tree'); if (tr) L.push({ x: tr.ox, y: tr.oy, t: '🌳 Lumen Tree', k: 'tree' });
-    const ci = by('city'); if (ci) L.push({ x: ci.ox, y: ci.oy, t: '🏘️ Colossus', k: 'city' }); const ss = by('silverseam'); if (ss) L.push({ x: ss.ox, y: ss.oy, t: '⛺ Silverseam portaledge', k: 'ss' });
+    for (const p of PLACE_PINS) { const q = by(p.id); if (q) L.push({ x: q.ox, y: q.oy, t: p.t, k: p.k }); }
+    if (typeof FishSites !== 'undefined' && FishSites.pins) for (const p of FishSites.pins()) L.push(p);
     if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind }); // every tether end, by its (renamable) name; kind picks the marker
     if (typeof Mosby !== 'undefined' && Mosby.MS && Mosby.MS.trip && Mosby.MS.at) L.push({ x: Mosby.MS.at.x, y: Mosby.MS.at.y, t: Mosby.MS.trip.done ? '🏠 Your house (on Mosby\'s cousin)' : '🏠 Your house, on the move', k: 'tort' });
     if (typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.at) L.push({ x: Mosby.GM.at.x, y: Mosby.GM.at.y, t: '🐢 Mosby', k: 'mosby' }); // the giant tortoise, where he is now (tap: walk to him)
@@ -19941,8 +20111,8 @@ const ExMap = (() => {
     // ore spots: a small crystal per cluster (copper orange, tin silver-blue, coal black); cliff veins get a dashed ring (seen, not yet minable)
     if (Explore.oreSpots) { const r = Math.max(16, Math.min(28, v.s * 90)); for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
     }
-    const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus' };
-    g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, 36)) ; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? 40 : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? 40 : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? 27 : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
+    const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus', fish: 'map_poi' };
+    g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, 36)) || (L.k === 'fish' && pin(g, x, y, '🕳️', '#3d5a4a')); const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? 40 : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? 40 : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? 27 : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
     const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, 40)) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
     chip(); }
   // ---- ETA: walk / run pace on the ground, the Climbing Pick grade's pace on climb pitches (3D length), deck = ground
@@ -21419,6 +21589,7 @@ const HomeMove = (() => {
     for (let a = 0; a < 12; a++) for (const f of [0, 0.5, 1]) { const px = x + Math.cos(a * 0.5236) * R * f, py = y + Math.sin(a * 0.5236) * R * f; if (typeof MosbyTalk !== 'undefined' && MosbyTalk.crackW(px, py) > 0) return why('crevice'); if (!Explore.clsAt(px, py) && !(W.player && Math.hypot(px - W.player.x, py - W.player.y) < R + WS * 2)) return why('ground'); }
     const g = ground(x, y, R); if (g.hi - g.lo > WS * 2.5) return why('slope');
     if (typeof Town !== 'undefined' && Town.hit && Town.hit(x, y, R + WS * 4)) return why('town');
+    if (typeof FishSites !== 'undefined' && FishSites.hit(x, y, R + WS * 4)) return why('fishing site');
     for (const s of (Explore.ORE && Explore.ORE.spots) || []) if (Math.hypot(s.x - x, s.y - y) < (s.r || WS * 20) + R) return why('ore');
     if (typeof GRAND !== 'undefined' && GRAND.door && Math.hypot(GRAND.door.x - x, GRAND.door.y - y) < WS * 160) return why('tree');
     return { ok: true, elev: g.hi, lo: g.lo, R }; }
