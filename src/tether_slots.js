@@ -104,9 +104,9 @@ const TetherSlots = (() => {
       return `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog"><div class="tsh-h">${mini(stateOf(V.i))}<div><h3>${esc(fill(T.menuT, { n: V.i + 1, item: nm(id) }))}</h3><small>${fill(T.menuS, { c: fmt(n) })}</small></div><button type="button" class="kX" data-tt="close" aria-label="Close">✕</button></div>`
         + `<div class="facts">${est ? `<div><b>${est}</b>${T.estS2}</div>` : ''}<div><b>${esc(fill(T.lowB, { n: C.LOW_BELOW }))}</b>${T.lowS}</div></div>`
         + `<div class="tbtns"><button type="button" class="kBtn" data-tt="change">${T.change}</button><button type="button" class="kBtn kRed" data-tt="untether">${T.untether}</button></div><div class="tfoot">${T.untetherNote}</div></div>`; },
-    lock: () => { const lv = C.UNLOCK[V.i], have = level(), prev = V.i > 0 ? 0 : 0;
+    lock: () => { const lv = C.UNLOCK[V.i], have = level();
       return `<div class="tdim" data-tt="close"></div><div class="tcard kKit" role="dialog"><div class="bigplate" style="background-image:url(${C.ART.lock})"></div><h3>${fill(T.lockT, { n: V.i + 1 })}</h3><p>${fill(T.lockP, { lv })}</p>`
-        + `<div class="tbar"><i style="width:${(Math.max(0, Math.min(1, (have - prev) / lv)) * 100).toFixed(1)}%"></i></div><div class="tbarL">${fill(T.lockBar, { have, lv })}</div>`
+        + `<div class="tbar"><i style="width:${(Math.max(0, Math.min(1, have / lv)) * 100).toFixed(1)}%"></i></div><div class="tbarL">${fill(T.lockBar, { have, lv })}</div>`
         + `<div class="ladder">${C.UNLOCK.map((q, k) => `<span class="${have >= q ? 'on' : ''}${k === V.i ? ' me' : ''}">Lv ${q}${have >= q ? '<br>' + T.open : k === V.i ? '<br>' + T.thisOne : ''}</span>`).join('')}</div>`
         + `<div class="tbtns"><button type="button" class="kBtn kCream" data-tt="close">${T.ok}</button></div></div>`; },
   };
