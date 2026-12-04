@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 })).newPage();
-    const errs = []; p.on('pageerror', (e) => { if (!/setting 'lastReal'/.test(e.message)) errs.push(e.message); }); // (the lastReal one comes from the test's own S = null before the last reload)
+    const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     const ready = async () => { await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof OwnerGrant !== 'undefined' && typeof IdleSlots !== 'undefined' && typeof Beasts !== 'undefined' && typeof Combat !== 'undefined', null, { timeout: 240000 }); await p.evaluate(() => OwnerGrant.pending); };
     const go = async (u) => { await p.goto(u || base, { timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); };
     const snap = () => p.evaluate(() => { const o = Beasts.owned(); return { owner: IdleSlots.owner(), lv: Combat.level(), xp: S.combat && S.combat.xp, need: Math.ceil(Combat.xpTo(20)), ids: o.map((q) => q.id).sort(), flag: Object.keys(S.ownerGrants || {}), created: S.created, url: location.search }; });
@@ -45,7 +45,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const f = await snap();
     ok(f.owner && f.lv === 20 && f.ids.length === 2, `with the owner flag the same older save also gets it on a plain reload (lv ${f.lv}, ${f.ids.length} beasts)`);
 
-    await p.evaluate(() => { try { localStorage.removeItem(IDLE_SLOTS.OWNER_KEY); localStorage.removeItem(CONFIG.saveKey); } catch (e) {} S = null; /* the page's own pagehide save would write the old save straight back */ });
+    await p.evaluate(() => { try { window.removeEventListener('pagehide', save); } catch (e) {} try { localStorage.removeItem(IDLE_SLOTS.OWNER_KEY); localStorage.removeItem(CONFIG.saveKey); } catch (e) {} }); /* unhook pagehide first so save() cannot write the old game back, and so S is never set to null */
     await p.goto(base, { timeout: 240000, waitUntil: 'domcontentloaded' }); await ready();
     const g = await snap(); ok(g.lv === 1 && g.ids.length === 0 && g.flag.length === 0, `a brand-new player with no save gets nothing (lv ${g.lv}, ${g.ids.length} beasts)`);
     ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
