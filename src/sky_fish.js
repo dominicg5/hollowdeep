@@ -17,6 +17,7 @@ const SKYFISH_CFG = {
   ON: true,
   POOL: 4,                 // fish cards (the hard cap on fish in the air at once)
   PUFFS: 12,               // cloud-puff cards (shared by all fish)
+  SIGHT_N: 10, SIGHT_CLEAR: 60, // a leap is only started where its apex clears the cloud hills in front of it (samples along the sight line, margin in world units)
   GAP_S: [3.5, 9.0],       // each slot's random wait between its leaps (seconds)
   FIRST_S: [0.6, 5.0],     // first wait after the view comes back
   DUR_S: [1.9, 2.8],       // time in the air (seconds; the part above the cloud top)
@@ -110,7 +111,12 @@ const SkyFish = (() => {
       const sx = mx - hx, sz = mz - hz, ex = mx + hx, ez = mz + hz;
       if (Math.hypot(sx - cp.x, sz - cp.z) < C.MIN_DIST || Math.hypot(ex - cp.x, ez - cp.z) < C.MIN_DIST || !okSpot(sx, sz) || !okSpot(ex, ez)) continue;
       const t0 = topY(sx, sz), t1 = topY(ex, ez); if (t0 == null || t1 == null) continue;
-      const sp = pickSpecies(); F.sx = sx; F.sz = sz; F.ex = ex; F.ez = ez; F.top0 = t0; F.top1 = t1; F.y0 = t0 - C.SUB; F.y1 = t1 - C.SUB; F.H = rr(C.HEIGHT); F.size = rr(C.SIZE) * sp.s; F.row = sp.row; F.id = sp.id;
+      // the apex has to clear the cloud hills between the camera and the leap (else the whole leap hides behind a ridge and only the puffs show): raise it a little if not
+      let H = rr(C.HEIGHT), seen = false; const my = (t0 + t1) / 2 - C.SUB / 2;
+      for (let tries = 0; tries < 4 && !seen; tries++, H *= 1.25) { const ay = my + H; seen = true;
+        for (let i = 1; i <= C.SIGHT_N; i++) { const f = i / (C.SIGHT_N + 1), x = cp.x + (mx - cp.x) * f, z = cp.z + (mz - cp.z) * f, y = cp.y + (ay - cp.y) * f, tp = topY(x, z); if (tp != null && y < tp + C.SIGHT_CLEAR) { seen = false; break; } } }
+      if (!seen) continue;
+      const sp = pickSpecies(); F.sx = sx; F.sz = sz; F.ex = ex; F.ez = ez; F.top0 = t0; F.top1 = t1; F.y0 = t0 - C.SUB; F.y1 = t1 - C.SUB; F.H = H / 1.25; F.size = rr(C.SIZE) * sp.s; F.row = sp.row; F.id = sp.id;
       // airtime above the cloud top is DUR_S; the arc starts SUB under it, so stretch the total to keep that
       F.T = rr(C.DUR_S) * 1.18; F.t = 0; F.st = 1; F.ph = rnd() * C.FRAMES; F.above = false; F.wisps = 0; F.mesh.visible = true; leaps++; return true; }
     return false; }
