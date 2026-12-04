@@ -1,6 +1,8 @@
 /* ---------- Fish food: weight roll, size grade, portions, the Fishing Stringer, cooked vs raw, beast feeding and combat meals (design: fish_size_food_v3.md).
    Numbers: FISH_FOOD (src/fish_food_data.js). State lives on S.fishFood (an unknown top-level key survives load()); it is created lazily by st().
    Raw fish on the stringer (and processed raw portions) stay raw. Only cooked portions can be eaten or fed; feed() and eat() refuse raw with why: 'raw'.
+   FOOD TIERS (Art v2, FISH_FOOD.TIERS): a food item is a portion of one TIER (its fish's Fishing level floored to the 5-level step, tierOf) and one RARITY. raw and cooked are kept book[tier][rarity] = portions.
+   Eating heals the tier's FLAT HP for that rarity (hpOf): no percentage of max HP and no per-fight cap. Feeding a beast pays Bond XP by rarity only (tier never changes it) and spends the lowest tier first.
    FishFood.cook() is the hook a future Cooking skill will call (COOK table, cooking level is a placeholder and does not change yield yet). The skill and its UI are not built, so a normal session has nothing cooked, and nothing can be eaten or fed.
    No player-facing UI ships here (the placeholder Stringer screen is out of the build; Art will design it). No toasts.
    The Fishing skill (src/fishing.js) calls roll(species, { level, mode, rarity }) then catchFish(fish) for each landed fish, or catchStack(stack) for an away batch (grouped stacks).
@@ -15,10 +17,31 @@ const FishFood = (() => {
   const save_ = () => { if (typeof save === 'function' && has()) save(); };
   const int = (v) => Math.max(0, Math.floor(+v || 0));
   const emptyStacks = () => { const o = {}; for (const r of C.RARITY_ORDER) o[r] = 0; return o; };
+  // ---- food tiers: C.TIERS rows by level; a book is { '<tier lv>': { common, rare, super } } (portions)
+  const TIER = {}; for (const t of C.TIERS) TIER[t.lv] = t;
+  const TLV = C.TIERS.map((t) => t.lv).sort((a, b) => a - b);
+  const levelOf = (sp) => { try { const r = typeof FISHING_CFG !== 'undefined' && FISHING_CFG.FISH ? FISHING_CFG.FISH.find((x) => x[0] === sp) : null; return r ? Math.max(1, Math.floor(+r[3] || 1)) : 1; } catch (e) { return 1; } };
+  // a Fishing level -> its food tier: floor to the 5-level step (Lv 1-4 stay at 1), then the highest tier at or below it
+  function tierAt(L) { L = Math.max(1, Math.floor(+L || 1)); const q = Math.max(TLV[0], Math.floor(L / C.STEP) * C.STEP); let t = TLV[0]; for (const v of TLV) if (v <= q) t = v; return t; }
+  const tierOf = (sp) => tierAt(levelOf(sp));
+  const hpOf = (tier, rarity) => { const t = TIER[tier], i = C.RARITY_ORDER.indexOf(rarity); return t && i >= 0 ? t.hp[i] : 0; };
+  const tierName = (tier) => (TIER[tier] ? TIER[tier].name : null);
+  // the icon art a tier shows: its own, else the highest one painted at or below it
+  const iconLv = (tier) => { let n = null; for (const t of C.TIERS) if (t.lv <= tier && t.icon != null) n = t.icon; return n != null ? n : (C.TIERS.find((t) => t.icon != null) || {}).icon; };
+  const iconOf = (tier, k) => (k ? C.ICON_PT.replace('{n}', iconLv(tier)).replace('{k}', k) : C.ICON.replace('{n}', iconLv(tier)));
+  const readBook = (p) => { const o = {}; if (p && typeof p === 'object' && !Array.isArray(p)) for (const k of Object.keys(p)) { const lv = +k; if (!TIER[lv] || !p[k] || typeof p[k] !== 'object') continue; const e = readStacks(p[k]); if (e.common + e.rare + e.super > 0) o[lv] = e; } return o; };
   const readStacks = (p) => { const o = emptyStacks(); if (p && typeof p === 'object') for (const r of C.RARITY_ORDER) o[r] = int(p[r]); return o; };
+  const bookAdd = (b, tier, r, n) => { if (!(n > 0)) return; const e = b[tier] || (b[tier] = emptyStacks()); e[r] = int(e[r]) + n; };
+  const bookHave = (b, r, tier) => { let n = 0; if (tier != null) return b[tier] ? int(b[tier][r]) : 0; for (const k of Object.keys(b)) n += int(b[k][r]); return n; };
+  // take up to n portions of rarity r (one tier, or the LOWEST tier first); returns how many were taken
+  function bookTake(b, r, n, tier) { let left = n; const ks = tier != null ? [tier] : Object.keys(b).map(Number).sort((a, c) => a - c);
+    for (const k of ks) { if (left <= 0) break; const e = b[k]; if (!e) continue; const t = Math.min(left, int(e[r])); e[r] = int(e[r]) - t; left -= t; if (e.common + e.rare + e.super <= 0) delete b[k]; } return n - left; }
+  const bookTotals = (b) => { const o = emptyStacks(); for (const k of Object.keys(b)) for (const r of C.RARITY_ORDER) o[r] += int(b[k][r]); return o; };
+  const bookCopy = (b) => { const o = {}; for (const k of Object.keys(b)) o[k] = Object.assign({}, b[k]); return o; };
   const bondMod = () => (typeof BeastBond !== 'undefined' && BeastBond && typeof BeastBond.feed === 'function' ? BeastBond : null);
 
   // ---- state: stringer = raw fish; raw = processed-but-uncooked portions; cooked = the only feedable / edible stacks
+  const legacyTier = (r) => { let t = null; for (const q of C.FISH) if (q[3] === r) { const v = tierOf(q[0]); if (t == null || v < t) t = v; } return t != null ? t : TLV[0]; };
   function migrate(s) {
     s = s || (has() ? S : null); if (!s) return null;
     let f = s[C.SAVE]; if (!f || typeof f !== 'object' || Array.isArray(f)) f = s[C.SAVE] = {};
@@ -26,7 +49,9 @@ const FishFood = (() => {
     f.stringer = (Array.isArray(f.stringer) ? f.stringer : []).filter((q) => q && SP[q.sp] && R[q.r] && q.w > 0 && C.GRADES.some((g) => g.id === q.g)).map((q) => { f.nextId = Math.max(f.nextId, int(q.id) + 1); return q; });
     // an older pouch (from before the cook split) is treated as raw, never as cooked, so it cannot be eaten or fed
     const legacy = f.pouch && typeof f.pouch === 'object' && !f.cooked && !f.raw ? f.pouch : null;
-    f.raw = readStacks(f.raw || legacy); f.cooked = readStacks(f.cooked); delete f.pouch;
+    // v1 kept portions by rarity alone ({ common, rare, super }); each count moves to the LOWEST tier that has a fish of that rarity (never a better meal than it was)
+    const book = (p) => { if (p && typeof p === 'object' && !Array.isArray(p) && C.RARITY_ORDER.some((r) => typeof p[r] === 'number')) { const o = {}; for (const r of C.RARITY_ORDER) bookAdd(o, legacyTier(r), r, int(p[r])); return o; } return readBook(p); };
+    f.raw = book(f.raw || legacy); f.cooked = book(f.cooked); delete f.pouch;
     f.rec = f.rec && typeof f.rec === 'object' && !Array.isArray(f.rec) ? f.rec : {}; for (const k of Object.keys(f.rec)) if (!SP[k]) delete f.rec[k];
     f.bondXp = f.bondXp && typeof f.bondXp === 'object' && !Array.isArray(f.bondXp) ? f.bondXp : {};
     f.fed = f.fed && typeof f.fed === 'object' && !Array.isArray(f.fed) ? f.fed : {};
@@ -61,7 +86,7 @@ const FishFood = (() => {
   // exact grade odds at a Fishing level: P(t < b) = b^(1/e) since t = u^e
   function odds(L) { const e = exponent(L); let prev = 0; return C.GRADES.map((g) => { const c = Math.min(1, Math.pow(Math.min(g.below, 1), 1 / e)), p = c - prev; prev = c; return { id: g.id, p, portions: g.portions }; }); }
   const expectedPortions = (L) => odds(L).reduce((a, g) => a + g.p * g.portions, 0);
-  const expected = (L, rarity) => { const p = expectedPortions(L), r = R[rarity]; return { portions: p, bond: r ? p * r.bond : 0, heal: r ? Math.min(C.FIGHT_HEAL_CAP, p * r.heal) : 0, healUncapped: r ? p * r.heal : 0 }; };
+  const expected = (L, rarity, tier) => { const p = expectedPortions(L), r = R[rarity]; return { portions: p, bond: r ? p * r.bond : 0, heal: r && tier != null ? p * hpOf(tier, rarity) : 0 }; }; // heal = flat HP per catch for a given food tier
 
   // ---- the stringer: unlimited, raw fish only
   const nOf = (q) => Math.max(1, Math.floor(+q.n || 1)), wSumOf = (q) => (q.wSum != null ? +q.wSum : q.w * nOf(q));
@@ -85,37 +110,43 @@ const FishFood = (() => {
   }
   const list = (sp) => { const f = st(); return f ? f.stringer.filter((q) => q.sp === sp).sort((a, b) => b.w - a.w || a.id - b.id) : []; };
   const count = () => { const f = st(); return f ? f.stringer.reduce((a, q) => a + nOf(q), 0) : 0; }; // fish, a grouped stack counting its n
-  const cooked = () => { const f = st(); return f ? Object.assign({}, f.cooked) : emptyStacks(); };
-  const rawPortions = () => { const f = st(); return f ? Object.assign({}, f.raw) : emptyStacks(); };
+  const cooked = () => { const f = st(); return f ? bookCopy(f.cooked) : {}; };       // { '<tier lv>': { common, rare, super } }
+  const rawPortions = () => { const f = st(); return f ? bookCopy(f.raw) : {}; };
   const pouch = () => cooked(); // the Food Pouch is cooked portions only
+  const cookedTotals = () => { const f = st(); return f ? bookTotals(f.cooked) : emptyStacks(); }; // portions by rarity, every tier together
+  // the food items she holds, lowest tier first: { tier, rarity, n, name, hp, icon, iconPt: [@1x, @2x, @3x] }
+  function foodList(book) { const f = st(), b = book || (f ? f.cooked : {}), out = [];
+    for (const k of Object.keys(b).map(Number).sort((a, c) => a - c)) for (const r of C.RARITY_ORDER) { const n = int(b[k][r]); if (n > 0) out.push({ tier: k, rarity: r, n, name: tierName(k), hp: hpOf(k, r), icon: iconOf(k), iconPt: [1, 2, 3].map((x) => iconOf(k, x)) }); }
+    return out; }
   const record = (sp) => { const f = st(); return f && f.rec[sp] ? Object.assign({}, f.rec[sp]) : null; };
   const pickFish = (f, what) => what === 'all' ? f.stringer.slice() : what && what.sp ? f.stringer.filter((q) => q.sp === what.sp) : f.stringer.filter((q) => (Array.isArray(what) ? what : [what]).includes(q.id));
 
   // ---- processing: raw fish -> raw portions (still uncooked, cannot be eaten or fed). what: a fish id, an array of ids, { sp }, or 'all'
   function process(what) {
-    const f = st(); if (!f) return { fish: 0, portions: 0, got: emptyStacks() };
-    const pick = pickFish(f, what), got = emptyStacks(); let n = 0;
-    for (const q of pick) { const p = portionsOf(q.g) * nOf(q); got[q.r] += p; f.raw[q.r] = int(f.raw[q.r]) + p; n += nOf(q); }
+    const f = st(); if (!f) return { fish: 0, portions: 0, got: {} };
+    const pick = pickFish(f, what), got = {}; let n = 0, ps = 0;
+    for (const q of pick) { const p = portionsOf(q.g) * nOf(q), t = tierOf(q.sp); bookAdd(got, t, q.r, p); bookAdd(f.raw, t, q.r, p); n += nOf(q); ps += p; }
     if (n) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('process', { fish: n, got }); }
-    return { fish: n, got, portions: got.common + got.rare + got.super };
+    return { fish: n, got, portions: ps };
   }
 
   // ---- cooking: the hook a future Cooking skill will call. Raw fish (or already-processed raw portions) become cooked portions. Yield is COOK.YIELD at every level for now.
   const cookLevel = (o) => { if (o && o.level != null) return Math.max(C.COOK.LEVEL_MIN, Math.floor(+o.level || 1)); try { return typeof Skills !== 'undefined' && Skills.level && C.COOK.SKILL && S.skills && S.skills[C.COOK.SKILL] != null ? Math.max(C.COOK.LEVEL_MIN, Skills.level(C.COOK.SKILL)) : C.COOK.LEVEL_MIN; } catch (e) { return C.COOK.LEVEL_MIN; } };
   const cookYield = (L) => (C.COOK && C.COOK.YIELD != null ? C.COOK.YIELD : 1); // placeholder: cooking level is accepted and recorded, but does not change the yield yet
   function cook(what, o) {
-    o = o || {}; const f = st(); if (!f) return { fish: 0, cooked: 0, got: emptyStacks(), raw: 0, level: 1, yield: 1 };
-    const L = cookLevel(o), y = cookYield(L), got = emptyStacks(); let nFish = 0, nRaw = 0;
-    if (what && what.rarity && !what.sp && what.fish == null) {
+    o = o || {}; const f = st(); if (!f) return { fish: 0, cooked: 0, got: {}, raw: 0, level: 1, yield: 1 };
+    const L = cookLevel(o), y = cookYield(L), got = {}; let nFish = 0, nRaw = 0, nCooked = 0;
+    if (what && what.rarity && !what.sp && what.fish == null) { // raw portions of one rarity (one tier if what.tier is set, else the lowest tier first)
       const r = what.rarity; if (!R[r]) return { ok: false, why: 'bad-rarity', fish: 0, cooked: 0, got, raw: 0, level: L, yield: y };
-      const take = Math.min(int(what.n != null ? what.n : f.raw[r]), int(f.raw[r])), c = Math.floor(take * y);
-      if (take) { f.raw[r] -= take; f.cooked[r] += c; nRaw = take; got[r] = c; save_(); fire('cook', { fish: 0, raw: take, got, level: L }); }
-      return { ok: nRaw > 0, fish: 0, raw: nRaw, cooked: c, got, level: L, yield: y };
+      const ks = (what.tier != null ? [what.tier] : Object.keys(f.raw).map(Number).sort((a, c) => a - c)); let left = int(what.n != null ? what.n : bookHave(f.raw, r, what.tier));
+      for (const k of ks) { if (left <= 0) break; const take = bookTake(f.raw, r, left, k), c = Math.floor(take * y); if (!take) continue; left -= take; nRaw += take; nCooked += c; bookAdd(f.cooked, k, r, c); bookAdd(got, k, r, c); }
+      if (nRaw) { save_(); fire('cook', { fish: 0, raw: nRaw, got, level: L }); }
+      return { ok: nRaw > 0, fish: 0, raw: nRaw, cooked: nCooked, got, level: L, yield: y };
     }
     const pick = pickFish(f, what);
-    for (const q of pick) { const c = Math.floor(cookedOf(q.g) * nOf(q) * y); got[q.r] += c; f.cooked[q.r] = int(f.cooked[q.r]) + c; nFish += nOf(q); }
+    for (const q of pick) { const c = Math.floor(cookedOf(q.g) * nOf(q) * y), t = tierOf(q.sp); bookAdd(got, t, q.r, c); bookAdd(f.cooked, t, q.r, c); nCooked += c; nFish += nOf(q); }
     if (nFish) { const dead = new Set(pick); f.stringer = f.stringer.filter((q) => !dead.has(q)); save_(); fire('cook', { fish: nFish, raw: 0, got, level: L }); }
-    return { ok: nFish > 0, fish: nFish, raw: 0, cooked: got.common + got.rare + got.super, got, level: L, yield: y };
+    return { ok: nFish > 0, fish: nFish, raw: 0, cooked: nCooked, got, level: L, yield: y };
   }
 
   // ---- feeding a beast: cooked portions only. A raw fish or raw portions are refused with why: 'raw'.
@@ -138,17 +169,17 @@ const FishFood = (() => {
     if (isRawReq(o)) return { ok: false, why: 'raw', room: room(uid, o.now) };
     if (!owned(uid)) return { ok: false, why: 'no-beast' };
     const r = o.rarity; if (!R[r]) return { ok: false, why: 'bad-rarity' };
-    let have = int(f.cooked[r]); if (o.n != null) have = Math.min(have, int(o.n)); if (have <= 0) return { ok: false, why: 'empty' };
+    let have = bookHave(f.cooked, r, o.tier); if (o.n != null) have = Math.min(have, int(o.n)); if (have <= 0) return { ok: false, why: 'empty' };
     const BB = bondMod();
     if (BB) {
       const x = BB.feed(uid, r, have, o.now);
       if (!x.ok) return { ok: false, why: x.why || 'cap', room: x.capLeft, spent: 0, xp: 0 };
-      f.cooked[r] -= x.used; save_();
+      bookTake(f.cooked, r, x.used, o.tier); save_();
       const res = { ok: true, uid, rarity: r, spent: x.used, xp: x.gained, leftover: 0, room: x.capLeft }; fire('feed', res); return res;
     }
     const rm = room(uid, o.now); if (rm <= 0) return { ok: false, why: 'cap', room: 0 };
     const per = xpPer(r), need = Math.max(1, Math.ceil(rm / per - 1e-9)), spend = Math.min(have, C.GULP, need), xp = Math.min(rm, Math.round(spend * per * 100) / 100);
-    f.cooked[r] -= spend; grant(f, uid, xp, o.now); save_();
+    bookTake(f.cooked, r, spend, o.tier); grant(f, uid, xp, o.now); save_();
     const res = { ok: true, uid, rarity: r, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
   }
   // "Feed up to cap": gulps from the cooked pouch (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
@@ -157,32 +188,33 @@ const FishFood = (() => {
     const f = st(); if (!f) return { ok: false, why: 'no-save', xp: 0, spent: 0, gulps: 0 };
     const BB = bondMod(), order = o.rarity ? [o.rarity] : C.RARITY_ORDER;
     if (BB && BB.feedToCap) {
-      const pool = emptyStacks(); for (const r of order) pool[r] = int(f.cooked[r]);
+      const pool = emptyStacks(); for (const r of order) pool[r] = bookHave(f.cooked, r, o.tier);
       const x = BB.feedToCap(uid, pool, o.now); let spent = 0;
-      for (const r of C.RARITY_ORDER) if (x.used[r]) { f.cooked[r] -= x.used[r]; spent += x.used[r]; }
+      for (const r of C.RARITY_ORDER) if (x.used[r]) { spent += bookTake(f.cooked, r, x.used[r], o.tier); }
       if (spent) save_();
       return { ok: spent > 0, xp: x.gained, spent, gulps: x.actions, why: spent > 0 ? (x.capLeft <= 0 ? 'cap' : 'done') : (room(uid, o.now) <= 0 ? 'cap' : 'empty'), room: x.capLeft };
     }
     let xp = 0, spent = 0, gulps = 0, why = 'empty';
-    for (const r of order) for (let i = 0; i < 100000; i++) { const x = feed(uid, { rarity: r, now: o.now }); if (!x.ok) { if (x.why === 'cap') why = 'cap'; if (x.why === 'cap' || x.why === 'empty' || x.why === 'no-beast') break; return Object.assign({ xp, spent, gulps }, x); } xp += x.xp; spent += x.spent; gulps++; }
+    for (const r of order) for (let i = 0; i < 100000; i++) { const x = feed(uid, { rarity: r, tier: o.tier, now: o.now }); if (!x.ok) { if (x.why === 'cap') why = 'cap'; if (x.why === 'cap' || x.why === 'empty' || x.why === 'no-beast') break; return Object.assign({ xp, spent, gulps }, x); } xp += x.xp; spent += x.spent; gulps++; }
     return { ok: spent > 0, xp, spent, gulps, why: spent > 0 ? (room(uid, o.now) <= 0 ? 'cap' : 'done') : why, room: room(uid, o.now) };
   }
 
-  // ---- combat: cooked portions only (never a raw fish, never raw portions). F = a Combat.newFight(); the live 15% per-fight cap lives in Combat.fightHeal. A short cooldown stays.
+  // ---- combat: cooked portions only (never a raw fish, never raw portions). F = a Combat.newFight(). A meal heals its tier's FLAT HP for its rarity (hpOf): no percentage of max HP and no per-fight cap
+  // (Combat.fightHeal leaves 'food' out of the cap). o.tier picks a tier; without it she eats the best tier she has of that rarity. A short cooldown stays.
   let eatAt = -1e9;
   const nowS = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000);
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
-    if (f.cooked[rarity] <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    const have = Object.keys(f.cooked).map(Number).filter((k) => int(f.cooked[k][rarity]) > 0).sort((a, c) => c - a), tier = o.tier != null ? o.tier : have[0];
+    if (tier == null || bookHave(f.cooked, rarity, tier) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
-    const capL = typeof Combat !== 'undefined' && Combat.HEAL_CAP ? Combat.HEAL_CAP : C.FIGHT_HEAL_CAP; if (F.cap != null && F.healed >= F.cap - 1e-9) return { ok: false, why: 'fight-cap', capL };
-    const amt = F.max * R[rarity].heal * (1 + C.FULL_BELLY.per * belly()), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got }; fire('eat', res); return res;
+    const amt = Math.round(hpOf(tier, rarity) * (1 + C.FULL_BELLY.per * belly())), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
+    bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, tierAt, tierOf, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();

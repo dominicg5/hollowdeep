@@ -117,7 +117,7 @@ const Combat = (() => {
 
   // ---- one fight's healing / shield bookkeeping (in-fight healing capped at 15% of max HP per fight; Second wind is outside the cap) ----
   function newFight(stats) { const max = stats.hp; return { max, hp: max, shield: stats.ward ? Math.round(max * 0.1) : 0, healed: 0, cap: Math.round(max * HEAL_CAP * 100) / 100, swWind: false, stats, swings: 0 }; }
-  function fightHeal(F, amt, kind) { if (F.hp <= 0) return 0; let a = Math.max(0, +amt || 0); if (kind !== 'secondWind') { a = Math.min(a, Math.max(0, F.cap - F.healed)); } a = Math.min(a, F.max - F.hp); if (kind !== 'secondWind') F.healed += a; F.hp += a; return a; }
+  function fightHeal(F, amt, kind) { if (F.hp <= 0) return 0; let a = Math.max(0, +amt || 0); const free = kind === 'secondWind' || kind === 'food'; /* (Second wind and fish food (flat HP by tier, Art's food tiers) are outside the in-fight cap and do not use it up) */ if (!free) { a = Math.min(a, Math.max(0, F.cap - F.healed)); } a = Math.min(a, F.max - F.hp); if (!free) F.healed += a; F.hp += a; return a; }
   function fightDealt(F, dmg) { return F.stats.lifesteal ? fightHeal(F, dmg * F.stats.lifesteal, 'lifesteal') : 0; }
   function fightKill(F) { return F.stats.victoryBreath ? fightHeal(F, F.max * 0.05, 'victory') : 0; }
   function fightHurt(F, dmg) { let d = Math.max(0, +dmg || 0); const s = Math.min(F.shield, d); F.shield -= s; d -= s; F.hp = Math.max(0, F.hp - d); let wind = 0;

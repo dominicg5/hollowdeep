@@ -12,9 +12,12 @@ const FishStringer = (() => {
   const rcol = (r) => ({ common: ['#3b2f1e', 'rgba(60,40,10,.12)'], rare: ['#0d4a73', 'rgba(60,150,230,.2)'], super: ['#6a4a00', 'rgba(255,190,40,.35)'] })[r];
   const rchip = (r, n) => chip(`${C.RARITY[r].short}${n != null ? ' ' + n : ''}`, rcol(r)[0], rcol(r)[1]);
   const gname = (id) => F().grade(id).name;
+  // the Food Pouch: one row per food item (tier icon, its name, rarity chip, flat HP, count); Feed spends that tier's portions (Bond XP is by rarity)
   function pouchHtml() {
-    const p = F().pouch(), tot = p.common + p.rare + p.super;
-    return `<div class="ffPouch" style="margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(60,40,10,.08)"><div style="font:700 12px system-ui;opacity:.7">🎒 ${T.pouch} · portions</div><div style="margin-top:4px">${C.RARITY_ORDER.map((r) => `<button class="btn sm ${p[r] ? 'alt' : 'ghost'}" data-ffx="pouch" data-r="${r}" ${p[r] && ownedBeasts().length ? '' : 'disabled'} style="margin:0 4px 4px 0;padding:6px 10px">${C.RARITY[r].short} <b>${p[r]}</b></button>`).join('')}</div>${tot ? '' : '<div style="font:12px system-ui;opacity:.6">Process fish to fill the pouch.</div>'}</div>`;
+    const L = F().foodList(), B = ownedBeasts().length;
+    return `<div class="ffPouch" style="margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(60,40,10,.08)"><div style="font:700 12px system-ui;opacity:.7">🎒 ${T.pouch}</div>`
+      + L.map((x) => `<div class="ffFood" data-tier="${x.tier}" data-r="${x.rarity}" style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="${x.icon}" width="40" height="40" alt="" style="flex:none"><div style="flex:1;font:700 13px system-ui">${esc(x.name || 'Lv ' + x.tier)} ${rchip(x.rarity)}<span style="opacity:.7;font-weight:600"> +${x.hp} HP</span></div><b style="font:700 14px system-ui">× ${x.n}</b><button class="btn sm alt" data-ffx="pouch" data-r="${x.rarity}" data-t="${x.tier}" ${B ? '' : 'disabled'} style="padding:5px 9px">${T.feed}</button></div>`).join('')
+      + (L.length ? '' : '<div style="font:12px system-ui;opacity:.6">Process fish to fill the pouch.</div>') + '</div>';
   }
   const ownedBeasts = () => (typeof Beasts !== 'undefined' && Beasts.owned ? Beasts.owned() : []);
   function groupHtml(g) {
@@ -42,15 +45,15 @@ const FishStringer = (() => {
     if (typeof ui === 'undefined' || ui.modal !== 'fish-stringer') return; const b = e.target.closest('[data-ffx]'); if (!b || b.disabled) return; const a = b.dataset.ffx, d = b.dataset;
     if (a === 'close') { closeModal(); return; }
     if (a === 'sp') U.sp = U.sp === d.sp ? null : d.sp;
-    else if (a === 'proc') { const r = F().process(+d.id); if (r.fish) toast(`+${r.portions} ${C.RARITY[Object.keys(r.got).find((k) => r.got[k])].short} portion${r.portions > 1 ? 's' : ''}`); }
+    else if (a === 'proc') { const r = F().process(+d.id); if (r.fish) toast(`+${r.portions} ${C.RARITY[C.RARITY_ORDER.find((k) => Object.values(r.got).some((e) => e[k]))].short} portion${r.portions > 1 ? 's' : ''}`); }
     else if (a === 'all') { const r = F().process('all'); if (r.fish) toast(`Processed ${r.fish} fish: ${r.portions} portions`); U.sp = null; }
     else if (a === 'feedf') U.feed = { fish: +d.id };
-    else if (a === 'pouch') U.feed = { fish: null, rarity: d.r };
+    else if (a === 'pouch') U.feed = { fish: null, rarity: d.r, tier: d.t != null ? +d.t : undefined };
     else if (a === 'feedx') U.feed = null;
     else if (a === 'to' || a === 'cap') {
-      const f = U.feed; if (!f) return; const r = a === 'cap' ? F().feedUpToCap(+d.uid, { rarity: f.rarity }) : F().feed(+d.uid, f.fish != null ? { fish: f.fish } : { rarity: f.rarity });
+      const f = U.feed; if (!f) return; const r = a === 'cap' ? F().feedUpToCap(+d.uid, { rarity: f.rarity, tier: f.tier }) : F().feed(+d.uid, f.fish != null ? { fish: f.fish } : { rarity: f.rarity, tier: f.tier });
       if (r && r.ok) toast(`+${Math.round(r.xp)} Bond XP${r.room <= 0 ? ' (daily cap)' : ''}`); else toast(r && r.why === 'cap' ? 'That beast is full for today' : 'Nothing to feed');
-      if (!r || !r.ok || f.fish != null || F().pouch()[f.rarity] <= 0) U.feed = null;
+      if (!r || !r.ok || f.fish != null || F().foodList().filter((x) => x.rarity === f.rarity && (f.tier == null || x.tier === f.tier)).length === 0) U.feed = null;
     }
     draw();
   }
