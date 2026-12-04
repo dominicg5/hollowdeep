@@ -1,81 +1,124 @@
-/* ---------- Pets and beasts in the Basement (Dominic 4 Dec 2026: "I should see my mole in the basement when he is unequipped" / "If I have a captured beast in my inventory they should be showing in my basement")
-   The Basement meadow (src/basement.js) is where kept pets and captured beasts live. Who stands there:
+/* ---------- Pets and beasts in the Basement (Dominic 4 Dec 2026: "I should see my mole in the basement when he is unequipped" / "If I have a captured beast in my inventory they should be showing in my basement" /
+   "mimic the same theme" as the Attack Playground / "have them freely roaming the entire basement")
+   The Basement meadow (src/basement.js) is where kept pets and captured beasts live. Who is there:
      - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's Pet slot, and
-     - every Tether Beast she owns (Beasts.owned(), one per copy) except the one equipped in the Pet slot ('beast:<uid>'). Being in an active or idle beast slot does NOT hide a
-       beast here: nothing else in the game draws an assigned beast, so the meadow shows every owned copy (BASEMENT_PETS.BEASTS.hideAssigned = false switches that rule).
-   Each stands at its own spot (SPOTS: well apart, off the ladder; bosses on the big rear spots), idling on its Idle clip with its own model, wandering a little (WANDER)
-   and turning to face her when she is near. At most BEASTS.cap beasts at a time (highest first: bosses, then level). Sizes are clamped to SIZE (metres).
-   Lazy: nothing is loaded or built until she is in the meadow (CharView's meadow frame calls BasementPets.tick): each species' GLB loads once (Creatures.load, cached) into
-   one template, and every copy is a Creatures.clone of it (shared geometry + materials, own skeleton and mixer), added to the meadow's group so it hides with the meadow.
-   It re-reads the roster whenever it changes (capture, release, equip, unequip) so the meadow follows at once. BasementMap reads the pins from BasementPets.pins().
-   API: BasementPets.tick(Mo, dt, gnd) / pins() / list() / state(key) / want(id) / CFG. ---------- */
+     - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except the one equipped in the Pet slot ('beast:<uid>'); no cap (BEASTS.ceiling is a safety stop only).
+       Being in an active or idle beast slot does NOT hide a beast (nothing else in the game draws one); BEASTS.hideAssigned = true switches that rule.
+   Every resident is simulated all the time she is in the meadow (a position, a heading, a hop target: a few numbers, no model), and ROAMS the whole walkable meadow: it idles a few
+   seconds, then walks a hop (ROAM.hop metres) to a random point inside the painted wall, round the ladder and the rocks, keeping apart from the others, on its Walk / Idle clips;
+   it turns to face her when she is near. Starting places: the first START.near sit in rings round the arrival spot (stable per beast, none on the ladder), the rest are scattered
+   over the whole meadow from a per-beast seed.
+   Models follow the Attack Playground's scheme (PLAYGROUND_COMBAT.LAZY / CULL, copied into this table and overridable here): the nearest LAZY.EAGER residents (within EAGER_M)
+   load at once; every other one loads once it is within LAZY.LOAD_M of her (+ every metre the camera is pulled back past 7 m), at most LAZY.FETCHES species fetches at a time,
+   nearest first. One template per species (Creatures.load, cached), every copy a Creatures.clone of it (shared geometry + materials, own skeleton + mixer), a few builds a frame.
+   Once loaded it stays for the visit. Frame cost, as the Playground: a model outside the camera's view is hidden and its clips step every CULL.HIDDEN_EVERY frames (the dt adds
+   up), one farther than CULL.FAR_M from the camera every CULL.FAR_EVERY frames. Sizes are clamped to SIZE (metres).
+   The roster is re-read whenever it changes (capture, release, equip, unequip). BasementMap reads every resident's live position from BasementPets.pins().
+   API: BasementPets.tick(Mo, dt, gnd, cam) / pins() / list() / state(key) / stats() / want(id) / CFG. ---------- */
 const BASEMENT_PETS = {
-  V: 2,
+  V: 3,
   // companion id (a key of EQUIP_CFG.COMPANIONS) -> where and how he stands. at = metres from her arrival spot (the sky ladder's foot: +x right, +z into the meadow, the ladder at z -0.62)
   RESIDENTS: {
-    mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true, wander: false },
+    mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true, roam: false },
   },
-  // the tamed Tether Beasts (Beasts.owned())
-  BEASTS: { on: true, cap: 12, hideEquipped: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
+  // the tamed Tether Beasts (Beasts.owned()); ceiling = a safety stop, not a game limit
+  BEASTS: { on: true, ceiling: 60, hideEquipped: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
   // metres tall in the meadow: a species is clamped to [minH, maxH] (bosses to bossMaxH); the creature rows' own heights are the map's sizes
   SIZE: { minH: 0.5, maxH: 1.5, bossMaxH: 1.9 },
-  // beast spots, metres from her arrival spot, in the order they are given out (big: roomy rear spots, bosses take these first). >= 2 m apart, none on the ladder (x 0, z -0.62)
-  SPOTS: [
-    { dx: -1.7, dz: 1.4 }, { dx: 2.3, dz: 0.3 }, { dx: -2.7, dz: -1.3 }, { dx: 3.5, dz: -1.9 }, { dx: -1.8, dz: -3.5 }, { dx: 1.6, dz: -3.5 }, { dx: -4.0, dz: 2.0 }, { dx: 4.0, dz: 2.4 },
-    { dx: -4.2, dz: -5.5, big: true }, { dx: 4.2, dz: -5.5, big: true }, { dx: 0, dz: -8.0, big: true }, { dx: -7.0, dz: -3.0, big: true }, { dx: 7.0, dz: -3.0, big: true }, { dx: -3.5, dz: -10.0, big: true }, { dx: 3.5, dz: -10.0, big: true },
-  ],
-  // wandering: some of the time a beast ambles to a point within r of its spot on its Walk clip, then idles again
-  WANDER: { r: 0.9, speed: 0.45, idleS: [2.5, 7], walkChance: 0.55, walkRate: 0.7 },
-  LOOK_R: 14,      // m: within this a standing beast turns to look at her; further away it keeps its heading
+  // where they start: the first `near` beasts in rings round the arrival spot (centre = metres from it; ring k has radius r0 + k * dR and a spot every `gap` m), spots inside a
+  // `reserved` disc (her arrival spot, the ladder, the Mole) are skipped; the rest are scattered over the meadow (edgeM from the wall) from a seed made of their key
+  START: { near: 14, centre: { dx: 0, dz: -2.5 }, r0: 3.0, dR: 2.7, gap: 2.5, edgeM: 6, reserved: [{ dx: 0, dz: 0, r: 1.8 }, { dx: 0, dz: -0.62, r: 2.6 }, { dx: 0.95, dz: 2.1, r: 1.9 }] },
+  // roaming (metres, seconds): idle idleS, then (walkChance) a hop of hop m in a random direction to a point inside the wall (edgeM), not through the ladder (ladderClear) or a rock
+  // (obsPad), keeping sepM from the others; speed m/s and Walk-clip rate are drawn per beast from the ranges
+  ROAM: { speed: [0.7, 1.3], hop: [6, 36], idleS: [2, 8], walkChance: 0.85, edgeM: 3, ladderClear: 2.6, sepM: 1.5, obsPad: 0.5, walkRate: [0.8, 1.2], tries: 6 },
+  // model loading + frame cost: the Attack Playground's own values (PLAYGROUND_COMBAT.LAZY / CULL), plus EAGER = the nearest n residents (within EAGER_M) load at once
+  LAZY: Object.assign({ LOAD_M: 13, FETCHES: 2 }, typeof PLAYGROUND_COMBAT !== 'undefined' ? PLAYGROUND_COMBAT.LAZY : {}, { EAGER: 12, EAGER_M: 45 }),
+  CULL: Object.assign({ HIDDEN_EVERY: 4, FAR_M: 16, FAR_EVERY: 2, PAD_M: 0.4 }, typeof PLAYGROUND_COMBAT !== 'undefined' ? PLAYGROUND_COMBAT.CULL : {}),
+  BUILDS_PER_FRAME: 3,
+  LOOK_R: 14,      // m: within this a standing resident turns to look at her
   TURN: 2.6,       // rad / s
   SHADOW: true,
 };
 const BasementPets = (() => {
-  const C = BASEMENT_PETS, R = {}, TPL = {}, LOADING = {}; // R[key] = a resident { key, kind, g, I, ... }; TPL[species] = its template instance (never in the scene)
-  let sig = '', LIST = [];
+  const C = BASEMENT_PETS, R = {}, TPL = {}, LOADING = {}, TAU = Math.PI * 2; // R[key] = a resident record (sim always, g / I once its model is built); TPL[species] = its template (never in the scene)
+  let sig = '', LIST = [], fetching = 0, eagerT = 0, frame = 0, RINGS = null, RINGS_FOR = null;
+  const ST = { stepped: 0, hidden: 0, shown: 0, built: 0 }; // last tick's counts (tests, perf notes)
   const eqId = () => (typeof Equip !== 'undefined' && Equip.state && Equip.state().companion ? Equip.state().companion.id : null);
   const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id);
+  const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // who should be in the meadow now: [{ key, kind: 'pet' | 'beast', id (creature), name, boss, lv, uid }]; recomputed only when the roster changes
   function list() { const B = typeof Beasts !== 'undefined' ? Beasts : null, eq = eqId(), own = B && C.BEASTS.on ? B.owned() : [];
-    const s = [eq, C.BEASTS.cap, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
+    const s = [eq, C.BEASTS.ceiling, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
     const out = Object.keys(C.RESIDENTS).filter(want).map((id) => ({ key: 'pet:' + id, kind: 'pet', id: C.RESIDENTS[id].creature, name: C.RESIDENTS[id].name, comp: id }));
     const bs = own.filter((q) => !(C.BEASTS.hideEquipped && eq === 'beast:' + q.uid) && !(C.BEASTS.hideAssigned && B.where(q.uid))).map((q) => ({ key: 'beast:' + q.uid, kind: 'beast', id: q.id, uid: q.uid, name: B.name(q.id), boss: !!(B.STATS[q.id] && B.STATS[q.id].boss), lv: B.level(q) }));
     const ord = { boss: (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0), level: (a, b) => b.lv - a.lv, uid: (a, b) => a.uid - b.uid };
     bs.sort((a, b) => { for (const k of C.BEASTS.order) { const d = ord[k](a, b); if (d) return d; } return 0; });
-    LIST = out.concat(bs.slice(0, Math.max(0, C.BEASTS.cap))); return LIST; }
-  // ---- building (lazy)
-  function template(id) { if (TPL[id]) return TPL[id]; if (typeof Creatures === 'undefined' || !Creatures.get(id)) return null;
-    if (!Creatures.ready(id)) { if (!LOADING[id]) { LOADING[id] = 1; Creatures.load(id).catch(() => { LOADING[id] = 2; }); } return null; }
-    return (TPL[id] = Creatures.make(id, { screenEnc: true })); }
-  function dress(g, I) { I.root.traverse((n) => { if (n.isMesh) { n.castShadow = !!C.SHADOW; n.receiveShadow = false; } }); g.add(I.root); }
-  function build(e, Mo) { let I = null, g = new THREE.Group(), sc = 1;
-    if (e.kind === 'pet') { const D = C.RESIDENTS[e.comp]; if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined') return null; NpcModels.make(D.creature); if (!Creatures.ready(D.creature)) return null;
-      I = Creatures.make(D.creature, { screenEnc: true }); if (!I) return null; I.key = null; sc = D.scale || 1; g.name = 'basementPet_' + e.comp; }
-    else { const T = template(e.id); if (!T) return null; I = Creatures.clone(T); const h = (T.def && T.def.height) || 1, Z = C.SIZE, want = Math.max(Z.minH, Math.min(e.boss ? Z.bossMaxH : Z.maxH, h)); sc = want / h; g.name = 'basementBeast_' + e.uid; }
-    dress(g, I); g.scale.setScalar(sc); Mo.g.add(g); if (e.kind === 'pet') { if (typeof NpcModels !== 'undefined') NpcModels.play(I, C.RESIDENTS[e.comp].clip || 'idle'); }
-    const r = { key: e.key, kind: e.kind, id: e.id, name: e.name, boss: !!e.boss, g, I, spot: -1, x: 0, z: 0, hx: 0, hz: 0, yaw: Math.PI, mode: 'idle', t: 1 + Math.random() * 3, scale: sc, walk: !!(e.kind === 'beast' && I.def && I.def.clips && I.clips[I.def.clips.walk]), look: e.kind === 'pet' ? !!C.RESIDENTS[e.comp].lookAtHer : true, wander: e.kind === 'beast' && C.WANDER.walkChance > 0 };
-    return r; }
-  // a free spot for a resident (stays with it until it leaves); bosses want the big rear ones
-  function place(r, Mo) { if (r.kind === 'pet') { const D = C.RESIDENTS[r.key.slice(4)]; r.hx = r.x = Mo.spot.x + D.at.dx; r.hz = r.z = Mo.spot.z + D.at.dz; return; }
-    const used = new Set(Object.values(R).map((q) => q.spot)), S = C.SPOTS; let i = -1;
-    for (let k = 0; k < S.length && i < 0; k++) if (!used.has(k) && (r.boss ? S[k].big : !S[k].big)) i = k;
-    for (let k = 0; k < S.length && i < 0; k++) if (!used.has(k)) i = k;
-    if (i < 0) i = S.length - 1; r.spot = i; r.hx = r.x = Mo.spot.x + S[i].dx; r.hz = r.z = Mo.spot.z + S[i].dz; }
-  function drop(key) { const r = R[key]; if (!r) return; if (r.g.parent) r.g.parent.remove(r.g); try { r.I.mixer.stopAllAction(); } catch (e) {} delete R[key]; }
-  function turn(r, to, dt) { let d = to - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += Math.max(-C.TURN * dt, Math.min(C.TURN * dt, d)); }
-  function think(r, gnd, dt) { const W = C.WANDER, near = gnd && isFinite(gnd.x) && Math.hypot(gnd.x - r.x, gnd.z - r.z) < C.LOOK_R;
-    if (r.mode === 'walk') { const dx = r.tx - r.x, dz = r.tz - r.z, d = Math.hypot(dx, dz), st = W.speed * dt; if (d <= st) { r.x = r.tx; r.z = r.tz; r.mode = 'idle'; r.t = W.idleS[0] + Math.random() * (W.idleS[1] - W.idleS[0]); } else { r.x += dx / d * st; r.z += dz / d * st; turn(r, Math.atan2(dx, dz), dt * 2); } return; }
-    if (near && r.look) turn(r, Math.atan2(gnd.x - r.x, gnd.z - r.z), dt);
-    r.t -= dt; if (r.t <= 0) { if (r.wander && r.walk && Math.random() < W.walkChance) { const a = Math.random() * Math.PI * 2, rr = W.r * (0.4 + 0.6 * Math.random()); r.tx = r.hx + Math.cos(a) * rr; r.tz = r.hz + Math.sin(a) * rr; r.mode = 'walk'; } else r.t = W.idleS[0] + Math.random() * (W.idleS[1] - W.idleS[0]); } }
-  function pose(r, dt) { const I = r.I, D = I.def || {}, cl = D.clips || {}; if (r.kind === 'beast') { const nm = r.mode === 'walk' ? cl.walk : cl.idle; if (nm && I.clips[nm] && I.key !== nm) { I.play(nm); I.key = nm; if (I.act) I.act.timeScale = 1; } if (r.mode === 'walk' && I.act) I.act.timeScale = C.WANDER.walkRate; I.mixer.update(dt); }
-    else if (typeof Mole !== 'undefined' && Mole.mix) Mole.mix(I, dt); else I.mixer.update(dt); }
-  function tick(Mo, dt, gnd) { if (!Mo || !Mo.spot) return; const L = list(), keep = new Set(L.map((e) => e.key));
-    for (const k of Object.keys(R)) if (!keep.has(k) || R[k].g.parent !== Mo.g) drop(k);
-    for (const e of L) { let r = R[e.key]; if (!r) { r = build(e, Mo); if (!r) continue; place(r, Mo); R[e.key] = r; }
-      r.g.visible = true; think(r, gnd, dt); r.g.position.set(r.x, 0, r.z); r.g.rotation.y = r.yaw; pose(r, dt); } }
-  // the Basement map's pins: everyone standing in the meadow (built or not yet)
-  function pins() { const HM = typeof CharView !== 'undefined' && CharView.HM, Mo = HM && HM.bsM; if (!Mo || !Mo.spot) return []; return list().map((e) => { const r = R[e.key]; let x, z; if (r) { x = r.x; z = r.z; } else if (e.kind === 'pet') { const D = C.RESIDENTS[e.comp]; x = Mo.spot.x + D.at.dx; z = Mo.spot.z + D.at.dz; } else return null; return { uid: e.key, id: e.id, name: e.name, x, z }; }).filter(Boolean); }
-  function state(key) { const r = R[key]; return { want: list().some((e) => e.key === key), built: !!r, visible: !!(r && r.g.visible && r.g.parent && r.g.parent.visible), x: r ? r.x : null, z: r ? r.z : null, clip: r && r.I ? (r.kind === 'pet' ? r.I.key : r.I.key) : null, mode: r ? r.mode : null, scale: r ? r.scale : null, spot: r ? r.spot : null, parent: r && r.g.parent ? r.g.parent.name : null }; }
+    LIST = out.concat(bs.slice(0, Math.max(0, C.BEASTS.ceiling))); return LIST; }
+  // ---- the meadow's geometry
+  const ladderAt = (Mo) => (typeof BASEMENT_CFG !== 'undefined' ? { x: BASEMENT_CFG.EXIT.x, z: BASEMENT_CFG.EXIT.z } : { x: Mo.spot.x, z: Mo.spot.z - 0.62 });
+  const roamR = (Mo) => Mo.walkR - C.ROAM.edgeM;
+  function segHits(ax, az, bx, bz, cx, cz, r) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / L2)); return Math.hypot(ax + dx * t - cx, az + dz * t - cz) < r; }
+  function blocked(Mo, ax, az, bx, bz) { const W = C.ROAM, L = ladderAt(Mo); if (segHits(ax, az, bx, bz, L.x, L.z, W.ladderClear)) return true; for (const o of Mo.obs || []) if (segHits(ax, az, bx, bz, o.x, o.z, o.r + W.obsPad)) return true; return false; }
+  // ring spots round the arrival spot, nearest ring first (absolute meadow metres), memoised per meadow
+  function rings(Mo) { if (RINGS && RINGS_FOR === Mo) return RINGS; const S = C.START, out = [], cx = Mo.spot.x + S.centre.dx, cz = Mo.spot.z + S.centre.dz;
+    for (let k = 0; out.length < S.near + 6 && k < 8; k++) { const r = S.r0 + k * S.dR, n = Math.max(3, Math.floor(TAU * r / S.gap)), off = (k % 2) * 0.5;
+      for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (S.reserved.some((q) => Math.hypot(x - (Mo.spot.x + q.dx), z - (Mo.spot.z + q.dz)) < q.r)) continue; if (Math.hypot(x, z) > roamR(Mo)) continue; out.push({ x, z, big: k >= 1 }); } }
+    RINGS_FOR = Mo; return (RINGS = out); }
+  function startPos(r, Mo, n) { if (r.kind === 'pet') { const D = C.RESIDENTS[r.key.slice(4)]; return [Mo.spot.x + D.at.dx, Mo.spot.z + D.at.dz]; }
+    const S = C.START, taken = new Set(Object.values(R).map((q) => q.spot)); if (n < S.near) { const sp = rings(Mo); let i = -1;
+      for (let k = 0; k < sp.length && i < 0; k++) if (!taken.has(k) && (r.boss ? sp[k].big : !sp[k].big)) i = k; for (let k = 0; k < sp.length && i < 0; k++) if (!taken.has(k)) i = k; if (i >= 0) { r.spot = i; return [sp[i].x, sp[i].z]; } }
+    const rnd = seeded(r.key), RR = Mo.walkR - S.edgeM, L = ladderAt(Mo); for (let t = 0; t < 30; t++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * RR, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.hypot(x - L.x, z - L.z) < C.ROAM.ladderClear + 1) continue; if ((Mo.obs || []).some((o) => Math.hypot(x - o.x, z - o.z) < o.r + C.ROAM.obsPad + 0.5)) continue; return [x, z]; }
+    return [Mo.spot.x, Mo.spot.z + 4]; }
+  function rec(e, Mo, n) { const rnd = seeded(e.key + 'r'), r = { key: e.key, kind: e.kind, id: e.id, name: e.name, boss: !!e.boss, comp: e.comp, uid: e.uid, spot: -1, x: 0, z: 0, yaw: rnd() * TAU, mode: 'idle', t: 0.5 + rnd() * 4, tx: 0, tz: 0, spd: C.ROAM.speed[0] + rnd() * (C.ROAM.speed[1] - C.ROAM.speed[0]), rate: C.ROAM.walkRate[0] + rnd() * (C.ROAM.walkRate[1] - C.ROAM.walkRate[0]),
+      roam: e.kind === 'beast' || !!C.RESIDENTS[e.comp].roam, look: e.kind === 'pet' ? !!C.RESIDENTS[e.comp].lookAtHer : true, g: null, I: null, h: 1, eager: e.kind === 'pet', acc: 0, cn: 0, shown: false, scale: 1, walk: false };
+    [r.x, r.z] = startPos(r, Mo, n); r.hx = r.x; r.hz = r.z; return r; }
+  // ---- the sim: idle, then a hop to a random point over the meadow
+  function turn(r, to, dt, k) { let d = to - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const m = C.TURN * (k || 1) * dt; r.yaw += Math.max(-m, Math.min(m, d)); }
+  function pickHop(r, Mo) { const W = C.ROAM, RR = roamR(Mo); for (let t = 0; t < W.tries; t++) { const a = Math.random() * TAU, d = rr(W.hop); let x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d, L = Math.hypot(x, z); if (L > RR) { x *= RR / L; z *= RR / L; } if (Math.hypot(x - r.x, z - r.z) < 2) continue; if (blocked(Mo, r.x, r.z, x, z)) continue; r.tx = x; r.tz = z; return true; } return false; }
+  function think(r, gnd, dt, Mo) { const W = C.ROAM;
+    if (r.mode === 'walk') { const dx = r.tx - r.x, dz = r.tz - r.z, d = Math.hypot(dx, dz), st = r.spd * dt; if (d <= st) { r.x = r.tx; r.z = r.tz; r.mode = 'idle'; r.t = rr(W.idleS); } else { r.x += dx / d * st; r.z += dz / d * st; turn(r, Math.atan2(dx, dz), dt, 2.2); } return; }
+    if (r.look && gnd && isFinite(gnd.x) && Math.hypot(gnd.x - r.x, gnd.z - r.z) < C.LOOK_R) turn(r, Math.atan2(gnd.x - r.x, gnd.z - r.z), dt);
+    r.t -= dt; if (r.t <= 0) { if (r.roam && Math.random() < W.walkChance && pickHop(r, Mo)) r.mode = 'walk'; else r.t = rr(W.idleS); } }
+  // keep apart from each other, off the ladder and the rocks (positions only)
+  function apart(Mo, rs) { const W = C.ROAM, L = ladderAt(Mo), n = rs.length;
+    for (let a = 0; a < n; a++) { const A = rs[a]; for (let b = a + 1; b < n; b++) { const B = rs[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz); if (d < W.sepM && d > 1e-4) { const p = (W.sepM - d) / 2 / d; if (A.roam || A.mode === 'walk') { A.x -= dx * p; A.z -= dz * p; } if (B.roam || B.mode === 'walk') { B.x += dx * p; B.z += dz * p; } } }
+      let dx = A.x - L.x, dz = A.z - L.z, d = Math.hypot(dx, dz); if (d < W.ladderClear && d > 1e-4) { A.x = L.x + dx / d * W.ladderClear; A.z = L.z + dz / d * W.ladderClear; }
+      if (A.roam) for (const o of Mo.obs || []) { dx = A.x - o.x; dz = A.z - o.z; d = Math.hypot(dx, dz); const m = o.r + W.obsPad; if (d < m && d > 1e-4) { A.x = o.x + dx / d * m; A.z = o.z + dz / d * m; } } } }
+  // ---- models (lazy)
+  function template(id) { if (TPL[id]) return TPL[id]; if (typeof Creatures === 'undefined' || !Creatures.get(id)) return null; return Creatures.ready(id) ? (TPL[id] = Creatures.make(id, { screenEnc: true })) : null; }
+  function fetchSpecies(id, lazy) { if (LOADING[id] || typeof Creatures === 'undefined' || !Creatures.get(id) || Creatures.ready(id)) return; LOADING[id] = 1; if (lazy) fetching++; const done = (bad) => { if (lazy) fetching = Math.max(0, fetching - 1); LOADING[id] = bad ? 2 : 3; }; Creatures.load(id).then(() => done(false)).catch(() => done(true)); }
+  function build(r, Mo) { let I = null; const g = new THREE.Group(); let sc = 1;
+    if (r.kind === 'pet') { const D = C.RESIDENTS[r.comp]; if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined') return false; NpcModels.make(D.creature); if (!Creatures.ready(D.creature)) return false;
+      I = Creatures.make(D.creature, { screenEnc: true }); if (!I) return false; I.key = null; sc = D.scale || 1; g.name = 'basementPet_' + r.comp; r.h = (Creatures.get(D.creature) || {}).height || NPC_MODELS[D.creature].height || 0.78; }
+    else { const T = template(r.id); if (!T) return false; I = Creatures.clone(T); const h = (T.def && T.def.height) || 1, Z = C.SIZE, w = Math.max(Z.minH, Math.min(r.boss ? Z.bossMaxH : Z.maxH, h)); sc = w / h; g.name = 'basementBeast_' + r.uid; r.h = w; r.walk = !!(I.def && I.def.clips && I.clips[I.def.clips.walk]); }
+    I.root.traverse((n) => { if (n.isMesh) { n.castShadow = !!C.SHADOW; n.receiveShadow = false; } }); g.add(I.root); g.scale.setScalar(sc); Mo.g.add(g); if (r.kind === 'pet' && typeof NpcModels !== 'undefined') NpcModels.play(I, C.RESIDENTS[r.comp].clip || 'idle');
+    r.g = g; r.I = I; r.scale = sc; r.h = r.kind === 'pet' ? r.h * sc : r.h; return true; }
+  function drop(key) { const r = R[key]; if (!r) return; if (r.g) { if (r.g.parent) r.g.parent.remove(r.g); try { r.I.mixer.stopAllAction(); } catch (e) {} } delete R[key]; }
+  function loadStep(Mo, rs, gnd, cam, dt) { const Z = C.LAZY, camD = cam ? Math.hypot(cam.position.x - gnd.x, cam.position.y, cam.position.z - gnd.z) : 7, R0 = Z.LOAD_M + Math.max(0, camD - 7), dist = (r) => Math.hypot(r.x - gnd.x, r.z - gnd.z);
+    eagerT -= dt; if (eagerT <= 0) { eagerT = 0.5; for (const r of rs) r.eager = r.kind === 'pet'; rs.filter((r) => r.kind === 'beast').sort((a, b) => dist(a) - dist(b)).slice(0, Z.EAGER).forEach((r) => { if (dist(r) < Z.EAGER_M) r.eager = true; }); }
+    const need = rs.filter((r) => !r.g && (r.eager || dist(r) < R0)).sort((a, b) => dist(a) - dist(b)); let builds = 0;
+    for (const r of need) { if (r.kind === 'beast' && !TPL[r.id]) { if (Creatures.ready(r.id)) template(r.id); else if (r.eager) fetchSpecies(r.id, false); else if (fetching < Z.FETCHES) fetchSpecies(r.id, true); }
+      if (builds < C.BUILDS_PER_FRAME && (r.kind === 'pet' || TPL[r.id]) && build(r, Mo)) builds++; } }
+  // ---- frame cost (the Playground's pgaCull): outside the view = hidden + clips every HIDDEN_EVERY frames; far = every FAR_EVERY; the dt adds up so timing holds
+  const _F = typeof THREE !== 'undefined' ? new THREE.Frustum() : null, _M = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _S = typeof THREE !== 'undefined' ? new THREE.Sphere() : null;
+  function cullStep(r, dt, cam, K) { if (!cam || !K) { r.I.model.visible = true; r.shown = true; return dt; }
+    _S.center.set(r.x, r.h / 2, r.z); _S.radius = Math.max(r.h * 0.75, 0.5) + (K.PAD_M || 0.4); const vis = _F.intersectsSphere(_S); r.I.model.visible = vis; r.shown = vis;
+    r.acc += dt; r.cn++; const every = !vis ? K.HIDDEN_EVERY || 4 : Math.hypot(r.x - cam.position.x, r.h / 2 - cam.position.y, r.z - cam.position.z) > (K.FAR_M || 16) ? K.FAR_EVERY || 2 : 1; if (r.cn % every) return 0; const d = r.acc; r.acc = 0; return d; }
+  function pose(r, md) { const I = r.I; if (r.kind === 'beast') { const cl = (I.def && I.def.clips) || {}, nm = r.mode === 'walk' && r.walk ? cl.walk : cl.idle; if (nm && I.clips[nm] && I.key !== nm) { I.play(nm); I.key = nm; } if (I.act) I.act.timeScale = r.mode === 'walk' ? r.rate : 1; if (md > 0) I.mixer.update(md); }
+    else if (md > 0) { if (typeof Mole !== 'undefined' && Mole.mix) Mole.mix(I, md); else I.mixer.update(md); } }
+  function tick(Mo, dt, gnd, cam) { if (!Mo || !Mo.spot) return; frame++; dt = Math.min(dt || 0, 0.1); const L = list(), keep = new Set(L.map((e) => e.key));
+    for (const k of Object.keys(R)) if (!keep.has(k) || (R[k].g && R[k].g.parent !== Mo.g)) drop(k);
+    let n = Object.keys(R).length; for (const e of L) if (!R[e.key]) R[e.key] = rec(e, Mo, n++);
+    const rs = L.map((e) => R[e.key]); for (const r of rs) think(r, gnd, dt, Mo); apart(Mo, rs);
+    if (gnd && isFinite(gnd.x)) loadStep(Mo, rs, gnd, cam, dt);
+    if (cam && _F) { cam.updateMatrixWorld(); _M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _F.setFromProjectionMatrix(_M); }
+    ST.stepped = ST.hidden = ST.shown = ST.built = 0;
+    for (const r of rs) { if (!r.g) continue; ST.built++; r.g.visible = true; r.g.position.set(r.x, 0, r.z); r.g.rotation.y = r.yaw; const md = cullStep(r, dt, cam, C.CULL); if (r.shown) ST.shown++; else ST.hidden++; if (md > 0) ST.stepped++; pose(r, md); } }
+  // the Basement map's pins: every resident's live position (built or not)
+  function pins() { return list().map((e) => { const r = R[e.key]; return r ? { uid: e.key, id: e.id, name: e.name, x: r.x, z: r.z, boss: !!e.boss } : null; }).filter(Boolean); }
+  function state(key) { const r = R[key]; return { want: list().some((e) => e.key === key), built: !!(r && r.g), visible: !!(r && r.g && r.g.parent && r.g.parent.visible), shown: !!(r && r.shown), x: r ? r.x : null, z: r ? r.z : null, h: r ? r.h : null, clip: r && r.I ? r.I.key : null, mode: r ? r.mode : null, scale: r && r.g ? r.scale : null, spot: r ? r.spot : null, parent: r && r.g && r.g.parent ? r.g.parent.name : null }; }
+  function stats() { const rs = Object.values(R); return { n: rs.length, built: rs.filter((r) => r.g).length, species: Object.keys(TPL).length, fetching, loading: Object.keys(LOADING).filter((k) => LOADING[k] === 1).length, walking: rs.filter((r) => r.mode === 'walk').length, stepped: ST.stepped, hidden: ST.hidden, shown: ST.shown }; }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
-  return { CFG: C, tick, pins, list, state, want, get built() { return Object.keys(R); } };
+  return { CFG: C, tick, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();
