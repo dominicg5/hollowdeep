@@ -1361,7 +1361,7 @@ const CharView = (() => {
     if (wRig > 0.001) rigBlend(c, I, wRig, wRig > 0 ? gR / wRig : 0);
     if (legPre && fb < 0.999) artFeet(c, f, (f.swF.wF != null ? f.swF.wF : ss(0, 0.05, f.swF.w)) * (1 - fb), legPre); /* (full weight for the whole swing: its first and last keys are her idle feet) */ // (t817u) her sword footwork straight onto her own legs (SW_FEET)
     if (proc && wr > 0.001 && fb < 0.999) runProc(c, f, wr * (1 - fb)); // (t800u) her authored run
-    if (fb < 0.999) artCarry(c, f, 1 - fb); // (t817u) the pickaxe on her right shoulder (standing, walking, running)
+    if (fb < 0.999) artCarry(c, f, 1 - fb); else c._carryQ = null; // (t817u) the pickaxe on her right shoulder (standing, walking, running)
     if (fb > 0.001) for (const k in ART_B) { const a = A[k]; a.quaternion.slerp(B[k].quaternion, fb); if (k === 'hips') { const h = B.hips.position; a.position.lerp(_ts.set(R0.hips.x + h.x * PM.legK, R0.hips.y + (h.y - c.HY) * PM.legK, R0.hips.z + h.z * PM.legK), fb); } }
     I.root.updateMatrixWorld(true);
     // the rig (tools, pack gear, sheaths, the Tether) follows her bones exactly; a tool in a hand keeps the world spot the tool code gave it, unless it is held
@@ -1456,11 +1456,11 @@ const CharView = (() => {
   function artCarry(c, f, wt) { const MO = c.pm.motion || {}, A = c.artB, RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), CY = MO.carry, cw = (c._carry || 0) * wt, bt = c.built || {}, EQ = f.eq || {}, out = {}; if (!A || !c.artBindQ) return;
     if (CY && cw > 0.001 && bt.pick && bt.pick.parent === c.B.hdR && EQ.held === 'pick' && !EQ.seq) { const G = handGrip(c, 'R', 'pick');
       if (G) { const kW = A.hdR.getWorldScale(V(0, 0, 0)).x, CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), S = A.uaR.getWorldPosition(V(0, 0, 0));
-        /* (pickgrip, Dominic: 'holding the pickaxe upside down and her arm is tucked in way too much') the ready carry: her right fist on the grip wrap, the shaft butt -> head along `dir` (up and forward, a little to her right, the head up and out in front with its pick point forward and down - the same turn the Mine swing gives it), the fist `at` off her right shoulder joint, both in her chest's frame (so it rides her body in every motion); her arm hangs out from her side at a relaxed reach (elbow ~110 deg), the wrist turned `wrist` deg on her bind turn like a hand holding a leaning shaft. (was: the fist under the head, the head hanging in front of her chest and the long handle up behind her shoulder = the pick upside down, the elbow tucked in) */
+        /* (pickgrip / pickshoulder) the carry: her right fist on the handle, the shaft butt -> head along `dir`, the fist `at` off her right shoulder joint, both in her chest's frame (so it rides her body in every motion), the pick point turned `roll` deg round the shaft; the data (PLAYER_MODELS motion.carry) rests the shaft on her right shoulder with the head behind her (t944u), her forearm bent up in front of the shoulder, the wrist turned `wrist` deg on her bind turn */
         const sY = V(...CY.dir).normalize().applyQuaternion(CQ), gp = S.clone().add(V(...CY.at).multiplyScalar(kW).applyQuaternion(CQ)), xa = V(0, 0, 0).crossVectors(sY, V(1, 0, 0).applyQuaternion(RQ)).normalize(), za = V(0, 0, 0).crossVectors(xa, sY).normalize(), Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, sY, za)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (CY.roll || 0) * D2R));
         const h = shaftArm(c, 'R', gp, sY, G, CY.uaTw, CY.wrist); A.uaR.quaternion.slerp(h.ua, cw); A.faR.quaternion.slerp(h.fa, cw); A.hdR.quaternion.slerp(h.hd, cw); c.root.updateMatrixWorld(true);
-        c._pkQ = G.q.clone().slerp(h.Hd.clone().invert().multiply(Q), cw); c._pkGy = lerp(G.gy, CY.gy, cw); out.carry = { ok: h.ok, f: h.f, dev: h.dev }; } }
-    c._carryM = out.carry || null; }
+        c._pkQ = G.q.clone().slerp(h.Hd.clone().invert().multiply(Q), cw); c._pkGy = lerp(G.gy, CY.gy, cw); out.carry = { ok: h.ok, f: h.f, dev: h.dev }; out.q = c._pkQ.clone(); } }
+    c._carryM = out.carry || null; c._carryQ = out.q || null; /* (pickshoulder) the carry's pick turn this frame, for twoHand to blend from */ }
   function runProc(c, f, w) { const MO = c.pm.motion || {}, CL = c.runClip && c.runClip.cycle ? c.runClip : null, RC = CL ? Object.assign({}, MO.runCycle, CL.cycle) : MO.runCycle, A = c.artB, R0 = c.artRest, BQ = c.artBindQ, r = f.run; if (!RC || !r || !BQ || w <= 0.001) return;
     const Sg = c.pm.gait.run.S, reach = RC.reach, d = clamp(2 * reach / Sg, 0.05, 0.45), wrap1 = (x) => ((x % 1) + 1) % 1, uR = wrap1((r.ph || 0) - (RC.ph0 || 0));
     const l1 = A.snR.position.length(), l2 = A.ftR.position.length(), a1 = Math.atan2(A.snR.position.z, -A.snR.position.y) / D2R, a2 = Math.atan2(A.ftR.position.z, -A.ftR.position.y) / D2R;
@@ -1624,7 +1624,7 @@ const CharView = (() => {
     const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone()));
     if (c.artBindQ) { const sU = V(0, 1, 0).applyQuaternion(Q), hR = shaftArm(c, 'R', g, sU, GR, PH.uaTw), hL = shaftArm(c, 'L', gL, sU, GL, PH.uaTw); /* (t800u) both fists on the shaft, wrists as her own (no curl round it): shaftArm */
       for (const [k, h] of [['R', hR], ['L', hL]]) { A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); } c.root.updateMatrixWorld(true);
-      c._pkQ = GR.q.clone().slerp(hR.Hd.clone().invert().multiply(Q), w); if (MA) c._pkGy = lerp(c._pkGy ?? GR.gy, yRm, w); c._thT.ok = [hR.ok, hL.ok]; }
+      c._pkQ = (c._carryQ || GR.q).clone().slerp(hR.Hd.clone().invert().multiply(Q), w); /* (pickshoulder) blended from the carry's turn (was from her bare grip turn: as the two-hand hold faded out after Mine the pick flipped point-up on her shoulder) */ if (MA) c._pkGy = lerp(c._pkGy ?? GR.gy, yRm, w); c._thT.ok = [hR.ok, hL.ok]; }
     else { armIK(A.uaR, A.faR, A.hdR, wrR(g), aR.el.clone().add(V(...PH.poleR).multiplyScalar(kW).applyQuaternion(RQ)), QhR);
       armIK(A.uaL, A.faL, A.hdL, wrL(gL), aL.el.clone().add(V(...PH.poleL).multiplyScalar(kW).applyQuaternion(RQ)), QhL); }
     if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { const b = A[n + k]; b.quaternion.copy(keep[i][j].clone().slerp(b.quaternion, w)); }));
