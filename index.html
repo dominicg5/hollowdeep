@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='44b03d61';
+<script>window.HD_BUILD='8645b3b7';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 44b03d61</div>
-<script src="assets/vendor/three.min.js?v=44b03d61"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8645b3b7</div>
+<script src="assets/vendor/three.min.js?v=8645b3b7"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -21743,6 +21743,7 @@ const IDLE_MENU = {
   SHEET: { x: 8, y: 44, w: 374, h: 768 },
   CIRCLE: { d: 316, plate: 340, R: 113, top: 60 },         // plate diameter, its sprite, socket ring radius, top inside the sheet
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
+  LAB_Y: 31, LAB_Y_C: 42,                                 // label top is this far below the slot's centre (under the visible disc, not the hit-box edge; Safari's button box can grow past SLOT/CENTRE)
   REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
@@ -21765,7 +21766,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
 #idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
 #idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
-#idleMenu .imStage{position:absolute;left:50%;top:0;width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+#idleMenu .imStage{position:absolute;left:calc(50% + (var(--sa-l, 0px) - var(--sa-r, 0px)) / 2);top:var(--sa-t, 0px);width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
 #idleMenu .imSheet{position:absolute;left:${Q.SHEET.x}px;top:${Q.SHEET.y}px;width:${Q.SHEET.w}px;height:${Q.SHEET.h}px;box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6);color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
 #idleMenu .imLeather{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}
 #idleMenu .imLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
@@ -21776,7 +21777,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imPlate{position:absolute;left:${(C.d - C.plate) / 2}px;top:${(C.d - C.plate) / 2}px;width:${C.plate}px;height:${C.plate}px;pointer-events:none}
 #idleMenu .imGlow{position:absolute;left:${C.d / 2 - 60}px;top:${C.d / 2 - 60}px;width:120px;height:120px;pointer-events:none}
 #idleMenu .imRune{position:absolute;left:${C.d / 2 - 10}px;top:${C.d / 2 - C.R * 0.98}px;width:20px;height:${C.R * 0.98}px;transform-origin:50% 100%;background:url(${A}rune.webp) center/100% 100% no-repeat;pointer-events:none}
-#idleMenu .imSlot{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleMenu .imSlot{position:absolute;display:block;box-sizing:border-box;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-appearance:none;appearance:none;line-height:0;font-size:0;overflow:visible;-webkit-tap-highlight-color:transparent}
 #idleMenu .imSlot>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #idleMenu .imSlot .art{width:${Q.SLOT_ART}px;height:${Q.SLOT_ART}px}#idleMenu .imSlot.c .art{width:${Q.CENTRE_ART}px;height:${Q.CENTRE_ART}px}
 #idleMenu .imSlot .ore{width:${Q.ORE}px;height:${Q.ORE}px}#idleMenu .imSlot.paused .ore{filter:grayscale(.75);opacity:.75}
@@ -21785,10 +21786,10 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot .emo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;pointer-events:none}
 #idleMenu .imSlot .bdg{position:absolute;width:18px;height:18px;left:calc(50% + ${Q.SLOT * Q.BADGE_OFF}px - 9px);top:calc(50% - ${Q.SLOT * Q.BADGE_OFF}px - 9px);pointer-events:none}
 #idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
-#idleMenu .imSlot .lab{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
-#idleMenu .imSlot.c .lab{top:calc(100% + 2px)}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
+#idleMenu .imSlot .lab{position:absolute;left:50%;top:50%;margin-top:${Q.LAB_Y}px;transform:translate(-50%,0);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+#idleMenu .imSlot.c .lab{margin-top:${Q.LAB_Y_C}px}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
 #idleMenu .imSlot.sel::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
-#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
+#idleMenu .imCard{position:absolute;left:12px;right:12px;top:392px;width:auto;max-width:none;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
 #idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
@@ -21846,6 +21847,8 @@ const IdleMenu = (() => {
   const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
   const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || cap(t) || '—'; };
   const slotName = (id) => (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES[id]) || id;
+  // pop-up titles never say “Centre”: the main port has no slot-name prefix (Dominic 4 Dec: get rid of the word centre on each pop-up)
+  const panelHead = (id, rest) => { const n = (id && id !== 'c') ? slotName(id) : ''; return n && rest ? `${n} · ${rest}` : (n || rest || ''); };
   const lvl = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
   // a creature's real icon (baked from its in-game model); its data icon (emoji) if the file is missing
   const emoji = (kind) => { const C = typeof Creatures !== 'undefined' && Creatures.get && Creatures.get(kind); return (C && C.icon) || '⚔️'; };
@@ -21861,7 +21864,9 @@ const IdleMenu = (() => {
   function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
     d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
-  function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
+  // safe-area insets (iPhone Safari, viewport-fit=cover). Zero on a plain 390×844 frame.
+  function insets() { const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); const s = getComputedStyle(p), n = (v) => Math.max(0, parseFloat(v) || 0); const o = { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) }; p.remove(); return o; }
+  function fit() { const i = insets(), w = Math.max(1, innerWidth - i.l - i.r), h = Math.max(1, innerHeight - i.t - i.b), k = Math.round(Math.min(1, w / Q.STAGE.w, h / Q.STAGE.h) * 1000) / 1000, rest = Math.max(0, h - Q.STAGE.h * k); if (M.el) { M.el.style.setProperty('--k', String(k)); M.el.style.setProperty('--sa-t', (i.t + rest / 2) + 'px'); M.el.style.setProperty('--sa-l', i.l + 'px'); M.el.style.setProperty('--sa-r', i.r + 'px'); } }
   function open() { el().classList.add('on'); M.on = true; M.view = ''; M.titem = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
   function close() { if (M.el) M.el.classList.remove('on'); M.on = false; M.titem = ''; clearInterval(M.tm); refreshHud(); }
   const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
@@ -21878,13 +21883,16 @@ const IdleMenu = (() => {
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
-  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], C = Q.CIRCLE, c = C.d / 2, nxt = nextLocked(), m = IdleCombat.main();
-    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, a = (s.angle || 0) * Math.PI / 180;
-      const x = s.id === 'c' ? c : c + Math.sin(a) * C.R, y = s.id === 'c' ? c : c - Math.cos(a) * C.R;
-      return { s, i, a: s.angle || 0, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
+  // one shared centre + radius for the plate, the 8 ring slots, the centre port, runes, glow, and Thread rings (no per-slot nudges). 0° is north, clockwise, 45° steps.
+  function circleGeo() { const C = Q.CIRCLE, cx = C.d / 2, cy = C.d / 2, R = C.R;
+    const at = (deg) => { const a = (deg || 0) * Math.PI / 180; return { x: cx + Math.sin(a) * R, y: cy - Math.cos(a) * R, angle: deg || 0 }; };
+    return { cx, cy, c: cx, R, at, point: (s) => (s.id === 'c' || s.angle == null ? { x: cx, y: cy, angle: 0 } : at(s.angle)) }; }
+  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], G = circleGeo(), nxt = nextLocked(), m = IdleCombat.main();
+    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, p = G.point(s);
+      return { s, i, a: p.angle, p, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
     const runes = parts.filter((q) => q.s.id !== 'c' && q.i.st === 'running').map((q) => `<i class="imRune" style="transform:rotate(${q.a}deg)"></i>`).join('');
     const glow = m && Q.STATE_ART[m.state] === 'running' ? img('centre_glow', 'imGlow') : '';
-    const TH = TUI() ? TUI().circle({ c, slots: slots.map((s) => ({ id: s.id, angle: s.angle || 0, x: s.id === 'c' ? c : c + Math.sin((s.angle || 0) * Math.PI / 180) * C.R, y: s.id === 'c' ? c : c - Math.cos((s.angle || 0) * Math.PI / 180) * C.R })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
+    const TH = TUI() ? TUI().circle({ c: G.c, cx: G.cx, cy: G.cy, slots: parts.map((q) => ({ id: q.s.id, angle: q.p.angle, x: q.p.x, y: q.p.y })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
@@ -21939,9 +21947,9 @@ const IdleMenu = (() => {
     if (M.view === 'mlist') return mineListHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
-  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(slotName(id))} · ${T.tethers}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
+  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
   function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
-    return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
+    return `<div class="imTR"><div class="imT">${esc(T.tether)}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let rate = 0, oh = 0;
     try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); rate = (f && f.rate) || 0; oh = d.on ? (f.oreH || 0) : 0; } } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, rate, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -21967,7 +21975,7 @@ const IdleMenu = (() => {
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
   function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
-    return `<div class="imTR"><div class="imT">${esc(T.sendTitle.replace('{s}', slotName(id)))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
@@ -21977,7 +21985,7 @@ const IdleMenu = (() => {
     return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>` + (cur ? '' : homeBtns()); }
   function panelHTML() {
-    if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel), M.titem);
+    if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, panelHead(M.sel, ''), M.titem);
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'task' || M.view === 'list' || M.view === 'mlist') return taskHTML();
@@ -22810,7 +22818,7 @@ const THREAD_UI = {
 const ThreadUI = (() => {
   const U = THREAD_UI, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif';
   const CSS = `
-#idleMenu .imTh{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:4}
+#idleMenu .imTh{position:absolute;display:block;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;padding:0;margin:0;-webkit-appearance:none;appearance:none;pointer-events:none;z-index:4}
 #idleMenu .imTh.e{width:${U.RING}px;height:${U.RING}px;border:1.6px solid rgba(226,194,120,.9);background:rgba(8,26,26,.25);box-shadow:0 0 0 .8px rgba(43,26,16,.75)}
 #idleMenu .imTh.f{width:${U.RING_FILLED}px;height:${U.RING_FILLED}px;border:2px solid #d4ac58;background:#2a1c12;box-shadow:0 0 0 1px #2b1a10,0 0 7px 1px var(--c);overflow:hidden}
 #idleMenu .imTh.f img{position:absolute;left:50%;top:50%;width:${U.RING_FILLED + 6}px;height:${U.RING_FILLED + 6}px;transform:translate(-50%,-50%);border-radius:50%}
@@ -22837,7 +22845,7 @@ const ThreadUI = (() => {
   const lockImg = '<img src="assets/ui/idle/g_lock.webp" alt="" draggable="false">';
   const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   // geo: { c (circle centre px), slots: [{ id, x, y, angle }] } (the open ring slots + the centre)
-  function circle(geo) { const T = K(); if (!T) return { under: '', over: '' }; const c = geo.c; let under = '', over = '', haloH = '';
+  function circle(geo) { const T = K(); if (!T) return { under: '', over: '' }; const c = geo.cx != null ? geo.cx : geo.c, cy = geo.cy != null ? geo.cy : c; let under = '', over = '', haloH = '';
     for (const s of geo.slots) { if (!T.slotOpen(s.id)) continue; const so = T.sockets(s.id);
       so.forEach((q, i) => { const deg = s.id === 'c' ? U.CENTRE_DEG[i] : s.angle + U.RIM_DEG, r = s.id === 'c' ? U.CENTRE_RIM_R : U.RIM_R, a = deg * Math.PI / 180, x = s.x + Math.sin(a) * r, y = s.y - Math.cos(a) * r;
         if (!q.open) { over += `<i class="imTh l" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${lockImg}</i>`; return; }
@@ -22846,8 +22854,8 @@ const ThreadUI = (() => {
         over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${hex(it.glows[0])}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
         if (s.id === 'c') return; // the centre's own: a halo, below
         // the strand: ring -> centre star, a slight bow; a Braid is three thin strands side by side
-        const dx = c - x, dy = c - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
+        const dx = c - x, dy = cy - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = cy + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
           under += `<path class="gl" d="${d}" stroke="${hex(gh)}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
       if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.glows[0])}"></i>`; } }
     return { under: haloH + (under ? `<svg class="imStr" data-thread-strands width="${c * 2}" height="${c * 2}" viewBox="0 0 ${c * 2} ${c * 2}">${under}</svg>` : ''), over }; }
@@ -22860,7 +22868,8 @@ const ThreadUI = (() => {
       return `<div class="imRow imThr" data-thr="${q.i}" data-item="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}</div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div>${btn}</div>`; }).join('') + `</div>`; }
   // the in-panel picker for one socket
   function picker(id, i, cat, name, sel) { const T = K(); if (!T) return ''; const x = X(), q = T.sockets(id)[i] || {}, cur = q.item, C = T.CFG, cat0 = cat || 'all';
-    const head = `<div class="imTR"><div class="imT">${esc(name)}${id === 'c' ? ' ' + (i + 1) : ''} · ${esc(cur ? cur.short : x.empty)}</div><span style="display:flex;gap:6px">${cur ? `<button class="imB ghost sm" data-act="tremove">${x.remove}</button>` : ''}<button class="imB ghost sm" data-act="tback">${x.back}</button></span></div>`;
+    const headNm = id === 'c' ? x.socket.replace('{n}', i + 1) : (name || '');
+    const head = `<div class="imTR"><div class="imT">${esc(headNm)} · ${esc(cur ? cur.short : x.empty)}</div><span style="display:flex;gap:6px">${cur ? `<button class="imB ghost sm" data-act="tremove">${x.remove}</button>` : ''}<button class="imB ghost sm" data-act="tback">${x.back}</button></span></div>`;
     const chips = `<div class="imTChips">` + C.CHIPS.map((k) => `<button class="${k === cat0 ? 'on' : ''}" data-act="tchip" data-cat="${k}">${esc(k === 'all' ? x.all : C.CATS[k].chip)}</button>`).join('') + `</div>`;
     const L = T.items(cat0).filter((it) => T.owned(it.id) > 0);
     const list = L.length ? `<div class="imList${sel ? ' cardon' : ''}" data-thread-list>` + L.map((it) => `<div class="imRow${sel === it.id ? ' sel' : ''}" data-pick="${esc(it.id)}" data-act="tdetail" data-id="${esc(it.id)}"><span class="med th"><img src="${esc(it.icon)}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(it.name)}<span class="ct">\u00d7${T.owned(it.id)}</span></div><div class="dl"><i class="dot" style="background:${it.col}"></i>${esc(it.effect)}</div></div><button class="imB row teal" data-act="tpick" data-id="${esc(it.id)}">${x.equip}</button></div>`).join('') + `</div>`
