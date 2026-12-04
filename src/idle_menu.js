@@ -165,10 +165,10 @@ const IdleMenu = (() => {
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
       return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
         + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
-    const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
+    const r = IdleCombat.mainRate(m); // (3 Dec) the one rate the timer pays
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
-      + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_swords', '')}≈ ${fmt(r.killsH)} kills/h</span><span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
       + beastRow('c') + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -220,9 +220,12 @@ const IdleMenu = (() => {
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
   // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
+  // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
+  const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
+    for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
   function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });

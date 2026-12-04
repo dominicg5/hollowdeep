@@ -84,11 +84,14 @@ const ThreadDrops = (() => {
     for (const t in b.threads) { ThreadKit.add(t, b.threads[t]); threads.push({ id: t, n: b.threads[t], tier: D.TIER[t] }); } for (const q in b.braids) { ThreadKit.add(q, b.braids[q]); for (let i = 0; i < b.braids[q]; i++) braids.push(q); }
     const nT = threads.reduce((a, t) => a + t.n, 0), part = [];
     if (nT) part.push('\ud83e\uddf5 ' + nT + (nT === 1 ? ' Thread' : ' Threads')); if (braids.length) part.push('\ud83e\uddf5 ' + braids.length + (braids.length === 1 ? ' Braid' : ' Braids'));
-    if (part.length) say(T_().away.replace('{list}', part.join(', '))); if (part.length) fire({ source: 'idle', offline: true, creature: k.id, threads, braids });
+    const off = k.offline !== false; /* (idle timer) k.offline === false: an online timer batch: the plain 'Dropped:' toast, not 'While away:' */ if (part.length) say((off ? T_().away : T_().drop).replace('{list}', part.join(', '))); if (part.length) fire({ source: 'idle', offline: off, creature: k.id, threads, braids });
     return { kills: b.kills, drops: b.drops, tiers: b.tiers, threads, braids }; }
 
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   const seeded = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const setOptional = (on) => { optOn = !!on; cache.clear(); wcache = new WeakMap(); };
+  // (3 Dec, idle timer) while idle combat is on the visible kill pays nothing; the timer's batches do: every paid batch (online tick or time away) rolls its kills here, as idle, and its chips land on the While you were away card
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('threads', (bt) => { const r = settle({ id: bt.kind, kills: bt.kills, level: bt.level, offline: bt.away }); if (!r) return null; const nT = r.threads.reduce((a, t) => a + t.n, 0), chips = [];
+    if (nT) chips.push('\ud83e\uddf5 ' + nT + (nT === 1 ? ' Thread' : ' Threads')); if (r.braids.length) chips.push('\ud83e\uddf5 ' + r.braids.length + (r.braids.length === 1 ? ' Braid' : ' Braids')); return { drops: r.drops, threads: r.threads, braids: r.braids, chips }; });
   return { CFG: D, band: (lv) => bandOf(lv).id, tierSplit, dist, perKill, pick, rollKill, onKill, bulk, settle, setRng, seeded, setOptional, isBoss, ids: () => Object.keys(D.CREATURES).concat(Object.keys(D.BOSSES)), plan };
 })();

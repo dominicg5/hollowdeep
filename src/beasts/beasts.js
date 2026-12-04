@@ -100,10 +100,10 @@ const Beasts = (() => {
   // n kills in bulk (offline): the same per-kill roll and meter. Returns the beasts caught.
   function rollBulk(id, n, source, run0) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const r0 = run0 == null ? runOf(id) : run0, P = CB() && CB().playerStats ? CB().playerStats() : null, pLo = chance(id, source, P, 0), pHi = chance(id, source, P, 1e9), cut = typeof BeastTree !== 'undefined' ? BeastTree.STAKEOUT_RUN : Infinity;
     for (let i = 0; i < n; i++) { const r = roll(id, source, r0 + i >= cut ? pHi : pLo); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
-  // IdleCombat.settle: kills x xp for each idle beast (awake: none is passed out while away), and the captures
+  // IdleCombat.accrue (timer batches and time away): kills x xp for each idle beast (awake: none is passed out while away), and the captures
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
-    if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
-    for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
+    if (xp > 0) for (const q of idleBeasts()) if (!k.timer || awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) }); // k.timer = an online timer batch (IdleCombat.accrue): only awake beasts earn, nobody wakes
+    if (!k.timer) for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
     const run0 = runOf(k.id); tally(k.id, n);
     const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 

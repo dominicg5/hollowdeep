@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='c3494f0e';
+<script>window.HD_BUILD='13dc2448';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c3494f0e</div>
-<script src="assets/vendor/three.min.js?v=c3494f0e"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 13dc2448</div>
+<script src="assets/vendor/three.min.js?v=13dc2448"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -20076,8 +20076,8 @@ const WorldGolems = (() => {
   function engage(g) { if (!g || g.dead > 0 || W.dying > 0) return false; if (Explore.markOff) Explore.markOff(); /* (t733u: combat replaces the walk's target circle) */ W.tgt = g; W.eng = true; W.rp = 0; W.inR = false; W.aim = null; W.fought = false; if (g.wp) g.wp = null; return true; }
   function disengage() { W.eng = false; W.tgt = null; W.strike = 0; W.inR = false; W.aim = null; W.fought = false; }
   function die(g) { const C = g.C; g.fuse = null; g.fuseT = 0; g.fuseP = 0; if (g.inst && typeof MobFx !== 'undefined' && MobFx.fuseTint) MobFx.fuseTint(g.inst, 0, C.fuse);
-    g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; if (typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
-    if (C.xp > 0 && Combat.addXp) { Combat.addXp(C.xp); beastKill(g); if (typeof save === 'function') save(); num(g, '+' + C.xp + ' XP', 'info'); } else beastKill(g); }
+    g.dead = C.respawnS || 6; g.sink = 0; g.hunt = false; g.bite = 0; g.once = 0; g.wp = null; if (g.inst) { if (!(typeof MobFx !== 'undefined' && MobFx.death(g.inst))) g.inst.play(C.clips.death, true); g.anim = 'death'; } /* (t772u: a coin burst, no fall) */ Combat.fightKill(me()); disengage(); W.kills++; const vis = typeof IdleCombat !== 'undefined' && IdleCombat.visualOnly && IdleCombat.visualOnly(); /* (3 Dec: while idle combat is on the TIMER pays XP / coins / beasts / drops, IdleCombat.accrue; the visible kill is only a visual, so nothing is counted twice) */ if (!vis && typeof CoinDrops !== 'undefined') { CoinDrops.host('map', { parent: M3.scene, m: U(), y: (x, z) => Explore.hAt(x, z) }); const cd = CoinDrops.kill('map', C, g.x, g.y); num(g, cd.bag ? '+' + cd.n + ' gold' : cd.n + ' gold on the ground (backpack full)', 'info'); } /* (t566s2525: coins from every kill) */
+    if (vis) return; if (C.xp > 0 && Combat.addXp) { Combat.addXp(C.xp); beastKill(g); if (typeof save === 'function') save(); num(g, '+' + C.xp + ' XP', 'info'); } else beastKill(g); }
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
   function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } threadKill(g); }
   // (Thread + Braid drops, src/threads/drops.js) every map kill: the Thread roll (4 % active / 1 % idle, bosses 5 % / 1.25 % + a Braid roll), at the creature's own level
@@ -21193,6 +21193,9 @@ const HomeMove = (() => {
 /* ---------- (Dominic t888u) IDLE COMBAT: her main idle activity, tethered through the Lumen Circle's centre slot.
    Pick a creature kind from the Idle Menu (src/idle_menu.js): she walks to the nearest one, fights it with the map's own combat (WorldGolems.engage:
    pathing, swings, rolls, coins, XP, death), then re-targets the next nearest of that kind. Offline, the same fight is worked out with maths (rate()).
+   (Dominic 3 Dec: 'based on a timer ... progress while I'm away') REWARDS COME FROM ONE TIMER MODEL, NOT FROM THE FIGHT: while idle combat is on, every IDLE_CFG.TIMER.TICK_S seconds (and on return from any time away, from
+   the saved S.idle.main.at timestamp) accrue() turns the elapsed real time into kills at the Idle Menu's own kills/h (IdleCombat.mainRate: Pack Hunt included) and pays them out in ONE batch: her Combat XP, coins, beast XP +
+   captures (Beasts.settle), then the batch hook (IdleCombat.onBatch / window 'hd:idlebatch': Thread + Braid drops plug in there). The visible fight is only a visual (WorldGolems.die pays nothing while IdleCombat.visualOnly()).
    THE HOOK (lock-in halo, hd-lockin): S.idle.main is non-null while she is locked in. IdleCombat.main() -> that object; IdleCombat.lockedIn() -> 'combat' | null;
    window event 'hd:idle' { detail: { main } } on start / stop / every state change. Spec: hd-notes/idle/SPEC.md. Every number is in IDLE_CFG. ---------- */
 const IDLE_CFG = {
@@ -21206,14 +21209,19 @@ const IDLE_CFG = {
   REPATH_S: 2.5,          // a long walk to a far target is re-planned at most this often
   LOW_HP: 0.35,           // after a kill, under this share of her HP she rests ...
   REST_TO: 0.9,           // ... until back to this share (2 %/s out-of-combat regen)
-  DEATH_STOP: 2,          // (2 Dec: she dies at 0 HP and respawns at her Ledge, no KO) died this many times in a row on the same kind -> idle combat stops ("too strong")
   BACK_ARRIVE_M: 10,      // after a death she runs back (on her own, idle only) to where she fell; within this of it (or within CHAIN_M of one of her kind) the normal chain takes over
   WALK_M: 20,             // offline: default metres walked between kills (replaced by the measured spawn spacing at selection)
   WALK_MIN_M: 6,          // ... measured spacing clamped to [WALK_MIN_M, CHAIN_M]
   SETTLE_S: 1,            // offline: seconds per kill spent turning / squaring up besides the walk
   SAFE_K: 0.8,            // offline: a fight that costs her this share of her max HP or more counts as a loss (0 / h)
-  OFFLINE_EFF: 1,         // offline kills/h multiplier (1 = the same as playing)
+  OFFLINE_EFF: 1,         // time-away kills/h multiplier (1 = the same as playing)
+  DEATH_STOP: 0,          // (3 Dec: was 2) 0 = a death in the visible fight never switches idle combat off (the timer, not the animation, decides rewards)
   HEAVY_K: 1.1,           // Heavy blow node: x1.5 every 5th swing = x1.1 on average
+  TIMER: { TICK_S: 5,          // online: one reward batch per this many real seconds
+    POLL_MS: 1000,             // how often the page checks the clock (a frozen / throttled tab just catches up from the saved timestamp)
+    AWAY_AFTER_S: 45,          // a gap this long counts as 'away': it gets the While you were away summary (same as CONFIG.awayThresholdRealSec)
+    CAP_H: 72,                 // longest time away that pays (real hours); CONFIG.offlineCapHours wins when the game defines it
+    COIN_LOOP_MAX: 2000 },     // coins: roll this many kills one by one, scale the rest
   TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '☠️ Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
     tapStop: 'You took over', noSword: '🗡️ Needs a sword', away: 'While you were away' },
 };
@@ -21285,11 +21293,11 @@ const IdleCombat = (() => {
 
   // ---- start / stop ----
   function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; const T = st(), g = b.g;
-    T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), kills: 0, xp: 0, coins: 0 };
+    T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
     R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
     if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
-  function stop(why) { const m = main(); if (!m) return false; st().main = null; R.tgt = null; R.restOn = false;
+  function stop(why) { const m = main(); if (!m) return false; try { accrue(Date.now(), 'force'); } catch (e) { console.error(e); } /* the time up to now still pays; nothing after */ st().main = null; R.tgt = null; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot(C.SLOT); if (s && s.task && String(s.task).indexOf(C.TASK) === 0) { LumenCircle.setActive(C.SLOT, false); LumenCircle.setTask(C.SLOT, null); } }
     if (typeof WorldGolems !== 'undefined' && W().eng) WorldGolems.disengage(); const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G && why !== 'tap') { G.path = null; G.goal = null; }
     if (why === 'strong') say(C.TEXT.strong, m); else if (why === 'none') say(C.TEXT.none, m); else if (why === 'tap') say(C.TEXT.tapStop, m); else if (why !== 'quiet') say(C.TEXT.stop, m);
@@ -21307,8 +21315,8 @@ const IdleCombat = (() => {
   function tick(dt) { const m = main(); if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
-    if (w.kills !== R.lastKills) { const n = w.kills - R.lastKills; R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { m.kills += n; m.xp += g.C.xp || 0; const lg = typeof CoinDrops !== 'undefined' ? CoinDrops.state('map').log : []; const c = lg.length ? lg[lg.length - 1].n : 0; m.coins += c; R.deaths = 0; R.tgt = null; } }
-    if (w.dying > 0) { if (!R.dWas) { R.dWas = true; R.deaths++; if (R.deaths >= C.DEATH_STOP) return stop('strong'); } return setState(m, 'dead', null); } R.dWas = false;
+    if (w.kills !== R.lastKills) { R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { R.deaths = 0; R.tgt = null; } } // (visual only: a visible kill pays nothing, the timer does: accrue())
+    if (w.dying > 0) { if (!R.dWas) { R.dWas = true; R.deaths++; if (C.DEATH_STOP > 0 && R.deaths >= C.DEATH_STOP) return stop('strong'); } return setState(m, 'dead', null); } R.dWas = false;
     if (w.eng && w.tgt) { if (w.tgt.kind !== m.kind) return; R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); }
     // (Dominic 2 Dec: 'start back at their ledge requiring them to run back to where they were in combat') she died and is back at her Ledge: on idle she runs back on her own to where she fell (WorldGolems.W.back, set at death), then the normal chain takes over
     { const bk = w.back; if (bk && bk.idle) { if (pick(m, h, C.CHAIN_M) || distM(bk, h) <= C.BACK_ARRIVE_M) w.back = null; else { if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(bk.x, bk.y, null, { noMark: true }); } finally { R.ours = false; } } return setState(m, 'walking', null); } } }
@@ -21319,25 +21327,58 @@ const IdleCombat = (() => {
     if (anyLeft(m, h, C.CHAIN_M)) return setState(m, 'waiting', null);
     // none near her: if she is away from the anchor (reload / walked off), head back there; else stop
     const back = pick(m, [m.anchor.x, m.anchor.y], C.LIST_M); if (back && distM(back, h) <= C.LIST_M) return go(back);
-    if (!anyLeft(m, [m.anchor.x, m.anchor.y], C.LIST_M)) return stop('none'); return setState(m, 'waiting', null); }
+    return setState(m, 'waiting', null); } // (nothing of the kind loaded near her: the visual waits, the timer keeps paying)
 
-  // ---- offline: settle real time away for the active idle combat ----
-  function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const capH = (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || 72, ms = Math.min(realMs, capH * 3600e3), h = ms / 3600e3;
-    const r = rate(m.row, { walkM: m.walkM, nKind: m.nKind, eff: C.OFFLINE_EFF, offline: true }), kills = Math.floor(r.killsH * h), xp = kills * (m.row.xp || 0); let coins = 0;
-    for (let i = 0; i < Math.min(kills, 2000); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > 2000) coins = Math.round(coins * kills / 2000);
+  // ---- THE TIMER MODEL: one per-hour rate (the Idle Menu's own), paid out in batches ----
+  const TM = () => C.TIMER, capMs = () => ((typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || TM().CAP_H) * 3600e3, hooks = [];
+  // the rate the menu shows and the timer pays: kills/h from her stats, the creature row, the measured walk + spawn count, Pack Hunt. away: time away (a beast passed out in a fight has healed by then)
+  const mainRate = (m, away) => { m = m || main(); return m ? rate(m.row, { walkM: m.walkM, nKind: m.nKind, offline: !!away, eff: away ? C.OFFLINE_EFF : 1 }) : null; };
+  // THE BATCH HOOK for anything that should pay per kill (Thread + Braid drops): onBatch(name, fn) -> fn(batch) runs once per paid batch (timer ticks AND time away), after her XP / coins / beasts;
+  // batch = { kind, id, name, level, row, kills, xp, coins, ms, source: 'timer' | 'away', away, rate, at }. Return { chips: ['text', ...] } to add chips to the While you were away card (kept in last.ext[name]).
+  // The same batch is announced on window 'hd:idlebatch' { detail: batch }. A visible kill never pays (visualOnly()), so a drop table must roll HERE, not in WorldGolems.die, while idle combat is on.
+  function onBatch(name, fn) { if (typeof fn !== 'function') return false; const k = hooks.findIndex((q) => q.name === name); if (k >= 0) hooks.splice(k, 1); hooks.push({ name, fn }); return true; }
+  const visualOnly = () => { const m = main(); return !!(m && m.mode === 'combat'); }; // true while the timer pays: a visible fight (die()) pays nothing
+  function credit(m, ms, away, extra) { const r = mainRate(m, away), h = ms / 3600e3; let kills = 0;
+    if (r && r.ok) { const f = (m.frac || 0) + r.killsH * h; kills = Math.floor(f + 1e-9); m.frac = Math.max(0, f - kills); }
+    const xp = kills * (m.row.xp || 0); let coins = 0;
+    for (let i = 0; i < Math.min(kills, TM().COIN_LOOP_MAX); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > TM().COIN_LOOP_MAX) coins = Math.round(coins * kills / TM().COIN_LOOP_MAX);
     let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
-    let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0 }); } catch (e) { console.error(e); } // (Tether Beasts) beast XP + captures for the kills while away
-    let th = null; if (kills > 0 && typeof ThreadDrops !== 'undefined') try { th = ThreadDrops.settle({ id: m.kind, kills, level: m.row.level }); } catch (e) { console.error(e); } // (Thread + Braid drops) the idle rolls for the kills while away, settled statistically
+    let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0, timer: !away }); } catch (e) { console.error(e); } // beast XP (her level cap after her own XP) + capture rolls / pity
     m.kills += kills; m.xp += xp; m.coins += got;
-    const L = st().last = { at: Date.now(), ms, cappedFrom: realMs, kills, xp, coins: got, lost: coins - got, kind: m.kind, name: m.name, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, threads: th ? { drops: th.drops, threads: th.threads, braids: th.braids } : null, reason: r.ok ? '' : r.why, rate: { killsH: +r.killsH.toFixed(1), xpH: Math.round(r.xpH), coinsH: Math.round(r.coinsH) } };
-    if (typeof save === 'function') save(); try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {} return L; }
-  // the away hook: the game's own away path (init() on load, tick() after a long hidden tab) -> awayReturn(sum); sum.cappedFrom is GAME ms (x speed())
-  if (typeof awayReturn === 'function' && !awayReturn._idle) { const a0 = awayReturn; awayReturn = function (sum) { const r = a0.apply(this, arguments); try { const sp = typeof speed === 'function' ? speed() : 1; settle(((sum && (sum.cappedFrom || sum.gameMs)) || 0) / sp); } catch (e) { console.error(e); } return r; }; awayReturn._idle = true; }
+    const b = { kind: m.kind, id: m.kind, name: m.name, level: m.row.level || m.level || 1, row: m.row, kills, xp, coins: got, lost: coins - got, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, ext: {}, at: Date.now() };
+    if (extra) Object.assign(b, extra);
+    if (kills > 0) for (const q of hooks.slice()) try { const x = q.fn(b); if (x != null) b.ext[q.name] = x; } catch (e) { console.error(e); }
+    if (kills > 0 || away) try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
+  // pay out the time since m.at. why: undefined = only when a tick (TICK_S) or an away gap is due; 'force' = whatever is due now (stop, tab hidden, page hidden). Away (>= AWAY_AFTER_S) is capped and summarised.
+  function accrue(now, why) { const m = main(); if (!m || m.mode !== 'combat' || R.busy) return null; now = now || Date.now();
+    if (!(m.at > 0)) m.at = Math.min(now, (typeof S !== 'undefined' && S.lastReal > 0) ? S.lastReal : now); // a save from before the timer: its last save is the best 'last paid' there is
+    const el = now - m.at; if (el < 0) { m.at = now; return null; } // the clock went back: start again from here
+    const away = why === 'away' || el >= TM().AWAY_AFTER_S * 1000; if (!away && !(why === 'force' ? el > 0 : el >= TM().TICK_S * 1000)) return null;
+    const ms = away ? Math.min(el, capMs()) : el; m.at = now; R.busy = true;
+    try { const b = credit(m, ms, away, away ? { cappedFrom: el } : null); let L = null;
+      if (away) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms, cappedFrom: el, kills: b.kills, xp: b.xp, coins: b.coins, lost: b.lost, kind: m.kind, name: m.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.rate && b.rate.ok ? '' : (b.rate && b.rate.why) || '', rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: Math.round(r.xpH || 0), coinsH: Math.round(r.coinsH || 0) } }; }
+      if ((b.kills > 0 || L) && typeof save === 'function') save();
+      if (L) try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {}
+      return L || b; } finally { R.busy = false; } }
+  // (kept for callers / tests) pay realMs of time away at once, capped
+  function settle(realMs) { const m = main(); if (!m || m.mode !== 'combat' || !(realMs > 0)) return null; const now = Date.now(); m.at = now - realMs; return accrue(now, 'away'); }
+  const clock = () => { if (!R.hold) pulse(); }, hold = (on) => { R.hold = !!on; return R.hold; }; // hold(true): tests drive the clock by hand (pulse(fakeNow)), the page's own poll + events stand by
+  const pulse = (now) => { try { return accrue(now); } catch (e) { console.error(e); return null; } };
+  const flush = () => { try { accrue(Date.now(), 'force'); if (main() && typeof save === 'function') save(); } catch (e) { console.error(e); } }; // tab hidden / page hidden: pay out and write the save with the new timestamp
+  // the clock: a steady poll while the page runs, plus every moment iOS gives the page back or takes it away (a frozen page just catches up from m.at)
+  if (typeof window !== 'undefined' && !window.__hdIdleClock) { window.__hdIdleClock = true;
+    setInterval(clock, TM().POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (R.hold) return; if (document.hidden) flush(); else pulse(); });
+    for (const e of ['pagehide', 'freeze']) window.addEventListener(e, () => { if (!R.hold) flush(); });
+    for (const e of ['pageshow', 'focus', 'online']) window.addEventListener(e, clock); document.addEventListener('resume', clock); }
+
+  // the game's own away path (init() on load, tick() after a long hidden tab) -> awayReturn(sum): pay now so the card lands with the journal; it pays from the saved timestamp, so the clock above never pays it twice
+  if (typeof awayReturn === 'function' && !awayReturn._idle) { const a0 = awayReturn; awayReturn = function (sum) { const r = a0.apply(this, arguments); pulse(); return r; }; awayReturn._idle = true; }
   // the map frame + a player tap overrides idle combat
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
     Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
-  return { CFG: C, hasSword, main, lockedIn, start, stop, nearby, rate, settle, tick, st, get R() { return R; } };
+  return { CFG: C, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, get R() { return R; } };
 })();
 /* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
    (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
@@ -21506,10 +21547,10 @@ const IdleMenu = (() => {
     if (!m) { const away = last && last.kills >= 0 && Date.now() - last.at < Q.LAST_AWAY_H * 3600e3;
       return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + thRows('c') + (away ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>` : '')
         + beastRow('c') + `<div class="imBtns"><button class="imB teal" data-act="list" style="width:203px">${img('g_swords_btn', '')}${T.combat}</button></div>`; }
-    const r = IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind });
+    const r = IdleCombat.mainRate(m); // (3 Dec) the one rate the timer pays
     return `<div class="imT">${img('g_swords', 'g')}${T.combat} · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span></div>`
       + `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${img('badge_' + (Q.STATE_COL[m.state] ? (m.state === 'dead' ? 'ko' : m.state) : 'fighting'), '')}${esc(T.states[m.state] || cap(m.state))}</div>`
-      + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
+      + thRows('c', { compact: true }) + `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${img('g_swords', '')}≈ ${fmt(r.killsH)} kills/h</span><span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`
       + beastRow('c') + `<div class="imBtns"><button class="imB" data-act="list" style="width:172px">${T.change}</button><button class="imB ghost" data-act="stop" style="width:108px">${T.stop}</button></div>`; }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let oh = 0; try { oh = d.on ? Explore.drillFlow(d).oreH : 0; } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -21561,9 +21602,12 @@ const IdleMenu = (() => {
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
   // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
+  // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
+  const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
+    for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
   function away(L) { if (!L || !(L.kills > 0 || L.reason)) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       c.innerHTML = `<h3>${img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
+        + (L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
@@ -21743,10 +21787,10 @@ const Beasts = (() => {
   // n kills in bulk (offline): the same per-kill roll and meter. Returns the beasts caught.
   function rollBulk(id, n, source, run0) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const r0 = run0 == null ? runOf(id) : run0, P = CB() && CB().playerStats ? CB().playerStats() : null, pLo = chance(id, source, P, 0), pHi = chance(id, source, P, 1e9), cut = typeof BeastTree !== 'undefined' ? BeastTree.STAKEOUT_RUN : Infinity;
     for (let i = 0; i < n; i++) { const r = roll(id, source, r0 + i >= cut ? pHi : pLo); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
-  // IdleCombat.settle: kills x xp for each idle beast (awake: none is passed out while away), and the captures
+  // IdleCombat.accrue (timer batches and time away): kills x xp for each idle beast (awake: none is passed out while away), and the captures
   function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
-    if (xp > 0) for (const q of idleBeasts()) gave.push({ uid: q.uid, gained: addXp(q, xp) });
-    for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
+    if (xp > 0) for (const q of idleBeasts()) if (!k.timer || awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) }); // k.timer = an online timer batch (IdleCombat.accrue): only awake beasts earn, nobody wakes
+    if (!k.timer) for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
     const run0 = runOf(k.id); tally(k.id, n);
     const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
@@ -22512,12 +22556,15 @@ const ThreadDrops = (() => {
     for (const t in b.threads) { ThreadKit.add(t, b.threads[t]); threads.push({ id: t, n: b.threads[t], tier: D.TIER[t] }); } for (const q in b.braids) { ThreadKit.add(q, b.braids[q]); for (let i = 0; i < b.braids[q]; i++) braids.push(q); }
     const nT = threads.reduce((a, t) => a + t.n, 0), part = [];
     if (nT) part.push('\ud83e\uddf5 ' + nT + (nT === 1 ? ' Thread' : ' Threads')); if (braids.length) part.push('\ud83e\uddf5 ' + braids.length + (braids.length === 1 ? ' Braid' : ' Braids'));
-    if (part.length) say(T_().away.replace('{list}', part.join(', '))); if (part.length) fire({ source: 'idle', offline: true, creature: k.id, threads, braids });
+    const off = k.offline !== false; /* (idle timer) k.offline === false: an online timer batch: the plain 'Dropped:' toast, not 'While away:' */ if (part.length) say((off ? T_().away : T_().drop).replace('{list}', part.join(', '))); if (part.length) fire({ source: 'idle', offline: off, creature: k.id, threads, braids });
     return { kills: b.kills, drops: b.drops, tiers: b.tiers, threads, braids }; }
 
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
   const seeded = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const setOptional = (on) => { optOn = !!on; cache.clear(); wcache = new WeakMap(); };
+  // (3 Dec, idle timer) while idle combat is on the visible kill pays nothing; the timer's batches do: every paid batch (online tick or time away) rolls its kills here, as idle, and its chips land on the While you were away card
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('threads', (bt) => { const r = settle({ id: bt.kind, kills: bt.kills, level: bt.level, offline: bt.away }); if (!r) return null; const nT = r.threads.reduce((a, t) => a + t.n, 0), chips = [];
+    if (nT) chips.push('\ud83e\uddf5 ' + nT + (nT === 1 ? ' Thread' : ' Threads')); if (r.braids.length) chips.push('\ud83e\uddf5 ' + r.braids.length + (r.braids.length === 1 ? ' Braid' : ' Braids')); return { drops: r.drops, threads: r.threads, braids: r.braids, chips }; });
   return { CFG: D, band: (lv) => bandOf(lv).id, tierSplit, dist, perKill, pick, rollKill, onKill, bulk, settle, setRng, seeded, setOptional, isBoss, ids: () => Object.keys(D.CREATURES).concat(Object.keys(D.BOSSES)), plan };
 })();
 /* ---------- THREAD / BRAID DETAIL CARD (Dominic via Art, 3 Dec 2026: "If you select a braid it should show the stats" / "Give that to dev").
