@@ -1,6 +1,7 @@
 // Dominic 4 Dec: "When a drill is running and I pull up the menu it doesn't let me scroll to see my other options."
-// The Idle Menu panel with a drill on the main port must scroll so Tethers / Idle Task can be reached, and that
-// position must survive live drill-stat ticks. Also checks the idle (no-drill) panel and the Circle-room modal's iOS scroll props.
+// The Idle Menu drill panel shows one plain ore/hr rate, no copy under Running, and on 390×844 the buttons
+// (Pause, Change drill, Unlink, Tethers, Idle Task) fit without scrolling. The scroller stays as a fallback,
+// and a forced scroll position survives live drill-stat ticks. Also checks the idle (no-drill) panel and the Circle-room modal's iOS scroll props.
 // Waits on HD_READY / game state, not fixed delays. Viewport 390×844 with touch. Optional STILL=/path.jpg writes a scrolled still (DPR 2).
 const { chromium } = require('playwright-core');
 const fs = require('fs');
@@ -32,11 +33,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const task = document.querySelector('#idleMenu [data-act=task]'), teth = document.querySelector('#idleMenu [data-act=tethers]');
     const vis = (el, clip) => { if (!el || !clip) return false; const a = el.getBoundingClientRect(), c = clip.getBoundingClientRect(); return a.bottom <= c.bottom + 1.5 && a.top >= c.top - 1.5 && a.height > 8; };
     const cs = sc ? getComputedStyle(sc) : {};
+    const rate = document.querySelector('#idleMenu [data-k=rate]'), pause = document.querySelector('#idleMenu [data-act=toggle]'), relink = document.querySelector('#idleMenu [data-act=relink]'), un = document.querySelector('#idleMenu [data-act=unlink]');
     return {
       hasScroll: !!sc, sh: sc ? sc.scrollHeight : 0, ch: sc ? sc.clientHeight : 0, y: sc ? Math.round(sc.scrollTop) : 0,
       overflow: cs.overflowY, touch: cs.touchAction, over: cs.overscrollBehavior || cs.overscrollBehaviorY,
       webkit: cs.webkitOverflowScrolling, cardOverflow: card ? getComputedStyle(card).overflowY : '',
       task: !!task, teth: !!teth, taskIn: vis(task, sc), tethIn: vis(teth, sc),
+      pauseIn: vis(pause, sc), relinkIn: vis(relink, sc), unIn: vis(un, sc),
+      rate: rate ? rate.textContent.trim() : '', meta: !!document.querySelector('#idleMenu .imDrillMeta'), sub: !!document.querySelector('#idleMenu .imSub'),
       max: sc ? Math.max(0, sc.scrollHeight - sc.clientHeight) : 0,
     };
   });
@@ -49,14 +53,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     && /#idleMenu \.imScroll\{[^}]*overscroll-behavior:\s*contain/.test(css)
     && /#idleMenu \.imScroll\{[^}]*touch-action:\s*pan-y/.test(css),
     `the panel is an iOS scroller (overflow ${a.overflow}, touch-action ${a.touch}, overscroll ${a.over}; webkit in the stylesheet)`);
-  ok(a.sh > a.ch && a.max > 0, `a running drill makes the panel taller than its box (${a.sh} > ${a.ch}, can scroll ${a.max} px)`);
+  ok(!a.meta && !a.sub, `no copy under Running and no 'ore/h → vault' subtitle (meta ${a.meta}, sub ${a.sub})`);
+  ok(/^[0-9]+(?:\.[0-9])? ore\/hr$/.test(a.rate) && !/→/.test(a.rate), `one plain ore/hr rate, not two numbers (${a.rate})`);
   ok(a.task && a.teth, 'Tethers and Idle Task are in the panel');
-  ok(!a.taskIn || !a.tethIn, `at the top, a lower option is out of view (task in ${a.taskIn}, tethers in ${a.tethIn})`);
+  ok(a.pauseIn && a.relinkIn && a.unIn && a.taskIn && a.tethIn && a.max === 0, `on 390×844 every action is in view with no scroll (pause/change/unlink/tethers/task, overflow ${a.max} px, ${a.sh}/${a.ch})`);
 
-  // reach the lower options (a real scrollTop move; overflow:hidden would leave y at 0)
-  await p.evaluate(() => { const sc = document.querySelector('#idleMenu .imScroll'); sc.scrollTop = sc.scrollHeight; });
-  const b2 = await measure();
-  ok(b2.y >= b2.max - 2 && b2.taskIn && b2.tethIn, `scrolled to the end: Idle Task and Tethers are in view (y ${b2.y} / ${b2.max})`);
+  if (STILL) {
+    const png = STILL.replace(/\.jpg$/i, '.png');
+    await p.screenshot({ path: png, timeout: 180000 });
+    const { execSync } = require('child_process');
+    execSync(`python3 -c "from PIL import Image; im=Image.open('${png}').convert('RGB'); im.save('${STILL}', quality=62, optimize=True)"`);
+    if (png !== STILL) try { fs.unlinkSync(png); } catch (e) {}
+    console.log('still', STILL, fs.statSync(STILL).size);
+  }
+
+  // the scroller is still a fallback: a forced scrollTop must survive a live rewrite
+  await p.evaluate(() => { const sc = document.querySelector('#idleMenu .imScroll'); sc.scrollTop = Math.min(24, sc.scrollHeight); });
 
   // live stat tick: coal / rate text changes, render rewrites the HTML
   const kept = await p.evaluate(() => {
@@ -72,15 +84,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return { y, y2: sc2.scrollTop, y3: sc3.scrollTop, taskIn: vis(document.querySelector('#idleMenu [data-act=task]'), sc3), htmlChanged: true };
   });
   ok(Math.abs(kept.y3 - kept.y) <= 2 && kept.taskIn, `after two live stat renders the scroll holds (${kept.y} → ${kept.y3}) and Idle Task stays in view`);
-
-  if (STILL) {
-    const png = STILL.replace(/\.jpg$/i, '.png');
-    await p.screenshot({ path: png, timeout: 180000 });
-    const { execSync } = require('child_process');
-    execSync(`python3 -c "from PIL import Image; im=Image.open('${png}').convert('RGB'); im.save('${STILL}', quality=62, optimize=True)"`);
-    if (png !== STILL) try { fs.unlinkSync(png); } catch (e) {}
-    console.log('still', STILL, fs.statSync(STILL).size);
-  }
 
   // idle: unlink the drill; the scroller is still there (content may be short)
   await p.evaluate(() => { LumenCircle.unlink('c'); IdleMenu.select('c'); });
