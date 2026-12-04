@@ -23,6 +23,7 @@ const HomeMove = (() => {
     for (let a = 0; a < 12; a++) for (const f of [0, 0.5, 1]) { const px = x + Math.cos(a * 0.5236) * R * f, py = y + Math.sin(a * 0.5236) * R * f; if (typeof MosbyTalk !== 'undefined' && MosbyTalk.crackW(px, py) > 0) return why('crevice'); if (!Explore.clsAt(px, py) && !(W.player && Math.hypot(px - W.player.x, py - W.player.y) < R + WS * 2)) return why('ground'); }
     const g = ground(x, y, R); if (g.hi - g.lo > WS * 2.5) return why('slope');
     if (typeof Town !== 'undefined' && Town.hit && Town.hit(x, y, R + WS * 4)) return why('town');
+    if (typeof FishSites !== 'undefined' && FishSites.hit(x, y, R + WS * 4)) return why('fishing site');
     for (const s of (Explore.ORE && Explore.ORE.spots) || []) if (Math.hypot(s.x - x, s.y - y) < (s.r || WS * 20) + R) return why('ore');
     if (typeof GRAND !== 'undefined' && GRAND.door && Math.hypot(GRAND.door.x - x, GRAND.door.y - y) < WS * 160) return why('tree');
     return { ok: true, elev: g.hi, lo: g.lo, R }; }
