@@ -45,7 +45,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const f = await snap();
     ok(f.owner && f.lv === 20 && f.ids.length === 2, `with the owner flag the same older save also gets it on a plain reload (lv ${f.lv}, ${f.ids.length} beasts)`);
 
-    await p.evaluate(() => { try { window.removeEventListener('pagehide', save); } catch (e) {} try { localStorage.removeItem(IDLE_SLOTS.OWNER_KEY); localStorage.removeItem(CONFIG.saveKey); } catch (e) {} }); /* unhook pagehide first so save() cannot write the old game back, and so S is never set to null */
+    await p.evaluate(() => { const key = CONFIG.saveKey, set = localStorage.setItem.bind(localStorage); localStorage.setItem = function (k, v) { if (k === key) return; return set(k, v); }; /* visibilitychange and pagehide both call save(); stop them rewriting the cleared game */ try { localStorage.removeItem(IDLE_SLOTS.OWNER_KEY); localStorage.removeItem(key); } catch (e) {} });
     await p.goto(base, { timeout: 240000, waitUntil: 'domcontentloaded' }); await ready();
     const g = await snap(); ok(g.lv === 1 && g.ids.length === 0 && g.flag.length === 0, `a brand-new player with no save gets nothing (lv ${g.lv}, ${g.ids.length} beasts)`);
     ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
