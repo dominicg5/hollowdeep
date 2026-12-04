@@ -30,9 +30,12 @@ const FishFood = (() => {
     f.rec = f.rec && typeof f.rec === 'object' && !Array.isArray(f.rec) ? f.rec : {}; for (const k of Object.keys(f.rec)) if (!SP[k]) delete f.rec[k];
     f.bondXp = f.bondXp && typeof f.bondXp === 'object' && !Array.isArray(f.bondXp) ? f.bondXp : {};
     f.fed = f.fed && typeof f.fed === 'object' && !Array.isArray(f.fed) ? f.fed : {};
+    // (Journal) seen[sp] = { n: catches, first: first-catch time }: data only. A record with no seen entry (older save) gets one from the record and the stringer.
+    const sn = f.seen && typeof f.seen === 'object' && !Array.isArray(f.seen) ? f.seen : {}; f.seen = {};
+    for (const k of Object.keys(SP)) { const q = sn[k], r = f.rec[k]; if (q && typeof q === 'object' && int(q.n) > 0) f.seen[k] = { n: int(q.n), first: +q.first || (r && r.at) || 0 }; else if (r) f.seen[k] = { n: Math.max(1, f.stringer.filter((x) => x.sp === k).length), first: +r.at || 0 }; }
     return f;
   }
-  const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw ? f : migrate(); };
+  const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw && f.seen ? f : migrate(); };
 
   // ---- the roll
   const level = () => { try { return has() && typeof Skills !== 'undefined' && S.skills && S.skills.fishing != null ? Math.max(1, Skills.level('fishing')) : 1; } catch (e) { return 1; } };
@@ -57,6 +60,7 @@ const FishFood = (() => {
   function catchFish(fish) {
     const f = st(); if (!f || !fish || !SP[fish.sp] || !R[fish.r]) return null;
     fish.id = f.nextId++; f.stringer.push(fish);
+    const sn = f.seen[fish.sp] || (f.seen[fish.sp] = { n: 0, first: fish.at || Date.now() }); sn.n++; // (Journal) catch count + first-catch time
     const old = f.rec[fish.sp], beat = !old || fish.w > old.w; if (beat) f.rec[fish.sp] = { w: fish.w, g: fish.g, L: fish.L, m: fish.m, at: fish.at, r: fish.r };
     save_(); fire('catch', { fish, record: !!(beat && old), first: !old }); return { fish, record: !!(beat && old), first: !old };
   }
@@ -72,6 +76,7 @@ const FishFood = (() => {
   const cooked = () => { const f = st(); return f ? Object.assign({}, f.cooked) : emptyStacks(); };
   const rawPortions = () => { const f = st(); return f ? Object.assign({}, f.raw) : emptyStacks(); };
   const pouch = () => cooked(); // the Food Pouch is cooked portions only
+  const seen = (sp) => { const f = st(); return f && f.seen[sp] ? Object.assign({}, f.seen[sp]) : null; };
   const record = (sp) => { const f = st(); return f && f.rec[sp] ? Object.assign({}, f.rec[sp]) : null; };
   const pickFish = (f, what) => what === 'all' ? f.stringer.slice() : what && what.sp ? f.stringer.filter((q) => q.sp === what.sp) : f.stringer.filter((q) => (Array.isArray(what) ? what : [what]).includes(q.id));
 
@@ -169,6 +174,6 @@ const FishFood = (() => {
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, roll, odds, expectedPortions, expected, catchFish, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, roll, odds, expectedPortions, expected, catchFish, groups, list, count, pouch, cooked, rawPortions, record, seen, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
