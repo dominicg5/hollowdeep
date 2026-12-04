@@ -17,7 +17,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // A. the tab bar: Beasts in place of Backpack, Art's book icon; the Backpack still opens from the map's Bag button and the Character screen
   const A = await p.evaluate(() => { const tabs = [...document.querySelectorAll('nav#tabs [data-tab]')], bt = document.querySelector('nav#tabs [data-tab=beasts]'), ic = bt && bt.querySelector('img');
     return { ids: tabs.map((t) => t.dataset.tab).join(), lab: bt && bt.textContent.trim(), icon: ic && ic.getAttribute('src'), iconOk: !!ic && ic.complete && ic.naturalWidth > 0, bagView: typeof VIEWS.bag === 'function', mapBag: !!document.getElementById('exBagBtn') }; });
-  ok(A.ids === 'city,me,home,atk,beasts' && A.lab === 'Beasts' && /assets\/ui\/beasts\/tab_book\.webp$/.test(A.icon) && A.iconOk, 'tab bar: Colossus, Character, Ledge, Attack, Beasts (Art\'s leather book icon) - no Backpack tab ' + JSON.stringify(A));
+  ok(A.ids === 'city,me,home,atk,beasts' && A.lab === 'Beasts' && /assets\/ui\/tabs\/tab_beasts\.webp$/.test(A.icon) && A.iconOk, 'tab bar: Colossus, Character, Ledge, Attack, Beasts (the Beasts tab icon) - no Backpack tab ' + JSON.stringify(A));
   const mapBag = await p.evaluate(async () => { const bb = document.getElementById('exBagBtn'); if (!bb) return { has: false }; bb.click(); for (let i = 0; i < 60 && !Craft.sheetOn(); i++) await new Promise((r) => requestAnimationFrame(r)); const on = Craft.sheetOn(); Craft.sheet(false); return { has: true, on }; });
   ok(mapBag.has && mapBag.on, 'the Backpack opens from the map\'s round Bag button ' + JSON.stringify(mapBag));
   await p.click('nav#tabs [data-tab=me]'); await p.waitForSelector('#meEq [data-mebag]', { timeout: 120000 }); await p.click('#meEq [data-mebag]'); const charBag = await p.waitForFunction(() => Craft.sheetOn(), null, { timeout: 10000 }).then(() => true).catch(() => false);
@@ -91,7 +91,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // H. the Idle Menu: an idle slot's Beast row - Send (the picker) and Recall
   await p.click('nav#tabs [data-tab=city]'); await p.waitForFunction(() => typeof IdleMenu !== 'undefined' && Explore.on, null, { timeout: 120000 }).catch(() => {});
-  await p.evaluate(() => { IdleMenu.open(); IdleMenu.select('n'); }); await p.waitForSelector('#idleMenu [data-beast-row="n"]');
+  await p.evaluate(() => { IdleMenu.open(); IdleMenu.select('n'); IdleMenu.view('task'); }); await p.waitForSelector('#idleMenu [data-beast-row="n"]');
   const H0 = await p.evaluate(() => { const r = document.querySelector('#idleMenu [data-beast-row="n"]'); return { t: r.textContent, btn: r.querySelector('[data-act]').dataset.act }; });
   await p.click('#idleMenu [data-act=bsend]'); await p.waitForSelector('#idleMenu [data-beast-pick="n"]');
   const H1 = await p.evaluate(() => ({ t: document.querySelector('#idleMenu .imT').textContent, n: document.querySelectorAll('#idleMenu [data-beast-pick] .imRow').length, own: Beasts.owned().length }));
