@@ -18,6 +18,7 @@ const SKYFISH_CFG = {
   POOL: 4,                 // fish cards (the hard cap on fish in the air at once)
   PUFFS: 12,               // cloud-puff cards (shared by all fish)
   SIGHT_N: 10, SIGHT_CLEAR: 60, // a leap is only started where its apex clears the cloud hills in front of it (samples along the sight line, margin in world units)
+  PATH_CLEAR: 200,          // along its own path the arc may not sit more than this far under a mid-path cloud top (world units)
   GAP_S: [3.5, 9.0],       // each slot's random wait between its leaps (seconds)
   FIRST_S: [0.6, 5.0],     // first wait after the view comes back
   DUR_S: [1.9, 2.8],       // time in the air (seconds; the part above the cloud top)
@@ -111,8 +112,13 @@ const SkyFish = (() => {
       const sx = mx - hx, sz = mz - hz, ex = mx + hx, ez = mz + hz;
       if (Math.hypot(sx - cp.x, sz - cp.z) < C.MIN_DIST || Math.hypot(ex - cp.x, ez - cp.z) < C.MIN_DIST || !okSpot(sx, sz) || !okSpot(ex, ez)) continue;
       const t0 = topY(sx, sz), t1 = topY(ex, ez); if (t0 == null || t1 == null) continue;
+      // raise the apex so the arc itself does not tunnel through a taller bank between its start and end (the test flags anything more than 300 wu under the local top)
+      const y0 = t0 - C.SUB, y1 = t1 - C.SUB; let H = rr(C.HEIGHT);
+      for (let i = 1; i <= 8; i++) { const u = i / 9, sm = u + C.DRAG * u * (1 - u), x = sx + (ex - sx) * sm, z = sz + (ez - sz) * sm, tp = topY(x, z); if (tp == null) continue;
+        const need = (tp - C.PATH_CLEAR - (y0 + (y1 - y0) * u)) / (4 * u * (1 - u)) - C.SUB; if (need > H) H = need; }
+      if (H > C.HEIGHT[1] * 1.6) continue;
       // the apex has to clear the cloud hills between the camera and the leap (else the whole leap hides behind a ridge and only the puffs show): raise it a little if not
-      let H = rr(C.HEIGHT), seen = false; const my = (t0 + t1) / 2 - C.SUB / 2;
+      let seen = false; const my = (t0 + t1) / 2 - C.SUB / 2;
       for (let tries = 0; tries < 4 && !seen; tries++, H *= 1.25) { const ay = my + H; seen = true;
         for (let i = 1; i <= C.SIGHT_N; i++) { const f = i / (C.SIGHT_N + 1), x = cp.x + (mx - cp.x) * f, z = cp.z + (mz - cp.z) * f, y = cp.y + (ay - cp.y) * f, tp = topY(x, z); if (tp != null && y < tp + C.SIGHT_CLEAR) { seen = false; break; } } }
       if (!seen) continue;
