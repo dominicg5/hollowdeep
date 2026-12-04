@@ -172,8 +172,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(bsLazy.built === 0 && B0.area === 'basement' && B0.vis && B0.n === rost.length && names(B0.names) === names(rost) && B0.names.includes('Pebblepuff') && B0.names.includes('Galehare') && B0.names.includes('Heartwood Kirin') && B0.names.includes('Mole')
     && B0.minD >= 1.5 && B0.ladD >= 1.5 && names(B0.pins) === names(rost) && names(B0.mapPins) === names(rost) && B0.clips.every((c) => /:idle$|:Idle$/i.test(c)),
     'Basement: lazy, then the Mole and every owned beast (Pebblepuff, Galehare, a boss ...) stand in the meadow idling, apart from each other and the ladder, with map pins ' + JSON.stringify(Object.assign({ R0, lazy: bsLazy }, B0)));
-  const boss = B0.scales.find((q) => /Kirin/.test(q)); const bossH = await BS(() => { const e = BasementPets.list().find((q) => /Kirin/.test(q.name)); const r = e && BasementPets.state(e.key); return r && Creatures.get(e.id).height * r.scale; });
-  ok(bossH > 0.4 && bossH <= BASEMENT_PETS.SIZE.bossMaxH + 1e-6, 'Basement: the boss is scaled to a sane size in the meadow ' + JSON.stringify({ boss, bossH }));
+  const boss = B0.scales.find((q) => /Kirin/.test(q)); const bossH = await BS(() => { const e = BasementPets.list().find((q) => /Kirin/.test(q.name)); const r = e && BasementPets.state(e.key); return r && { h: Creatures.get(e.id).height * r.scale, max: BASEMENT_PETS.SIZE.bossMaxH }; });
+  ok(bossH && bossH.h > 0.4 && bossH.h <= bossH.max + 1e-6, 'Basement: the boss is scaled to a sane size in the meadow ' + JSON.stringify({ boss, bossH }));
   // equip a beast as the Pet: it leaves the meadow; unequip: it returns. Equip the Mole: he leaves.
   const lynxUid = await BS(() => Beasts.owned().find((q) => q.id === 'galehare').uid);
   const B1 = await BS((u) => { Equip.equipCompanion('beast:' + u); CharView.sim(1 / 30, 6); return { names: BasementPets.list().map((e) => e.name), mapPins: BasementMap.beasts().map((q) => q.name), moleBack: BasementPets.list().some((e) => e.key === 'pet:mole') }; }, lynxUid);
