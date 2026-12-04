@@ -26,7 +26,7 @@ const BeastBond = (() => {
   function addXp(uid, n, src) { const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
     q.bond = before + g; const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
-     if (s1 > s0) { fire('star', Object.assign({ from: s0 }, d)); if (s1 >= C.STAR_AT.length) fire('pet', d); } return g; }
+     for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
   // idle: every beast on an OPEN idle slot whose task is running earns IDLE_XP_H per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
   const slotWorking = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return !!(s && s.active); } return id === 'c' && typeof IdleCombat !== 'undefined' && !!IdleCombat.main(); };
