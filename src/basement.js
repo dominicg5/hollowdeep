@@ -1,34 +1,40 @@
 /* ---------- The Basement (Dominic via Art, 3 Dec 2026: basement_v3 concepts, "include the wall concept as well ... go ahead and make it") ----------
    A meadow reached from the Ledge's Skill Tree room. In that room, well away from the tree (foreground right as she walks in), a brass ladder drops into a
-   cream-gold glowing hole in the floor: no stonework, no floating halo, just a flat teal rune ring on the floor round the hole. She steps onto the ladder,
-   climbs down into the light and a cream-gold flash carries her to the Basement. There a ladder rises to a glowing opening in the sky with the same rune
-   halo round it (the Ledge hole uses that same halo and light colour); climbing it brings her back up out of the hole, next to it.
+   cream-gold glowing hole in the floor: no stonework, no floating halo, just a flat teal rune ring on the floor round the hole. Tapping the ladder does not
+   climb or sink her: a cream-gold flash carries her straight to the Basement (Dominic: "just have the character skip to the basement"). There a ladder rises
+   to a glowing opening in the sky; a plain soft light shaft, no rune halo or levitating ring (Dominic: "white levitating ring above the ladder ... needs to
+   go away"), and no white ring or light pool on the grass at its foot. Tapping it flashes her back up next to the Ledge hole.
    The meadow is bounded by a ring wall painted to look like a far sunset horizon (timber posts, brass brackets, a stone base course, a little peeling
-   paint); she can't walk through it. Light for iPhone: unlit / toon materials, canvas textures, one instanced grass mesh, no extra lights.
+   paint); she can't walk through it. Dominic: "10x the width" — MEADOW.SCALE (10) multiplies the original 17 m radius to 170 m (100x the floor area).
+   Light for iPhone: unlit / toon materials, canvas textures, instanced grass / flowers / posts / rocks (grass budget stays ~today's and follows her, so
+   draw cost does not grow with the area), no extra lights.
    Built into CharView's Ledge scene (src/char3d.js: makeHome / iaHome / homeTick / the home render branch); this file owns the numbers, the meshes and
    the public API:
      Basement.area()            -> 'ledge' | 'basement' (saved: S.basement = { v, area } only while she is down there)
-     Basement.enter({instant})  -> walk to the hole and climb down (instant: switch at once); false if the Ledge isn't open / busy
-     Basement.exit({instant})   -> walk to the sky ladder and climb up (instant: switch at once)
-     Basement.busy()            -> a ladder transition is playing
+     Basement.enter({instant})  -> cream-gold flash, then she is in the meadow (instant: switch at once); false if the Ledge isn't open / busy
+     Basement.exit({instant})   -> cream-gold flash, then she is back by the Ledge hole (instant: switch at once)
+     Basement.busy()            -> a fade transition is playing
    Events on window: 'hd:basement' { detail: { area, phase: 'leave' | 'switch' | 'arrive', instant } }. ---------- */
 const BASEMENT_CFG = {
   V: 1,
   // colours shared by both portals (Dominic: "make the top view the same halo and color light as the basement view")
   COL: { core: 0xfff6e2, light: 0xffe9b8, gold: 0xf2c66d, rim: 0xf7d98e, teal: 0x3ff0e4, tealDeep: 0x0f6f6a, brass: 0xb8873a, brassD: 0x8e6528, brassL: 0x6a4520, wood: 0x8a5a2e, flash: '#fff1d2' },
-  // the rune halo texture (one canvas, used flat on the Ledge floor and round the sky opening)
+  // the rune ring texture (one canvas, used flat on the Ledge floor only — not as a floating halo)
   RUNES: { tex: 1024, n: 30, seed: 1203 },
   // the Ledge entrance, in the Skill Tree room's frame (the Ledge home frame, metres); the tree is at SKR.tx/tz (-2.5, -8.7)
   HOLE: { x: 1.6, z: -5.6, r: 0.62, depth: 2.5, rim: 0.03, ringIn: 0.74, ringOut: 1.22, aureole: 1.7, column: 1.7, motes: 16 },
   LADDER: { w: 0.58, gap: 0.3, rail: 0.06, rung: 0.035, top: 1.15, back: -0.06 }, // shared by both ladders; top = how far the Ledge ladder stands up out of the hole; back = its offset behind the hole centre
+  // Dominic, 3 Dec: "10x the width" (100x the floor area). SCALE multiplies the original radius R0; R / walkR / beastR / post count / exit foot all follow it.
+  // Grass and flower *budgets* stay at the original counts (one instanced mesh each) and follow her in a scatterR disc, so draw cost stays near today's.
+  SCALE: 10,
   // the meadow (its own frame, centred on the origin; the Ledge rooms are hidden while she is here)
-  MEADOW: { R: 17, wallH: 5.4, base: 0.55, posts: 20, seg: 120, tiles: 4, walkIn: 0.95, ground: 1.5, grass: 700, flowers: 90, rocks: 7, crystals: 10, sky: 85, fog: [0xf4e2b8, 28, 95], bg: 0xf4e2b8 },
-  EXIT: { x: 0, z: -2.6, top: 7.6, r: 1.25, haloIn: 1.32, haloOut: 2.15, beam: 1.05 }, // the sky ladder's foot and the opening's height / radius
-  // her arrival spots and the walk-up spots (the ladder's front face is +z: she faces -z, the ladder, to climb)
-  SPOT: { ledge: 0.42, meadow: 0.62, onLadder: 0.27 }, // in front of the hole rim / the sky ladder; on the ladder (from its rails)
-  // the climb (seconds / metres); rungs come one at a time; the flash is cream-gold
-  CLIMB: { step: 0.45, down: 1.35, downY: 2.05, up: 1.35, upY: 2.1, arrive: 1.0, arriveY: 1.5, off: 0.45, fadeFrom: 0.35, fadeIn: 0.6 },
-  CAM: { el: 0.3, d: 9.5, ledgeEl: 0.75, ledgeD: 12, wallPad: 0.7 },
+  MEADOW: { R0: 17, R: 17 * 10, wallH: 5.4, base: 0.55, posts: 20 * 10, lanterns: 10, seg: 240, tiles: 8, walkIn: 0.95, ground: 4, grass: 700, flowers: 90, rocks: 24, crystals: 16, sky: 420, scatterR: 16.5, beastR: 17 * 10 - 4, fog: [0xf4e2b8, 55, 230], bg: 0xf4e2b8 },
+  EXIT: { x: 0, z: -2.6 * 10, top: 7.6, r: 1.25, beam: 0.85, beamLift: 2.0 }, // the sky ladder's foot (scaled with the meadow) and the opening; beamLift keeps the shaft off the grass
+  // her arrival spots (personal-scale, not multiplied): she stands in front of the hole / the sky ladder
+  SPOT: { ledge: 0.42, meadow: 0.62 },
+  // cream-gold flash only (seconds); she does not climb or sink
+  CLIMB: { flashOut: 0.4, flashIn: 0.5 },
+  CAM: { el: 0.3, d: 9.5, dMax: 85, far: 700, ledgeEl: 0.75, ledgeD: 12, wallPad: 1.2 },
 };
 
 const Basement = (() => {
@@ -118,7 +124,7 @@ const Basement = (() => {
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(H.ringOut, H.ringOut, L.top + 0.2, 16), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = (L.top + 0.2) / 2; hit.name = 'basementHit'; g.add(hit);
     if (obs) obs.push({ x: H.x, z: H.z, r: H.r + 0.05, bsHole: true });
     const E = { g, lad, runes, aur, col, mo, bloom, bloom2, hit, cx: H.x, cz: H.z, ladZ: H.z + L.back };
-    E.spot = { x: H.x, z: H.z + H.r + C.SPOT.ledge }; E.on = { x: H.x, z: E.ladZ + C.SPOT.onLadder }; return E; }
+    E.spot = { x: H.x, z: H.z + H.r + C.SPOT.ledge }; return E; }
   function tickEntrance(E, t) { if (!E) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); E.runes.material.opacity = 0.82 + 0.18 * pu; E.aur.material.opacity = 0.8 + 0.15 * pu; E.col.material.opacity = 0.85 + 0.15 * Math.sin(t * 2.6);
     E.bloom.material.opacity = 0.85 + 0.12 * pu; tickMotes(E.mo, t, C.HOLE.r * 0.9, 1.6, -0.2, 1); }
   // the shaft's inside: smooth dark bronze under the rim, darkest a little way down, then warming into the cream-gold light at the bottom; faint rings + streaks so it reads as a deep round wall
@@ -145,18 +151,22 @@ const Basement = (() => {
     { const geo = new THREE.SphereGeometry(M.sky, 32, 16), P = geo.attributes.position, cols = new Float32Array(P.count * 3), c = new THREE.Color(), zen = new THREE.Color(0x3f86d8), mid = new THREE.Color(0x8fc0e8), hor = new THREE.Color(0xf6e2ae);
       for (let i = 0; i < P.count; i++) { const e = Math.max(0, P.getY(i) / M.sky); if (e < 0.22) c.copy(hor).lerp(mid, e / 0.22); else c.copy(mid).lerp(zen, Math.min(1, (e - 0.22) / 0.6)); cols.set([c.r, c.g, c.b], i * 3); }
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; m.raycast = () => {}; m.name = 'basementSky'; g.add(m); }
-    const sunDir = new THREE.Vector3(-0.55, 0.62, -0.56).normalize(); glow(g, 0xfff3c4, 22, 0.95, sunDir.clone().multiplyScalar(M.sky * 0.9)).renderOrder = -9; glow(g, 0xffffff, 7, 1, sunDir.clone().multiplyScalar(M.sky * 0.89)).renderOrder = -9;
-    { const ct = cloudTex(); for (let i = 0; i < 9; i++) { const a = r() * TAU, el = 0.16 + r() * 0.3, d = M.sky * 0.85, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.92, depthWrite: false, fog: false })); s.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d); const sc = 14 + r() * 14; s.scale.set(sc, sc * 0.42, 1); s.renderOrder = -8; s.raycast = () => {}; g.add(s); } }
+    const sunDir = new THREE.Vector3(-0.55, 0.62, -0.56).normalize(), sunS = M.sky / 85; glow(g, 0xfff3c4, 22 * sunS, 0.95, sunDir.clone().multiplyScalar(M.sky * 0.9)).renderOrder = -9; glow(g, 0xffffff, 7 * sunS, 1, sunDir.clone().multiplyScalar(M.sky * 0.89)).renderOrder = -9;
+    { const ct = cloudTex(); for (let i = 0; i < 9; i++) { const a = r() * TAU, el = 0.16 + r() * 0.3, d = M.sky * 0.85, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.92, depthWrite: false, fog: false })); s.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d); const sc = (14 + r() * 14) * sunS; s.scale.set(sc, sc * 0.42, 1); s.renderOrder = -8; s.raycast = () => {}; g.add(s); } }
     // the ground: a grass disc a little past the wall, tufts and flowers (instanced), a few rocks (solid to her), teal crystals at the wall foot
     { const tx = new THREE.TextureLoader().load('assets/t_grass.webp'); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(M.R / 2.2, M.R / 2.2); tx.anisotropy = 4;
-      const gm = K.toon(0xffffff, tx); gm.color = new THREE.Color(0xd6ef9a); const gd = new THREE.Mesh(new THREE.CircleGeometry(M.R + M.ground, 72), gm); gd.rotation.x = -Math.PI / 2; gd.receiveShadow = true; gd.name = 'basementGround'; g.add(gd); }
+      const gm = new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(0xd6ef9a) }); const gd = new THREE.Mesh(new THREE.CircleGeometry(M.R + M.ground, 160), gm); gd.rotation.x = -Math.PI / 2; gd.receiveShadow = true; gd.name = 'basementGround'; g.add(gd); }
     { const blade = new THREE.BufferGeometry(), v = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI + 0.3, s = Math.sin(a), c = Math.cos(a), w = 0.035, h = 0.18 + (k % 2) * 0.07, lean = 0.05 * (k - 2); v.push(-c * w, 0, -s * w, c * w, 0, s * w, lean * c, h, lean * s); } blade.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); blade.computeVertexNormals();
       const tm = K.toon(0x6f9a3c, null, { side: THREE.DoubleSide }), im = new THREE.InstancedMesh(blade, tm, M.grass), o = new THREE.Object3D(), cc = new THREE.Color();
-      for (let i = 0; i < M.grass; i++) { let x, z; do { const a = r() * TAU, rr = Math.sqrt(r()) * (M.R - 0.3); x = Math.cos(a) * rr; z = Math.sin(a) * rr; } while (Math.hypot(x - X.x, z - X.z) < 0.6); o.position.set(x, 0, z); o.rotation.set(0, r() * TAU, 0); const s = 0.7 + r() * 0.9; o.scale.set(s, s * (0.8 + r() * 0.6), s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.15, 0.3 + r() * 0.14)); }
-      im.instanceMatrix.needsUpdate = true; im.raycast = () => {}; im.castShadow = false; im.name = 'basementGrass'; g.add(im);
-      const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), M.flowers); for (let i = 0; i < M.flowers; i++) { const a = r() * TAU, rr = Math.sqrt(r()) * (M.R - 0.5); o.position.set(Math.cos(a) * rr, 0.11 + r() * 0.06, Math.sin(a) * rr); o.rotation.set(0, 0, 0); o.scale.setScalar(0.8 + r() * 0.7); o.updateMatrix(); fl.setMatrixAt(i, o.matrix); fl.setColorAt(i, cc.set([0xf3d34a, 0xfff6e8, 0xf0a640, 0xe8e0ff][i % 4])); }
-      fl.raycast = () => {}; fl.castShadow = false; fl.name = 'basementFlowers'; g.add(fl); }
-    { const rm = K.toon(0x6c675f); for (let i = 0; i < M.rocks; i++) { const a = (i + r() * 0.6) / M.rocks * TAU, rr = 5 + r() * (M.R - 7.5), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (Math.hypot(x - X.x, z - X.z) < 3.5 || Math.hypot(x, z - 1) < 2.5) continue; const s = 0.35 + r() * 0.4, m = K.part(g, new THREE.DodecahedronGeometry(s, 0), rm, [x, s * 0.35, z], [r() * 3, r() * 3, r() * 3], [1.3, 0.7, 1.1]); m.name = 'basementRock'; obs.push({ x, z, r: s * 1.2 }); } }
+      const seeds = []; // placed in a scatterR disc around the exit ladder, then follow her (same budget as the old 17 m meadow)
+      for (let i = 0; i < M.grass; i++) { let x, z; do { const a = r() * TAU, rr = Math.sqrt(r()) * M.scatterR; x = X.x + Math.cos(a) * rr; z = X.z + Math.sin(a) * rr; } while (Math.hypot(x - X.x, z - X.z) < 0.6 || Math.hypot(x, z) > M.R - 0.3); const rot = r() * TAU, s = 0.7 + r() * 0.9, sy = s * (0.8 + r() * 0.6); seeds.push({ rot, s, sy }); o.position.set(x, 0, z); o.rotation.set(0, rot, 0); o.scale.set(s, sy, s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.15, 0.3 + r() * 0.14)); }
+      im.instanceMatrix.needsUpdate = true; im.raycast = () => {}; im.castShadow = false; im.frustumCulled = false; im.name = 'basementGrass'; im.userData.seeds = seeds; g.add(im);
+      const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), M.flowers), fseeds = [];
+      for (let i = 0; i < M.flowers; i++) { let x, z; do { const a = r() * TAU, rr = Math.sqrt(r()) * M.scatterR; x = X.x + Math.cos(a) * rr; z = X.z + Math.sin(a) * rr; } while (Math.hypot(x - X.x, z - X.z) < 0.7 || Math.hypot(x, z) > M.R - 0.5); const s = 0.8 + r() * 0.7, y = 0.11 + r() * 0.06; fseeds.push({ s, y }); o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(s); o.updateMatrix(); fl.setMatrixAt(i, o.matrix); fl.setColorAt(i, cc.set([0xf3d34a, 0xfff6e8, 0xf0a640, 0xe8e0ff][i % 4])); }
+      fl.raycast = () => {}; fl.castShadow = false; fl.frustumCulled = false; fl.name = 'basementFlowers'; fl.userData.seeds = fseeds; g.add(fl); }
+    { const rm = K.toon(0x6c675f), rk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.4, 0), rm, M.rocks), o = new THREE.Object3D();
+      for (let i = 0, n = 0; n < M.rocks && i < M.rocks * 8; i++) { const a = (n + r() * 0.6) / M.rocks * TAU, rr = 8 + r() * (M.R - 12), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (Math.hypot(x - X.x, z - X.z) < 5) continue; const s = 0.85 + r() * 1.0; o.position.set(x, 0.4 * s * 0.35, z); o.rotation.set(r() * 3, r() * 3, r() * 3); o.scale.set(s * 1.3, s * 0.7, s * 1.1); o.updateMatrix(); rk.setMatrixAt(n, o.matrix); obs.push({ x, z, r: 0.4 * s * 1.2 }); n++; }
+      rk.instanceMatrix.needsUpdate = true; rk.castShadow = true; rk.name = 'basementRocks'; g.add(rk); }
     // the painted horizon wall: a ring facing in, a sunset field painted round it (MeshBasic: a painting, lit by nothing), on a stone base course, timber posts with brass brackets, a top beam
     const wall = new THREE.Group(); wall.name = 'basementWall'; g.add(wall);
     { const tx = wallTex(); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(M.tiles, 1); const geo = new THREE.CylinderGeometry(M.R, M.R, M.wallH - M.base, M.seg, 1, true), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tx, side: THREE.BackSide }));
@@ -167,27 +177,41 @@ const Basement = (() => {
       const top = new THREE.Mesh(new THREE.CylinderGeometry(M.R - 0.1, M.R - 0.1, 0.34, M.seg, 1, true), K.toon(0x5a3820, null, { side: THREE.BackSide })); top.position.y = M.wallH - 0.1; top.name = 'basementWallBeam'; wall.add(top);
       const lip = new THREE.Mesh(new THREE.RingGeometry(M.R - 0.24, M.R + 0.05, M.seg, 1), K.toon(0x462b18, null, { side: THREE.DoubleSide })); lip.rotation.x = -Math.PI / 2; lip.position.y = M.wallH + 0.07; wall.add(lip);
       const post = new THREE.BoxGeometry(0.34, M.wallH + 0.25, 0.28), brk = new THREE.BoxGeometry(0.42, 0.34, 0.08), band = new THREE.BoxGeometry(0.38, 0.12, 0.31);
-      for (let i = 0; i < M.posts; i++) { const a = (i + 0.5) / M.posts * TAU, x = Math.cos(a), z = Math.sin(a), P = new THREE.Group(); P.position.set(x * (M.R - 0.17), 0, z * (M.R - 0.17)); P.rotation.y = Math.atan2(-x, -z); wall.add(P);
-        K.part(P, post, beamM, [0, (M.wallH + 0.25) / 2, 0]); K.part(P, brk, brass, [0, M.wallH - 0.25, 0.16], null, null, { shadow: false }); K.part(P, band, beamD, [0, M.base + 0.25, 0], null, null, { shadow: false }); K.part(P, band, brass, [0, M.wallH * 0.58, 0], null, null, { shadow: false });
-        if (i % 5 === 2) { const ln = new THREE.Group(); ln.position.set(0.0, 2.4, 0.36); P.add(ln); K.part(ln, new THREE.BoxGeometry(0.05, 0.05, 0.3), beamD, [0, 0.32, -0.12]); K.part(ln, new THREE.BoxGeometry(0.16, 0.24, 0.16), K.toon(0x2e2a26), [0, 0.06, 0]); const lg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.17, 0.12), new THREE.MeshBasicMaterial({ color: 0xffd98a })); lg.position.y = 0.06; ln.add(lg); glow(ln, 0xffc86a, 0.9, 0.55, new THREE.Vector3(0, 0.06, 0.02)); } } }
+      const pIM = new THREE.InstancedMesh(post, beamM, M.posts), bIM = new THREE.InstancedMesh(brk, brass, M.posts), dIM = new THREE.InstancedMesh(band, beamD, M.posts), gIM = new THREE.InstancedMesh(band, brass, M.posts), o = new THREE.Object3D();
+      pIM.name = 'basementPosts'; bIM.name = 'basementBrackets'; dIM.name = 'basementBandsLo'; gIM.name = 'basementBandsMid';
+      for (const im of [pIM, bIM, dIM, gIM]) { im.raycast = () => {}; im.frustumCulled = false; wall.add(im); }
+      for (let i = 0; i < M.posts; i++) { const a = (i + 0.5) / M.posts * TAU, x = Math.cos(a), z = Math.sin(a), px = x * (M.R - 0.17), pz = z * (M.R - 0.17), ry = Math.atan2(-x, -z);
+        const set = (im, lx, ly, lz) => { o.position.set(px, 0, pz); o.rotation.set(0, ry, 0); o.scale.set(1, 1, 1); o.updateMatrix(); const loc = new THREE.Matrix4().makeTranslation(lx, ly, lz); o.matrix.multiply(loc); im.setMatrixAt(i, o.matrix); };
+        set(pIM, 0, (M.wallH + 0.25) / 2, 0); set(bIM, 0, M.wallH - 0.25, 0.16); set(dIM, 0, M.base + 0.25, 0); set(gIM, 0, M.wallH * 0.58, 0); }
+      for (const im of [pIM, bIM, dIM, gIM]) im.instanceMatrix.needsUpdate = true;
+      // a handful of lanterns (not one per post) so the far wall stays cheap
+      const Ln = M.lanterns || 10; for (let i = 0; i < Ln; i++) { const a = (i + 0.5) / Ln * TAU, x = Math.cos(a), z = Math.sin(a), P = new THREE.Group(); P.position.set(x * (M.R - 0.17), 0, z * (M.R - 0.17)); P.rotation.y = Math.atan2(-x, -z); wall.add(P);
+        const ln = new THREE.Group(); ln.position.set(0.0, 2.4, 0.36); P.add(ln); K.part(ln, new THREE.BoxGeometry(0.05, 0.05, 0.3), beamD, [0, 0.32, -0.12]); K.part(ln, new THREE.BoxGeometry(0.16, 0.24, 0.16), K.toon(0x2e2a26), [0, 0.06, 0]); const lg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.17, 0.12), new THREE.MeshBasicMaterial({ color: 0xffd98a })); lg.position.y = 0.06; ln.add(lg); glow(ln, 0xffc86a, 0.9, 0.55, new THREE.Vector3(0, 0.06, 0.02)); } }
     // teal crystal clusters at the wall foot (as in the wall concept)
     { const cm = new THREE.MeshBasicMaterial({ color: 0x46e6d6 }), cg = new THREE.ConeGeometry(0.07, 0.3, 5); for (let i = 0; i < M.crystals; i++) { const a = r() * TAU, rr = M.R - 0.55 - r() * 0.5, cl = new THREE.Group(); cl.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); g.add(cl); for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(cg, cm); m.position.set((r() - 0.5) * 0.18, 0.12, (r() - 0.5) * 0.18); m.rotation.set((r() - 0.5) * 0.7, 0, (r() - 0.5) * 0.7); m.scale.setScalar(0.7 + r() * 0.7); cl.add(m); } glow(cl, 0x5ff6e6, 0.7, 0.35, new THREE.Vector3(0, 0.15, 0)); } }
-    // the exit: a tall ladder up to a glowing opening in the sky, the rune halo round the opening, a soft beam down, motes
+    // the exit: a tall ladder up to a glowing opening in the sky, a plain soft light shaft (no rune halo, no ring, no light pool on the grass)
     const ex = new THREE.Group(); ex.position.set(X.x, 0, X.z); ex.name = 'basementExit'; g.add(ex);
     { const mat = K.toon(C.COL.brassL), lad = new THREE.Group(); lad.name = 'basementSkyLadder'; ex.add(lad); const yF = X.top - 1.6; K.part(lad, mergeBoxes(ladderBoxes(0, yF, L)), mat, [0, 0, 0]);
       const up = new THREE.Mesh(mergeBoxes(ladderBoxes(yF, X.top + 0.05, L), fadeToLight(C.COL.brassL, X.top + 0.05, 1.6, 1)), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); lad.add(up); }
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(X.r, 48), new THREE.MeshBasicMaterial({ color: C.COL.core, fog: false, side: THREE.DoubleSide })); disc.rotation.x = Math.PI / 2; disc.position.y = X.top; disc.name = 'basementSkyOpening'; ex.add(disc);
-    const sAur = new THREE.Mesh(new THREE.RingGeometry(X.r * 0.98, X.r * 2.2, 48, 1), new THREE.MeshBasicMaterial({ map: aureoleTex(1 / 2.2), color: C.COL.light, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
-    ringUV(sAur.geometry, X.r * 2.2); sAur.rotation.x = Math.PI / 2; sAur.position.y = X.top - 0.01; sAur.renderOrder = 2; sAur.raycast = () => {}; ex.add(sAur);
-    const sBloom = glow(ex, C.COL.light, X.r * 3.4, 0.6, new THREE.Vector3(0, X.top, 0));
-    const halo = runeRing(X.haloOut, 1); halo.rotation.x = Math.PI / 2; halo.position.y = X.top - 0.03; halo.name = 'basementSkyHalo'; ex.add(halo);
-    const beam = lightColumn(X.beam * 1.25, X.beam * 0.85, X.top - 0.05, C.COL.light, 0.1, true); beam.position.y = (X.top - 0.05) / 2; ex.add(beam);
+    const disc = glow(ex, C.COL.core, X.r * 2.4, 0.9, new THREE.Vector3(0, X.top, 0)); disc.name = 'basementSkyOpening'; disc.material.depthWrite = false;
+    const sBloom = glow(ex, C.COL.light, X.r * 3.0, 0.4, new THREE.Vector3(0, X.top, 0));
+    const lift = X.beamLift || 2, beamH = X.top - lift - 0.1, beam = lightColumn(X.beam * 0.7, X.beam * 1.05, beamH, C.COL.light, 0.14, true); beam.position.y = lift + beamH / 2; beam.name = 'basementSkyBeam'; ex.add(beam);
     const smo = motes(22, 91, C.COL.light, 0.08); ex.add(smo);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.2, 12), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.6; hit.name = 'basementExitHit'; ex.add(hit);
     obs.push({ x: X.x, z: X.z, r: 0.3, bsLadder: true });
-    const walkR = M.R - M.walkIn, Mo = { g, wall, ex, halo, sAur, sBloom, beam, smo, disc, hit, obs, walkR, R: M.R, fog: new THREE.Fog(M.fog[0], M.fog[1], M.fog[2]), bg: new THREE.Color(M.bg), ladZ: X.z };
-    Mo.spot = { x: X.x, z: X.z + C.SPOT.meadow }; Mo.on = { x: X.x, z: X.z + C.SPOT.onLadder }; return Mo; }
-  function tickMeadow(Mo, t) { if (!Mo) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); Mo.halo.rotation.z += 0.0016; Mo.halo.material.opacity = 0.82 + 0.18 * pu; Mo.sAur.material.opacity = 0.75 + 0.2 * pu; Mo.sBloom.material.opacity = 0.5 + 0.12 * pu; Mo.beam.material.opacity = 0.8 + 0.2 * Math.sin(t * 2.3); tickMotes(Mo.smo, t, 1.1, C.EXIT.top - 0.6, 0.4, 1); }
+    const walkR = M.R - M.walkIn, Mo = { g, wall, ex, sBloom, beam, smo, disc, hit, obs, walkR, R: M.R, beastR: M.beastR, fog: new THREE.Fog(M.fog[0], M.fog[1], M.fog[2]), bg: new THREE.Color(M.bg), ladZ: X.z };
+    Mo.spot = { x: X.x, z: X.z + C.SPOT.meadow }; return Mo; }
+  function tickMeadow(Mo, t, gnd) { if (!Mo) return; const pu = 0.5 + 0.5 * Math.sin(t * 1.9); Mo.sBloom.material.opacity = 0.38 + 0.1 * pu; Mo.beam.material.opacity = 0.75 + 0.15 * Math.sin(t * 2.3); tickMotes(Mo.smo, t, 0.7, C.EXIT.top - (C.EXIT.beamLift || 2) - 0.4, (C.EXIT.beamLift || 2), 1); if (gnd) tickScatter(Mo, gnd.x, gnd.z); }
+  // keep the grass / flower budget around her (a disc of radius scatterR, same density as the original 17 m meadow)
+  function tickScatter(Mo, px, pz) { const M = C.MEADOW, X = C.EXIT, o = new THREE.Object3D(), rad = M.scatterR, lim = M.R - 0.3;
+    const recyc = (im, kind, far) => { if (!im) return; const sd = im.userData.seeds; let moved = 0;
+      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, o.matrix); const x0 = o.matrix.elements[12], z0 = o.matrix.elements[14]; if (Math.hypot(x0 - px, z0 - pz) < far) continue;
+        let x, z, k = 0; do { const a = Math.random() * TAU, rr = rad * (0.25 + Math.random() * 0.75); x = px + Math.cos(a) * rr; z = pz + Math.sin(a) * rr; } while ((Math.hypot(x - X.x, z - X.z) < 0.6 || Math.hypot(x, z) > lim) && ++k < 8);
+        if (k >= 8) continue; const s = sd && sd[i]; o.position.set(x, kind === 'fl' ? (s && s.y || 0.12) : 0, z);
+        if (kind === 'fl') { o.rotation.set(0, 0, 0); o.scale.setScalar(s && s.s || 1); } else { o.rotation.set(0, s && s.rot || 0, 0); o.scale.set(s && s.s || 1, s && s.sy || 1, s && s.s || 1); }
+        o.updateMatrix(); im.setMatrixAt(i, o.matrix); moved++; }
+      if (moved) im.instanceMatrix.needsUpdate = true; };
+    recyc(Mo.g.getObjectByName('basementGrass'), 'gr', rad * 1.2); recyc(Mo.g.getObjectByName('basementFlowers'), 'fl', rad * 1.2); }
   let CLOUD_TX = null;
   function cloudTex() { if (CLOUD_TX) return CLOUD_TX; const r = rnd(55); CLOUD_TX = canvasTex(256, 128, (x, w, h) => { for (let i = 0; i < 16; i++) { const cx = 40 + r() * 176, cy = 60 + (r() - 0.3) * 30, rr = 18 + r() * 30, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.6, 'rgba(255,250,240,0.55)'); g.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'source-atop'; const sh = x.createLinearGradient(0, 40, 0, 110); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(214,180,150,0.45)'); x.fillStyle = sh; x.fillRect(0, 0, w, h); }); CLOUD_TX.wrapS = CLOUD_TX.wrapT = THREE.ClampToEdgeWrapping; return CLOUD_TX; }
   // one tile of the painted wall: a sunset field (sky, sun, clouds, far purple mountains, a tree line, green fields), brush streaks, plank seams, peeling paint low down

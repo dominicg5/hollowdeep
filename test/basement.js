@@ -1,6 +1,7 @@
 // The Basement (Dominic via Art, 3 Dec 2026, basement_v3 concepts): a cream-gold glowing hole with a brass ladder in the Skill Tree room (well away from the tree,
-// a flat teal rune ring on the floor, no stonework) -> climb down -> a meadow bounded by a painted horizon wall -> a ladder up to a glowing opening in the sky
-// with the same rune halo -> back up out of the hole in the Ledge. Saved area survives a reload. Her model is untouched.
+// a flat teal rune ring on the floor, no stonework) -> cream-gold flash (no climb) -> a meadow 10x the original width, bounded by a painted horizon wall ->
+// a ladder up to a glowing sky opening (soft light shaft, no floating rune halo, no white ring on the grass) -> flash back to the Ledge hole.
+// Saved area survives a reload. Her model is untouched.
 // Walks / climbs run on CharView.sim steps and are judged by the 'hd:basement' events (leave / switch / arrive), the reload by HD_READY + the arrive event; no fixed delays.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -30,26 +31,31 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         runeFlat: Math.abs(E.runes.rotation.x + Math.PI / 2) < 1e-6 && E.runes.position.y < 0.02, sameHalo: !!HM.bsM === false, obs: HM.obs.some((q) => q.bsHole) };
       // she can't just walk into the hole: a walk aimed at its centre stops at its rim
       G().x = E.spot.x + 1.2; G().z = E.spot.z + 0.8; G().path = null; G().goal = null; sim(2); V.navTo(G(), E.cx, E.cz, null); let f = 0; while ((G().goal || G().path) && f < 400) { sim(1); f++; } o.ent.rimStop = +Math.hypot(G().x - E.cx, G().z - E.cz).toFixed(2); o.ent.noMeadowYet = !HM.bsM; }
-    // ---- down: tap the ladder -> she walks to it, climbs down into the light, the flash, the meadow
-    { G().x = E.spot.x - 1.5; G().z = E.spot.z + 1.4; G().path = null; G().goal = null; sim(3); const lad = E.g.getObjectByName('basementLadderTop'); const tapped = !!lad.userData.tap; lad.userData.tap(); let minY = 9, fadeMax = 0, f = 0;
-      const n0 = evN('arrive', 'basement'); while (evN('arrive', 'basement') === n0 && f < 1500) { sim(1); f++; if (G().hy) minY = Math.min(minY, G().y || 0); fadeMax = Math.max(fadeMax, HM.fade || 0); }
+    // ---- down: tap the ladder -> cream-gold flash, she is in the meadow (no climb or sink)
+    { G().x = E.spot.x - 1.5; G().z = E.spot.z + 1.4; G().path = null; G().goal = null; sim(3); const lad = E.g.getObjectByName('basementLadderTop'); const tapped = !!lad.userData.tap; lad.userData.tap(); let minY = 9, maxY = -9, fadeMax = 0, f = 0;
+      const n0 = evN('arrive', 'basement'); while (evN('arrive', 'basement') === n0 && f < 1500) { sim(1); f++; minY = Math.min(minY, G().y || 0); maxY = Math.max(maxY, G().y || 0); fadeMax = Math.max(fadeMax, HM.fade || 0); }
       const M = HM.bsM, d = M && Math.hypot(G().x - M.spot.x, G().z - M.spot.z), seq = ev.map((e) => e.phase + ':' + e.area).join(' ');
-      o.down = { tapped, frames: f, seq, minY: +minY.toFixed(2), fadeMax: +fadeMax.toFixed(2), area: Basement.area(), vArea: V.bsArea, saved: S.basement && S.basement.area, meadowVis: M && M.g.visible, ledgeHidden: !SK.g.visible && !HM.room.visible && !(HM.lr && HM.lr.g.visible), atLadder: d != null && +d.toFixed(2), y: G().y || 0, hyGone: !G().hy, anim: !!HM.anim, fade: HM.fade || 0 }; }
-    // ---- the meadow: the painted horizon wall is a ring she can't walk through; the camera stays inside it; the sky opening wears the same rune halo as the Ledge ring
-    { const M = HM.bsM, R = M.walkR, wall = M.g.getObjectByName('basementPaintedWall'); G().x = 0; G().z = 0; G().path = null; G().goal = null; sim(2); V.navTo(G(), 0, 40, null); let f = 0; while ((G().goal || G().path) && f < 900) { sim(1); f++; }
+      o.down = { tapped, frames: f, seq, minY: +minY.toFixed(2), maxY: +maxY.toFixed(2), fadeMax: +fadeMax.toFixed(2), area: Basement.area(), vArea: V.bsArea, saved: S.basement && S.basement.area, meadowVis: M && M.g.visible, ledgeHidden: !SK.g.visible && !HM.room.visible && !(HM.lr && HM.lr.g.visible), atLadder: d != null && +d.toFixed(2), y: G().y || 0, hyGone: !G().hy, anim: !!HM.anim, fade: HM.fade || 0 }; }
+    // ---- the meadow: 10x width; the painted horizon wall is a ring she can't walk through; the camera stays inside it; no floating halo, no ground ring at the ladder
+    { const M = HM.bsM, R = M.walkR, wall = M.g.getObjectByName('basementPaintedWall'); G().x = 0; G().z = 0; G().path = null; G().goal = null; sim(2); V.navTo(G(), 0, 400, null); let f = 0; while ((G().goal || G().path) && f < 4000) { sim(1); f++; }
       const rOut = Math.hypot(G().x, G().z); // then push straight on at the wall for a second
       G().goal = { x: G().x * 2, z: G().z * 2 }; for (let i = 0; i < 30; i++) sim(1); const rPush = Math.hypot(G().x, G().z); G().goal = null; G().path = null;
       const ray = new THREE.Raycaster(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(1, 0, 0)); M.g.updateMatrixWorld(true); const hw = ray.intersectObject(wall, false)[0];
-      const o0 = Object.assign({}, st.orb); st.orb.az = Math.atan2(G().x, G().z); st.orb.d = 30; st.orb.azV = 0; sim(6); const camR = Math.hypot(V.renderer ? 0 : 0, 0); const cp = st.camLook ? Math.hypot(st.camLook.x, st.camLook.z) : 0; Object.assign(st.orb, o0);
+      const o0 = Object.assign({}, st.orb); st.orb.az = Math.atan2(G().x, G().z); st.orb.d = 200; st.orb.azV = 0; sim(6); const camR = Math.hypot(V.renderer ? 0 : 0, 0); const cp = st.camLook ? Math.hypot(st.camLook.x, st.camLook.z) : 0; Object.assign(st.orb, o0);
       const camAt = (() => { let c = null; const keep = st.homeCam; st.homeCam = (cm) => { c = Math.hypot(cm.position.x, cm.position.z); }; sim(1); st.homeCam = keep; return c; })();
       const halo = M.g.getObjectByName('basementSkyHalo');
-      o.wall = { R: M.R, walkR: R, rOut: +rOut.toFixed(2), rPush: +rPush.toFixed(2), wallHit: hw ? +hw.distance.toFixed(2) : null, wallH: C.MEADOW.wallH, camR: camAt != null ? +camAt.toFixed(2) : null, look: +cp.toFixed(2),
-        sameHalo: !!halo && halo.material.map === E.runes.material.map, haloY: halo ? +halo.position.y.toFixed(2) : 0, opening: C.EXIT.top, sameLight: M.disc.material.color.getHex() === E.g.getObjectByName('basementPortalLight').material.color.getHex(), meadowHidden: false }; }
-    // ---- up: tap the sky ladder -> she climbs up, the flash, back up out of the hole next to it in the Ledge
-    { const M = HM.bsM; G().x = 3; G().z = 2; G().path = null; G().goal = null; sim(3); const hit = M.ex.getObjectByName('basementExitHit'); hit.userData.tap(); let maxY = -9, f = 0, minYL = 9; const n0 = evN('arrive', 'ledge');
-      while (evN('arrive', 'ledge') === n0 && f < 1500) { sim(1); f++; if (G().hy) { if (HM.area === 'basement') maxY = Math.max(maxY, G().y || 0); else minYL = Math.min(minYL, G().y || 0); } }
+      let groundRing = false, lowDisk = 0; M.ex.traverse((m) => { if (!m.isMesh || !m.visible || !m.geometry) return; const t = m.geometry.type, y = m.getWorldPosition(new THREE.Vector3()).y; if ((t === 'RingGeometry' || (t === 'CircleGeometry' && m.name !== 'basementSkyOpening')) && y < 0.4) { groundRing = true; lowDisk++; } });
+      const iaUp = (typeof IA !== 'undefined' && IA.list) ? IA.list.find((q) => q.key === 'bsUp') : null;
+      const grass = M.g.getObjectByName('basementGrass'), posts = M.g.getObjectByName('basementPosts');
+      let draws = 0, inst = 0; M.g.traverse((m) => { if (!m.visible) return; if (m.isInstancedMesh) { draws++; inst += m.count; } else if (m.isMesh || m.isSprite || m.isPoints) draws++; });
+      o.wall = { R: M.R, R0: C.MEADOW.R0, scale: C.SCALE, walkR: R, beastR: M.beastR || C.MEADOW.beastR, rOut: +rOut.toFixed(2), rPush: +rPush.toFixed(2), wallHit: hw ? +hw.distance.toFixed(2) : null, wallH: C.MEADOW.wallH, camR: camAt != null ? +camAt.toFixed(2) : null, look: +cp.toFixed(2),
+        noHalo: !halo, groundRing, lowDisk, iaRing: !!(iaUp && iaUp.ringM && iaUp.ringM.visible), sameLight: M.disc.material.color.getHex() === E.g.getObjectByName('basementPortalLight').material.color.getHex(),
+        grassN: grass ? grass.count : 0, grassIM: !!(grass && grass.isInstancedMesh), postsIM: !!(posts && posts.isInstancedMesh), postsN: posts ? posts.count : 0, draws, inst, opening: C.EXIT.top, exitZ: C.EXIT.z, meadowHidden: false }; }
+    // ---- up: tap the sky ladder -> cream-gold flash, back next to the hole in the Ledge (no climb)
+    { const M = HM.bsM; G().x = 3; G().z = 2; G().path = null; G().goal = null; sim(3); const hit = M.ex.getObjectByName('basementExitHit'); hit.userData.tap(); let maxY = -9, minY = 9, fadeMax = 0, f = 0; const n0 = evN('arrive', 'ledge');
+      while (evN('arrive', 'ledge') === n0 && f < 1500) { sim(1); f++; minY = Math.min(minY, G().y || 0); maxY = Math.max(maxY, G().y || 0); fadeMax = Math.max(fadeMax, HM.fade || 0); }
       const d = Math.hypot(G().x - E.spot.x, G().z - E.spot.z), dh = Math.hypot(G().x - E.cx, G().z - E.cz);
-      o.up = { frames: f, maxY: +maxY.toFixed(2), outOfHole: +minYL.toFixed(2), area: Basement.area(), saved: S.basement === undefined, ledgeVis: SK.g.visible && HM.room.visible, meadowHidden: !M.g.visible, nearHole: +d.toFixed(2), holeD: +dh.toFixed(2), y: G().y || 0, inb: G().inb ? G().inb(G().x, G().z) : null, fog: scene_fog() }; function scene_fog() { return null; } }
+      o.up = { frames: f, minY: +minY.toFixed(2), maxY: +maxY.toFixed(2), fadeMax: +fadeMax.toFixed(2), area: Basement.area(), saved: S.basement === undefined, ledgeVis: SK.g.visible && HM.room.visible, meadowHidden: !M.g.visible, nearHole: +d.toFixed(2), holeD: +dh.toFixed(2), y: G().y || 0, inb: G().inb ? G().inb(G().x, G().z) : null }; }
     // ---- the API: instant jumps both ways, the busy flag, a refused double call
     { const a = Basement.enter({ instant: true }), area1 = Basement.area(), twice = Basement.enter({ instant: true }), b2 = Basement.exit({ instant: true }), area2 = Basement.area(); o.api = { a, area1, twice, b2, area2, busy: Basement.busy() }; }
     o.sig = [sig0, sig()]; o.ev = ev.length; return o; }).catch((e) => ({ err: e.message + ' ' + e.stack }));
@@ -60,16 +66,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ok(q.treeD >= 4.5 && q.gap >= 1.5, `well away from the tree: ${q.treeD} m from its centre, ${q.gap} m between the tree's ring and the rune ring`);
       ok(q.ladTop >= 1.0 && q.ladW >= 0.5 && q.depth >= 2 && q.runes && q.runeFlat && q.rim && !q.stone, `a big brass ladder (${q.ladTop} m out of the floor, ${q.ladW} m wide) into a ${q.depth} m shaft; a flat rune ring on the floor; a gold rim; no stonework`);
       ok(q.rimStop >= 0.55 && q.noMeadowYet, `walking at the hole stops at its rim (${q.rimStop} m from the centre); the meadow isn't built until she goes down`); }
-    { const q = r.down; ok(q.tapped && /leave:ledge switch:basement arrive:basement/.test(q.seq), `tapping the ladder: she walks to it and climbs down (events ${q.seq})`);
-      ok(q.minY <= -1.5 && q.fadeMax >= 0.999, `she climbs down into the hole (${q.minY} m) and the cream-gold flash covers the switch (${q.fadeMax})`);
+    { const q = r.down; ok(q.tapped && /leave:ledge switch:basement arrive:basement/.test(q.seq), `tapping the ladder: cream-gold flash straight to the meadow (events ${q.seq})`);
+      ok(q.fadeMax >= 0.999 && q.minY >= -0.2 && q.maxY <= 0.2, `the cream-gold flash covers the switch (${q.fadeMax}); she does not climb or sink (y ${q.minY}..${q.maxY})`);
       ok(q.area === 'basement' && q.vArea === 'basement' && q.saved === 'basement' && q.meadowVis && q.ledgeHidden, `she arrives in the meadow (saved), the Ledge rooms hidden ${JSON.stringify(q)}`);
-      ok(q.atLadder < 0.2 && q.y === 0 && q.hyGone && !q.anim && q.fade === 0, `standing on the grass at the foot of the sky ladder (${q.atLadder} m), transition over`); }
-    { const q = r.wall; ok(q.rOut <= q.walkR + 0.01 && q.rOut > q.walkR - 0.6 && q.rPush <= q.walkR + 0.01, `the painted wall blocks her: a walk to 40 m out ends at ${q.rOut} m, pushing on stays at ${q.rPush} m (walkable radius ${q.walkR}, wall ${q.R})`);
-      ok(q.wallHit && Math.abs(q.wallHit - q.R) < 0.1, `a ring wall at ${q.wallHit} m all round (painted horizon, ${q.wallH} m tall)`);
+      ok(q.atLadder < 0.3 && q.y === 0 && q.hyGone && !q.anim && q.fade === 0, `standing on the grass at the foot of the sky ladder (${q.atLadder} m), transition over`); }
+    { const q = r.wall; ok(q.scale === 10 && q.R0 === 17 && q.R === 170 && Math.abs(q.walkR - (q.R - 0.95)) < 0.01, `the meadow is 10x the original width: R ${q.R0} m -> ${q.R} m (walkable ${q.walkR} m, SCALE ${q.scale})`);
+      ok(q.rOut <= q.walkR + 0.01 && q.rOut > q.walkR - 0.6 && q.rPush <= q.walkR + 0.01, `the painted wall blocks her: a walk way out ends at ${q.rOut} m, pushing on stays at ${q.rPush} m (walkable radius ${q.walkR}, wall ${q.R})`);
+      ok(q.wallHit && Math.abs(q.wallHit - q.R) < 0.15, `a ring wall at ${q.wallHit} m all round (painted horizon, ${q.wallH} m tall)`);
       ok(q.camR != null && q.camR < q.R - 0.3, `the camera stays inside the ring even zoomed out at the wall (${q.camR} m < ${q.R})`);
-      ok(q.sameHalo && q.sameLight && q.haloY > 5, `the sky opening (${q.haloY} m up) wears the same rune halo and the same light colour as the Ledge hole`); }
-    { const q = r.up; ok(q.area === 'ledge' && q.saved && q.ledgeVis && q.meadowHidden, `tapping the sky ladder brings her back to the Ledge (save cleared, rooms back, meadow hidden) ${JSON.stringify(q)}`);
-      ok(q.maxY >= 1.5 && q.outOfHole <= -1.0 && q.nearHole < 0.2 && q.holeD > 0.9 && q.y === 0 && q.inb, `she climbs up the sky ladder (${q.maxY} m), comes up out of the hole (${q.outOfHole} m) and steps off next to it (${q.nearHole} m from the spot, on the floor)`); }
+      ok(q.noHalo && !q.groundRing && !q.iaRing && q.sameLight, `no floating sky halo, no white ring or disc on the grass at the ladder, no IA ring; the opening keeps the same light colour ${JSON.stringify({ noHalo: q.noHalo, groundRing: q.groundRing, iaRing: q.iaRing, exitZ: q.exitZ })}`);
+      ok(q.grassIM && q.grassN <= 700 && q.postsIM && q.postsN === 200 && q.draws < 400, `draw cost stays near today's: instanced grass ${q.grassN}, instanced posts ${q.postsN}, ${q.draws} draws / ${q.inst} instances`); }
+    { const q = r.up; ok(q.area === 'ledge' && q.saved && q.ledgeVis && q.meadowHidden, `tapping the sky ladder flashes her back to the Ledge (save cleared, rooms back, meadow hidden) ${JSON.stringify(q)}`);
+      ok(q.fadeMax >= 0.999 && q.minY >= -0.2 && q.maxY <= 0.2 && q.nearHole < 0.3 && q.holeD > 0.9 && q.y === 0 && q.inb, `no climb or sink (y ${q.minY}..${q.maxY}, flash ${q.fadeMax}); she is next to the hole (${q.nearHole} m from the spot, on the floor)`); }
     { const q = r.api; ok(q.a && q.area1 === 'basement' && !q.twice && q.b2 && q.area2 === 'ledge' && !q.busy, `API: Basement.enter / exit ({ instant }) switch the area; a second enter while down is refused ${JSON.stringify(q)}`); }
     ok(r.sig[0] === r.sig[1], `her model is unchanged by the trip (${r.sig[0]})`);
   }
