@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='5a0a9482';
+<script>window.HD_BUILD='07786100';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 5a0a9482</div>
-<script src="assets/vendor/three.min.js?v=5a0a9482"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 07786100</div>
+<script src="assets/vendor/three.min.js?v=07786100"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -21442,7 +21442,7 @@ const HomeMove = (() => {
 })();
 /* ---------- (Dominic t888u) IDLE COMBAT: her main idle activity, tethered through the Lumen Circle's centre slot.
    Pick a creature kind from the Idle Menu (src/idle_menu.js): she walks to the nearest one, fights it with the map's own combat (WorldGolems.engage:
-   pathing, swings, rolls, coins, XP, death), then re-targets the next nearest of that kind. Offline, the same fight is worked out with maths (rate()).
+   pathing, swings, rolls, coins, XP, death), then re-targets the next nearest live one of that kind in her area (SEARCH_M; she only waits at a spawn when none are live there). Offline, the same fight is worked out with maths (rate()).
    (Dominic 3 Dec: 'based on a timer ... progress while I'm away') REWARDS COME FROM ONE TIMER MODEL, NOT FROM THE FIGHT: while idle combat is on, every IDLE_CFG.TIMER.TICK_S seconds (and on return from any time away, from
    the saved S.idle.main.at timestamp) accrue() turns the elapsed real time into kills at the Idle Menu's own kills/h (IdleCombat.mainRate: Pack Hunt included) and pays them out in ONE batch: her Combat XP, coins, beast XP +
    captures (Beasts.settle), then the batch hook (IdleCombat.onBatch / window 'hd:idlebatch': Thread + Braid drops plug in there). The visible fight is only a visual (WorldGolems.die pays nothing while IdleCombat.visualOnly()).
@@ -21454,7 +21454,8 @@ const IDLE_CFG = {
   TASK: 'idle:combat:',   // LumenCircle task id prefix + creature kind
   LIST_M: 300,            // the enemy list shows kinds with one alive within this many metres of her
   LIST_MAX: 10,           // at most this many kinds in the list
-  CHAIN_M: 60,            // after a kill she re-targets the nearest of the kind within this of her
+  CHAIN_M: 60,            // close chain and the offline walk maths (count / spacing): the nearest of the kind within this of her
+  SEARCH_M: 300,          // after a kill (or if her target is dead / despawned / unreachable) she looks this far for the next live one of the kind before waiting on a respawn; same reach as LIST_M, the enemy-list area. Accrue / rate still use CHAIN_M
   ENGAGE_M: 180,          // a target closer than this is engaged at once (existing chase); farther she walks first (under WORLD_GOLEMS.DESPAWN_M 200)
   REPATH_S: 2.5,          // a long walk to a far target is re-planned at most this often
   LOW_HP: 0.35,           // fallback after a kill if IdleCombatSettings is missing (the live values are IDLE_COMBAT_SET.REST_BELOW / REST_TO)
@@ -21559,7 +21560,7 @@ const IdleCombat = (() => {
   // ---- start / stop ----
   function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
-    R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false;
+    R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false; R.skip = new Set();
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
     if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
   function stop(why) { const m = main(); if (!m) return false; try { accrue(Date.now(), 'force'); } catch (e) { console.error(e); } /* the time up to now still pays; nothing after */ st().main = null; R.tgt = null; R.restOn = false;
@@ -21570,29 +21571,34 @@ const IdleCombat = (() => {
   function setState(m, s, tgt) { const t = tgt === undefined ? m.target : tgt; if (m.state === s && m.target === t) return; m.state = s; m.target = t; fire(); }
 
   // send her at g: engage (existing chase) when close enough, otherwise walk toward it first
-  function go(g) { const m = main(), h = here(); if (!m || !g || !h) return; R.tgt = g; const d = distM(g, h);
-    if (d <= C.ENGAGE_M && WorldGolems.engage(g)) { setState(m, 'walking', g.id); return; }
-    if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(g.x, g.y, null, { noMark: true }); } finally { R.ours = false; } } setState(m, 'walking', g.id); }
-  function pick(m, h, r) { let best = null, bd = Infinity; for (const g of list()) { if (g.kind !== m.kind || g.dead > 0) continue; const d = distM(g, h); if (d <= r && d < bd) { bd = d; best = g; } } return best; }
-  function anyLeft(m, h, r) { return list().some((g) => g.kind === m.kind && distM(g, h) <= r); }
+  function okTgt(m, g) { if (!g || g.dead > 0 || g.kind !== m.kind) return false; if (g.beast || g.ally || g.friendly) return false; return list().indexOf(g) >= 0; } // live, of her kind, not a beast / ally, still on the map
+  function pick(m, h, r, skip) { let best = null, bd = Infinity; for (const g of list()) { if (!okTgt(m, g) || (skip && skip.has(g))) continue; const d = distM(g, h); if (d <= r && d < bd) { bd = d; best = g; } } return best; }
+  // the next live one of the kind: nearest to her in the area, then nearest to her anchor if she is still in that area (the LIST_M / SEARCH_M leash)
+  function nextLive(m, h, skip) { const g = pick(m, h, C.SEARCH_M, skip); if (g) return g; const back = pick(m, [m.anchor.x, m.anchor.y], C.SEARCH_M, skip); return (back && distM(back, h) <= C.SEARCH_M) ? back : null; }
+  function go(g, skip) { const m = main(), h = here(); if (!m || !g || !h) return; skip = skip || R.skip || (R.skip = new Set());
+    if (skip.size > 16) { R.tgt = null; return setState(m, 'waiting', null); } // a stack of unreachable targets: wait rather than loop
+    R.tgt = g; const d = distM(g, h);
+    if (d <= C.ENGAGE_M && WorldGolems.engage(g)) { skip.clear(); setState(m, 'walking', g.id); return; }
+    if (d <= C.ENGAGE_M) { skip.add(g); R.tgt = null; const n = nextLive(m, h, skip); if (n) return go(n, skip); return setState(m, 'waiting', null); }
+    if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; let P = null; try { P = Explore.goTo(g.x, g.y, null, { noMark: true }); } finally { R.ours = false; }
+      if (!P) { skip.add(g); R.tgt = null; const n = nextLive(m, h, skip); if (n) return go(n, skip); return setState(m, 'waiting', null); } }
+    setState(m, 'walking', g.id); }
 
   // ---- each map frame (after WorldGolems.tick) ----
   function tick(dt) { const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
-    if (w.kills !== R.lastKills) { R.lastKills = w.kills; const g = R.tgt; if (g && g.dead > 0 && g.kind === m.kind) { R.deaths = 0; R.tgt = null; } } // (visual only: a visible kill pays nothing, the timer does: accrue())
+    if (w.kills !== R.lastKills) { R.lastKills = w.kills; R.deaths = 0; R.tgt = null; R.walkT = 0; if (R.skip) R.skip.clear(); } // (visual only: a visible kill pays nothing, the timer does: accrue())
     if (w.dying > 0) { if (!R.dWas) { R.dWas = true; R.deaths++; if (C.DEATH_STOP > 0 && R.deaths >= C.DEATH_STOP) return stop('strong'); } return setState(m, 'dead', null); } R.dWas = false;
-    if (w.eng && w.tgt) { if (w.tgt.kind !== m.kind) return; R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); }
+    if (w.eng && w.tgt) { if (!okTgt(m, w.tgt)) { WorldGolems.disengage(); } else { R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); } }
     // (Dominic 2 Dec: 'start back at their ledge requiring them to run back to where they were in combat') she died and is back at her Ledge: on idle she runs back on her own to where she fell (WorldGolems.W.back, set at death), then the normal chain takes over
     { const bk = w.back; if (bk && bk.idle) { if (pick(m, h, C.CHAIN_M) || distM(bk, h) <= C.BACK_ARRIVE_M) w.back = null; else { if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(bk.x, bk.y, null, { noMark: true }); } finally { R.ours = false; } } return setState(m, 'walking', null); } } }
     const F = w.F; if (F) { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.shouldRest) { R.restOn = IdleCombatSettings.shouldRest(F.hp, F.max, R.restOn); if (R.restOn) return setState(m, 'resting', null); } else if (R.restOn || F.hp < C.LOW_HP * F.max) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); } }
-    // a far target she is walking to: engage once in range, keep walking otherwise
-    if (R.tgt && R.tgt.dead <= 0 && R.tgt.kind === m.kind) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); } else return go(R.tgt); }
-    const g = pick(m, h, C.CHAIN_M); if (g) return go(g);
-    if (anyLeft(m, h, C.CHAIN_M)) return setState(m, 'waiting', null);
-    // none near her: if she is away from the anchor (reload / walked off), head back there; else stop
-    const back = pick(m, [m.anchor.x, m.anchor.y], C.LIST_M); if (back && distM(back, h) <= C.LIST_M) return go(back);
-    return setState(m, 'waiting', null); } // (nothing of the kind loaded near her: the visual waits, the timer keeps paying)
+    // drop a target that died, despawned, or was marked unreachable; keep walking / engage a still-good one
+    if (R.tgt && (!okTgt(m, R.tgt) || (R.skip && R.skip.has(R.tgt)))) R.tgt = null;
+    if (R.tgt) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); R.tgt = null; } else return go(R.tgt); }
+    const g = nextLive(m, h, R.skip); if (g) return go(g);
+    return setState(m, 'waiting', null); } // (nothing of the kind live in her area: the visual waits at the spawn, the timer keeps paying)
 
   // ---- THE TIMER MODEL: one per-hour rate (the Idle Menu's own), paid out in batches ----
   const MODES = {}; // other idle activities that ride this same timer (src/idle_mine.js registers 'mining'): { rate(m, away), credit(m, ms, away, extra) -> batch, tick(m, dt), stop(m, why) -> true if it said its own toast }
