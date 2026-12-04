@@ -1,0 +1,54 @@
+{
+ "frames": 8,
+ "cell": [
+  128,
+  96
+ ],
+ "size": [
+  1024,
+  512
+ ],
+ "species": [
+  {
+   "slug": "pipwing",
+   "aspect": 1.063,
+   "fill": [
+    0.766,
+    0.958
+   ]
+  },
+  {
+   "slug": "lumenkite",
+   "aspect": 0.935,
+   "fill": [
+    0.672,
+    0.958
+   ]
+  },
+  {
+   "slug": "heartfin",
+   "aspect": 0.8,
+   "fill": [
+    0.578,
+    0.958
+   ]
+  },
+  {
+   "slug": "glasslance",
+   "aspect": 1.089,
+   "fill": [
+    0.781,
+    0.958
+   ]
+  },
+  {
+   "slug": "rimsprite",
+   "aspect": 0.957,
+   "fill": [
+    0.688,
+    0.958
+   ]
+  }
+ ],
+ "wingK": 3.2
+}
