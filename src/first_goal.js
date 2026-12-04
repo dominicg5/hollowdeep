@@ -1,6 +1,6 @@
 /* ---------- (Dominic 4 Dec: a new player is not dropped on a bare floor with nothing to do) THE FIRST GOAL: one light hint after Begin, "mine your first ore", shown as
    a small card on the Colossus map and on the Ledge until some ore is mined (Mining XP above 0, by hand, by the drill or idle). Saved as S.goal = { id, done };
-   only a NEW save gets one (FirstGoal.seed, from newState()), so an existing save never sees it. The card waits while the Welcome modal (or any modal) is open.
+   only a NEW save gets one (FirstGoal.seed, from init / resetSave), so an existing save never sees it. The card waits while the Welcome modal (or any modal) is open.
    Every line of text and the card's place are in FIRST_GOAL. FirstGoal.show() / done() / dismiss() / state(); the game events hd:firstgoal { state: 'show' | 'done' | 'dismissed' }. ---------- */
 const FIRST_GOAL = {
   ID: 'mine',

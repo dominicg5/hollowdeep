@@ -5,9 +5,9 @@
                         so she and the creature both read; a creature already beside or behind her leaves the camera alone
    Everything is in FIGHT_CAM. Pure maths on her map position and the creature's; nothing else in the game changes. FightCam.step(dt, ex, here, ws) -> { mul, tilt }. ---------- */
 const FIGHT_CAM = {
-  REF_SIZE_M: 1.4,        // a creature this size (m) or smaller needs no pull-back
-  PULL_PER_M: 0.22,       // extra distance (x) per metre of creature size above REF_SIZE_M
-  PULL_MAX: 1.7,          // the farthest pull-back (x the player's zoom)
+  REF_SIZE_M: 1.0,        // a creature this size (m) or smaller needs no pull-back
+  PULL_PER_M: 0.4,        // extra distance (x) per metre of creature size above REF_SIZE_M
+  PULL_MAX: 1.85,         // the farthest pull-back (x the player's zoom)
   TILT_UP: 0.12,          // extra camera tilt (rad, a higher look-down) at full pull-back
   EASE_S: 0.45,           // seconds to ease the pull-back in / out
   FIGHT_RANGE_M: 22,      // only a fight this close counts

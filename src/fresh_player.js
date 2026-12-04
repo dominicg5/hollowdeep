@@ -1,6 +1,6 @@
 /* ---------- (Dominic 4 Dec: 'based on your review I would clean those items up for a fresh player') the FRESH PLAYER's first minutes. Every number and every line of
    text is in FRESH_PLAYER; nothing here touches an existing save except the owner gating, which is a CSS class.
-   FreshPlayer.seed(s)         the new-save kit, called by newState() in src/game.js (never for a loaded save): a modest start of coins, the Ledge drill's bit and some coal, no tether
+   FreshPlayer.seed(s)         the new-save kit, called from init() / resetSave() in src/ui.js and src/game.js (never from newState() or load()): a modest start of coins, the Ledge drill's bit and some coal, no tether
                                coil and no tether-meter total (the tether-ports branch shelves tether meters), Real time unless this is the owner's device
    FreshPlayer.welcomeHTML()   the Welcome modal, written for the game as it is now (the Colossus map, her Ledge, Mining, Smithing, Combat, Beasts, the Idle Menu, the Hollow)
    FreshPlayer.owner()         the owner device (IdleSlots.owner(): the SHA-256 code check in src/idle_combat.js, never the code itself); the <html> class hdOwner shows the

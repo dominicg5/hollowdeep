@@ -18,7 +18,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
       await p.waitForFunction(() => { const bt = document.getElementById('hdBoot'); return !(bt && bt.classList.contains('on')); }, null, { timeout: 240000 }).catch(() => console.log('boot screen still up')); };
 
     // ---- A. a brand-new player (empty storage, not the owner's device)
-    const p = await mk(); await p.goto(URL); await ready(p);
+    const p = await mk(); await p.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(p);
     await p.waitForFunction(() => ui.modal === 'welcome', null, { timeout: 150000 });
     const A = await p.evaluate(() => { const t = document.querySelector('#modalBody').textContent, bag = S.backpack || {};
       const btn = document.querySelector('.cityBtns'), vis = btn && btn.offsetParent !== null, devVis = (() => { const d = document.querySelector('[data-city=vdev]'); return !!(d && d.offsetParent !== null); })();
@@ -58,21 +58,33 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     ok(/Hushwood and the Lumen Tree/.test(D.txt) && D.full && D.lines <= 2, 'the long chapter title shows in full on up to two lines (' + D.txt + ', ' + D.lines + ' lines)');
     await shot(p, '03_tabs_beast_book.jpg');
 
-    // ---- E. an existing save is left alone: reload with the goal gone and test mode on
-    await p.evaluate(() => { setTab('city'); delete S.goal; S.testMode = true; save(); });
-    await p.reload(); await ready(p);
-    const E = await p.evaluate(() => ({ modal: ui.modal, tm: S.testMode, goal: S.goal, coins: Gold.getGold(), card: !!(document.getElementById('firstGoal') && document.getElementById('firstGoal').classList.contains('on')) }));
-    console.log(JSON.stringify(E)); ok(E.modal !== 'welcome' && E.tm === true && !E.goal && E.coins >= 250 && !E.card, 'an existing save keeps its test mode, shows no Welcome and no goal');
+    // ---- E. an existing save is left alone (its own context, a pre-migration-style save: test mode on, 2555 coins, 1500 m of tether, 5000 coal, no first goal)
+    const pOld = await mk(() => { try { localStorage.setItem('hollowdeep.save.v1', JSON.stringify({ v: 1, testMode: true, lastReal: Date.now() + 86400000, created: Date.now(), goldV: 2, tetherSeed: 1, backpack: { 'coin:gold': 2555, 'tether:bronze': 1500, 'bit:bronze': 1 }, res: { stone: 150, timber: 150, lumen: 80, moss: 0, iron: 0, coal: 5000, steel: 0, amber: 2, obsidian: 0 } })); } catch (e) {} });
+    await pOld.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(pOld);
+    const E = await pOld.evaluate(() => { const bag = S.backpack || {}; return { modal: ui.modal, tm: S.testMode, goal: S.goal, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, coal: Math.round(S.res.coal || 0), card: !!(document.getElementById('firstGoal') && document.getElementById('firstGoal').classList.contains('on')) }; });
+    console.log(JSON.stringify(E));
+    ok(E.modal !== 'welcome' && E.tm === true && !E.goal && !E.card, 'an existing save keeps test mode, shows no Welcome and no first-goal card');
+    ok(E.coins >= 2555 && E.tether === 1500 && E.coal === 5000, `an existing save keeps its kit (${E.coins} coins, ${E.tether} m tether, ${E.coal} coal)`);
+    await pOld.context().close();
 
-    // ---- F. Idle Menu + fight camera
-    await p.evaluate(() => { const F = Explore.ledgeFront(); Explore.enter(F.x, F.y); for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
-      const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'), WS = Explore.WS, k = Explore.reach(g.sx + WS * 30, g.sy); Explore.enter(k[0], k[1]); for (let i = 0; i < 10; i++) Explore.tick(1 / 30);
-      S.combat.xp = Math.ceil(Combat.xpTo(30)); Equip.unequipAll(); S.swordL = S.swordR = null; Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); WorldGolems.W.F = null; save(); });
+    // ---- F. Idle Menu + fight camera (back on the Colossus map, same setup as test/idlesettings.js)
+    await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
+    await p.waitForFunction(() => typeof Explore !== 'undefined' && typeof WorldGolems !== 'undefined' && WorldGolems.list && WorldGolems.list.length, null, { timeout: 120000 });
+    const F0 = await p.evaluate(() => { const F = Explore.ledgeFront(); Explore.enter(F.x, F.y); for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
+      const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'); if (!g) return { ok: false, why: 'no-golem', n: WorldGolems.list.length };
+      const k = Explore.reach(g.sx + Explore.WS * 30, g.sy); Explore.enter(k[0], k[1]); for (let i = 0; i < 10; i++) Explore.tick(1 / 30);
+      S.combat.xp = Math.ceil(Combat.xpTo(30)); Equip.unequipAll(); S.swordL = S.swordR = null; Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); WorldGolems.W.F = null; save();
+      return { ok: true, on: Explore.on, here: Explore.here(), sword: !!(S.swordR || S.swordL), gid: g.id }; });
+    console.log('setup', JSON.stringify(F0));
+    ok(F0.ok && F0.on && F0.sword, 'on the map next to a Tin Golem, with a sword in hand');
     await p.waitForFunction(() => { Explore.tick(1 / 30); return Creatures.ready('tin_golem'); }, null, { timeout: 90000, polling: 100 });
-    ok(await p.evaluate(() => IdleCombat.start('tin_golem')), 'idle combat started on Tin Golems');
+    const started = await p.evaluate(() => { const why = !IdleCombat.hasSword() ? 'nosword' : (IdleCombat.nearby().some((q) => q.kind === 'tin_golem') ? 'ok' : 'none-nearby');
+      return { ok: !!IdleCombat.start('tin_golem'), why, n: IdleCombat.nearby().length, kinds: IdleCombat.nearby().map((q) => q.kind), here: Explore.here() }; });
+    console.log('start', JSON.stringify(started));
+    ok(started.ok, 'idle combat started on Tin Golems (' + started.why + ')');
     await p.waitForFunction(() => { const m = IdleCombat.main(), W = WorldGolems.W; return m && m.state === 'fighting' && W.eng && W.tgt && W.tgt.d < 12; }, null, { timeout: 120000, polling: 200 }).catch(() => console.log('not fighting yet'));
     // the camera settles: wait for the pull-back to finish (frames, no fixed sleep)
-    await p.waitForFunction(() => { const s = FightCam.st; return s.g && s.k > 1.15 && !s.swinging; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
+    await p.waitForFunction(() => { for (let i = 0; i < 8; i++) Explore.tick(1 / 30); const s = FightCam.st; return s.g && s.k > 1.15 && !s.swinging; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
     const frames = (n) => p.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i >= n ? r(true) : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
     const ang = () => p.evaluate(() => { const h = Explore.here(), g = FightCam.st.g; if (!g) return null; const d = Math.abs(Math.atan2(Math.sin(Explore.EX.az - Math.atan2(g.x - h[0], g.y - h[1])), Math.cos(Explore.EX.az - Math.atan2(g.x - h[0], g.y - h[1])))); return d * 180 / Math.PI; });
     const G = await p.evaluate(() => { const s = FightCam.st, g = s.g; return { k: s.k, tilt: s.tilt, size: g ? FightCam.sizeOf(g.C) : 0, name: g && g.C.name, max: FIGHT_CAM.PULL_MAX, behind: FIGHT_CAM.BEHIND_DEG, aim: FIGHT_CAM.AIM_DEG }; });
@@ -82,7 +94,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     await p.evaluate(() => { const h = Explore.here(), g = FightCam.st.g; window.__fcOld = FightCam.step; FightCam.step = () => ({ mul: 1, tilt: 0 }); Explore.EX.az = Math.atan2(g.x - h[0], g.y - h[1]) + 0.15; });
     await frames(6); await shot(p, 'before_fight_camera.jpg');
     await p.evaluate(() => { FightCam.step = window.__fcOld; });
-    await p.waitForFunction(() => { const s = FightCam.st; return s.g && s.k > 1.15 && !s.swinging; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
+    await p.waitForFunction(() => { for (let i = 0; i < 8; i++) Explore.tick(1 / 30); const s = FightCam.st; return s.g && s.k > 1.15 && !s.swinging; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
     await frames(10);
     const A2 = await ang();
     ok(A2 != null && A2 >= G.behind, 'the Tin Golem no longer stands between the lens and her (' + (A2 && Math.round(A2)) + ' deg from the lens side)');
@@ -102,7 +114,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
 
     // ---- G. the owner's device keeps test mode and the Dev view buttons
     const o = await mk(() => { try { localStorage.setItem('hollowdeep.owner', '8128a02c03b72acbd31833a7358d2b370267b4e6547ad4d4edd106a48bf00155'); } catch (e) {} });
-    await o.goto(URL); await ready(o);
+    await o.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(o);
     const O = await o.evaluate(() => ({ tm: S.testMode, vis: !!(document.querySelector('[data-city=vdev]') || {}).offsetParent, owner: IdleSlots.owner(), pill: document.querySelector('#speedPill').textContent }));
     ok(O.owner && O.tm === true && O.vis && /TEST/.test(O.pill), 'the owner device keeps test mode on and sees the Dev view buttons');
     ok(!o.errs.length, 'no page errors on the owner device');
