@@ -43,7 +43,7 @@ const Basement = (() => {
   function sv() { return typeof S !== 'undefined' && S ? S : null; }
   function area() { const s = sv(); return s && s.basement && s.basement.area === 'basement' ? 'basement' : 'ledge'; }
   function saveArea(a) { const s = sv(); if (!s) return; if (a === 'basement') s.basement = { v: C.V, area: 'basement' }; else delete s.basement; if (typeof save === 'function') save(); }
-  function emit(area, phase, instant) { try { window.dispatchEvent(new CustomEvent('hd:basement', { detail: { area, phase, instant: !!instant } })); } catch (e) {} }
+  function emit(area, phase, instant) { try { window.dispatchEvent(new CustomEvent('hd:basement', { detail: { area, phase, instant: !!instant } })); } catch (e) {} if (typeof BasementMap !== 'undefined' && BasementMap.sync) BasementMap.sync(); }
   function attach(h) { HOOK = h; }
   function enter(o) { return !!(HOOK && HOOK.go('basement', o || {})); }
   function exit(o) { return !!(HOOK && HOOK.go('ledge', o || {})); }
