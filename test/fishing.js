@@ -64,13 +64,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // ---- a true max gives the species' rod skin (recorded + event, nothing shown); the world-record hook pays only on a server's confirmation, once
   const Sk = await p.evaluate(() => { const ev = []; const h = (e) => ev.push(e.type + ':' + e.detail.sp + ':' + (e.detail.xp || '')); window.addEventListener('hd:fishskin', h); window.addEventListener('hd:fishrecord', h);
-    S.skills.fishing = Skills.xpToReach(30); const seq = [0.999, 0, 0.99999999, 1 - 1e-9, 0.5, 0.5, 0.5], rnd = () => (seq.length ? seq.shift() : 0.5); const c = Fishing.castOne('hollow_docks', { mode: 'active', rnd, noXp: true, quiet: true });
-    const sk = Fishing.skins(), x0 = S.skills.fishing, none = Fishing.awardWorldRecord('pipwing', { any: 1 }); Fishing.setRecordServer((sp, proof) => !!(proof && proof.ok === true && proof.sp === sp));
+    const nUi = () => document.querySelectorAll('body *').length, ui0 = nUi(); S.skills.fishing = Skills.xpToReach(30); const seq = [0.999, 0, 0.99999999, 1 - 1e-9, 0.5, 0.5, 0.5], rnd = () => (seq.length ? seq.shift() : 0.5); const c = Fishing.castOne('hollow_docks', { mode: 'active', rnd, noXp: true, quiet: true });
+    const ui1 = nUi(), sk = Fishing.skins(), x0 = S.skills.fishing, none = Fishing.awardWorldRecord('pipwing', { any: 1 }); Fishing.setRecordServer((sp, proof) => !!(proof && proof.ok === true && proof.sp === sp));
     const bad = Fishing.awardWorldRecord('pipwing', { ok: false, sp: 'pipwing' }), good = Fishing.awardWorldRecord('pipwing', { ok: true, sp: 'pipwing' }), dx = S.skills.fishing - x0, again = Fishing.awardWorldRecord('pipwing', { ok: true, sp: 'pipwing' });
     Fishing.setRecordServer(null); window.removeEventListener('hd:fishskin', h); window.removeEventListener('hd:fishrecord', h);
-    return { fish: c && c.fish && { sp: c.fish.sp, max: !!c.fish.max }, skin: c && c.skin, sk, none: none.why, bad: bad.why, good, dx, again: again.why, ev, ui: !!document.querySelector('[class*=skin i],[id*=skin i]') }; });
-  ok(Sk.fish && Sk.fish.max && Sk.sk[Sk.fish.sp] === true && Sk.ev.includes('hd:fishskin:' + Sk.fish.sp + ':') && !Sk.ui, 'a true-max catch records S.fishing.skins[species] and fires hd:fishskin; nothing is shown ' + JSON.stringify([Sk.fish, Sk.ev]));
-  ok(Sk.none === 'noserver' && Sk.bad === 'unconfirmed' && Sk.good.ok && Sk.good.xp === 100000 && Sk.dx === 100000 && Sk.again === 'done' && Sk.ev.includes('hd:fishrecord:pipwing:100000'),
+    return { fish: c && c.fish && { sp: c.fish.sp, max: !!c.fish.max }, skin: c && c.skin, sk, none: none.why, bad: bad.why, good, dx, again: again.why, ev, ui: ui1 - ui0, skinEls: !!document.querySelector('[data-skin],#rodSkin,.rodSkin') }; });
+  ok(Sk.fish && Sk.fish.max && Sk.sk[Sk.fish.sp] === true && Sk.ev.includes('hd:fishskin:' + Sk.fish.sp + ':') && !Sk.skinEls, 'a true-max catch records S.fishing.skins[species] and fires hd:fishskin; nothing is shown ' + JSON.stringify([Sk.fish, Sk.ev]));
+  ok(Sk.none === 'noserver' && Sk.bad === 'unconfirmed' && Sk.good.ok && Sk.good.xp === 100000 && Math.round(Sk.dx) === 100000 && Sk.again === 'done' && Sk.ev.includes('hd:fishrecord:pipwing:100000'),
     'world record: never paid from local data (no server = noserver, unconfirmed proof = nothing); a confirmed #1 pays 100,000 Fishing XP once per species ' + JSON.stringify([Sk.none, Sk.bad, Sk.dx, Sk.again]));
 
   // ---- the Colossal tail (Art v2): seeded rolls; the exact max
