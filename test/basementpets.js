@@ -64,7 +64,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(CE.n === 20 && CE.back === CE.owned, 'ceiling stops the meadow at the table value, and lifts back ' + JSON.stringify(CE));
 
   // ---- the map: pins live, zoom buttons, pinch, pan, tap to walk
-  await E(() => { CharView.bsWalkTo(0, -14); }); for (let i = 0; i < 20; i++) { await sim(60); if (!(await E(() => CharView.st.pg))) break; }
+  await E(() => { CharView.bsWalkTo(0, -14); }); for (let i = 0; i < 80; i++) { await sim(60); if (!(await E(() => CharView.st.pg))) break; }
+  const atMap = await E(() => ({ x: CharView.st.gnd.x, z: CharView.st.gnd.z, pg: !!CharView.st.pg }));
+  ok(Math.hypot(atMap.x, atMap.z + 14) < 3 && !atMap.pg, 'she is at the ladder foot before the map tests ' + JSON.stringify(atMap));
   await E(() => { BasementMap.open(); });
   const M0 = await E(() => { const cv = document.querySelector('#bsMap canvas'), r = cv.getBoundingClientRect(); const pins = BasementMap.beasts(); return { open: BasementMap.openOn, pins: pins.length, list: BasementPets.list().length, zoom: BasementMap.view().zoom, w: r.width, buttons: [...document.querySelectorAll('#bsMap .bsZoom button')].map((x) => x.dataset.act).join() }; });
   ok(M0.open && M0.pins === M0.list && M0.zoom === 1 && M0.buttons === 'out,fit,me,in', 'Basement map: a pin for all ' + M0.pins + ' residents, whole meadow at zoom 1, buttons ' + JSON.stringify(M0));
@@ -79,11 +81,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const c = M0.w / 2;
   await PT('pointerdown', 1, c - 30, c); await PT('pointerdown', 2, c + 30, c); await PT('pointermove', 1, c - 60, c); await PT('pointermove', 2, c + 60, c); await PT('pointerup', 1, c - 60, c); await PT('pointerup', 2, c + 60, c);
   const Zp = await E(() => BasementMap.view().zoom); ok(Zp > 1.8 && Zp < 2.2, 'pinch out doubles the zoom (' + Zp.toFixed(2) + ')');
-  const still = await E(() => ({ open: BasementMap.openOn, pg: !!CharView.st.pg })); ok(still.open && !still.pg, 'a pinch is not a tap: the map stays open, no walk');
+  const still = await E(() => ({ open: BasementMap.openOn, pg: !!CharView.st.pg })); ok(still.open && !still.pg, 'a pinch is not a tap: the map stays open, no walk ' + JSON.stringify(still));
   await E(() => BasementMap.setView({ zoom: 5, x: 0, z: 0 })); const v0 = await E(() => BasementMap.view());
   await PT('pointerdown', 1, c, c); await PT('pointermove', 1, c + 20, c + 5); await PT('pointermove', 1, c + 60, c + 20); await PT('pointerup', 1, c + 60, c + 20);
   const v1 = await E(() => BasementMap.view()); ok(v1.x < v0.x - 3 && v1.z < v0.z - 1 && Math.abs((v0.x - v1.x) - 60 / v0.s) < 1, 'drag pans when zoomed in (view moved ' + (v1.x - v0.x).toFixed(1) + ', ' + (v1.z - v0.z).toFixed(1) + ' m)');
-  const still2 = await E(() => ({ open: BasementMap.openOn, pg: !!CharView.st.pg })); ok(still2.open && !still2.pg, 'a drag is not a tap');
+  const still2 = await E(() => ({ open: BasementMap.openOn, pg: !!CharView.st.pg })); ok(still2.open && !still2.pg, 'a drag is not a tap ' + JSON.stringify(still2));
   const zs = await E(() => BasementMap.setView({ zoom: 16, x: 999, z: 999 })); ok(Math.hypot(zs.x, zs.z) <= 170 * (1 - 1 / 16) + 0.01, 'the view cannot be panned off the meadow');
   // tap a point: she walks there and the map closes
   await E(() => BasementMap.setView({ zoom: 1, x: 0, z: 0 })); const tgt = { x: -45, z: 30 };
