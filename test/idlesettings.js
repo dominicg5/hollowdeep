@@ -62,13 +62,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { IdleCombatSettings.set({ waitHp: true, restTo: 0.8 }); IdleMenu.view('cset'); });
   await shot('02_sheet_hp.jpg');
   ok(C.changed && C.changed.waitHp === true && C.changed.restTo === 0.7 && !('eatFood' in C.changed), 'set() persists in memory and fires hd:idlesettings');
-  await p.evaluate(() => { IdleCombatSettings.set({ waitHp: true, restTo: 0.7 }); S.idle.settings.eatFood = true; S.idle.settings.foodId = 'food:common'; S.idle.settings.v = 1; IdleCombat.hold(true); localStorage.setItem(CONFIG.saveKey, JSON.stringify(S)); }); // an old v1 save, written as-is that had the vault-eat box on
+  await p.evaluate(() => IdleCombatSettings.set({ waitHp: true, restTo: 0.7 }));
+  // an old v1 save that had the vault-eat box on: migrate() drops eatFood / foodId and keeps the rest
+  const MG = await p.evaluate(() => { const old = { idle: { v: 1, main: null, last: null, settings: { v: 1, waitHp: false, restTo: 0.6, eatFood: true, foodId: 'food:common' } } }; IdleCombatSettings.migrate(old); return old.idle.settings; });
+  ok(MG.v === 2 && !('eatFood' in MG) && !('foodId' in MG) && MG.waitHp === false && MG.restTo === 0.6, 'v1 -> v2 migration removes the eat-from-vault keys and keeps the HP settings ' + JSON.stringify(MG));
 
   await p.evaluate(() => { IdleCombat.hold(true); save(); });
   await p.reload(); await boot();
   const C2 = await p.evaluate(() => { const s = IdleCombatSettings.get(), q = S.idle.settings; return { s, saved: !!(S.idle && S.idle.settings), old: ('eatFood' in q) || ('foodId' in q), v: q.v, main: !!(IdleCombat.main() && IdleCombat.main().mode === 'combat') }; });
   console.log(JSON.stringify(C2));
-  ok(C2.saved && C2.s.waitHp === true && C2.s.restTo === 0.7 && !C2.old && C2.v === 2, 'settings persist across reload (S.idle.settings); the v1 eatFood / foodId keys are migrated away');
+  ok(C2.saved && C2.s.waitHp === true && C2.s.restTo === 0.7 && !C2.old && C2.v === 2, 'settings persist across reload (S.idle.settings, v2, no eat keys)');
 
   // D. wait-for-HP: rest below the rest value, stay resting under the threshold, resume at the threshold (hd:idle)
   const D = await p.evaluate(async () => {
