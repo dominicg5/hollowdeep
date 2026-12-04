@@ -1,3 +1,5 @@
+/* ---------- NOT IN THE BUILD. Placeholder Stringer screen only.
+   Dominic (4 Dec): Art will design the menus, buttons, food icons and rarity trim. This file is kept for reference and is not listed in build.sh, so FishStringer is undefined in a normal session. ---------- */
 /* ---------- The Fishing Stringer screen (design: fish_size_food_v3.md section 5). A modal: the Food Pouch (portions by rarity), the stringer grouped by species
    (count, grade mix, biggest on the string, record, total lb as flavour, rarity breakdown), tap a species for its fish heaviest first, Process one / all, Feed a beast.
    FishStringer.open() is the entry point; no menu button points at it until Fly Fishing exists. ---------- */

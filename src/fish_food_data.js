@@ -1,8 +1,10 @@
 /* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md, 4 Dec 2026, approved by Dominic).
    Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species; rarity sets POTENCY (Bond XP / heal per portion);
    Fishing level only nudges the weight roll toward the heavy end (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here.
-   Logic is src/fish_food.js, the stringer screen is src/fish_stringer_ui.js. Nothing here depends on Fly Fishing: the cast loop will call FishFood.roll() + FishFood.catchFish() later.
-   SITES mirrors the ids from the (unpushed) fishing-sites branch (spot ids fish_*); the Hollow rim has two fish lists in the design (A and B), both on the one rim slot. ---------- */
+   Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
+   Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
+   Nothing here depends on Fly Fishing: the cast loop will call FishFood.roll() + FishFood.catchFish() later.
+   SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow rim has two fish lists in the design (A and B), both on the one rim slot. ---------- */
 const FISH_FOOD = {
   SAVE: 'fishFood', V: 1,
   RARITY: { // potency per PORTION: Bond XP when fed to a beast, heal as a fraction of her max HP when eaten in combat
@@ -29,7 +31,14 @@ const FISH_FOOD = {
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten through the cap
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
   FULL_BELLY: { id: 'full_belly', per: 0.05 },   // Beast tree: fish heal +5% more per rank (dormant; still inside the 15% fight cap)
-  RECORD_TOAST: 'New record',
+  // Cooking (skill not built): cook() maps raw grade -> cooked portions. YIELD is 1 at every cooking level for now (placeholder).
+  COOK: {
+    SKILL: 'cooking',
+    LEVEL_MIN: 1,
+    YIELD: 1,
+    PORTIONS: { small: 1, medium: 2, large: 4, trophy: 7, colossal: 10 },
+  },
+  RECORD_TOAST: 'New record', // not shown: Art will own record toasts and the Stringer UI
   // sites (ids mirror the fishing-sites branch); `sub` splits the Hollow rim's two lists
   SITES: {
     hollow_rim_a: { id: 'hollow_rim_a', site: 'hollow_rim', spot: 'fish_hollow_rim', name: 'Hollow rim A' },
