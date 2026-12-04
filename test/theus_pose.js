@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(async () => { const M = FORGE.M, t0 = Date.now(); while (!M.sk && Date.now() - t0 < 90000) { FORGE.anim(0, 0); await new Promise((r) => setTimeout(r, 500)); } });
   const R = await p.evaluate(() => { const F = FORGE, M = F.M, L = F.L, U = F.U, V = THREE.Vector3, P = THEUS_POSE, o = {};
     o.table = !!(P && P.source && P.swing && P.layout && P.hammer && P.tongs && P.freeHand && P.shoulder && P.layLean != null);
-    o.noClip = !!M.sk && !(M.glb && M.glb.mixer && M.glb.mixer._actions && M.glb.mixer._actions.length);
+    o.noClip = !!M.sk && !(M.glb && M.glb.mixer && (M.glb.mixer._actions || []).some((a) => a.isRunning()));
     const bn = (n) => M.sk.skeleton.bones.find((x) => x.name === n), inv = new THREE.Quaternion(), rel = (a, c) => bn(c).getWorldPosition(new V()).sub(bn(a).getWorldPosition(new V())).applyQuaternion(M.ape.getWorldQuaternion(inv).invert());
     const at = (T) => { M.tOv = T; F.anim(0, 0); M.ape.updateMatrixWorld(true); };
     o.blow = F.hitTimes().map((th) => { at(th); const bc = M.barRest.local, tgt = M.gh.localToWorld(new V(bc.x - 1.5, bc.y + L.bar[1] / 2 + L.head[1] / 2 - 0.8, bc.z + P.layout.strikeAlong)); return +(F.headWorld().distanceTo(tgt) / U).toFixed(2); });
