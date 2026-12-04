@@ -30,15 +30,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const mc = {}; for (const L of [1, 40]) { const c = [0, 0, 0, 0, 0], N = 40000, ix = { small: 0, medium: 1, large: 2, trophy: 3, colossal: 4 }; let wOk = true;
       for (let i = 0; i < N; i++) { const q = F.roll('caldersun', { level: L, rnd }); c[ix[q.g]]++; if (q.w < 30 || q.w > 240) wOk = false; } mc[L] = { f: c.map((x) => x / N), wOk }; }
     // weights: the rounding rule and range for every species; the rod / lure / rarity / mode never enter
-    let rngOk = true, roundOk = true; for (const id of F.ids) { const d = F.SP[id]; for (const t of [0, 0.5, 0.999, 1]) { const w = F.weightAt(id, t); if (w < d.min - 1e-9 || w > d.max + 1e-9) rngOk = false; if (w < 10 ? Math.abs(w * 10 - Math.round(w * 10)) > 1e-9 : w !== Math.round(w)) roundOk = false; } }
+    let rngOk = true, roundOk = true; for (const id of F.ids) { const d = F.SP[id]; for (const t of [0, 0.5, 0.999, 1]) { const w = F.weightAt(id, t); if (w < d.min - 1e-9 || w > d.max + 1e-9) rngOk = false; if (Math.abs(w * 1e6 - Math.round(w * 1e6)) > 1e-6) roundOk = false; } }
+    const fmt = [F.fmtW(1.98123), F.fmtW(9.996), F.fmtW(89.2345), F.fmtW(240)];
     const same = []; for (const o of [{}, { mode: 'idle' }, { rarity: 'super' }, { rod: 'onyx', lure: 'x' }]) { let k = 7; const r2 = () => { k = (Math.imul(k, 1664525) + 1013904223) >>> 0; return k / 4294967296; }; same.push(F.roll('shardmaw', Object.assign({ level: 15, rnd: r2 }, o)).w); }
-    return Object.assign(out, { mc, rngOk, roundOk, same, ceil: { w1: F.weightAt('pipwing', 1), w0: F.weightAt('pipwing', 0), g99: F.gradeOf(0.99).id, g989: F.gradeOf(0.989).id, g95: F.gradeOf(0.95).id, g40: F.gradeOf(0.4).id, g75: F.gradeOf(0.75).id }, Cc });
+    return Object.assign(out, { mc, rngOk, roundOk, fmt, same, ceil: { w1: F.weightAt('pipwing', 1), w0: F.weightAt('pipwing', 0), g99: F.gradeOf(0.99).id, g989: F.gradeOf(0.989).id, g95: F.gradeOf(0.95).id, g40: F.gradeOf(0.4).id, g75: F.gradeOf(0.75).id }, Cc });
   });
-  ok(Math.abs(M.e[1] - 2) < 1e-9 && Math.abs(M.e[10] - 1.7231) < 1e-3 && Math.abs(M.e[20] - 1.4154) < 1e-3 && Math.abs(M.e[30] - 1.1077) < 1e-3 && M.e[40] === 0.8 && M.e[41] === 0.8 && M.e[100] === 0.8, 'e(L): 2.0 at 1 falling to 0.8 at 40 and never below ' + JSON.stringify(M.e));
+  ok(Math.abs(M.e[1] - 4.015) < 1e-9 && Math.abs(M.e[10] - 3.3965) < 1e-3 && Math.abs(M.e[20] - 2.7094) < 1e-3 && Math.abs(M.e[30] - 2.0222) < 1e-3 && Math.abs(M.e[40] - 1.335) < 1e-9 && M.e[41] === M.e[40] && M.e[100] === M.e[40], 'e(L) (Art v2): 4.015 at 1 falling to 1.335 at 40 and never below ' + JSON.stringify(M.e));
   ok(Object.keys(M.Cc.levels).every((L) => Math.abs(M.pe[L] - M.Cc.levels[L].p) < 0.006), 'expected portions per catch match the doc at 1/10/20/30/40: ' + JSON.stringify(M.pe));
   ok(M.odds[1].every((v, i) => Math.abs(v - M.Cc.grades1[i]) < 0.0015) && M.odds[40].every((v, i) => Math.abs(v - M.Cc.grades40[i]) < 0.0015), 'grade odds at Fishing 1 and 40 match the doc table ' + M.odds[1].map((v) => (v * 100).toFixed(1)).join('/') + ' | ' + M.odds[40].map((v) => (v * 100).toFixed(1)).join('/'));
   ok(M.mc[1].f.every((v, i) => Math.abs(v - M.odds[1][i]) < 0.012) && M.mc[40].f.every((v, i) => Math.abs(v - M.odds[40][i]) < 0.012) && M.mc[1].wOk && M.mc[40].wOk, 'seeded rolls land on those odds and inside the species range');
-  ok(M.rngOk && M.roundOk, 'weight stays in min-max for all 24 species; one decimal under 10 lb, whole pounds from 10');
+  ok(M.rngOk && M.roundOk && JSON.stringify(M.fmt) === '["1.98","10.0","89.2","240.0"]', 'weight stays in min-max for all 24 species; stored to 1e-6 lb, shown with two decimals under 10 lb, one from 10 ' + JSON.stringify(M.fmt));
   ok(M.same.every((w) => w === M.same[0]), 'the weight roll ignores rod, lure, rarity and idle/active (same seed, same pounds) ' + M.same.join(','));
   ok(M.ceil.g99 === 'colossal' && M.ceil.g989 === 'trophy' && M.ceil.g95 === 'trophy' && M.ceil.g40 === 'medium' && M.ceil.g75 === 'large' && M.ceil.w1 === 2 && M.ceil.w0 === 0.2, 'grade edges: 0.40 Medium, 0.75 Large, 0.95 Trophy, 0.99 Colossal; t=1 is the species max');
 
@@ -46,9 +47,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const A = await p.evaluate(() => { const F = FishFood, o = {}; for (const r of ['common', 'rare', 'super']) { const e = F.expected(1, r), e40 = F.expected(40, r); o[r] = [e.bond, e.heal, e.healUncapped, e40.bond]; }
     // per-species portions at t = same grade: a Colossal 2 lb Pipwing and a Colossal 240 lb Caldersun are both 10
     return { o, col: [F.portionsOf(F.gradeOf(0.995).id), F.weightAt('pipwing', 0.995), F.weightAt('caldersun', 0.995)], perHour: Math.round(F.expected(1, 'common').bond * 120) }; });
-  ok(Math.abs(A.o.common[0] - 3.45) < 0.02 && Math.abs(A.o.rare[0] - 10.36) < 0.05 && Math.abs(A.o.super[0] - 25.9) < 0.1 && Math.abs(A.o.common[3] - 5.02) < 0.03 && Math.abs(A.o.rare[3] - 15.06) < 0.1 && Math.abs(A.o.super[3] - 37.65) < 0.2, 'Bond XP per catch matches the check table (3.45 / 10.36 / 25.90 at Fishing 1; 5.02 / 15.06 / 37.65 at 40) ' + JSON.stringify(A.o));
-  ok(Math.abs(A.o.common[2] * 100 - 6.9) < 0.05 && Math.abs(A.o.rare[2] * 100 - 13.8) < 0.1 && A.o.super[1] === 0.15 && Math.abs(A.o.super[2] * 100 - 25.9) < 0.1, 'heal per catch: 6.9% / 13.8% / Super capped to 15% (25.9% uncapped)');
-  ok(A.col[0] === 10 && A.col[1] <= 2 && A.col[2] >= 200 && A.perHour === 414, 'a Colossal Pipwing and a Colossal Caldersun are both 10 portions (' + A.col[1] + ' lb vs ' + A.col[2] + ' lb); Twig Common Bond XP/h = 414');
+  ok(Math.abs(A.o.common[0] - 2.776) < 0.02 && Math.abs(A.o.rare[0] - 8.328) < 0.05 && Math.abs(A.o.super[0] - 20.82) < 0.1 && Math.abs(A.o.common[3] - 4.04) < 0.03 && Math.abs(A.o.rare[3] - 12.12) < 0.1 && Math.abs(A.o.super[3] - 30.30) < 0.2, 'Bond XP per catch matches the v2 check table (2.78 / 8.33 / 20.82 at Fishing 1; 4.04 / 12.12 / 30.30 at 40) ' + JSON.stringify(A.o));
+  ok(Math.abs(A.o.common[2] * 100 - 5.55) < 0.05 && Math.abs(A.o.rare[2] * 100 - 11.1) < 0.1 && A.o.super[1] === 0.15 && Math.abs(A.o.super[2] * 100 - 20.82) < 0.1, 'heal per catch: 5.55% / 11.1% / Super capped to 15% (20.8% uncapped)');
+  ok(A.col[0] === 10 && A.col[1] <= 2 && A.col[2] >= 200 && A.perHour === 333, 'a Colossal Pipwing and a Colossal Caldersun are both 10 portions (' + A.col[1] + ' lb vs ' + A.col[2] + ' lb); Twig Common Bond XP/h = 333');
 
   // ---- stringer: unlimited, records, grouping, detail order (raw fish; no toasts)
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} S.fishFood = null; FishFood.migrate(); FishFood.resetEat(); });

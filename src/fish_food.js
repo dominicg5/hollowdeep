@@ -47,7 +47,7 @@ const FishFood = (() => {
   // weights are stored to a millionth of a pound (records rank by the stored value); fmtW is the display rule (two decimals under 10 lb, one from 10 lb)
   const precW = (w) => Math.round(w * C.W_PREC) / C.W_PREC;
   const weightAt = (sp, t) => { const d = SP[sp]; return d ? precW(d.min + (d.max - d.min) * t) : 0; };
-  const fmtW = (w) => (+w || 0).toFixed(w < C.ROUND_BELOW ? C.DEC_BELOW : C.DEC_ABOVE);
+  const fmtW = (w) => { w = +w || 0; const k = Math.pow(10, C.DEC_BELOW); return w.toFixed(Math.round(w * k) / k < C.ROUND_BELOW ? C.DEC_BELOW : C.DEC_ABOVE); }; /* 9.996 shows as 10.0, not 10.00 */
   // the Colossal tail: U = (n + 1) / 2^64 from a 64-bit integer (crypto), or 1 - rnd() for a seeded test roll; s = min(1, -ln(U) / LAMBDA)
   function tailU(rnd) { if (rnd) return Math.max(Number.MIN_VALUE, 1 - rnd()); try { const a = new BigUint64Array(1); crypto.getRandomValues(a); return Number(a[0] + 1n) / 18446744073709551616; } catch (e) { return Math.max(Number.MIN_VALUE, 1 - Math.random()); } }
   const tailS = (rnd) => Math.min(1, -Math.log(tailU(rnd)) / C.TAIL.LAMBDA);
