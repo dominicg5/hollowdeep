@@ -111,7 +111,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     for (let i = 0; i < 5; i++) TetherSlots.untether(i); S.combat.xp = Math.ceil(Combat.xpTo(100)); TetherSlots.tether(0, 'ore:copper'); TetherSlots.tether(1, 'coin:gold'); TetherSlots.tether(2, 'ingot:bronze');
     const v = (id) => Craft.get('vault', id), g = (id) => Craft.get('bag', id), r = { full };
     // mining: a strike of 3 copper ore with the backpack full
-    const c0 = v('ore:copper'); Explore.ORE.mining = { type: 'copper' }; r.mine = [Explore.mineGive('copper', 3), v('ore:copper') - c0, g('ore:copper')]; Explore.ORE.mining = null;
+    const c0 = v('ore:copper'), cb0 = g('ore:copper'); Explore.ORE.mining = { type: 'copper' }; r.mine = [Explore.mineGive('copper', 3), v('ore:copper') - c0, g('ore:copper') - cb0]; Explore.ORE.mining = null;
     // combat loot: a Lv 5 kill's coins
     const k0 = v('coin:gold'), gold0 = Gold.getGold(); const kl = CoinDrops.kill('tethertest', { level: 5 }, 0, 0); r.loot = [kl.bag, v('coin:gold') - k0, g('coin:gold'), kl.n, Gold.getGold() - gold0];
     // spending pulls the vault's coins too, from anywhere
@@ -151,11 +151,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(NN.b && NN.after.rare === 0 && NN.after.common > 0 && NN.b.used['food:common'] === NN.after.common, 'when slot 1 runs out the rest come from the next food slot ' + JSON.stringify(NN.after));
   const AW = await p.evaluate(() => { const hooked = IdleCombat.onBatch.toString().length > 0; TetherSlots.tether(0, 'food:common'); const v0 = Craft.get('vault', 'food:common');
     // a real away settle: idle combat on a row that hits hard enough to need food
-    if (!S.swordR && !S.swordL) { Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); } const P = Combat.playerStats(); let row = { level: 3, hp: 40, def: 0, str: 1, acc: 1, atkS: 3, xp: 5, respawnS: 30, sp: null }, r = null;
+    Equip.unequipAll(); S.swordL = S.swordR = null; Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); const P = Combat.playerStats(); let row = { level: 3, hp: 40, def: 0, str: 1, acc: 1, atkS: 3, xp: 5, respawnS: 30, sp: null }, r = null;
     for (let str = 1; str < 2000; str = Math.ceil(str * 1.15)) { row.str = str; r = IdleCombat.rate(row, { walkM: 10, nKind: 6 }); if (r.ok && r.Dk > 0.36 * P.hp) break; }
     IdleCombat.hold(true); IdleCombat.st().main = { mode: 'combat', kind: 'tin_golem', name: 'Tin Golem', level: 3, row, anchor: { x: 0, y: 0 }, walkM: 10, nKind: 6, target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 };
-    const L = IdleCombat.settle(2 * 3600e3); const ext = L && L.ext && L.ext.tether; IdleCombat.st().main = null; TetherSlots.untether(0);
-    return { ok: r && r.ok, dk: r && +(r.Dk / P.hp).toFixed(2), kills: L && L.kills, chips: ext && ext.chips, meals: ext && ext.meals, used: v0 - Craft.get('vault', 'food:common') }; });
+    const L = IdleCombat.settle(2 * 3600e3); const ext = L && L.ext && L.ext.tether; IdleCombat.st().main = null; IdleCombat.hold(false); TetherSlots.untether(0); const used = v0 - Craft.get('vault', 'food:common'); Craft.add('vault', 'food:common', used);
+    return { ok: r && r.ok, dk: r && +(r.Dk / P.hp).toFixed(2), kills: L && L.kills, chips: ext && ext.chips, meals: ext && ext.meals, used }; });
   console.log(JSON.stringify(AW));
   ok(AW.ok && AW.kills > 0 && AW.meals > 0 && AW.used === AW.meals && AW.chips && /meals? eaten$/.test(AW.chips[0]), 'a real away settle eats tethered meals from the vault and the While you were away card gets the chip ' + JSON.stringify(AW.chips));
 
