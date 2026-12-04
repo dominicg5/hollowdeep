@@ -24,12 +24,12 @@ const SKYFISH_CFG = {
   RUN: [520, 1100],        // horizontal distance covered per leap (world units)
   SIZE: [110, 165],        // card width (world units): about 25 px on an iPhone at the far side
   SUB: 70,                 // the arc starts and ends this far under the cloud top
-  MIN_DIST: 4300, MAX_DIST: 7400, // distance from the camera, world units (the Hollow is ~6000 across at the cloud tops)
+  MIN_DIST: 3700, MAX_DIST: 6400, // distance from the camera, world units: past the Hollow's middle (the cloud sea is ~4800 across; she stands ~3300 from its centre)
   IN_VIEW: 0.85,           // share of leaps placed inside the current view
   VIEW_MARGIN: 0.82,       // ...within this fraction of the half field of view
   CROSS: 0.75,             // heading: within this many radians of square-on to the view line (so the arc reads side-on)
   PIT_R: 0.86,             // leap ends stay within this fraction of the cloud sea's wall radius
-  TREE_R: 3400,            // and this far from the Lumen Tree trunk (its cloud keep-out)
+  TREE_R: 1700,            // and this far from the Lumen Tree trunk (inside its cloud keep-out the clouds sink)
   SPECIES: [               // row in the atlas, pick weight, size factor
     { id: 'pipwing', row: 0, w: 3, s: 0.85 },
     { id: 'lumenkite', row: 1, w: 3, s: 1.0 },
@@ -103,8 +103,9 @@ const SkyFish = (() => {
   // place a leap: start and end on the cloud tops, far from the camera, mostly inside the view, heading roughly square-on to the view line
   function launch(F, cam) { const cp = cam.position, e = cam.matrixWorld.elements; let fx = -e[8], fz = -e[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
     const halfH = Math.atan(Math.tan((cam.fov || 40) * Math.PI / 360) * (cam.aspect || 0.5));
-    for (let k = 0; k < 10; k++) { const inV = rnd() < C.IN_VIEW, a = inV ? (rnd() * 2 - 1) * halfH * C.VIEW_MARGIN : rnd() * TAU, d = rr([C.MIN_DIST, C.MAX_DIST]);
-      const ca = Math.cos(a), sa = Math.sin(a), dx = fx * ca - fz * sa, dz = fx * sa + fz * ca, mx = cp.x + dx * d, mz = cp.z + dz * d;
+    for (let k = 0; k < 16; k++) { const inV = rnd() < C.IN_VIEW, a = inV ? (rnd() * 2 - 1) * halfH * C.VIEW_MARGIN : rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a), dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
+      let dHi = C.MAX_DIST; while (dHi > C.MIN_DIST && !okSpot(cp.x + dx * dHi, cp.z + dz * dHi)) dHi -= 200; if (dHi <= C.MIN_DIST) continue; // the far wall along this line
+      const d = C.MIN_DIST + (dHi - C.MIN_DIST) * (0.25 + 0.75 * rnd()), mx = cp.x + dx * d, mz = cp.z + dz * d;
       const hd = Math.atan2(dz, dx) + (rnd() < 0.5 ? 1 : -1) * (Math.PI / 2 + (rnd() * 2 - 1) * C.CROSS), run = rr(C.RUN), hx = Math.cos(hd) * run * 0.5, hz = Math.sin(hd) * run * 0.5;
       const sx = mx - hx, sz = mz - hz, ex = mx + hx, ez = mz + hz;
       if (Math.hypot(sx - cp.x, sz - cp.z) < C.MIN_DIST || Math.hypot(ex - cp.x, ez - cp.z) < C.MIN_DIST || !okSpot(sx, sz) || !okSpot(ex, ez)) continue;
@@ -138,7 +139,7 @@ const SkyFish = (() => {
     const cam = o.camera, e = cam.matrixWorld.elements, rx = e[0], ry = e[1], rz = e[2], ux = e[4], uy = e[5], uz = e[6];
     let air = 0;
     for (const F of fish) {
-      if (F.st === 0) { F.wait -= dt; if (F.wait <= 0 && !launch(F, cam)) F.wait = 0.5; if (F.st === 0) continue; }
+      if (F.st === 0) { F.wait -= dt; if (F.wait <= 0 && !launch(F, cam)) F.wait = 0.3; if (F.st === 0) continue; }
       F.t += dt; const u = F.t / F.T; if (u >= 1) { F.st = 0; F.mesh.visible = false; F.wait = rr(C.GAP_S); continue; }
       air++;
       const p = at(F, u), x = p.x, y = p.y, z = p.z, s = p.s, surf = F.top0 + (F.top1 - F.top0) * s;
