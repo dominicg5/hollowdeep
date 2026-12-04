@@ -13,7 +13,7 @@ const THREAD_UI = {
 const ThreadUI = (() => {
   const U = THREAD_UI, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif';
   const CSS = `
-#idleMenu .imTh{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:4}
+#idleMenu .imTh{position:absolute;display:block;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;padding:0;margin:0;-webkit-appearance:none;appearance:none;pointer-events:none;z-index:4}
 #idleMenu .imTh.e{width:${U.RING}px;height:${U.RING}px;border:1.6px solid rgba(226,194,120,.9);background:rgba(8,26,26,.25);box-shadow:0 0 0 .8px rgba(43,26,16,.75)}
 #idleMenu .imTh.f{width:${U.RING_FILLED}px;height:${U.RING_FILLED}px;border:2px solid #d4ac58;background:#2a1c12;box-shadow:0 0 0 1px #2b1a10,0 0 7px 1px var(--c);overflow:hidden}
 #idleMenu .imTh.f img{position:absolute;left:50%;top:50%;width:${U.RING_FILLED + 6}px;height:${U.RING_FILLED + 6}px;transform:translate(-50%,-50%);border-radius:50%}
@@ -40,7 +40,7 @@ const ThreadUI = (() => {
   const lockImg = '<img src="assets/ui/idle/g_lock.webp" alt="" draggable="false">';
   const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   // geo: { c (circle centre px), slots: [{ id, x, y, angle }] } (the open ring slots + the centre)
-  function circle(geo) { const T = K(); if (!T) return { under: '', over: '' }; const c = geo.c; let under = '', over = '', haloH = '';
+  function circle(geo) { const T = K(); if (!T) return { under: '', over: '' }; const c = geo.cx != null ? geo.cx : geo.c, cy = geo.cy != null ? geo.cy : c; let under = '', over = '', haloH = '';
     for (const s of geo.slots) { if (!T.slotOpen(s.id)) continue; const so = T.sockets(s.id);
       so.forEach((q, i) => { const deg = s.id === 'c' ? U.CENTRE_DEG[i] : s.angle + U.RIM_DEG, r = s.id === 'c' ? U.CENTRE_RIM_R : U.RIM_R, a = deg * Math.PI / 180, x = s.x + Math.sin(a) * r, y = s.y - Math.cos(a) * r;
         if (!q.open) { over += `<i class="imTh l" data-th="${s.id}:${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${lockImg}</i>`; return; }
@@ -49,8 +49,8 @@ const ThreadUI = (() => {
         over += `<i class="imTh f" data-th="${s.id}:${i}" data-item="${esc(it.id)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--c:${hex(it.glows[0])}"><img src="${esc(it.icon)}" alt="" draggable="false"></i>`;
         if (s.id === 'c') return; // the centre's own: a halo, below
         // the strand: ring -> centre star, a slight bow; a Braid is three thin strands side by side
-        const dx = c - x, dy = c - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = c + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
+        const dx = c - x, dy = cy - y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        it.strands.forEach((h, j) => { const gh = it.glows[j]; const off = (j - (it.strands.length - 1) / 2) * 2.2, x0 = x + nx * off, y0 = y + ny * off, x1 = c + nx * off * 0.4, y1 = cy + ny * off * 0.4, mx = (x0 + x1) / 2 + nx * U.STRAND_BOW, my = (y0 + y1) / 2 + ny * U.STRAND_BOW, d = `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`, cl = hex(h);
           under += `<path class="gl" d="${d}" stroke="${hex(gh)}"/><path class="co" d="${d}" stroke="${cl}"/>` + (j === 0 ? `<path class="fl" d="${d}" style="animation-delay:-${((x + y) % 16 / 10).toFixed(2)}s"/>` : ''); }); });
       if (s.id === 'c') { const f = so.find((q) => q.item); if (f) haloH = `<i class="imCHalo" style="left:${s.x}px;top:${s.y}px;--c:${hex(f.item.glows[0])}"></i>`; } }
     return { under: haloH + (under ? `<svg class="imStr" data-thread-strands width="${c * 2}" height="${c * 2}" viewBox="0 0 ${c * 2} ${c * 2}">${under}</svg>` : ''), over }; }

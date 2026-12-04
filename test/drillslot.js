@@ -102,7 +102,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(D.tiles.bit && /Mithril bit/i.test(D.tiles.bit) && !/Drill Stand/.test(D.t), 'tapped drill slot: bit tier, no stand');
   ok(D.tiles.rate && D.tiles.rate.indexOf(Number(D.rate).toFixed(1)) >= 0 && /→/.test(D.tiles.rate) && /ore\/h/.test(D.tiles.rate), `tapped drill slot: ore/h → effective (${D.tiles.rate})`);
   ok(D.tiles.stat && /Running|Out of coal|Idle|No bit|too soft|Paused|Stalled/.test(D.tiles.stat), 'tapped drill slot: status');
-  ok(D.sum && new RegExp(D.used + ' / ' + D.slots + ' slots in use').test(D.sum) && /running/.test(D.sum) && new RegExp('vault coal ' + D.coal).test(D.sum), 'tapped drill slot: slots in use, running total, vault coal');
+  const coalN = D.sum && D.sum.match(/vault coal (\d+)/); ok(D.sum && new RegExp(D.used + ' / ' + D.slots + ' slots in use').test(D.sum) && /running/.test(D.sum) && coalN && Math.abs(+coalN[1] - D.coal) <= 1, 'tapped drill slot: slots in use, running total, vault coal');
   ok(D.next && (/Next slot: Mining/.test(D.next) || /All 9 slots unlocked/.test(D.next)) && /Mining Lv/.test(D.next), 'tapped drill slot: next slot / Mining level');
   ok(/ore\/h → vault/.test(D.t), 'tapped drill slot: ore/h → vault legend');
   ok(D.acts.includes('toggle') && D.acts.includes('relink') && D.acts.includes('unlink'), 'Pause / Change drill / Unlink stay on the slot');

@@ -14,6 +14,7 @@ const IDLE_MENU = {
   SHEET: { x: 8, y: 44, w: 374, h: 768 },
   CIRCLE: { d: 316, plate: 340, R: 113, top: 60 },         // plate diameter, its sprite, socket ring radius, top inside the sheet
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
+  LAB_Y: 31, LAB_Y_C: 42,                                 // label top is this far below the slot's centre (under the visible disc, not the hit-box edge; Safari's button box can grow past SLOT/CENTRE)
   REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
@@ -36,7 +37,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
 #idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
 #idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
-#idleMenu .imStage{position:absolute;left:50%;top:0;width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+#idleMenu .imStage{position:absolute;left:calc(50% + (var(--sa-l, 0px) - var(--sa-r, 0px)) / 2);top:var(--sa-t, 0px);width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
 #idleMenu .imSheet{position:absolute;left:${Q.SHEET.x}px;top:${Q.SHEET.y}px;width:${Q.SHEET.w}px;height:${Q.SHEET.h}px;box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6);color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
 #idleMenu .imLeather{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426)}
 #idleMenu .imLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
@@ -47,7 +48,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imPlate{position:absolute;left:${(C.d - C.plate) / 2}px;top:${(C.d - C.plate) / 2}px;width:${C.plate}px;height:${C.plate}px;pointer-events:none}
 #idleMenu .imGlow{position:absolute;left:${C.d / 2 - 60}px;top:${C.d / 2 - 60}px;width:120px;height:120px;pointer-events:none}
 #idleMenu .imRune{position:absolute;left:${C.d / 2 - 10}px;top:${C.d / 2 - C.R * 0.98}px;width:20px;height:${C.R * 0.98}px;transform-origin:50% 100%;background:url(${A}rune.webp) center/100% 100% no-repeat;pointer-events:none}
-#idleMenu .imSlot{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#idleMenu .imSlot{position:absolute;display:block;box-sizing:border-box;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;-webkit-appearance:none;appearance:none;line-height:0;font-size:0;overflow:visible;-webkit-tap-highlight-color:transparent}
 #idleMenu .imSlot>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #idleMenu .imSlot .art{width:${Q.SLOT_ART}px;height:${Q.SLOT_ART}px}#idleMenu .imSlot.c .art{width:${Q.CENTRE_ART}px;height:${Q.CENTRE_ART}px}
 #idleMenu .imSlot .ore{width:${Q.ORE}px;height:${Q.ORE}px}#idleMenu .imSlot.paused .ore{filter:grayscale(.75);opacity:.75}
@@ -56,8 +57,8 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot .emo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;line-height:1;pointer-events:none}
 #idleMenu .imSlot .bdg{position:absolute;width:18px;height:18px;left:calc(50% + ${Q.SLOT * Q.BADGE_OFF}px - 9px);top:calc(50% - ${Q.SLOT * Q.BADGE_OFF}px - 9px);pointer-events:none}
 #idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
-#idleMenu .imSlot .lab{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
-#idleMenu .imSlot.c .lab{top:calc(100% + 2px)}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
+#idleMenu .imSlot .lab{position:absolute;left:50%;top:50%;margin-top:${Q.LAB_Y}px;transform:translate(-50%,0);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
+#idleMenu .imSlot.c .lab{margin-top:${Q.LAB_Y_C}px}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
 #idleMenu .imSlot.sel::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
 #idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
 #idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
@@ -132,7 +133,9 @@ const IdleMenu = (() => {
   function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
     d.addEventListener('click', onClick); window.addEventListener('resize', () => { if (M.on) fit(); }); return d; }
-  function fit() { const k = Math.min(1, innerWidth / Q.STAGE.w, innerHeight / Q.STAGE.h); if (M.el) M.el.style.setProperty('--k', String(Math.round(k * 1000) / 1000)); }
+  // safe-area insets (iPhone Safari, viewport-fit=cover). Zero on a plain 390×844 frame.
+  function insets() { const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); const s = getComputedStyle(p), n = (v) => Math.max(0, parseFloat(v) || 0); const o = { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) }; p.remove(); return o; }
+  function fit() { const i = insets(), w = Math.max(1, innerWidth - i.l - i.r), h = Math.max(1, innerHeight - i.t - i.b), k = Math.round(Math.min(1, w / Q.STAGE.w, h / Q.STAGE.h) * 1000) / 1000, rest = Math.max(0, h - Q.STAGE.h * k); if (M.el) { M.el.style.setProperty('--k', String(k)); M.el.style.setProperty('--sa-t', (i.t + rest / 2) + 'px'); M.el.style.setProperty('--sa-l', i.l + 'px'); M.el.style.setProperty('--sa-r', i.r + 'px'); } }
   function open() { el().classList.add('on'); M.on = true; M.view = ''; M.titem = ''; M.sig = ''; fit(); render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, Q.REFRESH_MS); refreshHud(); }
   function close() { if (M.el) M.el.classList.remove('on'); M.on = false; M.titem = ''; clearInterval(M.tm); refreshHud(); }
   const refreshHud = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); };
@@ -149,13 +152,16 @@ const IdleMenu = (() => {
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
-  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], C = Q.CIRCLE, c = C.d / 2, nxt = nextLocked(), m = IdleCombat.main();
-    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, a = (s.angle || 0) * Math.PI / 180;
-      const x = s.id === 'c' ? c : c + Math.sin(a) * C.R, y = s.id === 'c' ? c : c - Math.cos(a) * C.R;
-      return { s, i, a: s.angle || 0, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${x}px;top:${y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
+  // one shared centre + radius for the plate, the 8 ring slots, the centre port, runes, glow, and Thread rings (no per-slot nudges). 0° is north, clockwise, 45° steps.
+  function circleGeo() { const C = Q.CIRCLE, cx = C.d / 2, cy = C.d / 2, R = C.R;
+    const at = (deg) => { const a = (deg || 0) * Math.PI / 180; return { x: cx + Math.sin(a) * R, y: cy - Math.cos(a) * R, angle: deg || 0 }; };
+    return { cx, cy, c: cx, R, at, point: (s) => (s.id === 'c' || s.angle == null ? { x: cx, y: cy, angle: 0 } : at(s.angle)) }; }
+  function circleHTML() { const L = LC(), slots = L ? L.slots() : [{ id: 'c', angle: null }], G = circleGeo(), nxt = nextLocked(), m = IdleCombat.main();
+    const parts = slots.map((s) => { const i = s.id === 'c' ? slotHTMLc() : slotHTMLring(s, nxt), z = s.id === 'c' ? Q.CENTRE : Q.SLOT, p = G.point(s);
+      return { s, i, a: p.angle, p, html: `<button class="imSlot ${i.cls}${M.sel === s.id ? ' sel' : ''}" data-slot="${s.id}" data-state="${i.st}"${i.lv ? ` data-lock-lv="${i.lv}"` : ''} style="left:${p.x}px;top:${p.y}px;width:${z}px;height:${z}px" aria-label="${esc(slotName(s.id) + (i.lab ? ': ' + i.lab : ''))}">${i.inner}${i.lab ? `<span class="lab">${esc(i.lab)}</span>` : ''}</button>` }; });
     const runes = parts.filter((q) => q.s.id !== 'c' && q.i.st === 'running').map((q) => `<i class="imRune" style="transform:rotate(${q.a}deg)"></i>`).join('');
     const glow = m && Q.STATE_ART[m.state] === 'running' ? img('centre_glow', 'imGlow') : '';
-    const TH = TUI() ? TUI().circle({ c, slots: slots.map((s) => ({ id: s.id, angle: s.angle || 0, x: s.id === 'c' ? c : c + Math.sin((s.angle || 0) * Math.PI / 180) * C.R, y: s.id === 'c' ? c : c - Math.cos((s.angle || 0) * Math.PI / 180) * C.R })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
+    const TH = TUI() ? TUI().circle({ c: G.c, cx: G.cx, cy: G.cy, slots: parts.map((q) => ({ id: q.s.id, angle: q.p.angle, x: q.p.x, y: q.p.y })) }) : { under: '', over: '' }; /* (thread_equip_v1: strands under the sockets, Thread rings over them) */
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
