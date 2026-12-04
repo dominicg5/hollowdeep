@@ -1,4 +1,4 @@
-// fishing sites: four openings (three valley sinkholes and the Hollow rim slot) with walkable lips,
+// fishing sites: three openings (the valley sinkholes; the Hollow rim slot was removed) with walkable lips,
 // a collide() guard so she cannot slide in, a fishing-spot id and a placeholder fish table each.
 // CITY.crevices stays false; overlay crack 0 is not restored. The Fly Fishing skill is not built here.
 const { chromium } = require('playwright-core');
@@ -13,7 +13,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
   await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok, null, { timeout: 300000 });
   await p.waitForFunction(() => typeof Explore !== 'undefined' && Explore.on && CharView.st && CharView.st.gnd, null, { timeout: 120000 });
-  await p.waitForFunction(() => typeof FishSites !== 'undefined' && FishSites.list && FishSites.list().length === 4, null, { timeout: 60000 });
+  await p.waitForFunction(() => typeof FishSites !== 'undefined' && FishSites.list && FishSites.list().length === 3, null, { timeout: 60000 });
 
   const R = await p.evaluate(() => {
     Explore.build();
@@ -69,17 +69,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       minSd = Math.min(minSd, d); if (d < 0) fell++;
     }
     out.slide = { minSd: +(minSd / WS).toFixed(2), fell };
+    // (Dominic 4 Dec) the removed Hollow rim slot (757.1, -2678.9; 43 x 12 m at 14.6 deg): no site, no guard, the plateau there walks as plain ground
+    { const b = 14.6 * Math.PI / 180, ux = Math.sin(b), uy = -Math.cos(b); let n = 0, walk = 0, guarded = 0;
+      for (let t = -18; t <= 18; t += 3) for (let w = -4; w <= 4; w += 4) { const x = 757.1 + ux * t * WS - uy * w * WS, y = -2678.9 + uy * t * WS + ux * w * WS; n++; if (Explore.clsAt(x, y) === 1) walk++; if (FishSites.hit(x, y, 0) || FishSites.push(x, y, Explore.BODY_R)) guarded++; }
+      out.rim = { gone: !FishSites.get('hollow_rim') && !FishSites.get('fish_hollow_rim'), n, walk, guarded }; }
     return out;
   });
 
   ok(R.crev === false, 'CITY.crevices stays false');
-  ok(R.clouds >= 16, 'each opening holds a stacked cloud ocean (' + R.clouds + ' decks)');
-  ok(R.n === 4 && R.fishCells > 0, 'four sites in the table, openings painted into the walk grid (' + R.fishCells + ' cells)');
+  ok(R.clouds >= 12, 'each opening holds a stacked cloud ocean (' + R.clouds + ' decks)');
+  ok(R.n === 3 && R.fishCells > 0 && R.rim.gone, 'three sites in the table, openings painted into the walk grid (' + R.fishCells + ' cells)');
   const want = {
     emberwound: { x: 9038.9, z: -2647.4, r: 28, lip: 8, spot: 'fish_emberwound' },
     hushwood: { x: -2653.0, z: 7858.0, r: 20, lip: 7, spot: 'fish_hushwood' },
-    mirrorlake_docks: { x: -10416.8, z: -2585.1, r: 28, lip: 8, spot: 'fish_mirrorlake_docks' },
-    hollow_rim: { x: 757.1, z: -2678.9, len: 43, wid: 12, bearing: 14.6, lip: 10, spot: 'fish_hollow_rim' }
+    mirrorlake_docks: { x: -10416.8, z: -2585.1, r: 28, lip: 8, spot: 'fish_mirrorlake_docks' }
   };
   for (const id of Object.keys(want)) {
     const s = R.sites[id], w = want[id];
@@ -94,9 +97,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const s = R.sites[id];
     ok(s && s.lipFrac >= 0.98 && s.standWalk === 12 && s.standReach === 12, id + ' lip is walkable and reachable from the ground (lip ' + (s && s.lipWalk) + '/' + (s && s.lipN) + ', stands ' + (s && s.standReach) + '/12)');
   }
-  // the Hollow rim slot: the Lumen Tree's roots occupy the east of the planned 10 m ring, so only the west lip is walkable; do not claim a full ring
-  const h = R.sites.hollow_rim;
-  ok(h && h.standWalk >= 1 && h.standReach >= 1 && h.lipFrac >= 0.10 && h.lipFrac < 0.85, 'Hollow rim has a walkable, reachable west approach; the rest of the 10 m ring is the Lumen Tree roots\' footprint (lip ' + (h && +(h.lipFrac * 100).toFixed(0)) + '%, stands ' + (h && h.standReach) + '/12)');
+  ok(R.rim.guarded === 0, 'the old Hollow rim slot has no opening, lip or guard left; the ground there is back to the plateau\'s own state, the Lumen Tree roots\' footprint (' + R.rim.walk + '/' + R.rim.n + ' walkable, ' + R.rim.guarded + ' guarded)');
   ok(R.slide && R.slide.fell === 0 && R.slide.minSd >= 0, 'a slide toward Emberwound\'s opening never enters it (min ' + (R.slide && R.slide.minSd) + ' m outside the edge)');
   const map = await p.evaluate(() => {
     const L = ExMap.labels();
@@ -124,7 +125,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(!map.fishLabel, 'fishing sites are not pinned or labelled on the 2D map (' + map.labels.filter((q) => q.k === 'fish').map((q) => q.t).join(', ') + ')');
   ok(!map.labels.some((q) => q.k === 'city' || /Colossus/.test(q.t)), 'Colossus pin is off the 2D map');
   ok(!map.labels.some((q) => q.k === 'ss' || /portaledge/i.test(q.t)), 'old Silverseam portaledge pin is off the 2D map');
-  for (const id of ['emberwound', 'hushwood', 'mirrorlake_docks', 'hollow_rim']) {
+  for (const id of ['emberwound', 'hushwood', 'mirrorlake_docks']) {
     const s = map.sites[id];
     ok(s && s.midDark && s.inDark && !s.lipDark, id + ' opening is drawn as a crevice hole on the 2D map, lip stays ground (' + JSON.stringify(s) + ')');
   }

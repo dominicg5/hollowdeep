@@ -1,7 +1,7 @@
 /* =====================================================================
-   FISHING SITES (Dominic 4 Dec: "Build the fishing sites as drawn"). Four places on the map where the coming Fly Fishing skill will cast a lumen line
-   into open air: three walkable-lip sinkholes in the valley (the Emberwound 28 m, Hushwood 20 m, Mirrorlake Docks 28 m) and one short slot on the Hollow
-   rim (43 x 12 m, NNE-SSW, beside the Lumen Tree). The numbers are the approved plan (/workspace/hd-notes/sinkholes/candidates.json), as world x / z
+   FISHING SITES (Dominic 4 Dec: "Build the fishing sites as drawn"). Three places on the map where the coming Fly Fishing skill will cast a lumen line
+   into open air: three walkable-lip sinkholes in the valley (the Emberwound 28 m, Hushwood 20 m, Mirrorlake Docks 28 m).
+   (Dominic 4 Dec: the Hollow rim slot is removed - "The hollow is a huge crevice and that was completely unneeded"; the plateau there is plain ground again.) The numbers are the approved plan (/workspace/hd-notes/sinkholes/candidates.json), as world x / z
    (z is the map's y). Each site carries a fishing-spot id and its own PLACEHOLDER fish table; the skill itself is not built here.
    The map layers read this one table: the ground is cut over every opening and a rock shaft drops into darkness (map3d crevMask / buildCrevices), the walk
    grid blocks the opening and keeps the lip walkable (explore.js build), she cannot step in (collide), scenery stays off the opening and its lip, and the
@@ -16,7 +16,6 @@ const FishSites = (() => {
     { id: 'emberwound', spot: 'fish_emberwound', name: 'The Emberwound sinkhole', kind: 'sinkhole', x: 9038.9, z: -2647.4, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('emberwound', 3) },
     { id: 'hushwood', spot: 'fish_hushwood', name: 'Hushwood sinkhole', kind: 'sinkhole', x: -2653.0, z: 7858.0, r: 20, lip: 7, depth: 140, fish: PLACEHOLDER('hushwood', 3) },
     { id: 'mirrorlake_docks', spot: 'fish_mirrorlake_docks', name: 'Mirrorlake Docks sinkhole', kind: 'sinkhole', x: -10416.8, z: -2585.1, r: 28, lip: 8, depth: 140, fish: PLACEHOLDER('mirrorlake_docks', 3) },
-    { id: 'hollow_rim', spot: 'fish_hollow_rim', name: 'Hollow rim crevice', kind: 'slot', x: 757.1, z: -2678.9, len: 43, wid: 12, bearing: 14.6, lip: 10, depth: 110, fish: PLACEHOLDER('hollow_rim', 3) },
   ];
   const GUARD_M = 1.2, BLOCK_U = 8; // she keeps this far (m) from an opening's edge; the walk grid blocks its cells out to this many units past the edge
   // derived geometry in map units: the spine (a circle's centre, or the slot's two cap centres) and the opening's half-width about it
