@@ -88,7 +88,7 @@ const IdleCombat = (() => {
   const W = () => WorldGolems.W;
   function here() { return typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; }
   const distM = (g, h) => Math.hypot(g.x - h[0], g.y - h[1]) / WS();
-  const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30 });
+  const rowOf = (Cr) => ({ level: Cr.level || 1, hp: Cr.hp || 1, def: Cr.def || 0, str: Cr.str || 0, acc: Cr.acc || 0, atkS: Cr.atkS || 3, xp: Cr.xp || 0, respawnS: Cr.respawnS || 30, sp: typeof BossSpecials !== 'undefined' ? BossSpecials.rateRow(Cr) : null });
   const runSpeed = () => { try { return (typeof Explore !== 'undefined' && Explore.runSpeed && Explore.runSpeed()) || 4.4; } catch (e) { return 4.4; } };
   const atkInt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.ATTACK_INTERVAL_S) || 3, strikeAt = () => (typeof WORLD_GOLEMS !== 'undefined' && WORLD_GOLEMS.STRIKE_AT_S) || 0.45;
   const hasSword = () => has() && !!(S.swordR || S.swordL);
@@ -97,14 +97,14 @@ const IdleCombat = (() => {
   function rate(row, opt) { opt = opt || {}; if (!opt.stats && !opt.anySword && !hasSword()) return { ok: false, why: 'nosword', killsH: 0, xpH: 0, coinsH: 0 }; const P = opt.stats || Combat.playerStats(), str = Math.max(0, Math.round(P.str || 0));
     const p = Combat.hitChance(P.acc, row.def), E = (p * str + (1 - p) * str / 2) * (P.heavyBlow ? C.HEAVY_K : 1);
     if (!(E > 0)) return { ok: false, why: 'nodmg', killsH: 0, xpH: 0, coinsH: 0 };
-    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
+    const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Es = row.sp ? (1 - Math.min(1, P.parry || 0)) * (q * row.sp.str + (1 - q) * row.sp.str / 2) : 0, Ea = row.sp ? ((row.sp.every - 1) * Ec + Es) / row.sp.every : Ec, /* (boss specials: every sp.every-th attack is the special at 1.5x Str - counted as extra incoming damage on its cooldown, no dodges modelled) */ Dk = Ea * tF / (row.atkS || 3);
     const maxHP = P.hp || 10, regen = (P.regen || Combat.REGEN) * maxHP;
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
     const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR0 = Math.max(0, Dk - regen * tW) / regen, tR = (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.restSec) ? IdleCombatSettings.restSec(Dk, regen, tW, maxHP) : tR0, t = tF + tW + tR;
     let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
     const pk = !opt.noPack && typeof BeastTree !== 'undefined' && typeof Beasts !== 'undefined' ? BeastTree.packHunt(!!opt.offline) : 0; K *= 1 + pk; // (Tether Beasts, Camp > Pack Hunt: +1% idle kills per hour per rank, +5% cap, while a beast is awake)
     const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
-    return { ok: true, p, E, swings: n, tF, q, Ec, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
+    return { ok: true, p, E, swings: n, tF, q, Ec, Ea, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
 
   // ---- the enemy list: kinds near her, nearest first ----
   function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
