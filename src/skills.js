@@ -13,7 +13,8 @@ const Skills = (() => {
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
   const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat' };
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
-  const BOOK_KEYS = ['mining', 'smithing', 'tethercraft', 'combat'], COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
+  const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
+  const BOOK_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat'], COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
 
   const ORES = {
     copper: { name: 'Copper', unlock: 1, xp: 10, yield: 0.35 },
@@ -35,7 +36,7 @@ const Skills = (() => {
   const ANVIL_XP = { bronze: 18, iron: 45, steel: 80, gold: 205, mithril: 555, rune: 1310, lumen: 2990, onyx: 9110 };
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
-  const SKILL_KEYS = ['mining', 'smithing', 'tethercraft'];
+  const SKILL_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing'];
   const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
@@ -77,10 +78,10 @@ const Skills = (() => {
     if (s.pickTiers && typeof s.pickTiers === 'object') { s.tpicks = s.tpicks || {}; const b = s.backpack || (s.backpack = {}); for (const k of BIT_KEYS) { const n = Math.min(PICK_TIER_MAX, Math.floor(s.pickTiers[k] || 0)); if (n <= 0) continue;
         s.tpicks[k] = n; if (Object.keys(b).filter((q) => b[q] > 0).length < 20 || b['tool:tpick_' + k]) b['tool:tpick_' + k] = 1; else { const v = s.ledgeVault || (s.ledgeVault = {}); (v.gear || (v.gear = {}))['tpick_' + k] = 1; }
         if (s.pickGrade === k) s.pickEqT = k; } delete s.pickTiers; }
-    if (!s.skills || typeof s.skills !== 'object') s.skills = { mining: 0, smithing: 0, tethercraft: 0 };
+    if (!s.skills || typeof s.skills !== 'object') s.skills = MILL_ON ? { mining: 0, smithing: 0, tethercraft: 0 } : { mining: 0, smithing: 0 };
     s.skills.mining = clampXp(s.skills.mining);
     s.skills.smithing = clampXp(s.skills.smithing);
-    s.skills.tethercraft = clampXp(s.skills.tethercraft);
+    if (MILL_ON) s.skills.tethercraft = clampXp(s.skills.tethercraft); else if (s.skills.tethercraft !== undefined && typeof TetherShelf !== 'undefined') TetherShelf.stashMill(); /* (shelved: its XP moves to S.shelved.tetherMill) */
     return s;
   }
   function xpOf(skill) { if (skill === 'combat') return (typeof S !== 'undefined' && S && S.combat && clampXp(+S.combat.xp || 0)) || 0; migrate(); return (typeof S !== 'undefined' && S && S.skills && S.skills[skill]) || 0; }
@@ -220,6 +221,7 @@ const Skills = (() => {
 
   // Tether Mill: Tethercraft XP per finished Ledge Tether braid spool (Craft.MILL xp = anvil XP x 10.844); never Smithing
   function awardMill(tab, grade, count) {
+    if (!MILL_ON) return 0; /* (the mill is on the shelf) */
     const T = typeof Craft !== 'undefined' && Craft.MILL && Craft.MILL[grade]; if (!T || !(count > 0)) return 0;
     if (tab === 'climb') return 0; /* (Dominic) no climbing tethers at the mill: only Ledge Tether braid spools pay Tethercraft */ const xp = T.xp * count; addXp('tethercraft', xp); return xp;
   }
@@ -409,7 +411,7 @@ const Skills = (() => {
       + `<h2>${esc(st.name)} unlocks</h2>`
       + `<div class="skTabs"><button type="button" data-sk-tab="mining"${skill === 'mining' ? ' class="on"' : ''}>Mining</button>`
       + `<button type="button" data-sk-tab="smithing"${skill === 'smithing' ? ' class="on"' : ''}>Smithing</button>`
-      + `<button type="button" data-sk-tab="tethercraft"${skill === 'tethercraft' ? ' class="on"' : ''}>Tethercraft</button>`
+      + (MILL_ON ? `<button type="button" data-sk-tab="tethercraft"${skill === 'tethercraft' ? ' class="on"' : ''}>Tethercraft</button>` : '')
       + `<button type="button" data-sk-tab="combat"${skill === 'combat' ? ' class="on"' : ''}>Combat</button></div>`
       + `<button type="button" class="kX skClose" data-sk="close" aria-label="Close">✕</button></div>`
       + `<div class="skSum"><div class="skIco" aria-hidden="true"><img src="${itemSrc(st.icon)}" alt=""></div>`

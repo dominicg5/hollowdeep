@@ -38,7 +38,7 @@ const MillUI = (() => {
     if (typeof MILL !== 'undefined' && MILL.setRate) MILL.setRate(running(), m.jobs[0] ? m.jobs[0].grade : null);
     if (P.on && now - lastT > 450) { lastT = now; drawQueue(); if (n) draw(); }
     if (G.on) drawProgress(); if (typeof Explore !== 'undefined' && Explore.millHud) Explore.millHud(); }
-  function queue(tab, k, n) { const m = st(); if (!m || !(n > 0) || !unlocked(k) || tab === 'climb') return false; const need = n * ingOf(tab, k), last = m.jobs[m.jobs.length - 1], join = last && last.tab === tab && last.grade === k;
+  function queue(tab, k, n) { const m = st(); if (!m || !(n > 0) || !unlocked(k) || tab === 'climb' || !TetherShelf.enabled()) return false; /* (Dominic 4 Dec: meters of tether are on the shelf) */ const need = n * ingOf(tab, k), last = m.jobs[m.jobs.length - 1], join = last && last.tab === tab && last.grade === k;
     if (!join && m.jobs.length >= MAXJ) return false; if (Craft.have('ingot:' + k) < need || !Craft.take('ingot:' + k, need)) return false;
     if (join) last.n += n; else m.jobs.push({ id: m.nid++, tab, grade: k, n, done: 0, cur: 0, len: 0 }); if (typeof save === 'function') save(); return true; }
   function cancel(id) { const m = st(); const i = m ? m.jobs.findIndex((j) => j.id === id) : -1; if (i < 0) return 0; const j = m.jobs[i], back = (j.n - j.done) * ingOf(j.tab, j.grade), ing = 'ingot:' + j.grade;
@@ -96,7 +96,7 @@ const MillUI = (() => {
     const tiles = GRADES.map((gk) => { const t = T(gk), lock = L < t.u, n = NM(gk); return `<button type="button" class="mlT${lock ? ' lock' : ''}${gk === k ? ' on' : ''}" data-ml="g" data-v="${gk}">${ico(outId(tab, gk), 'mlTI')}`
       + `<b class="${n.length > 8 ? 'sm' : ''}">${esc(n)}</b><small>${lock ? 'Unlock Lv ' + t.u : ingOf(tab, gk) + ' ingots'}</small>${lock ? '<i class="mlLock"></i>' : ''}</button>`; }).join('');
     const qb = [1, 5, 10, 'max'].map((v) => { const n = v === 'max' ? maxN : v, dis = n < 1 || n * ips > owned; return `<button type="button" class="mlQb${P.qty === v ? ' on' : ''}" data-ml="q" data-v="${v}"${dis ? ' disabled' : ''}>${v === 'max' ? 'Max ' + maxN : v}</button>`; }).join('');
-    const go = full ? 'Queue full' : short ? `Need ${num(short)} more ingots` : 'Start rolling';
+    const go = !TetherShelf.enabled() ? 'Resting for now' : full ? 'Queue full' : short ? `Need ${num(short)} more ingots` : 'Start rolling';
     r.innerHTML = `<i class="mlCap tl"></i><i class="mlCap tr"></i><i class="mlCap bl"></i><i class="mlCap br"></i><div class="mlScroll">`
       + `<div class="mlHead"><div class="mlPort"></div><div class="mlTit"><h2>Tether Mill</h2><small>Brannick · Hammer Keeper</small></div><button type="button" class="mlX" data-ml="x" aria-label="Close"></button></div>`
       + `<div class="mlCard mlLv"><div class="mlMed"><small>LV</small><b>${L}</b></div><div class="mlLvB"><div class="mlRow"><h3>Tethercraft</h3><span class="mlPct">${pct}% to Lv ${L + 1}</span></div>`
@@ -106,7 +106,7 @@ const MillUI = (() => {
       + `<div class="mlIng">${ico('ingot:' + k, 'mlII')}<div class="mlIngL"><small>${esc(NM(k))} ingots</small><b>${num(owned)} owned</b></div><div class="mlIngR"><small>NEEDED</small><b class="${short ? 'short' : 'ok'}">${num(needI)}</b></div></div>`
       + `<div class="mlLab">QUANTITY</div><div class="mlQty">${qb}</div>`
       + `<div class="mlSum"><b>${cl ? `${q} × ${esc(NM(k))} Wren's Tether` : `${q} ${q === 1 ? 'spool' : 'spools'}&nbsp; → &nbsp;${num(q * SPOOL_M)} m ${esc(NM(k))} coil`}</b><span>${dur(unit * q)}&nbsp; · &nbsp;+${fx(ux * q)} XP</span></div>`
-      + `<button type="button" class="mlGo${full || short ? ' off' : ''}" data-ml="go">${go}</button></div>`
+      + `<button type="button" class="mlGo${full || short || !TetherShelf.enabled() ? ' off' : ''}" data-ml="go">${go}</button></div>`
       + `<div class="mlCard mlQ"></div><div class="mlFoot"></div></div>`;
     r.querySelector('.mlPort').style.backgroundImage = 'url(assets/ui/npc/brannick.webp)'; drawQueue(); }
   function drawQueue() { const r = rootEl(); if (!r) return; const box = r.querySelector('.mlQ'), foot = r.querySelector('.mlFoot'); if (!box) return; const m = st(), L = lv();
@@ -127,7 +127,7 @@ const MillUI = (() => {
     if (a === 'x') return shut();
     if (a === 'g') { if (!unlocked(v)) { say(LINES.lock(T(v).u)); return; } P.grade = v; }
     else if (a === 'q') P.qty = v === 'max' ? 'max' : +v;
-    else if (a === 'go') { const ips = ingOf(P.tab, P.grade), owned = Craft.have('ingot:' + P.grade), q = qtyOf(owned, ips);
+    else if (a === 'go') { if (!TetherShelf.enabled()) { say(TETHER_SHELF.TEXT.mill); return; } const ips = ingOf(P.tab, P.grade), owned = Craft.have('ingot:' + P.grade), q = qtyOf(owned, ips);
       if (owned < q * ips) { say(LINES.short(num(owned), num(q * ips))); return; } if (!queue(P.tab, P.grade, q)) { say('The queue is full - 5 jobs at most'); return; } tick(); }
     else if (a === 'ask') { P.ask = +v; return drawQueue(); } else if (a === 'keep') { P.ask = null; return drawQueue(); }
     else if (a === 'cx') { P.ask = null; const back = cancel(+v); if (back) say(`🧱 ${num(back)} ingots back in your pack`); tick(); }

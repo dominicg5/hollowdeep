@@ -45,7 +45,7 @@ const IdleMine = (() => {
   // the vein she works: the nearest of the kind to where she began (so a reload goes back to the same field)
   function pickNode(m) { const a = m.anchor || { x: 0, y: 0 }; let best = null, bd = Infinity; for (const n of nodes()) { if (n.type !== m.kind) continue; const d = Math.hypot(n.x - a.x, n.y - a.y); if (d < bd && Explore.oreStand(n)) { bd = d; best = n; } } return best; }
 
-  function start(kind) { const b = nearby().find((q) => q.kind === kind); if (!b) { say(C.TEXT.none); return false; }
+  function start(kind) { if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return false; /* (Dominic 4 Dec) no idle task on a locked port */ const b = nearby().find((q) => q.kind === kind); if (!b) { say(C.TEXT.none); return false; }
     if (!b.est.ok) { say(b.est.why === 'weak' ? C.TEXT.weak : C.TEXT.noPick); return false; }
     if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
     const now = Date.now(); IdleCombat.st().main = { mode: 'mining', kind, name: b.name, level: b.level, anchor: { x: b.node.x, y: b.node.y }, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, ore: 0, xp: 0, coins: 0 };

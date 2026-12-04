@@ -116,7 +116,7 @@ const IdleCombat = (() => {
     const d = L.map((a) => Math.min(...L.filter((b) => b !== a).map((b) => Math.hypot((a.sx ?? a.x) - (b.sx ?? b.x), (a.sy ?? a.y) - (b.sy ?? b.y)) / WS()))).sort((a, b) => a - b); return d[d.length >> 1]; }
 
   // ---- start / stop ----
-  function start(kind) { if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
+  function start(kind) { if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return false; /* (Dominic 4 Dec) no idle task on a locked port */ if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
     R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false; R.skip = new Set();
     if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }

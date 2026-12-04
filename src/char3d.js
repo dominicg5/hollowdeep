@@ -2556,14 +2556,8 @@ const CharView = (() => {
     portSeatY: 0.045, // visual bore (dark collar) in tetherPort-local space
   };
   DRILL_ANG.bitLen = Math.abs(DRILL_ANG.socketZ) + DRILL_ANG.collarH + DRILL_ANG.bitL; // hub centre → tip (level)
-  const STAND_LOOK = {
-    timber: { leg: 0x7a5230, band: 0x55585e, foot: 0x7a5230, moss: 0x6e7f3a, rope: 0xc9a66b, iron: 0x55585e, brass: 0xb8893a },
-    iron: { leg: 0x4e5258, band: 0x3a3d42, foot: 0x4e5258, rivet: 0x3a3d42, iron: 0x4e5258, brass: 0xb8893a },
-    brass: { leg: 0x4e5258, band: 0xd2a04a, foot: 0xd2a04a, iron: 0x4e5258, brass: 0xb8893a, bright: 0xd2a04a },
-    lumenite: { leg: 0x2e3136, band: 0xc8963e, foot: 0x2e3136, glow: 0x5fe8f0, iron: 0x2e3136, brass: 0xc8963e },
-  };
+  const STAND_LOOK = { iron: { leg: 0x4e5258, band: 0x3a3d42, foot: 0x4e5258, rivet: 0x3a3d42, iron: 0x4e5258, brass: 0xb8893a } }; // (Dominic 4 Dec: the timber / brass / lumenite stand looks are deleted; only the iron rig the drill is built on remains)
   const BIT_SPARK = { bronze: 0xffb35c, iron: 0xffd9a0, steel: 0xe8f2ff, gold: 0xffe27a, mithril: 0xbfe0ff, rune: 0xb48cff, lumen: 0x7ff4ff, onyx: 0xc8301c };
-  const STAND_KEYS = Object.keys(STAND_LOOK);
   function snapAng(a, step) { return Math.round(a / step) * step; }
   // world delta from hub to the vein (y up) → yaw so the bit's -Z points at it, pitch snapped into the 6 notches
   function drillAim(dx, dy, dz) { const yaw = snapAng(Math.atan2(-dx, -dz), DRILL_ANG.yawStep), horiz = Math.hypot(dx, dz), elev = Math.atan2(dy, horiz);
@@ -2688,31 +2682,16 @@ const CharView = (() => {
 
   function makeDrillStand(tier, o = {}) { const key = 'iron', L = STAND_LOOK[key], deck = !!o.deck, g = new THREE.Group(); g.name = 'drillStand';
     const brass = brassMat(L.brass), brassDk = brassMat(0x5e3e16), aged = brassMat(0x7d5424), iron = matte(L.iron);
-    const legM = key === 'timber' ? toon(0, fabric(L.leg, { seed: 41, weave: 0.04, folds: 8 })) : matte(L.leg);
-    const bandM = key === 'brass' ? brassMat(L.band) : matte(L.band), footM = key === 'brass' ? brassMat(L.foot) : (key === 'timber' ? legM : matte(L.foot));
+    const legM = matte(L.leg), bandM = matte(L.band), footM = matte(L.foot);
     const hubY = deck ? 0 : DRILL_ANG.hubY, footR = 0.74;
     if (!deck) {
       for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + Math.PI, x = Math.cos(a) * footR, z = Math.sin(a) * footR, lg = new THREE.Group(); g.add(lg);
         const top = V(0, hubY - 0.04, 0), bot = V(x, 0.04, z), d = bot.clone().sub(top), len = d.length();
-        const thick = key === 'timber' ? [0.092, 0.074] : [0.076, 0.060];
+        const thick = [0.076, 0.060];
         const pole = part(lg, cyl(thick[0], thick[1], 1, 8), legM); pole.position.copy(top).addScaledVector(d, 0.5); pole.scale.set(1, len, 1); pole.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
-        if (key === 'timber') {
-          part(lg, rbox(0.18, 0.07, 0.18, 0.025), footM, [x, 0.035, z]);
-          const moss = matte(L.moss); for (let k = 0; k < 5; k++) part(lg, new THREE.IcosahedronGeometry(0.05, 0), moss, [x + (k - 2) * 0.045, 0.025, z + ((k % 2) - 0.4) * 0.055], null, [1.2, 0.55, 1.15], { ink: false });
-          const ropeM = matte(L.rope);
-          for (const t of [0.12, 0.16, 0.84, 0.88]) { const p = top.clone().lerp(bot, t); const rr = thick[0] * (1 - t) + thick[1] * t; const rp = part(lg, new THREE.TorusGeometry(rr + 0.008, 0.018, 5, 10), ropeM, null, null, null, { ink: false }); rp.position.copy(p); rp.quaternion.copy(pole.quaternion); }
-          for (const t of [0.08, 0.92]) { const p = top.clone().lerp(bot, t); const rr = thick[0] * (1 - t) + thick[1] * t; const b = part(lg, cyl(rr + 0.012, rr + 0.012, 0.045, 8), iron); b.position.copy(p); b.quaternion.copy(pole.quaternion); }
-        } else {
-          part(lg, rbox(key === 'brass' ? 0.16 : 0.18, 0.05, key === 'brass' ? 0.16 : 0.18, 0.012), footM, [x, 0.025, z]);
-          for (const t of [0.16, 0.5, 0.84]) { const p = top.clone().lerp(bot, t); const rr = thick[0] * (1 - t) + thick[1] * t; const b = part(lg, cyl(rr + 0.01, rr + 0.01, 0.048, 8), bandM); b.position.copy(p); b.quaternion.copy(pole.quaternion);
-            if (key === 'iron') for (const s of [-1, 1]) { const rv = part(lg, new THREE.BoxGeometry(0.014, 0.014, 0.014), matte(0x3a3d42), null, null, null, { ink: false }); rv.position.copy(p).addScaledVector(new THREE.Vector3(Math.cos(a + s * 0.5), 0, Math.sin(a + s * 0.5)), rr + 0.01); } }
-          if (key === 'lumenite') { const glow = new THREE.MeshBasicMaterial({ color: 0x5fe8f0 });
-            const p0 = top.clone().lerp(bot, 0.10), p1 = top.clone().lerp(bot, 0.90), mid = p0.clone().add(p1).multiplyScalar(0.5), ld = p1.clone().sub(p0), axis = ld.clone().normalize();
-            const midR = (thick[0] + thick[1]) / 2, outward = V(x, 0, z).normalize(), sidev = new THREE.Vector3().crossVectors(axis, outward).normalize();
-            // sit the inlay ON the pole (previous offsets were inside the cylinder, so the teal vanished)
-            for (const offv of [outward.clone().multiplyScalar(midR + 0.006), sidev.clone().multiplyScalar(midR * 0.35).add(outward.clone().multiplyScalar(midR * 0.75))]) {
-              const sl = part(lg, cyl(0.014, 0.014, 1, 6), glow, null, null, null, { ink: false, shadow: false }); sl.position.copy(mid).add(offv); sl.scale.set(1, ld.length(), 1); sl.quaternion.setFromUnitVectors(V(0, 1, 0), axis); } }
-        }
+        part(lg, rbox(0.18, 0.05, 0.18, 0.012), footM, [x, 0.025, z]);
+        for (const t of [0.16, 0.5, 0.84]) { const p = top.clone().lerp(bot, t); const rr = thick[0] * (1 - t) + thick[1] * t; const b = part(lg, cyl(rr + 0.01, rr + 0.01, 0.048, 8), bandM); b.position.copy(p); b.quaternion.copy(pole.quaternion);
+          for (const s of [-1, 1]) { const rv = part(lg, new THREE.BoxGeometry(0.014, 0.014, 0.014), matte(0x3a3d42), null, null, null, { ink: false }); rv.position.copy(p).addScaledVector(new THREE.Vector3(Math.cos(a + s * 0.5), 0, Math.sin(a + s * 0.5)), rr + 0.01); } }
       }
     } else part(g, rbox(0.32, 0.06, 0.32, 0.012), iron, [0, -0.14, 0]);
     const yawNode = new THREE.Group(); yawNode.name = 'yawNode'; yawNode.position.y = hubY; g.add(yawNode);
@@ -3782,11 +3761,11 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     { const nM = new THREE.MeshBasicMaterial({ color: 0x15110e }), nG = new THREE.ShapeGeometry(archShape(0.5, 0.62), 12), sill = stM(804, 0.4, 0.2, [96, 92, 88]);
       const niche = (k, x, z, ry) => { const q = new THREE.Group(); q.position.set(x, 1.35, z); q.rotation.y = ry; g.add(q); add(k, q); part(q, nG, nM, [0, 0, 0], null, null, { ink: false, shadow: false }); part(q, new THREE.BoxGeometry(0.62, 0.06, 0.12), sill, [0, -0.03, 0.05], null, null, { ink: false }); };
       niche('back', L.AX - 1.2, L.Z0 + 0.006, 0); niche('back', L.AX + 1.2, L.Z0 + 0.006, 0); niche('left', L.X0 + 0.006, zc - 1.2, Math.PI / 2); niche('right', L.X1 - 0.006, zc + 0.6, -Math.PI / 2); }
-    // dressing from the concept: lantern toward the front of the left wall, a bench at the back of the left wall, a plank along the right-hand floor (the rope coil is gone, ROOM_BRAIDS)
+    // dressing from the concept: lantern toward the front of the left wall, a bench at the back of the left wall, the rope coil and the right-hand floor plank are gone
     wallLantern(g, V(L.X0 + 0.32, 1.7, L.Z1 - 0.9), Math.PI / 2);
     { const wood = toon(0x6e4426), woodD = toon(0x4e301b), bz = L.Z0 + 0.42, bx = L.X0 + 1.9, bw = 1.5; part(g, rbox(bw, 0.08, 0.4, 0.02), wood, [bx, 0.44, bz]); for (const s of [-1, 1]) part(g, rbox(0.08, 0.4, 0.34, 0.015), woodD, [bx + s * (bw / 2 - 0.16), 0.2, bz]);
       HM.obs.push({ x: bx - 0.4, z: bz, r: 0.42 }, { x: bx + 0.4, z: bz, r: 0.42 }); }
-    { const pt = plankTex(805); pt.repeat.set(1, 3); part(g, rbox(0.34, 0.035, 2.8, 0.01), toon(0xffffff, pt), [L.X1 - 0.6, 0.018, zc + 0.3], [0, 0.03, 0], null, { shadow: false }); }
+    // (Dominic 4 Dec: the flat stretch of wooded plank along the right-hand floor is gone)
     // the Lumen Circle on the floor, centred on the walkway's line
     const Cg = new THREE.Group(); Cg.name = 'lumenCircle'; Cg.position.set(L.cx, 0, L.cz); g.add(Cg); const flat = [-Math.PI / 2, 0, 0], nk = { ink: false, shadow: false };
     part(Cg, cyl(C.R, C.R, 0.02, 72), toon(0x48433d), [0, 0.01, 0], null, null, nk);
@@ -3797,12 +3776,12 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       part(Cg, new THREE.ShapeGeometry(sh), brass, [0, 0.032, 0], flat, null, nk); }
     const hole = new THREE.MeshBasicMaterial({ color: 0x0f1513 }), slots = {}; LumenCircle.place({ x: L.cx, y: 0, z: L.cz });
     for (const s of LumenCircle.slots()) { const q = new THREE.Group(); q.name = 'lumenSlot:' + s.id; q.position.set(s.local.x, 0, s.local.z); Cg.add(q); part(q, new THREE.CircleGeometry(s.r - 0.015, 24), hole, [0, 0.036, 0], flat, null, nk); part(q, new THREE.TorusGeometry(s.r, 0.032, 6, 28), brass, [0, 0.04, 0], flat, null, nk);
-      let cap = null; if (LUMEN_CIRCLE_CFG.SLOTS.find((d) => d.id === s.id).locked) { cap = new THREE.Group(); cap.name = 'lumenCap'; q.add(cap); part(cap, cyl(s.r + 0.03, s.r + 0.01, 0.06, 24), brass, [0, 0.05, 0], null, null, { ink: false }); part(cap, new THREE.SphereGeometry(s.r * 0.55, 16, 8, 0, TAU, 0, Math.PI / 2), brassD, [0, 0.08, 0], null, [1, 0.45, 1], { ink: false }); part(cap, new THREE.BoxGeometry(0.03, 0.012, 0.07), hole, [0, 0.112, 0], null, null, nk); cap.visible = s.locked; }
+      let cap = null; if (s.ring !== 'centre') { const K = TETHER_PORTS.CAP; cap = new THREE.Group(); cap.name = 'lumenCap'; q.add(cap); part(cap, cyl(s.r + K.rimTop, s.r + K.rimBot, K.h, 24), brass, [0, K.y, 0], null, null, { ink: false }); part(cap, new THREE.SphereGeometry(s.r * K.domeK, 16, 8, 0, TAU, 0, Math.PI / 2), brassD, [0, K.domeY, 0], null, [1, K.domeSquash, 1], { ink: false }); part(cap, new THREE.BoxGeometry(K.slit[0], K.slit[1], K.slit[2]), hole, [0, K.slitY, 0], null, null, nk); cap.visible = TetherPorts.capped(s.id); }
       slots[s.id] = { g: q, cap }; }
     const lt = new THREE.PointLight(0xffd2a0, 0.7, 7.5, 1.4); lt.position.set(L.cx, 3.2, L.cz); g.add(lt); (HM.inLights = HM.inLights || []).push(lt);
     HM.lr = { g, walls, circle: Cg, slots, light: lt, L }; LumenCircle.mountRoom(g, slots); /* (the levitating symbol circles over active slots: LumenCircle.tickRoom) */ window.addEventListener('hd:lumencircle', lumenCapsRefresh); return g; }
-  // the locked cap shows while its slot is locked (unlocking takes it off); Combat-gated slots get a dim + lock rune (LumenCircle.refreshLook, same state as the Idle Menu)
-  function lumenCapsRefresh() { const K = HM.lr; if (!K) return; for (const id in K.slots) if (K.slots[id].cap) K.slots[id].cap.visible = LumenCircle.isLocked(id); }
+  // every locked port wears the cap; unlocking takes it off (TetherPorts.state, the same state as the Idle Menu)
+  function lumenCapsRefresh() { const K = HM.lr; if (!K) return; for (const id in K.slots) if (K.slots[id].cap) K.slots[id].cap.visible = TetherPorts.capped(id); }
   function lumenDeep() { return HM.mode === 'in' && !!st.gnd && st.gnd.z < SKR.Z0 - 0.3; } // she is through the Skill Tree room's back walkway
   // near-wall culling for the Lumen Circle room (as the Skill Tree room's); while she is through its walkway the Skill Tree room's back wall is cut too (skillRoomCull)
   function lumenRoomCull(cp, nw) { const K = HM.lr; if (!K) return; const L = LR, W = K.walls, on = HM.mode === 'in'; K.g.visible = on; if (!on) return;

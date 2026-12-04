@@ -39,8 +39,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(a1.slots.c && !a1.slots.c.lock && a1.slots.n.lock && a1.slots.nw.lock, 'the Idle Menu at Lv 1 locks every ring slot');
   const ring = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
   ok(ring.every((id) => a1.look.slots[id] && a1.look.slots[id].locked === a1.slots[id].lock && a1.look.slots[id].locked === a1.state[id].locked), 'the circle and the menu agree at Lv 1: every ring slot is locked');
-  ok(a1.look.slots.c && !a1.look.slots.c.locked && !a1.look.slots.c.rune && a1.look.slots.c.open, 'the centre socket on the circle stays unlocked at Lv 1');
-  ok(ring.every((id) => a1.look.slots[id].rune || a1.look.slots[id].cap) && ring.every((id) => a1.look.slots[id].dim) && ring.every((id) => !a1.look.slots[id].glow), 'locked ring sockets on the circle are dim, show a lock rune or the se cap, and have no glow');
+  ok(a1.look.slots.c && !a1.look.slots.c.locked && !a1.look.slots.c.cap && a1.look.slots.c.open, 'the centre socket on the circle stays unlocked at Lv 1');
+  ok(ring.every((id) => a1.look.slots[id].cap) && ring.every((id) => !a1.look.slots[id].glow), 'locked ring sockets on the circle all wear the same brass cap and have no glow (TetherPorts.state)');
   ok(a1.threads[0].open && a1.threads[1].locked && a1.threads[1].need === 50 && a1.threads[2].need === 100, 'centre Thread sockets: 1st open at 0, 2nd locked until 50, 3rd until 100');
   ok(a1.look.threads['c:0'] && a1.look.threads['c:0'].open && !a1.look.threads['c:0'].rune && a1.look.threads['c:1'].locked && a1.look.threads['c:1'].rune && a1.look.threads['c:2'].rune, 'the circle marks locked centre Thread sockets with a lock rune, and leaves the open one clear');
   ok(a1.beasts[0].open && a1.beasts[0].need === 1 && a1.beasts[1].locked && a1.beasts[1].need === 100 && a1.beasts[2].need === 220, 'beast party slots: 1st open at 1, 2nd at 100, 3rd at 220');
@@ -48,7 +48,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const a20 = await agree(20);
   ok(a20.detail && a20.detail.level === 20 && a20.detail.was === 1, 'Combat.setLevel(20) fired hd:combat (waited on the event, not a delay)');
   ok(a20.state.c.open && a20.state.n.open && a20.state.ne.open && a20.state.e.locked && a20.state.e.need === 30, 'Combat Lv 20: slotState opens c, n, ne; e stays locked until 30');
-  ok(['c', 'n', 'ne'].every((id) => !a20.slots[id].lock && !a20.look.slots[id].locked && !a20.look.slots[id].rune) && ['e', 'se', 's', 'sw', 'w', 'nw'].every((id) => a20.slots[id].lock && a20.look.slots[id].locked && (a20.look.slots[id].rune || a20.look.slots[id].cap)), 'at Lv 20 the circle and the menu agree on which sockets are open');
+  ok(['c', 'n', 'ne'].every((id) => !a20.slots[id].lock && !a20.look.slots[id].locked && !a20.look.slots[id].cap) && ['e', 'se', 's', 'sw', 'w', 'nw'].every((id) => a20.slots[id].lock && a20.look.slots[id].locked && a20.look.slots[id].cap), 'at Lv 20 the circle and the menu agree on which sockets are open');
 
   const a50 = await agree(50);
   ok(a50.threads[0].open && a50.threads[1].open && a50.threads[2].locked && a50.look.threads['c:1'] && a50.look.threads['c:1'].open && !a50.look.threads['c:1'].rune && a50.look.threads['c:2'].rune, 'Combat Lv 50: the 2nd centre Thread socket opens on both the menu state and the circle');
@@ -57,7 +57,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const a100 = await agree(100);
   ok(a100.threads.every((q) => q.open) && a100.look.threads['c:2'] && a100.look.threads['c:2'].open && !a100.look.threads['c:2'].rune, 'Combat Lv 100: all three centre Thread sockets are open, no lock runes');
   ok(a100.beasts[0].open && a100.beasts[1].open && a100.beasts[2].locked, 'Combat Lv 100: the 2nd beast party slot opens, the 3rd stays locked until 220');
-  ok(['c', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].every((id) => a100.state[id].open && !a100.look.slots[id].locked && !a100.look.slots[id].rune), 'Combat Lv 100: every idle slot is open on the menu and the circle');
+  ok(['c', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].every((id) => a100.state[id].open && !a100.look.slots[id].locked && !a100.look.slots[id].cap), 'Combat Lv 100: every idle slot is open on the menu and the circle');
 
   const a220 = await agree(220);
   ok(a220.beasts.every((q) => q.open), 'Combat Lv 220: all three beast party slots are open');

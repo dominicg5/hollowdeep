@@ -30,18 +30,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const b2 = await snap();
     ok(b2.owner && b2.early, 'Tin Golem is an early regular species (bloom early, not a boss)');
     ok(b2.lv === 20 && b2.xp === b2.need && b2.need > 0, `Combat XP is exactly the locked curve's level 20 (${b2.xp} === ceil(xpTo(20)=${b2.need}), lv ${b2.lv})`);
-    ok(b2.n === 1 && b2.ids[0] === 'tin_golem' && b2.uid >= 1 && b2.flag && !/grant/.test(b2.url), `one captured Tin Golem is added, the flag is saved, the param is stripped (n ${b2.n}, url ${b2.url})`);
+    ok(b2.n === 3 && b2.ids[0] === 'tin_golem' && b2.uid >= 1 && b2.flag && !/grant/.test(b2.url), `one captured Tin Golem is added, the flag is saved, the param is stripped (n ${b2.n} incl. the two auto beasts, url ${b2.url})`);
     const canEquip = await p.evaluate(() => { const q = Beasts.owned()[0]; return !!(q && Beasts.get(q.uid) && Beasts.where(q.uid) == null && Combat.BEAST_SLOT_LEVELS[0] <= Combat.level()); });
     ok(canEquip, 'the granted beast is owned, unassigned, and her first active slot is open (equippable)');
 
     await p.goto(base + '?grant=combat20,beast'); await ready(); await afterGrant();
     const c = await snap();
-    ok(c.n === 1 && c.ids.join() === 'tin_golem' && c.lv === 20 && c.xp === c.need, `a second visit does not stack another beast or change Combat XP (n ${c.n}, lv ${c.lv})`);
+    ok(c.n === 3 && c.ids[0] === 'tin_golem' && c.lv === 20 && c.xp === c.need, `a second visit does not stack another beast or change Combat XP (n ${c.n}, lv ${c.lv})`);
 
     await p.evaluate(() => { localStorage.removeItem(IDLE_SLOTS.OWNER_KEY); });
     await p.goto(base + '?grant=beast,combat20'); await ready(); await afterGrant();
     const d = await snap();
-    ok(d.n === 1 && d.lv === 20 && !d.owner, 'clearing the owner flag later does not add another beast on reload');
+    ok(d.n === 3 && d.lv === 20 && !d.owner, 'clearing the owner flag later does not add another beast on reload');
 
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   } finally { await b.close(); }

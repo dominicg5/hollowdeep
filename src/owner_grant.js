@@ -9,6 +9,9 @@ const OWNER_GRANT = {
   // (t947u, Dominic: "Also give me a tether beast and make my combat level 20 so I can start testing more things")
   TABLE: {
     'beast,combat20': { id: 'beast,combat20', beast: 'tin_golem', combatLevel: 20 }, // Tin Golem: early regular (bloom early, not a boss)
+    // (4 Dec, Dominic: "You still need to give me level 20 with a couple of tether beasts") Combat level 20 (raise only, never lowers) + two early regular beasts.
+    // auto: also applied on an owner-marked device at the next load with no ?grant= needed (still once, S.ownerGrants); otherwise ?grant=tetherbeasts,combat20.
+    'combat20,tetherbeasts': { id: 'combat20,tetherbeasts', beasts: ['pebblepuff', 'galehare'], combatLevel: 20, raiseOnly: true, auto: true },
   },
 };
 const OwnerGrant = (() => {
@@ -23,18 +26,18 @@ const OwnerGrant = (() => {
     if (typeof Combat !== 'undefined' && Combat.migrate) Combat.migrate(s);
     if (typeof Beasts !== 'undefined' && Beasts.migrate) Beasts.migrate(s);
     const f = flags(s); if (!f) return { ok: false, why: 'no-save' }; if (f[row.id]) return { ok: false, why: 'done', id: row.id };
-    let beast = null;
-    if (row.beast) { if (typeof Beasts === 'undefined') return { ok: false, why: 'no-beasts' }; beast = Beasts.add(row.beast, { source: 'owner-grant' }); if (!beast) return { ok: false, why: 'beast' }; }
-    if (row.combatLevel != null) { if (typeof Combat === 'undefined') return { ok: false, why: 'no-combat' }; Combat.setLevel(row.combatLevel, s); }
+    let beast = null; const ids = (row.beasts || []).concat(row.beast ? [row.beast] : []), got = [];
+    if (ids.length) { if (typeof Beasts === 'undefined') return { ok: false, why: 'no-beasts' }; for (const id of ids) { const b = Beasts.add(id, { source: 'owner-grant' }); if (!b) return { ok: false, why: 'beast' }; got.push(b); } beast = got[0]; }
+    if (row.combatLevel != null) { if (typeof Combat === 'undefined') return { ok: false, why: 'no-combat' }; if (!row.raiseOnly || Combat.level(s) < row.combatLevel) Combat.setLevel(row.combatLevel, s); }
     f[row.id] = Date.now();
     if (typeof save === 'function') try { save(); } catch (e) {}
     if (typeof toast === 'function') {
       const bits = [];
-      if (beast && typeof Beasts !== 'undefined') bits.push(Beasts.name(row.beast) || row.beast);
+      if (typeof Beasts !== 'undefined') ids.forEach((id) => bits.push(Beasts.name(id) || id));
       if (row.combatLevel != null) bits.push('Combat level ' + row.combatLevel);
       if (bits.length) toast('Owner grant: ' + bits.join(' + '));
     }
-    return { ok: true, id: row.id, uid: beast && beast.uid, beast: row.beast, combatLevel: row.combatLevel };
+    return { ok: true, id: row.id, uid: beast && beast.uid, uids: got.map((b) => b.uid), beast: row.beast || ids[0], beasts: ids, combatLevel: row.combatLevel };
   }
   function strip() {
     try {
@@ -56,10 +59,10 @@ const OwnerGrant = (() => {
   }
   let settle; const pending = new Promise((r) => { settle = r; });
   function boot() {
-    const raw = strip();
-    if (raw == null || raw === '') { settle(null); return pending; }
+    const raw = strip(), has = raw != null && raw !== '';
     whenSave(() => {
-      const go = () => { let out = null; try { out = apply(raw); } catch (e) { console.error(e); } settle(out); };
+      // a ?grant= applies that row; every owner device also takes the rows marked auto (once each), so Dominic needs no link for those
+      const go = () => { let out = null; try { if (has) out = apply(raw); for (const k in G.TABLE) if (G.TABLE[k].auto && !(has && lookup(raw) === G.TABLE[k])) { const r = apply(k); if (r.ok) out = r; } } catch (e) { console.error(e); } settle(out); };
       if (typeof IdleSlots !== 'undefined' && IdleSlots.ready) IdleSlots.ready.then(go, go); else go();
     });
     return pending;

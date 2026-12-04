@@ -56,7 +56,8 @@ const LumenCircle = (() => {
   const saveSoon = () => { if (typeof save === 'function') save(); };
   function slot(id) { return BY[id] ? view(BY[id]) : null; }
   function slots() { return C.SLOTS.map(view); }
-  function setActive(id, on) { if (!BY[id] || (on && locked(id))) return false; const T = st(); if (on) T.active[id] = true; else delete T.active[id]; saveSoon(); fire(id); return true; }
+  const portOk = (id) => typeof TetherPorts === 'undefined' || TetherPorts.canRun(id); // (Dominic 4 Dec) nothing runs on a locked tether port
+  function setActive(id, on) { if (!BY[id] || (on && (locked(id) || !portOk(id)))) return false; const T = st(); if (on) T.active[id] = true; else delete T.active[id]; saveSoon(); fire(id); return true; }
   function setTask(id, taskId) { if (!BY[id]) return false; const T = st(); if (taskId == null) delete T.task[id]; else T.task[id] = String(taskId); saveSoon(); fire(id); return true; }
   function unlock(id) { if (!BY[id] || !BY[id].locked) return false; st().open[id] = true; saveSoon(); fire(id); return true; }
   function lock(id) { if (!BY[id] || !BY[id].locked) return false; const T = st(); delete T.open[id]; delete T.active[id]; saveSoon(); fire(id); return true; }
@@ -83,7 +84,7 @@ const LumenCircle = (() => {
   // a link whose drill is gone (picked up) or no longer on its tether clears itself, and its circles hide
   let lastSync = -1e9;
   function sync(force) { const now = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!force && now - lastSync < C.LINK.SYNC_MS) return; lastSync = now; if (!has() || !S.lumenCircle || !S.drills || !S.drills.list) return;
-    const T = st(); for (const id in T.task) { const task = T.task[id]; if (task.indexOf(C.LINK.PREFIX) !== 0) continue; const d = drillOf(task); if (!tethered(d)) { unlink(id); setTaskAnchor(task, null); } else { anchorFor(task); if (!T.active[id] && !locked(id)) setActive(id, true); } } }
+    if (typeof TetherPorts !== 'undefined') TetherPorts.stopLocked(); /* (Dominic 4 Dec) a drill on a locked port is stopped, also on load */ const T = st(); for (const id in T.task) { const task = T.task[id]; if (task.indexOf(C.LINK.PREFIX) !== 0) continue; const d = drillOf(task); if (!tethered(d)) { unlink(id); setTaskAnchor(task, null); } else { anchorFor(task); if (!T.active[id] && !locked(id)) setActive(id, true); } } }
   function drillMul(d) { if (!d || C.EFFECT.drillOreMul === 1 || !has() || !S.lumenCircle) return 1; const T = st(), task = C.LINK.PREFIX + d.id; for (const id in T.task) if (T.task[id] === task && T.active[id]) return C.EFFECT.drillOreMul; return 1; }
   // ---- the picker (tap a slot in the room): the tethered field drills, Link / Move here / Unlink ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -113,8 +114,8 @@ const LumenCircle = (() => {
     g.userData = { plane: P, glow: G, unit }; g.visible = false; return g; }
   function place3(g, p, t, ph) { const u = g.userData.unit, S2 = C.SIGIL; g.position.set(p.x, p.y + Math.sin(t * S2.bobHz * Math.PI * 2 + ph) * S2.bob * u, p.z); g.rotation.y = (t * S2.spin + ph) % (Math.PI * 2); g.userData.glow.material.opacity = 0.65 + 0.2 * Math.sin(t * 1.7 + ph); g.userData.at = p; g.visible = true; }
 
-  // (Dominic 3 Dec) the floor sockets follow the Idle Menu's lock state (IdleSlots.slotState): dim + a small lock rune, no glow or strand. The se brass cap is unchanged.
-  const visLocked = (id) => typeof IdleSlots !== 'undefined' && IdleSlots.slotState ? !!IdleSlots.slotState(id).locked : locked(id);
+  // (Dominic 4 Dec) every locked floor port wears the same brass cap (the se one's look), decided by TetherPorts.state; no glow or strand while capped. Centre Thread sockets keep their small lock rune.
+  const visLocked = (id) => typeof TetherPorts !== 'undefined' ? TetherPorts.capped(id) : (typeof IdleSlots !== 'undefined' && IdleSlots.slotState ? !!IdleSlots.slotState(id).locked : locked(id));
   const LK = { slots: {}, threads: [], tex: null, lastLv: null };
   function lockTex() { if (LK.tex) return LK.tex; const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
     x.clearRect(0, 0, n, n); x.translate(n / 2, n / 2); x.fillStyle = '#c4a056'; x.strokeStyle = '#8a6a3e'; x.lineWidth = 4;
@@ -126,20 +127,17 @@ const LumenCircle = (() => {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(size, 24), new THREE.MeshBasicMaterial({ color: 0x1a1510, transparent: true, opacity: 0.78, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.046; disc.renderOrder = 5; disc.raycast = () => {}; g.add(disc);
     const icon = new THREE.Mesh(new THREE.PlaneGeometry(size * 1.15, size * 1.15), new THREE.MeshBasicMaterial({ map: lockTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide })); icon.rotation.x = -Math.PI / 2; icon.position.y = 0.052; icon.renderOrder = 6; icon.raycast = () => {}; g.add(icon);
     return g; }
-  function mountLocks(M) { for (const id in LK.slots) { const q = LK.slots[id]; if (q.rune && q.rune.parent) q.rune.parent.remove(q.rune); if (q.dim && q.dim.parent) q.dim.parent.remove(q.dim); } LK.slots = {}; LK.threads.forEach((q) => { if (q.rune && q.rune.parent) q.rune.parent.remove(q.rune); }); LK.threads = [];
-    C.SLOTS.forEach((s) => { const m = M[s.id]; if (!m || !m.g) return; const r = s.ring === 'centre' ? C.CIRCLE.centreR : C.CIRCLE.slotR;
-      const dim = new THREE.Mesh(new THREE.CircleGeometry(r + 0.02, 24), new THREE.MeshBasicMaterial({ color: 0x0c0a08, transparent: true, opacity: 0.55, depthWrite: false })); dim.rotation.x = -Math.PI / 2; dim.position.y = 0.042; dim.renderOrder = 3; dim.visible = false; dim.raycast = () => {}; dim.name = 'lumenDim:' + s.id; m.g.add(dim);
-      const rune = makeRune(r * 0.72, 'lumenLock:' + s.id); rune.visible = false; m.g.add(rune);
-      LK.slots[s.id] = { rune, dim, cap: m.cap || null }; });
+  function mountLocks(M) { for (const id in LK.slots) { const q = LK.slots[id]; if (q.dim && q.dim.parent) q.dim.parent.remove(q.dim); } LK.slots = {}; LK.threads.forEach((q) => { if (q.rune && q.rune.parent) q.rune.parent.remove(q.rune); }); LK.threads = [];
+    C.SLOTS.forEach((s) => { const m = M[s.id]; if (!m || !m.g) return; LK.slots[s.id] = { cap: m.cap || null }; });
     const c = M.c && M.c.g, degs = (typeof THREAD_UI !== 'undefined' && THREAD_UI.CENTRE_DEG) ? THREAD_UI.CENTRE_DEG : [-38, 0, 38], nTh = (typeof THREADS_CFG !== 'undefined' && THREADS_CFG.CENTRE_SOCKETS) ? THREADS_CFG.CENTRE_SOCKETS.length : 3, rr = C.CIRCLE.centreR + 0.22;
     if (c) for (let i = 0; i < nTh; i++) { const a = (degs[i] || 0) * Math.PI / 180, rune = makeRune(0.09, 'lumenThreadLock:' + i); rune.position.set(Math.sin(a) * rr, 0, -Math.cos(a) * rr); rune.visible = false; c.add(rune); LK.threads.push({ id: 'c', i, rune }); }
     refreshLook(); }
   function refreshLook() { if (!LK.slots || !Object.keys(LK.slots).length) return; if (typeof IdleSlots !== 'undefined') { /* se cap via IdleSlots.sync's unlock; runes from slotState */ }
-    for (const id in LK.slots) { const q = LK.slots[id], shut = visLocked(id), capOn = !!(q.cap && locked(id)); if (q.dim) q.dim.visible = shut; if (q.rune) q.rune.visible = shut && !capOn; }
+    for (const id in LK.slots) { const q = LK.slots[id]; if (q.cap) q.cap.visible = visLocked(id); /* the cap IS the locked look (TetherPorts.state) */ }
     for (const q of LK.threads) { const st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState('thread', q.id, q.i) : null; q.rune.visible = !!(st && st.locked); }
     LK.lastLv = typeof Combat !== 'undefined' && Combat.level ? Combat.level() : LK.lastLv; }
   function looks() { const o = { slots: {}, threads: {} }; for (const id in LK.slots) { const q = LK.slots[id], st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState(id) : { open: !locked(id), locked: locked(id) }, P = PT.list.find((x) => x.id === id);
-      o.slots[id] = { open: !!st.open, locked: !!st.locked, rune: !!(q.rune && q.rune.visible), cap: !!(q.cap && q.cap.visible), dim: !!(q.dim && q.dim.visible), glow: !!(P && P.bore && P.bore.visible && P.bore.material.opacity > 0.01) }; }
+      o.slots[id] = { open: !!st.open, locked: !!st.locked, rune: false, cap: !!(q.cap && q.cap.visible), dim: false, glow: !!(P && P.bore && P.bore.visible && P.bore.material.opacity > 0.01) }; }
     for (const q of LK.threads) { const st = (typeof IdleSlots !== 'undefined' && IdleSlots.slotState) ? IdleSlots.slotState('thread', q.id, q.i) : null; o.threads[q.id + ':' + q.i] = { open: !!(st && st.open), locked: !!(st && st.locked), rune: !!(q.rune && q.rune.visible) }; } return o; }
 
   function mountRoom(par, slotMeshes) { SG.roomPar = par; for (const k in SG.room) { const g = SG.room[k]; if (g.parent) g.parent.remove(g); } SG.room = {}; mountPorts(par, slotMeshes || {}); mountLocks(slotMeshes || {}); }

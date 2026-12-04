@@ -30,14 +30,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(!mig.order.includes('stand:drill') && mig.order.includes('bit:mithril') && !mig.order.includes('drill:mithril'), 'bag slot order replaces the old drill id');
 
   const uni = await p.evaluate(() => {
-    S.standUnify = 0; S.mdSeed = 1;
+    S.standsPurged = 0; S.mdSeed = 1;
     S.backpack = { 'stand:timber': 2, 'stand:iron': 3, 'stand:brass': 1, 'bit:mithril': 1 };
     S.bagOrder = ['stand:timber', 'stand:iron', 'stand:brass', 'bit:mithril'];
     S.ledgeVault = { ores: {}, ingots: {}, gear: { lumenite: 4 }, lines: {}, coils: {} };
     S.drills = { left: 0, list: [{ id: 'd1', stand: 'lumenite', tier: 'gold' }], nid: 2 };
-    Craft.migrateStandUnify();
-    return { flag: S.standUnify, bag: Craft.get('bag', 'stand:drill'), old: ['timber', 'iron', 'brass', 'lumenite'].map((k) => S.backpack['stand:' + k] || 0),
-      vault: Craft.get('vault', 'stand:drill'), pStand: S.drills.list[0].stand, order: S.bagOrder.filter((x) => x), bits: Craft.get('bag', 'bit:mithril') };
+    Craft.purgeStands();
+    return { flag: S.standsPurged, bag: Craft.get('bag', 'stand:drill'), old: ['timber', 'iron', 'brass', 'lumenite'].map((k) => S.backpack['stand:' + k] || 0),
+      vault: Craft.get('vault', 'stand:drill'), pStand: S.drills.list[0].stand === undefined, order: S.bagOrder.filter((x) => x), bits: Craft.get('bag', 'bit:mithril') };
   });
   console.log(JSON.stringify(uni));
   ok(uni.flag === 1 && uni.bag === 0 && uni.old.every((n) => n === 0) && uni.bits === 1, `saved stands of every material are dropped (${uni.bag} left; bits kept)`);
