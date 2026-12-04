@@ -1,6 +1,6 @@
 // (Dominic 3 Dec 2026: the All drills button is no longer necessary; that info shows when you tap a slot with a drill.
 // The idle combat preview drops the beast row and shows two buttons: Tethers (existing Socket 1/2/3 Equip) and Idle Task
-// (registry of Idle combat / Idle mining, open for future idle skills). Beast Send / Recall lives on the Idle Task view.)
+// (registry of Idle combat / Idle mining, open for future idle skills). Idle Task has a Send / Recall row per slot, including the centre, without the old send-hint subtitle.)
 // Waits on game events / frames (HD_READY, M3, boot screen, requestAnimationFrame), not fixed delays. SHOT=<dir> writes the four menu shots.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -27,31 +27,39 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const sheet = m.querySelector('.imLeather').getBoundingClientRect();
     const close = footBtns.find((x) => x.act === 'close');
     const mid = close ? (close.r.left + close.r.right) / 2 : 0, sheetMid = (sheet.left + sheet.right) / 2;
+    const title = P.querySelector('.imT'), home = P.querySelector('.imHome');
+    const cR = P.getBoundingClientRect(), tR = title && title.getBoundingClientRect(), hR = home && home.getBoundingClientRect();
     return { on: m.classList.contains('on'), acts, footBtns, footTxt: foot ? foot.textContent : '', panel: P.textContent, beast: !!P.querySelector('[data-beast-row]'), all: !!(m.querySelector('[data-act=drills]') || /All drills/i.test(m.textContent)),
-      closeCx: mid, sheetMid, closeOff: Math.abs(mid - sheetMid), view: P.dataset.view }; });
-  console.log(JSON.stringify({ acts: A.acts, foot: A.footBtns.map((x) => x.act + ':' + x.txt), closeOff: A.closeOff, all: A.all, beast: A.beast }));
+      closeCx: mid, sheetMid, closeOff: Math.abs(mid - sheetMid), view: P.dataset.view,
+      cardH: cR.height, gap: (hR && tR) ? hR.top - tR.bottom : null, btnUnder: !!(hR && tR && hR.top >= tR.bottom - 1) }; });
+  console.log(JSON.stringify({ acts: A.acts, foot: A.footBtns.map((x) => x.act + ':' + x.txt), closeOff: A.closeOff, all: A.all, beast: A.beast, cardH: A.cardH, gap: A.gap }));
   ok(A.on && A.acts.some((x) => x.act === 'tethers' && /Tethers/.test(x.txt)) && A.acts.some((x) => x.act === 'task' && /Idle Task/.test(x.txt)), 'the centre slot panel shows Tethers and Idle Task');
   ok(A.acts.length === 2 && !A.acts.some((x) => x.act === 'list' || x.act === 'mlist'), 'the preview itself is just those two buttons (Idle combat / Idle mining live under Idle Task)');
   ok(!A.all && !A.footBtns.some((x) => x.act === 'drills') && A.footBtns.length === 1 && A.footBtns[0].act === 'close', 'the All drills button is gone; the footer has only Close');
   ok(A.closeOff < 20, `Close is centred in the footer (offset ${A.closeOff.toFixed(1)} px)`);
-  ok(!A.beast && !/No beast|Fights beside her/.test(A.panel), 'the beast preview is not on the slot home panel');
+  ok(!A.beast && !/No beast|Fights beside her/.test(A.panel), 'the beast row is not on the slot home panel (it lives under Idle Task)');
+  ok(A.btnUnder && A.gap != null && A.gap < 28 && A.cardH < 160, `the two buttons sit right under the title (gap ${A.gap && A.gap.toFixed(1)} px, panel ${A.cardH && A.cardH.toFixed(0)} px, no tall blank gap)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/menu.png', timeout: 170000 });
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/two_buttons.png', timeout: 170000 });
 
-  // B. Idle Task: registry + beast send; Idle combat opens the nearby list; Idle mining if present
+  // B. Idle Task on the centre/main slot: registry + a per-slot Send / Recall row, no send-hint subtitle; Idle combat opens the nearby list; Idle mining if present
   const B = await p.evaluate(async () => { document.querySelector('#idleMenu [data-act=task]').click(); await new Promise((r) => requestAnimationFrame(r));
     const P = document.querySelector('#idleMenu .imPanel');
     const tasks = [...P.querySelectorAll('[data-task]')].map((r) => ({ id: r.dataset.task, txt: r.textContent.trim() }));
     const acts = [...P.querySelectorAll('[data-act]')].map((x) => x.dataset.act);
-    const beast = P.querySelector('[data-beast-row]');
     const hasMine = typeof IdleMine !== 'undefined';
-    return { view: P.dataset.view, title: P.querySelector('.imT') && P.querySelector('.imT').textContent, tasks, acts, hasMine,
-      beast: !!(beast), beastTxt: beast ? beast.textContent : '', combat: tasks.some((t) => t.id === 'combat' && /Idle combat/.test(t.txt)),
-      mining: tasks.some((t) => t.id === 'mining' && /Idle mining/.test(t.txt)) }; });
+    const beast = P.querySelector('[data-beast-row]');
+    const cR = P.getBoundingClientRect();
+    return { view: P.dataset.view, title: P.querySelector('.imT') && P.querySelector('.imT').textContent, tasks, acts, hasMine, panelSlot: P.dataset.slotPanel,
+      beast: !!(beast), beastSlot: beast && beast.dataset.beastRow, beastTxt: beast ? beast.textContent : '', hint: /Fights beside her/.test(P.textContent),
+      combat: tasks.some((t) => t.id === 'combat' && /Idle combat/.test(t.txt)),
+      mining: tasks.some((t) => t.id === 'mining' && /Idle mining/.test(t.txt)), cardH: cR.height }; });
   console.log(JSON.stringify(B));
   ok(B.view === 'task' && /Idle Task/.test(B.title) && B.combat, 'Idle Task opens the registry with Idle combat');
   ok(B.hasMine ? B.mining : !B.mining, B.hasMine ? 'Idle mining is in the registry' : 'Idle mining is omitted until that skill is on the build');
-  ok(B.beast && /No beast|Send|Recall|Fights beside her/.test(B.beastTxt), 'beast Send / Recall is on the Idle Task view for this slot');
+  ok(B.panelSlot === 'c' && B.beast && B.beastSlot === 'c' && /No beast|Send|Recall/.test(B.beastTxt), 'the centre / main port Idle Task has its own beast Send / Recall row');
+  ok(!B.hint, 'the “Fights beside her in idle combat” subtitle is gone');
+  ok(B.cardH <= 308, `Idle Task panel hugs its rows (${B.cardH && B.cardH.toFixed(0)} px)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/idle_task.png', timeout: 170000 });
   const B2 = await p.evaluate(async () => { document.querySelector('#idleMenu [data-act=list]').click(); await new Promise((r) => requestAnimationFrame(r));
     const P = document.querySelector('#idleMenu .imPanel');
@@ -85,9 +93,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const d = Explore.fieldDrills().find((q) => q.id === LumenCircle.linkOf('n'));
     if (d && Explore.drillFlow) { flow = Explore.drillFlow(d); rate = flow.rate; oh = d.on ? flow.oreH : 0; st = Explore.drillStatusText(d); }
     coal = Math.floor((S.res && S.res.coal) || 0); used = Explore.fieldDrills().length; slots = Skills.slotsUnlocked();
+    const slotsEl = {}; for (const e of m.querySelectorAll('.imSlot')) slotsEl[e.dataset.slot] = { sel: e.classList.contains('sel'), next: e.classList.contains('next'), lab: (e.querySelector('.lab') || {}).textContent || e.textContent };
+    const cR = P.getBoundingClientRect();
     return { t, tiles, sum: sum && sum.textContent, next: next && next.textContent, acts, beast: !!P.querySelector('[data-beast-row]'), all: !!(m.querySelector('[data-act=drills]') || /All drills/i.test(m.textContent)),
-      rate, oh, st, coal, used, slots, type: d && d.type, bit: d && d.tier, flowOn: !!(d && d.on), view: P.dataset.view }; });
-  console.log(JSON.stringify({ tiles: D.tiles, sum: D.sum, next: D.next, acts: D.acts, st: D.st, rate: D.rate, oh: D.oh }));
+      rate, oh, st, coal, used, slots, type: d && d.type, bit: d && d.tier, flowOn: !!(d && d.on), view: P.dataset.view, slotsEl, cardH: cR.height, panelSlot: P.dataset.slotPanel }; });
+  console.log(JSON.stringify({ tiles: D.tiles, sum: D.sum, next: D.next, acts: D.acts, st: D.st, rate: D.rate, oh: D.oh, slotsEl: D.slotsEl, cardH: D.cardH }));
   ok(D.tiles.ore && new RegExp(D.tiles.ore, 'i').test(D.t) && /Copper|Tin|Iron|Gold|Coal|Mithril|Runite|Lumenite/.test(D.t), 'tapped drill slot: ore type');
   ok(D.tiles.bit && /Mithril bit/i.test(D.tiles.bit) && !/Drill Stand/.test(D.t), 'tapped drill slot: bit tier, no stand');
   ok(D.tiles.rate && D.tiles.rate.indexOf(Number(D.rate).toFixed(1)) >= 0 && /→/.test(D.tiles.rate) && /ore\/h/.test(D.tiles.rate), `tapped drill slot: ore/h → effective (${D.tiles.rate})`);
@@ -98,7 +108,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(D.acts.includes('toggle') && D.acts.includes('relink') && D.acts.includes('unlink'), 'Pause / Change drill / Unlink stay on the slot');
   ok(D.acts.includes('tethers') && D.acts.includes('task'), 'Tethers and Idle Task stay reachable from a drill slot');
   ok(!D.all && !D.beast, 'no All drills button and no beast preview on the drill slot panel');
+  ok(D.panelSlot === 'n' && D.slotsEl.n && D.slotsEl.n.sel && !Object.keys(D.slotsEl).some((k) => k !== 'n' && D.slotsEl[k].sel), 'the gold selected highlight is on the tapped North slot, not another socket');
+  ok(D.cardH > 140 && D.cardH <= 310, `the drill-slot panel still fits its stats (${D.cardH && D.cardH.toFixed(0)} px)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/drill_slot.png', timeout: 170000 });
+  const E = await p.evaluate(async () => { document.querySelector('#idleMenu [data-act=task]').click(); await new Promise((r) => requestAnimationFrame(r));
+    const P = document.querySelector('#idleMenu .imPanel'); const beast = P.querySelector('[data-beast-row]');
+    return { view: P.dataset.view, panelSlot: P.dataset.slotPanel, beastSlot: beast && beast.dataset.beastRow, beastTxt: beast ? beast.textContent : '', hint: /Fights beside her/.test(P.textContent) }; });
+  console.log(JSON.stringify(E));
+  ok(E.view === 'task' && E.panelSlot === 'n' && E.beastSlot === 'n' && /No beast|Send|Recall/.test(E.beastTxt), 'a ring slot Idle Task has its own beast Send / Recall row');
+  ok(!E.hint, 'no send-hint subtitle on a ring slot Idle Task either');
   await p.evaluate(() => IdleMenu.close());
 
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));

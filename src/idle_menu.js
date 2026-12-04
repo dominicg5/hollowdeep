@@ -5,7 +5,7 @@
    tools/bake_creature_icons.js), ore icons from the game's items. Short labels only. Every size / text / path is in IDLE_MENU; every style in IDLE_MENU_CSS.
    IdleMenu.hud(show) - the HUD button (called from Explore.drillHud with playHudOk()); IdleMenu.open() / close() / select(slotId) / view('list' | 'task' | 'teth').
    A tapped slot's home panel is two buttons: Tethers (the existing Socket 1/2/3 Equip rows) and Idle Task (a small IDLE_TASKS registry: Idle combat, Idle mining when present, future skills).
-   The beast Send / Recall row lives on the Idle Task view (Beasts.assignIdle), not on the slot preview. A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
+   Idle Task has a beast Send / Recall row for every slot, including the centre (Beasts.assignIdle), without the old send-hint subtitle. A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
 const IDLE_MENU = {
   ART: 'assets/ui/idle/',                                  // Art's v2 sprites (3x webp)
   CREATURE_ICON: 'assets/ui/creatures/{id}.webp',          // baked from the real model (tools/bake_creature_icons.js); the creature's data icon if missing
@@ -25,7 +25,7 @@ const IDLE_MENU = {
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
     rateToVault: 'ore/h → vault · status', slotsInUse: '{a} / {b} slots in use', drillNow: '{n} running · {r} ore/h now · vault coal {c}', nextSlot: 'Next slot: Mining {n}', allSlots: 'All 9 slots unlocked (last at Mining 90)', miningLv: 'Mining Lv {n}',
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
-    start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', sendHint: 'Fights beside her in idle combat', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
+    start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
     states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
@@ -58,8 +58,8 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot.c .bdg{width:22px;height:22px;left:calc(50% + ${Q.CENTRE * 0.36}px - 11px);top:calc(50% - ${Q.CENTRE * 0.36}px - 11px)}
 #idleMenu .imSlot .lab{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
 #idleMenu .imSlot.c .lab{top:calc(100% + 2px)}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
-#idleMenu .imSlot.next:not(.sel)::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
-#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column}
+#idleMenu .imSlot.sel::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
+#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
 #idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
@@ -69,7 +69,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .chip,#idleAway .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
 #idleMenu .chip img,#idleAway .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad,#idleAway .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
 #idleMenu .imState{display:flex;align-items:center;gap:6px;font:700 14px ${BODY};margin:0 0 4px}#idleMenu .imState img{width:20px;height:20px}
-#idleMenu .imBtns{display:flex;gap:12px;margin-top:8px;padding-top:8px}#idleMenu .imBtns.imHome{margin-top:auto}
+#idleMenu .imBtns{display:flex;gap:12px;margin-top:8px;padding-top:4px}#idleMenu .imBtns.imHome{margin-top:4px}
 #idleMenu button.imB,#idleAway button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 #idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
 #idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
@@ -230,12 +230,12 @@ const IdleMenu = (() => {
   function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
     return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
       return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
-  // ---- Beast Send / Recall lives on the Idle Task view for this slot (Beasts.assignIdle), not on the slot preview. The Beast book still equips active combat slots on the Character screen. ----
+  // ---- Beast Send / Recall on the Idle Task view for this slot, including the centre (Beasts.assignIdle). The empty-row subtitle under No beast is gone. The Beast book still equips active combat slots on the Character screen. ----
   const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
   const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
   function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
-    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div><div class="dl">${T.sendHint}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
+    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
   function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
     return `<div class="imTR"><div class="imT">${esc(T.sendTitle.replace('{s}', slotName(id)))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
