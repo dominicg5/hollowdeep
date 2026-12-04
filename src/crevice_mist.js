@@ -43,6 +43,7 @@ const CREVICE_MIST_CFG = {
   NIGHT_DIM: 0.62,      // how much night darkens it
   SHOW_R: 12000,        // only drawn while the camera is within this of the Hollow centre (world units)
   MIN_BELOW_RIM_M: 25,  // safety: no cloud top nearer the rim than this (metres), so the walkable lip, ladders and Wren are never inside it
+  BANK_SOLID: 0.55,     // (sky fish) a bank counts as solid cloud top where its coverage is over this
   NA: 144, NR: 34, NOISE: 256, RENDER_ORDER: 3, T0: 0 // T0: clock offset, seconds (tests pin the drift phase for stills)
 };
 const CreviceMist = (() => {
@@ -130,6 +131,17 @@ const CreviceMist = (() => {
     return S.y0 + L.amp * (H - 0.35) * tp + wv * tp - (L.skirt || 0) * sstep(0.86, 1.0, f); }
   function surfaceY(x, z, t) { const S = sheets[0]; if (!S || !TDATA) return null; const phi = Math.atan2(z, x), a = ((phi + TAU) % TAU) / TAU * S.Rs.length, i0 = Math.floor(a) % S.Rs.length, i1 = (i0 + 1) % S.Rs.length, fr = a - Math.floor(a), R = S.Rs[i0] * (1 - fr) + S.Rs[i1] * fr, r = Math.hypot(x, z);
     if (r > R) return null; const t01 = r / R, f = t01; return seaY(S, x, z, t == null ? clock() : t, f); } // f is approximate (the mesh packs its rings a little unevenly); good to a few world units
+  // (sky fish, src/sky_fish.js) the highest VISIBLE cloud top at a point: the sea, or a bank where it stands solid (its coverage over BANK_SOLID), same maths as the shaders
+  function topY(x, z, t) { const S0 = sheets[0]; if (!S0 || !TDATA) return null; t = t == null ? clock() : t; const phi = Math.atan2(z, x), r = Math.hypot(x, z), a0 = ((phi + TAU) % TAU) / TAU;
+    const radAt = (S) => { const n = S.Rs.length, a = a0 * n, i0 = Math.floor(a) % n, i1 = (i0 + 1) % n, fr = a - Math.floor(a); return S.Rs[i0] * (1 - fr) + S.Rs[i1] * fr; };
+    const R0 = radAt(S0); if (r > R0) return null; let y = seaY(S0, x, z, t, r / R0);
+    for (let i = 1; i < sheets.length; i++) { const S = sheets[i], L = S.L, R = radAt(S), f = r / R; if (f >= (L.edge || 0.8)) continue; const dx = Math.cos(L.dir) * L.sp, dz = Math.sin(L.dir) * L.sp, sd = L.seed || 0;
+      const m = sstep(L.cov[0], L.cov[1], tex(x / L.covCell + dx * t * 0.45 / L.covCell + sd * 3, z / L.covCell + dz * t * 0.45 / L.covCell + sd * 3)); if (m < C.BANK_SOLID) continue;
+      const q0 = x / L.cell + dx * t / L.cell, q1 = z / L.cell + dz * t / L.cell, A = tex(q0 + sd, q1 + sd), B = tex(q0 * 2.3 + 0.37 + sd - dx * t * 0.5 / L.cell, q1 * 2.3 + 0.71 + sd - dz * t * 0.5 / L.cell), Cc = tex(q0 * 5.3 + 0.11 + sd + dx * t * 0.8 / L.cell, q1 * 5.3 + 0.53 + sd + dz * t * 0.8 / L.cell);
+      const H = clamp((0.52 * sab(2 * A - 1) + 0.28 * sab(2 * B - 1) + 0.20 * sab(2 * Cc - 1) - 0.12) * L.gain, 0, 1), k = TAU / L.swellLen, sw = L.swellSp * TAU / L.swellLen, d = [Math.cos(L.dir + 0.7), Math.sin(L.dir + 0.7)], e = [-d[1], d[0]], tp = 1 - sstep(0.80, 1.0, f);
+      const wv = L.swell * (Math.sin((x * d[0] + z * d[1]) * k + t * sw) + 0.5 * Math.sin((x * e[0] + z * e[1]) * k * 1.7 - t * sw * 0.7));
+      y = Math.max(y, S.y0 + L.amp * Math.pow(m, 0.65) * (0.35 + 0.65 * H) * tp + wv * 0.5 * m); }
+    return y; }
   const tc = { lit: null, shade: null, warm: null, sky: null };
   function tick(o) {
     if (!on || !o || !o.scene || !o.meshH) { if (grp) grp.visible = false; return; }
@@ -140,5 +152,5 @@ const CreviceMist = (() => {
     tc.shade.setRGB(C.COL_SHADE[0], C.COL_SHADE[1], C.COL_SHADE[2]); if (o.sky) tc.shade.lerp(o.sky, C.SKY_MIX); tc.warm.setRGB(C.COL_WARM[0], C.COL_WARM[1], C.COL_WARM[2]);
     for (const s of sheets) { const u = s.m.uniforms; u.uT.value = T; u.uLit.value.copy(tc.lit); u.uShade.value.copy(tc.shade); u.uWarm.value.copy(tc.warm); u.uTint.value.setRGB(dim, dim, dim + 0.04 * night); if (o.sunDir) u.uSun.value.copy(o.sunDir); } }
   const band = () => { const q = C.LAYERS.map((L, i) => ({ id: L.id, base: sheets[i] ? sheets[i].y0 : C.PIT_TOP - L.d * C.PIT_DEPTH, top: sheets[i] ? sheets[i].maxY : layerMaxY(L) })); return { rim: C.PIT_TOP, safeTop: C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M, layers: q, seaBase: q[0].base, seaTop: q[0].top, cloudTop: Math.max(...q.map((x) => x.top)) }; };
-  return { tick, setEnabled: (b) => { on = !!b; if (grp) grp.visible = on && grp.visible; }, get enabled() { return on; }, cfg: C, band, surfaceY, info: () => ({ built, on, sheets: sheets.length, visible: !!(grp && grp.visible), ys: sheets.map((s) => Math.round(s.y0)), maxYs: sheets.map((s) => Math.round(s.maxY)) }), get group() { return grp; }, get sheets() { return sheets; } };
+  return { tick, setEnabled: (b) => { on = !!b; if (grp) grp.visible = on && grp.visible; }, get enabled() { return on; }, cfg: C, band, surfaceY, topY, info: () => ({ built, on, sheets: sheets.length, visible: !!(grp && grp.visible), ys: sheets.map((s) => Math.round(s.y0)), maxYs: sheets.map((s) => Math.round(s.maxY)) }), get group() { return grp; }, get sheets() { return sheets; } };
 })();
