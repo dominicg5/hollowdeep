@@ -290,7 +290,7 @@ const IdleMenu = (() => {
     if (a === 'close') return close();
     if (a === 'tethers') return view('teth'); if (a === 'task') return view('task');
     if (a === 'cset') return view('cset');
-    if (a === 'waitHp' || a === 'eatFood' || a === 'hpTo' || a === 'food') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
+    if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'back') return backView();
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
     if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; M.titem = ''; return view('thr'); } if (a === 'tback') return view('teth');

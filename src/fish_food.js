@@ -158,11 +158,13 @@ const FishFood = (() => {
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
-    if (f.cooked[rarity] <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    const pool = o.pool && typeof o.pool.have === 'function' && typeof o.pool.take === 'function' ? o.pool : null; /* (Tether slots) another cooked pool: the Ledge Vault's tethered meals */
+    if ((pool ? int(pool.have()) : f.cooked[rarity]) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     const capL = typeof Combat !== 'undefined' && Combat.HEAL_CAP ? Combat.HEAL_CAP : C.FIGHT_HEAL_CAP; if (F.cap != null && F.healed >= F.cap - 1e-9) return { ok: false, why: 'fight-cap', capL };
+    if (pool && !pool.take()) return { ok: false, why: 'empty' };
     const amt = F.max * R[rarity].heal * (1 + C.FULL_BELLY.per * belly()), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got }; fire('eat', res); return res;
+    if (!pool) f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
