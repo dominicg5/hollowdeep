@@ -46,11 +46,13 @@ const DOCKS_CFG = {
           [18.3, -4.2], [18.3, 4.2], [22.8, -4.2], [22.8, 4.2], [27.2, -4.2], [27.2, 4.2],
           [20.4, 9.9], [27.6, 9.9], [20.4, 14.6], [27.6, 14.6], [21.6, 7.1], [26, 7.1]],
   POST_W: 0.7, BRACE_W: 0.26, BRACE_SPAN: 5.6, BRACE_DEPTHS: [2.6, 11, 22, 36, 54], // m below the deck for each X-brace level
-  LAMPS: [[-16.4, -2.9], [18.3, -4.2], [27.2, -4.2], [27.2, 4.2], [27.7, 14.6]], // [u, v] lantern posts: the bank end, the main deck's corners, the lower deck's far corner
-  PROPS: { barrel: [26.3, -3.2], crate: [26.3, -1.7], rope: [24.3, -3.1] },
-  MOSS: { patches: 46, vines: 70, vineLen: [1.4, 4.6], seed: 11 },
+  // lantern posts as in fishing_dock_v4_1_hero: four short thick posts with a pyramid cap and a glowing lamp. They stand on the bank grass and inset on the decks, not on a rail (Art, 4 Dec: drop the lamp posts that sat on the railings).
+  LAMPS: [[-16.2, -3.9], [26.6, -3.7], [19.0, 3.7], [26.6, 13.9]], // bank grass left of the walkway foot; main deck far-left corner; main deck near-right corner; lower deck far-outer corner
+  LAMP: { w: 0.58, h: 1.22, box: 0.36, boxH: 0.44, capW: 0.64, capH: 0.40, glow: 1.48, colR: 0.32 }, // m: post size/height, lantern box, pyramid cap, glow height, collision radius
+  PROPS: { barrel: [26.3, -3.2], crate: [26.3, -1.7], rope: [24.0, -2.4] },
+  MOSS: { patches: 64, vines: 88, vineLen: [1.6, 5.2], seed: 11 },
   GLOW: { colour: [0.12, 0.85, 0.72], depths: [12, 26, 44, 66, 92], size: [34, 48, 64, 84, 110], op: [0.85, 0.8, 0.7, 0.55, 0.4] }, // teal sprites under the deck, metres below it
-  COL: { wood: [0.55, 0.44, 0.33], post: [0.42, 0.33, 0.25], dark: [0.28, 0.22, 0.17], moss: [0.31, 0.46, 0.17], dirt: [0.18, 0.125, 0.075], rock: [0.21, 0.21, 0.21], mist: [0.78, 0.86, 0.93], rope: [0.72, 0.6, 0.38], lamp: 0xffd88a, tealUnder: [0.1, 0.5, 0.45] },
+  COL: { wood: [0.60, 0.47, 0.31], post: [0.42, 0.33, 0.25], dark: [0.28, 0.22, 0.17], moss: [0.31, 0.46, 0.17], dirt: [0.18, 0.125, 0.075], rock: [0.21, 0.21, 0.21], mist: [0.78, 0.86, 0.93], rope: [0.72, 0.6, 0.38], lamp: 0xffd88a, tealUnder: [0.1, 0.5, 0.45] },
   ROCKS: [[-17.5, 4.4, 1.7], [-14.5, -4.8, 1.2], [-22, -3.8, 1.9], [-12, 6, 1.0], [-26, 3.6, 1.3]], // [u, v, size m]: grey boulders on the bank
 };
 const FishDocks = (() => {
@@ -81,8 +83,8 @@ const FishDocks = (() => {
     return n; }
   // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
   let COLS = null;
-  function cols() { if (COLS) return COLS; if (!C.ON || !ensure()) return []; COLS = []; for (const d of D) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(L / C.RAIL_COL_STEP));
-        for (let q = 0; q <= n; q++) { const t = q / n, [x, , z] = world(d, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0); COLS.push({ x, y: z, r: C.RAIL_COL_R * WS, key: 'dockrail' }); } } return COLS; }
+  function cols() { if (COLS) return COLS; if (!C.ON || !ensure()) return []; COLS = []; for (const d of D) { for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(L / C.RAIL_COL_STEP));
+        for (let q = 0; q <= n; q++) { const t = q / n, [x, , z] = world(d, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0); COLS.push({ x, y: z, r: C.RAIL_COL_R * WS, key: 'dockrail' }); } } for (const [u, v] of C.LAMPS) { const [x, , z] = world(d, u, v, 0); COLS.push({ x, y: z, r: C.LAMP.colR * WS, key: 'docklamp' }); } } return COLS; }
   // ---- geometry: one merged, vertex-coloured mesh per material per dock
   function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
   function mkBuf() { return { p: [], n: [], c: [], uv: [], i: [] }; }
@@ -100,6 +102,7 @@ const FishDocks = (() => {
         if (dim) b.uv.push(e * L / WS * k, (dim === w ? (s + 1) / 2 : (q + 1) / 2) * dim / WS * k); else b.uv.push((s + 1) / 2 * w / WS * k, (q + 1) / 2 * t / WS * k); }); b.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
   // a vertical/axis-aligned box centred at a world point (sizes in units), optional yaw about up
   function block(b, c, sx, sy, sz, yaw, col, uvk) { const cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), hx = sx / 2 * cs, hz = sx / 2 * sn; beam(b, [c[0] - hx, c[1], c[2] - hz], [c[0] + hx, c[1], c[2] + hz], sz, sy, col, col, uvk); }
+  function pyr(b, c, r, h, col) { const base = [[c[0] - r, c[1], c[2] - r], [c[0] + r, c[1], c[2] - r], [c[0] + r, c[1], c[2] + r], [c[0] - r, c[1], c[2] + r]], pk = [c[0], c[1] + h, c[2]]; for (let i = 0; i < 4; i++) { const p = base[i], q = base[(i + 1) % 4], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = pk[0] - p[0], vy = pk[1] - p[1], vz = pk[2] - p[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const o = b.p.length / 3; for (const P of [p, q, pk]) { b.p.push(P[0], P[1], P[2]); b.n.push(nx, ny, nz); b.c.push(col[0], col[1], col[2]); b.uv.push(0, 0); } b.i.push(o, o + 1, o + 2); } }
   function cyl(b, c, r, h, seg, col, c2) { const base = b.p.length / 3; c2 = c2 || col; for (let i = 0; i <= seg; i++) { const a = i / seg * TAU, cx = Math.cos(a), sz = Math.sin(a); for (const [yy, cc] of [[0, col], [h, c2]]) { b.p.push(c[0] + cx * r, c[1] + yy, c[2] + sz * r); b.n.push(cx, 0, sz); b.c.push(cc[0], cc[1], cc[2]); b.uv.push(i / seg * 2, yy / h); } }
     for (let i = 0; i < seg; i++) { const q = base + i * 2; b.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
     const cap = b.p.length / 3; b.p.push(c[0], c[1] + h, c[2]); b.n.push(0, 1, 0); b.c.push(c2[0], c2[1], c2[2]); b.uv.push(0.5, 0.5); for (let i = 0; i < seg; i++) { const a = i / seg * TAU; b.p.push(c[0] + Math.cos(a) * r, c[1] + h, c[2] + Math.sin(a) * r); b.n.push(0, 1, 0); b.c.push(c2[0], c2[1], c2[2]); b.uv.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5); }
@@ -126,7 +129,7 @@ const FishDocks = (() => {
       else { const n = P.steps, ax = P.axis; const pt = (t, o, y) => ax === 'u' ? WP(P.u[0] + (P.u[1] - P.u[0]) * t, mid[1] + o, y) : WP(mid[0] + o, P.v[0] + (P.v[1] - P.v[0]) * t, y);
         for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, hh = P.h[0] + (P.h[1] - P.h[0]) * (t0 + t1) / 2, a = pt(t0, 0, hh - 0.09), bb = pt(t1, 0, hh - 0.09); beam(wood, a, bb, (ax === 'u' ? w : w) * WS * 0.96, 0.18 * WS, jit(CO.wood, 0.14), null, 0.6); }
         for (const o of [-w / 2 + 0.15, w / 2 - 0.15]) beam(wood, pt(0, o, P.h[0] - 0.42), pt(1, o, P.h[1] - 0.42), 0.3 * WS, 0.42 * WS, jit(CO.post, 0.08)); } }
-    // visible guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail. Off unless SHOW_RAILS (the lantern posts are built separately below, freestanding).
+    // visible guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail. Off unless SHOW_RAILS. Lanterns are built separately, on the decks and bank as in the v4.1 sheet.
     if (C.SHOW_RAILS) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / C.RAIL_POST_STEP)), at = (t) => { const u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; let h = localH(u, v, 0); if (h == null) h = localH(u + (u1 - u0) * 0.02, v + (v1 - v0) * 0.02, 0); if (h == null) h = localH(u - (u1 - u0) * 0.02, v - (v1 - v0) * 0.02, 0); return [u, v, h == null ? 0 : h]; };
       let pr = null; for (let q = 0; q <= n; q++) { const [u, v, h] = at(q / n), top = WP(u, v, h + C.RAIL_H), mid = WP(u, v, h + C.RAIL_H * 0.5), bot = WP(u, v, h - 0.05);
         beam(wood, bot, top, 0.28 * WS, 0.28 * WS, jit(CO.post, 0.1)); if (pr) { beam(wood, pr[0], top, 0.24 * WS, 0.17 * WS, CO.wood); beam(wood, pr[1], mid, 0.16 * WS, 0.12 * WS, CO.post); } pr = [top, mid]; } }
@@ -141,11 +144,11 @@ const FishDocks = (() => {
     cyl(wood, B, 0.46 * WS, 0.95 * WS, 12, [0.55, 0.38, 0.22], [0.5, 0.35, 0.2]); for (const y of [0.18, 0.75]) cyl(wood, [B[0], B[1] + y * WS, B[2]], 0.485 * WS, 0.07 * WS, 12, [0.2, 0.17, 0.14]);
     block(wood, [Cr[0], Cr[1] + 0.42 * WS, Cr[2]], 0.84 * WS, 0.84 * WS, 0.84 * WS, 0.35, [0.63, 0.46, 0.28], 1); for (const s of [-1, 1]) block(wood, [Cr[0], Cr[1] + 0.42 * WS, Cr[2]], 0.9 * WS, 0.1 * WS, 0.9 * WS, 0.35, CO.dark, 1), void s;
     torus(wood, [Rp[0], Rp[1] + 0.11 * WS, Rp[2]], 0.5 * WS, 0.1 * WS, 18, 6, CO.rope); torus(wood, [Rp[0], Rp[1] + 0.3 * WS, Rp[2]], 0.42 * WS, 0.1 * WS, 16, 6, CO.rope); torus(wood, [Rp[0], Rp[1] + 0.48 * WS, Rp[2]], 0.3 * WS, 0.09 * WS, 14, 6, CO.rope);
-    // lantern posts with a glowing lamp, a cap, and a soft glow sprite
-    const lamps = []; for (const [u, v] of C.LAMPS) { const h = localH(u, v, 0) != null ? localH(u, v, 0) : 0, a = WP(u, v, h - 0.1), top = WP(u, v, h + 1.55);
-      beam(wood, a, top, 0.3 * WS, 0.3 * WS, jit(CO.post, 0.1)); beam(wood, WP(u, v, h + 1.5), WP(u, v, h + 1.62), 0.42 * WS, 0.42 * WS, CO.dark);
-      const lc = WP(u, v, h + 1.95); beam(lamp, [lc[0], lc[1] - 0.32 * WS, lc[2]], [lc[0], lc[1] + 0.32 * WS, lc[2]], 0.46 * WS, 0.46 * WS, [1, 0.85, 0.5]);
-      const cap = WP(u, v, h + 2.35); beam(wood, [lc[0], lc[1] + 0.34 * WS, lc[2]], [cap[0], cap[1] - 0.04 * WS, cap[2]], 0.58 * WS, 0.58 * WS, CO.dark); beam(wood, [cap[0], cap[1] - 0.06 * WS, cap[2]], [cap[0], cap[1] + 0.12 * WS, cap[2]], 0.22 * WS, 0.22 * WS, CO.dark); lamps.push(lc); }
+    // lantern posts (v4.1): a short thick post on the deck or bank grass, a warm lamp box, a pyramid cap
+    const lamps = [], LP = C.LAMP; for (const [u, v] of C.LAMPS) { let h = localH(u, v, 0); if (h == null) { const [x, , z] = WP(u, v, 0); h = (meshH(x, z) - d.h0) / WS; }
+      beam(wood, WP(u, v, h - 0.08), WP(u, v, h + LP.h), LP.w * WS, LP.w * WS, jit(CO.post, 0.1));
+      const lc = WP(u, v, h + LP.glow); beam(lamp, [lc[0], lc[1] - LP.boxH * 0.5 * WS, lc[2]], [lc[0], lc[1] + LP.boxH * 0.5 * WS, lc[2]], LP.box * WS, LP.box * WS, [1, 0.85, 0.5]);
+      const capB = WP(u, v, h + LP.glow + LP.boxH * 0.5); pyr(wood, capB, LP.capW * 0.5 * WS, LP.capH * WS, CO.dark); lamps.push(lc); }
     // moss along the deck edges, hanging vines
     const edges = []; for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) edges.push([run[i], run[i + 1]]);
     const along = () => { const [A, Bq] = edges[Math.floor(r() * edges.length)], t = r(), u = A[0] + (Bq[0] - A[0]) * t, v = A[1] + (Bq[1] - A[1]) * t, h = localH(u, v, 0); return h == null ? null : [u, v, h]; };
