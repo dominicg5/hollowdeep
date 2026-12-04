@@ -157,17 +157,35 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const PK4 = await p.evaluate(() => ({ c: S.eq.companion, aria: document.querySelector('#meEq [data-mecmp]').getAttribute('aria-label'), moleOn: Mole.on }));
   ok(!PK4.c && /empty/i.test(PK4.aria) && !PK4.moleOn, 'Pet picker: the Unequip tile empties the slot ' + JSON.stringify(PK4));
 
-  // ---- the Basement: an unequipped Mole stands in the meadow, idling; equipped, he is gone from it
+  // ---- the Basement: an unequipped Mole and every owned beast stand in the meadow (own model, idle, spread out), gone when equipped / released; lazy, capped
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} });
   const BS = async (fn, arg) => p.evaluate(fn, arg);
-  await BS(() => { const V = CharView, st = V.st, HM = V.HM; document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; V.sim(1 / 30, 30); if (HM.mode !== 'in') V.setHomeMode('in'); V.sim(1 / 30, 10); Equip.unequipCompanion(); Basement.enter({ instant: true }); V.sim(1 / 30, 20); });
-  let B0 = null; for (let i = 0; i < 100; i++) { B0 = await BS(() => { CharView.sim(1 / 30, 6); const s = BasementPets.state('mole'); return Object.assign(s, { area: Basement.area(), pins: BasementPets.pins().map((q) => q.id + ':' + q.name), mapPins: BasementMap.beasts().map((q) => q.name) }); }); if (B0.visible) break; await p.waitForTimeout(600); }
-  ok(B0.area === 'basement' && B0.want && B0.built && B0.visible && B0.parent === 'basementMeadow' && /^idle/i.test(B0.clip || '') && B0.pins.join() === 'mole_pet:Mole' && B0.mapPins.join() === 'Mole',
-    'Basement: the unequipped Mole stands in the meadow idling, and shows on the Basement map ' + JSON.stringify(B0));
-  const B1 = await BS(() => { Equip.equipCompanion('mole'); CharView.sim(1 / 30, 6); const s = BasementPets.state('mole'); return Object.assign(s, { pins: BasementPets.pins().length, mapPins: BasementMap.beasts().length }); });
-  ok(B1.want === false && !B1.visible && B1.pins === 0 && B1.mapPins === 0, 'Basement: equipping the Mole takes him out of the meadow ' + JSON.stringify(B1));
-  const B2 = await BS(() => { Equip.unequipCompanion(); CharView.sim(1 / 30, 6); const s = BasementPets.state('mole'); return Object.assign(s, { pins: BasementPets.pins().length }); });
-  ok(B2.want && B2.visible && B2.pins === 1, 'Basement: unequipping brings him back to the meadow ' + JSON.stringify(B2));
+  const bsLazy = await BS(() => ({ built: BasementPets.built.length, tpl: !!CharView.HM.bsM })); // nothing is built before she is down there
+  await BS(() => { Beasts.dev.grant('pebblepuff'); Beasts.dev.grant('galehare'); Beasts.dev.grant('tin_golem'); Beasts.dev.grant('heartwood_kirin'); Equip.unequipCompanion(); const V = CharView, st = V.st, HM = V.HM; document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; V.sim(1 / 30, 30); if (HM.mode !== 'in') V.setHomeMode('in'); V.sim(1 / 30, 10); Basement.enter({ instant: true }); V.sim(1 / 30, 20); });
+  const names = (a) => a.slice().sort().join();
+  const roster = () => p.evaluate(() => ['Mole'].concat(Beasts.owned().map((q) => Beasts.name(q.id))));
+  const settle = async (n) => { let S0 = null; for (let i = 0; i < 160; i++) { S0 = await BS((n) => { CharView.sim(1 / 30, 8); const L = BasementPets.list(); return { want: L.length, vis: L.filter((e) => BasementPets.state(e.key).visible).length, n }; }, n); if (S0.vis === S0.want) break; await p.waitForTimeout(600); } return S0; };
+  const R0 = await settle(0);
+  const B0 = await BS(() => { const L = BasementPets.list(), st = L.map((e) => Object.assign({ key: e.key, name: e.name }, BasementPets.state(e.key))); const pts = st.map((q) => [q.x, q.z]); let minD = 99; for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) minD = Math.min(minD, Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1])); const lad = BASEMENT_CFG.EXIT;
+    return { area: Basement.area(), n: st.length, vis: st.every((q) => q.visible && q.parent === 'basementMeadow'), clips: st.map((q) => q.name + ':' + q.clip), minD: +minD.toFixed(2), ladD: +Math.min(...pts.map((q) => Math.hypot(q[0] - lad.x, q[1] - lad.z))).toFixed(2), scales: st.map((q) => q.name + ':' + q.scale.toFixed(2)), names: st.map((q) => q.name), pins: BasementPets.pins().map((q) => q.name), mapPins: BasementMap.beasts().map((q) => q.name) }; });
+  const rost = await roster();
+  ok(bsLazy.built === 0 && B0.area === 'basement' && B0.vis && B0.n === rost.length && names(B0.names) === names(rost) && B0.names.includes('Pebblepuff') && B0.names.includes('Galehare') && B0.names.includes('Heartwood Kirin') && B0.names.includes('Mole')
+    && B0.minD >= 1.5 && B0.ladD >= 1.5 && names(B0.pins) === names(rost) && names(B0.mapPins) === names(rost) && B0.clips.every((c) => /:idle$|:Idle$/i.test(c)),
+    'Basement: lazy, then the Mole and every owned beast (Pebblepuff, Galehare, a boss ...) stand in the meadow idling, apart from each other and the ladder, with map pins ' + JSON.stringify(Object.assign({ R0, lazy: bsLazy }, B0)));
+  const boss = B0.scales.find((q) => /Kirin/.test(q)); const bossH = await BS(() => { const e = BasementPets.list().find((q) => /Kirin/.test(q.name)); const r = e && BasementPets.state(e.key); return r && Creatures.get(e.id).height * r.scale; });
+  ok(bossH > 0.4 && bossH <= BASEMENT_PETS.SIZE.bossMaxH + 1e-6, 'Basement: the boss is scaled to a sane size in the meadow ' + JSON.stringify({ boss, bossH }));
+  // equip a beast as the Pet: it leaves the meadow; unequip: it returns. Equip the Mole: he leaves.
+  const lynxUid = await BS(() => Beasts.owned().find((q) => q.id === 'galehare').uid);
+  const B1 = await BS((u) => { Equip.equipCompanion('beast:' + u); CharView.sim(1 / 30, 6); return { names: BasementPets.list().map((e) => e.name), mapPins: BasementMap.beasts().map((q) => q.name), moleBack: BasementPets.list().some((e) => e.key === 'pet:mole') }; }, lynxUid);
+  ok(B1.names.filter((n) => n === 'Galehare').length === 0 && B1.moleBack && B1.names.includes('Pebblepuff') && B1.mapPins.length === B1.names.length, 'Basement: a beast equipped in the Pet slot leaves the meadow, the Mole is back ' + JSON.stringify(B1));
+  const B1b = await BS(() => { Equip.unequipCompanion(); CharView.sim(1 / 30, 6); const g = BasementPets.list().filter((e) => e.name === 'Galehare').length; Equip.equipCompanion('mole'); CharView.sim(1 / 30, 6); return { galehare: g, mole: BasementPets.list().some((e) => e.key === 'pet:mole'), moleVis: BasementPets.state('pet:mole').visible }; });
+  ok(B1b.galehare === 1 && !B1b.mole && !B1b.moleVis, 'Basement: unequipping returns the beast, equipping the Mole takes him out ' + JSON.stringify(B1b));
+  // capture, a second copy, release, and the cap (all from the roster, no waiting on the world)
+  const B2 = await BS(() => { Equip.unequipCompanion(); const n0 = BasementPets.list().length; const q = Beasts.dev.grant('popbug'); const q2 = Beasts.dev.grant('galehare'); CharView.sim(1 / 30, 6); const n1 = BasementPets.list().length; const gal = BasementPets.list().filter((e) => e.name === 'Galehare').length;
+    const rel = Beasts.release(Beasts.owned().filter((x) => x.id === 'galehare').pop().uid); CharView.sim(1 / 30, 6); const n2 = BasementPets.list().length;
+    const cap0 = BASEMENT_PETS.BEASTS.cap; BASEMENT_PETS.BEASTS.cap = 2; Beasts.dev.grant('skyfin'); CharView.sim(1 / 30, 3); const capped = BasementPets.list().filter((e) => e.kind === 'beast').length; BASEMENT_PETS.BEASTS.cap = cap0; CharView.sim(1 / 30, 3); const back = BasementPets.list().filter((e) => e.kind === 'beast').length;
+    return { n0, n1, gal, relOk: !!(rel && rel.ok), n2, capped, back, owned: Beasts.owned().length }; });
+  ok(B2.n1 === B2.n0 + 2 && B2.gal === 2 && B2.relOk && B2.n2 === B2.n1 - 1 && B2.capped === 2 && B2.back === Math.min(B2.owned, 12), 'Basement: a capture appears, two copies of a species both show, a release leaves, the cap in the table limits the meadow ' + JSON.stringify(B2));
 
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs.slice(0, 4)));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);

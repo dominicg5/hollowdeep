@@ -18,12 +18,11 @@ const BASEMENT_PETS = {
   // the tamed Tether Beasts (Beasts.owned())
   BEASTS: { on: true, cap: 12, hideEquipped: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
   // metres tall in the meadow: a species is clamped to [minH, maxH] (bosses to bossMaxH); the creature rows' own heights are the map's sizes
-  SIZE: { minH: 0.5, maxH: 1.5, bossMaxH: 2.6 },
+  SIZE: { minH: 0.5, maxH: 1.5, bossMaxH: 1.9 },
   // beast spots, metres from her arrival spot, in the order they are given out (big: roomy rear spots, bosses take these first). >= 2 m apart, none on the ladder (x 0, z -0.62)
   SPOTS: [
-    { dx: -2.6, dz: 2.4 }, { dx: 3.0, dz: 3.2 }, { dx: -1.0, dz: 4.2 }, { dx: -4.0, dz: 0.6 }, { dx: 4.0, dz: 0.4 }, { dx: 1.6, dz: 5.2 },
-    { dx: -5.2, dz: 3.8 }, { dx: 5.4, dz: 2.4 },
-    { dx: -2.8, dz: -3.4, big: true }, { dx: 2.8, dz: -3.8, big: true }, { dx: 0, dz: -6.4, big: true }, { dx: -5.6, dz: -1.8, big: true }, { dx: 5.6, dz: -1.8, big: true }, { dx: -7.6, dz: 1.8, big: true },
+    { dx: -1.8, dz: 1.6 }, { dx: 2.6, dz: 0.2 }, { dx: -3.4, dz: -0.8 }, { dx: 4.2, dz: -1.6 }, { dx: -2.4, dz: -3.6 }, { dx: 2.0, dz: -3.4 }, { dx: -4.8, dz: 2.0 }, { dx: 4.6, dz: 2.6 },
+    { dx: -6.0, dz: -6.5, big: true }, { dx: 5.5, dz: -6.0, big: true }, { dx: 0, dz: -9.0, big: true }, { dx: -9.0, dz: -3.0, big: true }, { dx: 9.0, dz: -3.0, big: true }, { dx: -3.5, dz: -11.0, big: true }, { dx: 4.0, dz: -11.0, big: true },
   ],
   // wandering: some of the time a beast ambles to a point within r of its spot on its Walk clip, then idles again
   WANDER: { r: 0.9, speed: 0.45, idleS: [2.5, 7], walkChance: 0.55, walkRate: 0.7 },
