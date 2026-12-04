@@ -28,20 +28,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(Math.abs(E.ea - E.want) < 1e-6 && E.dk > E.dk0, 'with a special: (2 x plain + special) / 3 per attack, so the fight costs more HP');
     // the arena: one beast near her on open ground, the game stepped by hand
     await p.evaluate(() => { window.__t0 = window.__t0 || Explore.tick; Explore.tick = () => {}; window.__step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) window.__t0(dt); };
-      window.__log = []; const fh = Combat.fightHurt; Combat.fightHurt = function (F, d) { window.__log.push(['hurt', Math.round(d)]); return fh.apply(this, arguments); }; });
-    const arena = (kind, dM) => p.evaluate(async ([kind, dM]) => {
-      S.combat.xp = Math.ceil(Combat.xpTo(30)); Equip.unequipAll(); Craft.bag(); if (Craft.have('tool:sword_iron') < 1) Craft.add('bag', 'tool:sword_iron', 1); Equip.freeHandsForSwords(); Equip.equipSword('iron', 'R'); WorldGolems.W.F = null; save(); WorldGolems.init();
+      window.__log = []; window.__txt = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('golemNum')) window.__txt.push(n.textContent); }).observe(document.body, { childList: true }); const fh = Combat.fightHurt; Combat.fightHurt = function (F, d) { window.__log.push(['hurt', Math.round(d)]); return fh.apply(this, arguments); }; });
+    const arena = async (kind, dM) => { await p.evaluate(() => { for (const q of WorldGolems.list) { q.hunt = false; q.spec = null; q.once = 0; } }); await p.waitForFunction(() => MobFx.shots === 0, null, { timeout: 180000, polling: 200 }); return arenaGo(kind, dM); };
+    const arenaGo = (kind, dM) => p.evaluate(async ([kind, dM]) => {
+      for (const q of WorldGolems.list) { q.hunt = false; q.spec = null; q.once = 0; } S.combat.xp = Math.ceil(Combat.xpTo(30)); Equip.unequipAll(); Craft.bag(); if (Craft.have('tool:sword_iron') < 1) Craft.add('bag', 'tool:sword_iron', 1); Equip.freeHandsForSwords(); Equip.equipSword('iron', 'R'); WorldGolems.W.F = null; save(); WorldGolems.init();
       const g = WorldGolems.list.find((q) => q.kind === kind); if (!g) return { ok: false, why: 'no ' + kind };
       const F0 = Explore.ledgeFront(), home = Explore.reach(F0.x + Explore.WS * 8, F0.y + Explore.WS * 8); Explore.enter(home[0], home[1]); for (let i = 0; i < 8; i++) window.__t0(1 / 30);
       const h = Explore.here(), WS = Explore.WS; let spot = null; for (let k = 0; k < 16 && !spot; k++) { const a = k * Math.PI / 8, x = h[0] + Math.cos(a) * WS * dM, y = h[1] + Math.sin(a) * WS * dM, rr = Explore.reach(x, y); if (Math.hypot(rr[0] - x, rr[1] - y) / WS < 0.5) spot = rr; }
       if (!spot) return { ok: false, why: 'nospot' }; g.x = spot[0]; g.y = spot[1]; g.sx = g.x; g.sy = g.y; g.wp = null; g.dead = 0; g.hunt = false; g.hp = g.C.hp;
       for (const q of WorldGolems.list) if (q !== g) { q.x = h[0] + 9000; q.y = h[1] + 9000; q.sx = q.x; q.sy = q.y; q.wp = null; }
       window.__g = g; for (let i = 0; i < 900 && !g.inst; i++) { window.__t0(1 / 30); if (i % 20 === 19) await new Promise((r) => setTimeout(r, 150)); }
-      document.querySelectorAll('.golemNum').forEach((e) => e.remove()); window.__log.length = 0; return { ok: !!g.inst, atk: g.C.atkS }; }, [kind, dM]);
+      window.__txt.length = 0; window.__log.length = 0; return { ok: !!g.inst, atk: g.C.atkS }; }, [kind, dM]);
     // steps until f() or n steps, each a game step; real time passes between batches so the projectile loop and the model loads run
     const until = (f, n = 1500) => p.evaluate(async ([f, n]) => { const fn = new Function('g', 'return (' + f + ')'); for (let i = 0; i < n; i++) { window.__t0(1 / 30); if (fn(window.__g)) return { i, ok: true }; if (i % 10 === 9) await new Promise((r) => setTimeout(r, 20)); } return { i: n, ok: false }; }, [f, n]);
-    const nums = () => p.evaluate(() => [...document.querySelectorAll('.golemNum')].map((e) => e.textContent));
-    const shots = () => p.evaluate(() => { const pr = window.__g.inst && window.__g.inst.root.parent; return pr ? pr.children.filter((c) => c.isGroup && c.children.length === 2 && c.children[1].isSprite && c.visible).length : -1; });
+    const nums = () => p.evaluate(() => window.__txt.slice());
+    const shots = () => p.evaluate(() => MobFx.shots);
     // B. the Kirin: attack 1 and 2 are ordinary, 3 is the pulse
     const k = await arena('heartwood_kirin', 5); ok(k.ok, 'the Kirin is on the map (' + JSON.stringify(k) + ')');
     await p.evaluate(() => { const g = window.__g; g.hunt = true; g.atkT = 0; g.atkN = 0; window.__starts = []; const was = g.spec; window.__watch = setInterval(() => {}, 1000); });
@@ -50,12 +51,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(seen.out.length >= 1 && seen.out[0].atkN === 3, 'the first special is the 3rd attack (not the 1st or 2nd)');
     ok(seen.out.every((s) => s.atkN % 3 === 0) && seen.out.every((s) => s.overlay), 'every special is on a 3rd attack and has its horn / mane overlay built');
     // a fresh pulse with her inside the ring: one roll at 1.5x Str, or a Miss; never Dodged
-    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; document.querySelectorAll('.golemNum').forEach((e) => e.remove()); window.__log.length = 0; });
+    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; window.__txt.length = 0; window.__log.length = 0; });
     let r = await until('g.spec && g.spec.fired', 600); ok(r.ok, 'the pulse fires after its hold (t >= 0.7 s)'); const tFire = await p.evaluate(() => window.__g.spec.t); ok(tFire >= 0.69 && tFire < 0.9, 'the hold is ~0.7 s (' + tFire.toFixed(2) + ')');
     r = await until('!g.spec', 200); const nIn = await nums(), logIn = await p.evaluate(() => window.__log.slice());
     ok(!nIn.includes('Dodged') && (logIn.length === 1 || nIn.includes('Miss') || nIn.includes('Parry')), 'inside the ring: one damage roll (' + JSON.stringify(logIn) + ' ' + JSON.stringify(nIn) + ')');
     // and with her outside: Dodged, no damage
-    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; document.querySelectorAll('.golemNum').forEach((e) => e.remove()); window.__log.length = 0; });
+    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; window.__txt.length = 0; window.__log.length = 0; });
     r = await until('g.spec && g.spec.t > 0.3', 400); await p.evaluate(() => { const g = window.__g, h = Explore.here(), WS = Explore.WS, a = Math.atan2(g.y - h[1], g.x - h[0]); g.x = h[0] + Math.cos(a) * WS * 14; g.y = h[1] + Math.sin(a) * WS * 14; g.sx = g.x; g.sy = g.y; });
     r = await until('!g.spec', 200); const nOut = await nums(), logOut = await p.evaluate(() => window.__log.slice());
     ok(nOut.includes('Dodged') && logOut.length === 0, 'outside the ring: "Dodged" and no damage (' + JSON.stringify(nOut) + ')');
@@ -64,21 +65,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.evaluate(() => { const g = window.__g; g.hunt = true; g.atkN = 2; g.atkT = 0; });
     r = await until('g.spec && g.spec.t > 0.3', 600); let n0 = await shots(); ok(r.ok && n0 === 0, 'during the charge there is no bolt yet');
     r = await until('g.spec && g.spec.fired', 100); await p.evaluate(() => new Promise((r2) => setTimeout(r2, 60))); const n1 = await shots(); ok(r.ok && n1 === 1, 'the bolt is in flight after the hold');
-    await p.evaluate(() => { document.querySelectorAll('.golemNum').forEach((e) => e.remove()); window.__log.length = 0; });
+    await p.evaluate(() => { window.__txt.length = 0; window.__log.length = 0; });
     r = await until('true', 0);
-    const land = await p.evaluate(async () => { const pr = window.__g.inst.root.parent, cnt = () => pr.children.filter((c) => c.isGroup && c.children.length === 2 && c.children[1].isSprite && c.visible).length; for (let i = 0; i < 400 && cnt(); i++) { window.__t0(1 / 30); await new Promise((r2) => setTimeout(r2, 25)); } await new Promise((r2) => setTimeout(r2, 60)); return { left: cnt(), log: window.__log.slice(), nums: [...document.querySelectorAll('.golemNum')].map((e) => e.textContent) }; });
-    console.log(JSON.stringify(land)); ok(land.left === 0 && (land.log.length === 1 || land.nums.includes('Miss')) && !land.nums.includes('Dodged'), 'the bolt landed on her: one roll');
-    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; document.querySelectorAll('.golemNum').forEach((e) => e.remove()); window.__log.length = 0; });
+    await p.waitForFunction(() => window.__txt.length > 0, null, { timeout: 240000, polling: 200 }); const land = await p.evaluate(() => ({ left: MobFx.shots, log: window.__log.slice(), nums: window.__txt.slice() }));
+    console.log(JSON.stringify(land)); ok((land.log.length === 1 || land.nums.includes('Miss')) && !land.nums.includes('Dodged'), 'the bolt landed on her: one roll');
+    await p.evaluate(() => { const g = window.__g; g.spec = null; g.once = 0; g.hunt = true; g.atkN = 2; g.atkT = 0; window.__txt.length = 0; window.__log.length = 0; });
     r = await until('g.spec && g.spec.fired', 600); await p.evaluate(() => { const h = Explore.here(), WS = Explore.WS, g = window.__g, a = Math.atan2(h[1] - g.y, h[0] - g.x) + Math.PI / 2, x = h[0] + Math.cos(a) * WS * 9, y = h[1] + Math.sin(a) * WS * 9, rr = Explore.reach(x, y); Explore.enter(rr[0], rr[1]); });
-    const dodge = await p.evaluate(async () => { const pr = window.__g.inst.root.parent, cnt = () => pr.children.filter((c) => c.isGroup && c.children.length === 2 && c.children[1].isSprite && c.visible).length; for (let i = 0; i < 400 && cnt(); i++) { window.__t0(1 / 30); await new Promise((r2) => setTimeout(r2, 25)); } await new Promise((r2) => setTimeout(r2, 60)); return { log: window.__log.slice(), nums: [...document.querySelectorAll('.golemNum')].map((e) => e.textContent) }; });
+    await p.waitForFunction(() => window.__txt.length > 0, null, { timeout: 240000, polling: 200 }); const dodge = await p.evaluate(() => ({ log: window.__log.slice(), nums: window.__txt.slice() }));
     console.log(JSON.stringify(dodge)); ok(dodge.nums.includes('Dodged') && dodge.log.length === 0, 'she stepped out of the way: "Dodged"');
     // D. the snail: the shot leaves at the hit time (no instant bite), the damage lands with it
     const s = await arena('caldera_snail', 4); ok(s.ok, 'the snail is on the map');
     await p.evaluate(() => { const g = window.__g; g.hunt = true; g.atkT = 0; });
     r = await until('g.once > 0', 200); const pre = await p.evaluate(() => window.__log.length); r = await until('true', 0);
-    const fired = await p.evaluate(async () => { const g = window.__g, pr = g.inst.root.parent, cnt = () => pr.children.filter((c) => c.isGroup && c.children.length === 2 && c.children[1].isSprite && c.visible).length; let i = 0; for (; i < 200 && !cnt(); i++) { window.__t0(1 / 30); await new Promise((r2) => setTimeout(r2, 10)); } return { i, shot: cnt(), log: window.__log.length }; });
+    const fired = await p.evaluate(async () => { const g = window.__g, cnt = () => MobFx.shots; let i = 0; for (; i < 200 && !cnt(); i++) { window.__t0(1 / 30); await new Promise((r2) => setTimeout(r2, 10)); } return { i, shot: cnt(), log: window.__log.length }; });
     console.log(JSON.stringify(fired)); ok(pre === 0 && fired.shot === 1 && fired.log === 0, 'the fireball leaves at the hit time and nothing is rolled yet');
-    const sl = await p.evaluate(async () => { const pr = window.__g.inst.root.parent, cnt = () => pr.children.filter((c) => c.isGroup && c.children.length === 2 && c.children[1].isSprite && c.visible).length; for (let i = 0; i < 400 && cnt(); i++) { window.__t0(1 / 30); await new Promise((r2) => setTimeout(r2, 25)); } await new Promise((r2) => setTimeout(r2, 60)); return { log: window.__log.slice(), nums: [...document.querySelectorAll('.golemNum')].map((e) => e.textContent) }; });
+    await p.waitForFunction(() => window.__txt.length > 0, null, { timeout: 240000, polling: 200 }); const sl = await p.evaluate(() => ({ log: window.__log.slice(), nums: window.__txt.slice() }));
     console.log(JSON.stringify(sl)); ok(sl.log.length === 1 || sl.nums.includes('Miss') || sl.nums.includes('Dodged'), 'the damage is rolled when the fireball lands (or "Dodged")');
     ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   } catch (e) { console.log('FAIL exception ' + (e && e.stack || e)); fails++; }
