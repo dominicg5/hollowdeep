@@ -1,11 +1,11 @@
 /* =====================================================================
    FISHING DOCKS (Dominic 4 Dec, approved via Art: "3 of these docks going out into the Hollow crevice, equal distance apart"). Three weathered timber piers
    round the Hollow rim, 120 deg apart, each starting on a dirt-and-grass bank with grey rocks and reaching out over the drop toward the centre, from Art's approved
-   concept (fishing_dock_v4_1_hero): a plank walkway with side rails, a wide stair up to a high square main deck (barrel, crate, coiled rope), a second stair down to a
+   concept (fishing_dock_v4_1_hero): a plank walkway, a wide stair up to a high square main deck (barrel, crate, coiled rope), a second stair down to a
    lower side deck, thick square posts with X cross-bracing dropping into the clouds, moss and hanging vines, glowing lantern posts, and a teal glow rising through the cloud.
    Every number is in DOCKS_CFG below (local metres: u = out from the rim toward the Hollow centre, v = sideways, y = up from the walkway).
    The docks are WALKABLE: Explore asks FishDocks.deckAt(x, y) for the deck height (hAt), FishDocks.nav() paints the walkway, stairs and decks into the walk grid (the bank end
-   lies on the rim's own walkable ground, so it joins the rim walk), FishDocks.cols() are the guard rails (she cannot step off), and FishDocks.hit() keeps trees, rocks and ore
+   lies on the rim's own walkable ground, so it joins the rim walk), FishDocks.cols() are invisible collision circles along the old rail line (she cannot step off; the visible railing is off), and FishDocks.hit() keeps trees, rocks and ore
    off the footprint. Look and cost: one merged wood mesh, one foliage mesh, one lantern mesh and a few glow sprites per dock (about 8k triangles each), no lights, built lazily
    when the camera is near (FishDocks.tick, once per frame from M3.render) and hidden when it is far. The Lumen Tree (CREVICE_MIST_CFG.KEEP) is far from all three: DOCKS_CFG.KEEP
    checks it. Public API: tick(o), deckAt(x, y), nav(cls, h, nx, ny, REG, C), cols(), hit(x, y, pad), list(), info(), CFG.
@@ -29,8 +29,10 @@ const DOCKS_CFG = {
     { id: 'low',   kind: 'deck',  u: [20, 28],    v: [9.5, 15],   h: [0.3, 0.3] },
   ],
   PATH: { u: [-36, -16], w: 4.2 }, // the dirt track across the bank to the walkway's foot
-  RAIL_H: 1.05, RAIL_POST_STEP: 2.4,
-  // guard rails: polylines of [u, v]; the height follows the part under them. Gaps are the stair mouths.
+  SHOW_RAILS: false,          // Dominic 4 Dec 13:40 CST: "Docks look good but remove the railing". The RAILS polylines stay as invisible collision so she cannot walk off.
+  RAIL_H: 1.05, RAIL_POST_STEP: 2.4, // m: post height and spacing, used only when SHOW_RAILS is on
+  RAIL_COL_R: 0.3, RAIL_COL_STEP: 0.45, // m: invisible collision circles along each RAILS polyline (radius, spacing)
+  // edge polylines of [u, v] (height follows the part under them; gaps are the stair mouths). Used for collision, moss and vines; drawn only if SHOW_RAILS.
   RAILS: [
     [[-17.6, -2.3], [12, -2.3]], [[-17.6, 2.3], [12, 2.3]], [[12, -2.3], [12, -2.9]], [[12, 2.3], [12, 2.9]],
     [[12, -2.9], [18, -2.9]], [[12, 2.9], [18, 2.9]],
@@ -77,10 +79,10 @@ const FishDocks = (() => {
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
     return n; }
-  // ---- the rails as solid circles (r 0.3 m, every 0.45 m): she cannot step off a deck or through a rail
+  // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
   let COLS = null;
-  function cols() { if (COLS) return COLS; if (!C.ON || !ensure()) return []; COLS = []; for (const d of D) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(L / 0.45));
-        for (let q = 0; q <= n; q++) { const t = q / n, [x, , z] = world(d, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0); COLS.push({ x, y: z, r: 0.3 * WS, key: 'dockrail' }); } } return COLS; }
+  function cols() { if (COLS) return COLS; if (!C.ON || !ensure()) return []; COLS = []; for (const d of D) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(L / C.RAIL_COL_STEP));
+        for (let q = 0; q <= n; q++) { const t = q / n, [x, , z] = world(d, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0); COLS.push({ x, y: z, r: C.RAIL_COL_R * WS, key: 'dockrail' }); } } return COLS; }
   // ---- geometry: one merged, vertex-coloured mesh per material per dock
   function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
   function mkBuf() { return { p: [], n: [], c: [], uv: [], i: [] }; }
@@ -124,8 +126,8 @@ const FishDocks = (() => {
       else { const n = P.steps, ax = P.axis; const pt = (t, o, y) => ax === 'u' ? WP(P.u[0] + (P.u[1] - P.u[0]) * t, mid[1] + o, y) : WP(mid[0] + o, P.v[0] + (P.v[1] - P.v[0]) * t, y);
         for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, hh = P.h[0] + (P.h[1] - P.h[0]) * (t0 + t1) / 2, a = pt(t0, 0, hh - 0.09), bb = pt(t1, 0, hh - 0.09); beam(wood, a, bb, (ax === 'u' ? w : w) * WS * 0.96, 0.18 * WS, jit(CO.wood, 0.14), null, 0.6); }
         for (const o of [-w / 2 + 0.15, w / 2 - 0.15]) beam(wood, pt(0, o, P.h[0] - 0.42), pt(1, o, P.h[1] - 0.42), 0.3 * WS, 0.42 * WS, jit(CO.post, 0.08)); } }
-    // guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail
-    for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / C.RAIL_POST_STEP)), at = (t) => { const u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; let h = localH(u, v, 0); if (h == null) h = localH(u + (u1 - u0) * 0.02, v + (v1 - v0) * 0.02, 0); if (h == null) h = localH(u - (u1 - u0) * 0.02, v - (v1 - v0) * 0.02, 0); return [u, v, h == null ? 0 : h]; };
+    // visible guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail. Off unless SHOW_RAILS (the lantern posts are built separately below, freestanding).
+    if (C.SHOW_RAILS) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / C.RAIL_POST_STEP)), at = (t) => { const u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; let h = localH(u, v, 0); if (h == null) h = localH(u + (u1 - u0) * 0.02, v + (v1 - v0) * 0.02, 0); if (h == null) h = localH(u - (u1 - u0) * 0.02, v - (v1 - v0) * 0.02, 0); return [u, v, h == null ? 0 : h]; };
       let pr = null; for (let q = 0; q <= n; q++) { const [u, v, h] = at(q / n), top = WP(u, v, h + C.RAIL_H), mid = WP(u, v, h + C.RAIL_H * 0.5), bot = WP(u, v, h - 0.05);
         beam(wood, bot, top, 0.28 * WS, 0.28 * WS, jit(CO.post, 0.1)); if (pr) { beam(wood, pr[0], top, 0.24 * WS, 0.17 * WS, CO.wood); beam(wood, pr[1], mid, 0.16 * WS, 0.12 * WS, CO.post); } pr = [top, mid]; } }
     // support posts to the cloud, X-braced to each aligned neighbour

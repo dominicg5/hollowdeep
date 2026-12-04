@@ -1,4 +1,4 @@
-// (Dominic 4 Dec, via Art) The three fishing docks round the Hollow rim: 120 deg apart, clear of the Lumen Tree / roots / houses, walkable with rails, the concept's parts, light, lazy. No renders. Uses the live page.
+// (Dominic 4 Dec, via Art) The three fishing docks round the Hollow rim: 120 deg apart, clear of the Lumen Tree / roots / houses, walkable with invisible edge collision (no visible railing), the concept's parts, light, lazy. No renders. Uses the live page.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
     await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && typeof FishDocks !== 'undefined' && FishDocks.ensure(), null, { timeout: 300000 });
     const R = await p.evaluate(async () => {
-      Explore.build(); const C = DOCKS_CFG, WS = C.M, L = FishDocks.list(), out = { n: L.length, cfgN: C.COUNT };
+      Explore.build(); const C = DOCKS_CFG, WS = C.M, L = FishDocks.list(), out = { n: L.length, cfgN: C.COUNT, showRails: C.SHOW_RAILS };
       // placement
       out.degs = L.map((d) => d.deg); out.gaps = L.map((d, i) => { const e = L[(i + 1) % L.length]; return ((e.deg - d.deg) + 360) % 360; });
       out.chords = L.map((d, i) => { const e = L[(i + 1) % L.length]; return Math.hypot(d.ox - e.ox, d.oy - e.oy); });
@@ -58,7 +58,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       out.sceneryIn = M3.colliders().filter((c) => FishDocks.hit(c.x, c.y, 0)).length; out.oreIn = (Explore.ORE.nodes || []).filter((n) => FishDocks.hit(n.x, n.y, 0)).length;
       return out; });
     console.log(JSON.stringify({ degs: R.degs, gaps: R.gaps, chords: R.chords.map(Math.round), tree: Math.round(R.tree), roots: Math.round(R.roots), homes: Math.round(R.homes), apart: Math.round(R.apart), tris3: R.tris3, perDock: R.perDock, band: R.band, postBottom: Math.round(R.postBottom), navCells: R.navCells, rail: R.rail, poke: R.poke + '/' + R.pokeN, bank: R.bank.map((v) => +v.toFixed(2)) }));
-    ok(R.n === 3 && R.cfgN === 3, 'three docks');
+    ok(R.n === 3 && R.cfgN === 3, 'three docks'); ok(R.showRails === false, 'the visible railing is off (SHOW_RAILS)');
     ok(R.gaps.every((g) => Math.abs(g - 120) < 1e-6), 'equally spaced: 120 degrees apart round the Hollow (' + R.gaps.join(', ') + ')');
     const cm = Math.max(...R.chords), cn = Math.min(...R.chords); ok(cm / cn < 1.10, 'their straight-line distances are within 10% of each other (the rim is not a true circle) (' + R.chords.map(Math.round).join(' / ') + ' units)');
     ok(R.rimOff < 3, 'each starts exactly on the Hollow rim line (' + R.rimOff.toFixed(2) + ' off)');
