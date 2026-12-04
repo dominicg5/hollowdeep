@@ -191,7 +191,7 @@ body.cvSolo #cityWrap{display:none}
 #ticker span{display:inline-block}
 #ticker span.slide{animation:tick .6s ease-out}
 @keyframes tick{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.cityBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.cityBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}html:not(.hdOwner) .cityBtns{display:none}/* (fresh player) the Dev view buttons are the owner device's only */
 .cityBtns button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(110,80,40,.3);background:rgba(246,236,212,.94);font-size:19px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .cityBtns button:active{transform:translateY(1px)}.cityBtns button.on{background:#2f6f6a;color:#fff}#exploreBar{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:none;gap:6px;align-items:center;z-index:6;background:rgba(246,236,212,.94);border:1px solid rgba(110,80,40,.3);border-radius:14px;padding:5px;box-shadow:0 3px 10px rgba(0,0,0,.25)}#exploreBar.on{display:flex}#exploreBar button{border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:transparent;color:#4a3520;cursor:pointer}#exploreBar button.sel{background:#2f6f6a;color:#fff}
 #miniMap{position:absolute;left:8px;bottom:8px;width:112px;height:112px;border-radius:50%;border:3px solid rgba(246,236,212,.95);box-shadow:0 4px 14px rgba(0,0,0,.35);background:#2a3a3a;cursor:pointer;touch-action:none}
@@ -205,7 +205,7 @@ body.cvSolo #cityWrap{display:none}
 .pic{display:inline-block;vertical-align:middle;-webkit-user-drag:none;user-select:none}
 .pic.ri{height:1.25em;width:auto;filter:drop-shadow(0 1px 1px rgba(40,25,5,.35));margin-right:1px}
 .res .pic.ri{height:19px}
-.tabi{height:26px;width:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));transition:transform .15s}
+.tabi{height:30px;width:auto;margin:-2px 0;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));transition:transform .15s}
 nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(255,212,107,.7))}
 .card{background:linear-gradient(rgba(252,246,230,.82),rgba(244,232,204,.86)),url(assets/t_paper.webp) center/320px;border:1px solid rgba(110,80,40,.35);box-shadow:0 6px 18px rgba(30,20,5,.18),inset 0 0 0 3px rgba(255,250,235,.35),inset 0 0 24px rgba(120,85,40,.18)}
 .bld{grid-template-columns:64px 1fr}
@@ -952,11 +952,11 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     <div id="treeInfo"><b>Inside the Lumen Tree</b><small>The heart of the tree, where the Hollow gathers. Tap the floor to walk · drag to orbit · pinch or scroll to zoom</small></div>
     <div id="ledgeInfo"><b>Silverseam Ledge</b><span>Ore: <i id="ledgeOre">Mithril</i> · Ledge Tether Drill: <i id="ledgeDrill">running</i> · Ledge Tether: <i id="ledgeXferS">idle</i></span><small>A hanging camp on the cliff at a mithril vein. Drag to orbit · pinch or scroll to zoom</small></div></div>
   <nav id="tabs"><div class="wrap">
-    <button data-tab="city"><span><img class="tabi" src="assets/ui/tab_city.webp" alt=""></span>Colossus</button>
-    <button data-tab="me" title="Your character and what is equipped"><span class="tabe">⛑️</span>Character</button>
-    <button data-tab="home"><span class="tabe">🏠</span>Ledge</button>
-    <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span class="tabe">⚔️</span>Attack</button>
-    <button data-tab="beasts" title="Tether Beasts: the beast book"><span><img class="tabi bk" src="assets/ui/beasts/tab_book.webp" alt=""></span>Beasts</button>
+    <button data-tab="city"><span><img class="tabi" src="assets/ui/tabs/tab_colossus.webp" alt=""></span>Colossus</button>
+    <button data-tab="me" title="Your character and what is equipped"><span><img class="tabi" src="assets/ui/tabs/tab_character.webp" alt=""></span>Character</button>
+    <button data-tab="home"><span><img class="tabi" src="assets/ui/tabs/tab_ledge.webp" alt=""></span>Ledge</button>
+    <button data-tab="atk" title="Attack Playground: practise your swings on the Lumen Mushroom"><span><img class="tabi" src="assets/ui/tabs/tab_attack.webp" alt=""></span>Attack</button>
+    <button data-tab="beasts" title="Tether Beasts: the beast book"><span><img class="tabi" src="assets/ui/tabs/tab_beasts.webp" alt=""></span>Beasts</button>
   </div></nav>
 </div>
 <div id="modal" class="hidden"><div class="sheet" id="modalBody"></div></div>

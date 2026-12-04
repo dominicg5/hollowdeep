@@ -19,7 +19,7 @@ const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan 
 #bkBook .rows{display:flex;flex-direction:column;gap:8px}
 #bkBook .row{display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 8px;border:0;cursor:pointer;text-align:left;color:#f3e4c2;font:inherit}
 #bkBook .emb{flex:none;width:34px;height:34px;border-radius:50%;background:#1d1008;box-shadow:0 0 0 1.5px #b88a46;display:flex;align-items:center;justify-content:center;font-size:17px}#bkBook .emb.dim{filter:grayscale(.8) brightness(.6)}
-#bkBook .row .nm{display:block;font:700 14px/1.2 ${SER};color:#f6e7c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bkBook .row .pr{display:block;margin-top:2px;font:11px ${SER};color:#cdb592}
+#bkBook .row .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:700 14px/1.2 ${SER};color:#f6e7c4;white-space:normal;overflow:hidden}/* (fresh player: a long chapter name wraps to a second line instead of '...') */#bkBook .row .pr{display:block;margin-top:2px;font:11px ${SER};color:#cdb592}
 #bkBook .row .tx{flex:1;min-width:0}#bkBook .row .mk{flex:none;display:flex;gap:2px}#bkBook .row .mk img{width:19px;height:19px}#bkBook .row .ch{flex:none;font:700 20px ${SER};color:#e6cfa0}
 #bkBook .strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 6px;margin:8px -2px 6px}#bkBook .strip::-webkit-scrollbar{display:none}
 #bkBook .bm{flex:none;width:40px;height:46px;border:0;padding:3px 0 0;border-radius:8px;cursor:pointer;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 1.5px #b88a46,0 0 0 2.5px #5e3c14;display:flex;flex-direction:column;align-items:center;gap:2px;color:#f3e4c2;font:700 9px ${SER}}

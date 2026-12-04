@@ -31,7 +31,7 @@ function hdFreeGeo(g) { if (!g || !g.isBufferGeometry || typeof QUALITY === 'und
    ===================================================================== */
 const CONFIG = {
   saveKey: 'hollowdeep.save.v1',
-  testMode: { defaultOn: true, speed: 60 },      // ×60: 1 game hour = 1 real minute
+  testMode: { defaultOn: false, speed: 60 },     // ×60: 1 game hour = 1 real minute (off for a new save; FRESH_PLAYER.TEST_MODE keeps it on for the owner's device)
   offlineCapHours: 72,                            // max game hours simulated while away
   simStepMinutes: 5,                              // simulation granularity (game minutes)
   awayThresholdRealSec: 45,                       // gap that triggers "While you were away"
@@ -183,7 +183,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function newState() {
   const veins = {}; CONFIG.layers.forEach((L) => L.veins.forEach((v) => (veins[v.id] = 1)));
   const buildings = {}; for (const k in CONFIG.buildings) buildings[k] = CONFIG.buildings[k].start ?? 1;
-  return { charSex: 'm', pickGrade: 'stick', tpicks: {}, pickEqT: null, theusMet: false, tetherGrade: 'bronze', toolMode: 'pick', climbGrade: 'iron', skins: {}, crystals: 0,
+  const s = { charSex: 'm', pickGrade: 'stick', tpicks: {}, pickEqT: null, theusMet: false, tetherGrade: 'bronze', toolMode: 'pick', climbGrade: 'iron', skins: {}, crystals: 0,
     v: 1, testMode: CONFIG.testMode.defaultOn, gameTime: 0, lastReal: Date.now(), created: Date.now(),
     res: Object.assign({}, CONFIG.start), buildings, build: null,
     hero: { level: 1, xp: 0, task: null },
@@ -198,6 +198,8 @@ function newState() {
     mapShields: {}, moleDone: {}, discovered: {}, journal: [], seasonOverride: null, festivalOverride: false, cityCam: null,
     stats: { expeditions: 0, raidsWon: 0, defended: 0, tapsAll: 0, deepest: 0, moles: 0 },
   };
+  if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(s); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(s); // (fresh player) the modest new-save kit and the first goal; a loaded save never comes through here
+  return s;
 }
 function uid() { return S.nextUid++; }
 

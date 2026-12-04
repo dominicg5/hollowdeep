@@ -20,7 +20,7 @@ const IDLE_MENU = {
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
   STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
-  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
+  TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', slotHint: 'Link a drill', killsH: '≈ {n} kills/h', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
     tethers: 'Tethers', idleTask: 'Idle Task',
     link: 'Link', unlink: 'Unlink', move: 'Move here', pause: 'Pause', resume: 'Resume', changeDrill: 'Change drill', empty: 'Empty', noDrills: 'No drills in the field', noBit: 'No bit',
@@ -155,7 +155,7 @@ const IdleMenu = (() => {
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + (m.mode === 'mining' ? oreImg(m.kind, 'por') : creatureImg(m.kind, 'por')) + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
-    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
+    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: T.slotHint };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
   // one shared centre + radius for the plate, the 8 ring slots, the centre port, runes, glow, and Thread rings (no per-slot nudges). 0° is north, clockwise, 45° steps.
@@ -184,7 +184,12 @@ const IdleMenu = (() => {
     return `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`; }
   function runningChip(m) { if (!m) return '';
     const nm = m.mode === 'mining' ? T.mine : T.combat;
-    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>`; }
+    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
+  // (fresh player) the running task's own rate, right under its state: kills per hour and XP per hour for combat, ore and XP per hour for mining (the same numbers the offline pay uses)
+  function rateChips(m) { let r = null; try { r = IdleCombat.mainRate(m); } catch (e) {} if (!r || !r.ok) return '';
+    const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
+    return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
+  const taskTitle = (m) => (m ? (m.mode === 'mining' ? T.mine : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
   function listHTML() { const L = IdleCombat.nearby();
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -224,9 +229,9 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
-  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = centreDrill();
+  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = !m ? centreDrill() : null;
     if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
-    return `<div class="imTR"><div class="imT">${esc(T.tether)}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
+    return `<div class="imTR"><div class="imT">${esc(taskTitle(m))}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let rate = 0, oh = 0;
     try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); rate = (f && f.rate) || 0; oh = d.on ? (f.oreH || 0) : 0; } } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, rate, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }

@@ -5,6 +5,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => { try { localStorage.setItem('hollowdeep.owner', '8128a02c03b72acbd31833a7358d2b370267b4e6547ad4d4edd106a48bf00155'); } catch (e) {} }); // the Dev view buttons are the owner device's only (fresh player)
   const p = await ctx.newPage(), snap = (o) => process.env.SHOT ? p.screenshot(o) : null; // no stills unless explicitly requested
   const errs = []; p.on('pageerror', (e) => errs.push(e.message + ' ' + e.stack)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(URL); await p.waitForTimeout(1200);

@@ -454,24 +454,14 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(); });
   window.addEventListener('pagehide', save);
   rerender(true);
+  if (typeof FreshPlayer !== 'undefined') FreshPlayer.init(); if (typeof FirstGoal !== 'undefined') FirstGoal.init(); // (fresh player) owner-only Dev view; the first goal card
   if (loaded) {
     const realDt = Date.now() - loaded.lastReal;
     S.lastReal = Date.now();
     if (realDt > CONFIG.awayThresholdRealSec * 1000) { const sum = simulateAway(realDt * speed()); awayReturn(sum); rerender(true); }
     else simulate(Math.max(0, realDt) * speed());
   } else {
-    openModal(`<h2>Welcome to the Rim</h2>
-      <p>You hold a small capital on the edge of <b>the Hollow</b>, a chasm that goes down forever. Lumen, a living light, grows deep below.</p>
-      <ul class="small">
-        <li>🗺️ <b>Colossus</b>: the huge city around the Hollow. Drag, pinch and tap anything. Every house is a player's ${CITY.homeTerm}.</li>
-        <li>🏰 <b>Capital</b>: upgrade buildings. Your wall is not just a wall.</li>
-        <li>🕳️ <b>Hollow</b>: send ${CONFIG.hero.name} on timed expeditions. Deeper = richer, riskier.</li>
-        <li>🐢 <b>Outposts</b>: your Strider mines a vein and lifts goods up the Tether. Hauling costs Lumen (the Pull).</li>
-        <li>⚔️ <b>Raids</b>: auto-resolved raids on rival bases; raiders will test your wall.</li>
-        <li>🗡️ <b>Training</b>: tap the dummy for a rolling XP boost. Optional.</li>
-      </ul>
-      <p class="dim">TEST MODE is on: 1 game hour = 1 real minute. Close the tab and come back to see what happened while you were away.</p>
-      <button class="btn" style="width:100%" data-act="close">Begin</button>`, 'welcome');
+    openModal(FreshPlayer.welcomeHTML(), 'welcome'); // (fresh player) written for the game as it is now: src/fresh_player.js
   }
   save();
   setInterval(tick, 250);
