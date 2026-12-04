@@ -5,8 +5,8 @@
 const FISHING_CFG = {
   V: 1,
   SKILL: 'fishing', NAME: 'Fishing',
-  // the skill-book icon is Art's: SKILL_ICONS.fishing = ICON (assets/ui/items/skill__fishing.png). The Skills screen row stays off until that art lands (BOOK_ROW: true then)
-  ICON: 'skill:fishing', BOOK_ROW: false,
+  // the skill-book icon is Art's (fishing_ui_v1 export): SKILL_ICONS.fishing = ICON (assets/ui/items/skill__fishing.png); the Skills screen row is on
+  ICON: 'skill:fishing', BOOK_ROW: true,
   // one cycle on a Twig is CYCLE_S; a rod's speed divides it; only the wait shrinks (the beats keep their length); level adds no speed (no level speed bonus)
   CYCLE_S: 30, WAIT_MIN_S: 0.3,
   BEATS: [['cast', 1.5], ['wait', 0], ['bite', 0.8], ['reel', 3.0], ['reveal', 2.5]], // wait = cycle - the rest (22.2 s on a Twig, 0.3 s on Ember Onyx)
@@ -40,25 +40,38 @@ const FISHING_CFG = {
   XP_BANDS: [[1, 45], [10, 65], [20, 80], [35, 115], [50, 160], [65, 195], [95, 230], [120, 385]],
   RARITY_XP: { common: 1, rare: 4, super: 10 },
   XP_SIZE: { k: 3, pow: 10 },
-  // rarity per cast (Art lures_v3): [id, name, level, kind, charges, [Common, Rare, Super] % active]. Idle and offline Rare / Super = active x IDLE_RS (the rest is Common).
-  // A Rare roll before RARE_LEVEL, or a tier with no unlocked fish at the site, counts as Common. avail: false = needs a skill that does not exist yet (Cooking, Runecraft)
+  // rarity per cast (Art lures_v3): [id, name, level, [Common, Rare, Super] % active]. Idle and offline Rare / Super = active x IDLE_RS (the rest is Common).
+  // A Rare roll before RARE_LEVEL, or a tier with no unlocked fish at the site, counts as Common. (Dominic 4 Dec) lures unlock by Fishing level only and are unlimited:
+  // no Cooking / Runecraft locks, no bait stacks, no charges.
   LURES: [
-    ['thread_fly', 'Thread Fly', 1, 'steady', 0, [98.95, 0.80, 0.25]],
-    ['mossbead', 'Mossbead', 6, 'steady', 0, [98.90, 0.85, 0.25]],
-    ['chum_bait', 'Chum Bait', 10, 'bait', 10, [98.73, 1.00, 0.27], 'cooking'],
-    ['brass_spinner', 'Brass Spinner', 14, 'steady', 0, [98.78, 0.95, 0.27]],
-    ['needle_jig', 'Needle Jig', 18, 'steady', 0, [98.55, 1.25, 0.20]],
-    ['glowgrub', 'Glowgrub', 20, 'steady', 0, [98.60, 1.10, 0.30]],
-    ['longshot', 'Longshot', 24, 'steady', 0, [98.80, 0.80, 0.40]],
-    ['rune_knot', 'Rune Knot', 28, 'charged', 20, [98.29, 1.35, 0.36], 'runecraft'],
-    ['tether_tie', 'Tether Tie', 33, 'charged', 30, [98.08, 1.50, 0.42], 'runecraft'],
-    ['opal_sun', 'Opal Sun', 40, 'charged', 10, [97.90, 1.60, 0.50], 'runecraft'],
+    ['thread_fly', 'Thread Fly', 1, [98.95, 0.80, 0.25]],
+    ['mossbead', 'Mossbead', 6, [98.90, 0.85, 0.25]],
+    ['chum_bait', 'Chum Bait', 10, [98.73, 1.00, 0.27]],
+    ['brass_spinner', 'Brass Spinner', 14, [98.78, 0.95, 0.27]],
+    ['needle_jig', 'Needle Jig', 18, [98.55, 1.25, 0.20]],
+    ['glowgrub', 'Glowgrub', 20, [98.60, 1.10, 0.30]],
+    ['longshot', 'Longshot', 24, [98.80, 0.80, 0.40]],
+    ['rune_knot', 'Rune Knot', 28, [98.29, 1.35, 0.36]],
+    ['tether_tie', 'Tether Tie', 33, [98.08, 1.50, 0.42]],
+    ['opal_sun', 'Opal Sun', 40, [97.90, 1.60, 0.50]],
   ],
+  // lure affinity (Dominic 4 Dec, Art's lure_affinity_v1.md): once the tier is rolled, the lure's favoured fish weigh AFF_MULT[rarity] times more in that tier's species pick
+  // at the site (renormalised inside the tier, never across tiers). Lures never touch size, weight, grade or speed. Idle and away use the same multipliers.
+  AFFINITY: {
+    thread_fly: ['pipwing', 'veilfin', 'grainwisp'], mossbead: ['cobblewing', 'hushwing', 'amberpuff'], chum_bait: ['rimsprite', 'reedglint'],
+    brass_spinner: ['brasswing', 'ambersail', 'tinlance'], needle_jig: ['glasslance', 'chalkwhisk'], glowgrub: ['glowlure', 'lumenkite'], longshot: ['seamwisp', 'dunemoth'],
+    rune_knot: ['shardmaw', 'gleamscale'], tether_tie: ['heartfin', 'coppercoil'], opal_sun: ['caldersun', 'whiskerflare', 'slagwing'],
+  },
+  AFF_MULT: { common: 3, rare: 2, super: 2 },
+  // rewards (Dominic 4 Dec). MAX: a catch at the species' exact max weight (FishFood's MAX flag) marks S.fishing.skins[species] = true and fires 'hd:fishskin'
+  // (a special rod skin; the skin art is not drawn yet, so nothing shows). WORLD_RECORD: the #1 record-size catch of a species across ALL players pays XP once per species,
+  // only when a server confirms it (Fishing.awardWorldRecord with a verifier set by Fishing.setRecordServer). There is no leaderboard backend yet: nothing local ever grants it.
+  WORLD_RECORD: { XP: 100000 },
   LURE_DEFAULT: 'thread_fly',
   IDLE_RS: 0.25, RARE_LEVEL: 12,
   // idle: the one idle timer (IdleCombat.accrue: 5 s ticks online, one batch on return, the 72 h away cap). Same XP per hour as active (no idle throttle).
   // ROLL_MAX casts of a batch are rolled one by one; the rest are scaled from them. An away batch lands on the stringer as grouped stacks (species + rarity + grade).
   IDLE: { SLOT: 'c', TASK: 'idle:fish:', EFF: 1, AWAY_EFF: 1, ROLL_MAX: 2000, REPATH_S: 3 },
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
-  TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure', soon: 'Not yet' },
+  TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };

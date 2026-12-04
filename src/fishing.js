@@ -6,21 +6,22 @@
    ACTIVE: Fishing.startActive(site) runs the beat clock (cast, wait, bite, reel, reveal) while she stands at the site and lands one catch per cycle; it never banks time away.
    IDLE / OFFLINE: Fishing.startIdle(site) is an IdleCombat timer mode ('fishing', the centre slot like idle mining): 5 s batches online, one batch on return (72 h cap). Same XP per hour
    as active. An away batch lands on the stringer as grouped stacks (FishFood.catchStack), not one object per fish.
-   NO VISIBLE UI here (Dominic: no placeholder screens): the Fish HUD button, site card, vantage view, reveal card, lure picker and the Idle Menu's Fishing entry are Art's.
+   No UI here: Art's fishing UI v1.2 (cast HUD, lure picker, Idle Menu fishing) is src/fishing_ui.js + src/idle_menu.js; the reveal is src/fish_reveal.js.
    Events for them: window 'hd:fishing' { phase, site, dock } (active beats), 'hd:fishcatch' { fish, xp, record, first, max, mode }, plus the idle timer's own 'hd:idle' / 'hd:idlebatch'. ---------- */
 const Fishing = (() => {
   const C = FISHING_CFG;
   const has = () => typeof S !== 'undefined' && !!S;
   const ROW = {}; for (const r of C.FISH) ROW[r[0]] = { id: r[0], site: r[1], rarity: r[2], level: r[3], to: r[4] };
-  const LURE = {}; for (const r of C.LURES) LURE[r[0]] = { id: r[0], name: r[1], level: r[2], kind: r[3], charges: r[4], odds: r[5], needs: r[6] || null };
+  const LURE = {}; for (const r of C.LURES) LURE[r[0]] = { id: r[0], name: r[1], level: r[2], odds: r[3], fav: (C.AFFINITY && C.AFFINITY[r[0]]) || [] };
   const TIERS = ['common', 'rare', 'super'];
   const fire = (n, d) => { try { window.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) {} };
   const say = (t, n) => { if (typeof toast === 'function') toast(String(t).replace('{n}', n)); };
   const level = () => { try { return typeof Skills !== 'undefined' && Skills.level ? Math.max(1, Skills.level(C.SKILL)) : 1; } catch (e) { return 1; } };
 
-  // ---- state: S.fishing = { v, lure }
-  function st() { if (!has()) return { v: C.V, lure: C.LURE_DEFAULT }; let f = S.fishing; if (!f || typeof f !== 'object' || Array.isArray(f)) f = S.fishing = { v: C.V, lure: C.LURE_DEFAULT };
-    f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; return f; }
+  // ---- state: S.fishing = { v, lure, last (the last species caught: the Idle Menu's centre portrait), skins { species: true } (MAX catches), wr { species: { at, xp } } (server-confirmed #1 records) }
+  const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  function st() { if (!has()) return { v: C.V, lure: C.LURE_DEFAULT, last: null, skins: {}, wr: {} }; let f = S.fishing; if (!f || typeof f !== 'object' || Array.isArray(f)) f = S.fishing = { v: C.V, lure: C.LURE_DEFAULT };
+    f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; f.skins = obj(f.skins); f.wr = obj(f.wr); if (f.last && !ROW[f.last]) f.last = null; if (f.last === undefined) f.last = null; return f; }
 
   // ---- the rod hook: speed only. Without ROD_CFG (rods are not merged yet) every cast is a Twig x1.00. With it: the rod in her hand (S.rod), its speed
   function rod() {
@@ -37,26 +38,27 @@ const Fishing = (() => {
   const siteNeed = (id) => (C.SITES[id] ? C.SITES[id].need : Infinity);
   function canCast(site, L) { L = L == null ? level() : L; const s = siteOf(site); if (!s) return { ok: false, why: 'nosite' };
     if (L < s.need) return { ok: false, why: 'level', need: s.need }; const r = rod(); if (!r.ok) return { ok: false, why: r.why }; return { ok: true, rod: r }; }
-  function pool(site, L) { L = L == null ? level() : L; const P = { common: [], rare: [], super: [] };
-    for (const id in ROW) { const f = ROW[id]; if (f.site !== site || f.level > L) continue; P[f.rarity].push({ id, w: f.rarity === 'super' || L <= f.to ? 1 : C.ABOVE_BAND_W }); } return P; }
+  // the pool: each tier's unlocked fish at the site with its pick weight (past-band fade x the lure's affinity for that fish: AFF_MULT by rarity)
+  function pool(site, L, lureId) { L = L == null ? level() : L; const P = { common: [], rare: [], super: [] }, fav = (LURE[lureId || st().lure] || LURE[C.LURE_DEFAULT]).fav;
+    for (const id in ROW) { const f = ROW[id]; if (f.site !== site || f.level > L) continue; const w = (f.rarity === 'super' || L <= f.to ? 1 : C.ABOVE_BAND_W) * (fav.includes(id) ? (C.AFF_MULT[f.rarity] || 1) : 1); P[f.rarity].push({ id, w }); } return P; }
   // tier odds per cast (fractions): the lure's %, idle Rare / Super x IDLE_RS; a tier with nothing unlocked here (or Rare before RARE_LEVEL) counts as Common
   function tierOdds(site, L, mode, lureId) { L = L == null ? level() : L; const P = pool(site, L), lu = LURE[lureId || st().lure] || LURE[C.LURE_DEFAULT], q = mode === 'idle' ? C.IDLE_RS : 1;
     const r = P.rare.length && L >= C.RARE_LEVEL ? lu.odds[1] * q : 0, s = P.super.length ? lu.odds[2] * q : 0; return { common: (100 - r - s) / 100, rare: r / 100, super: s / 100 }; }
-  function pick(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, rnd = o.rnd || Math.random, P = pool(site, L); if (!P.common.length && !P.rare.length && !P.super.length) return null;
+  function pick(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, rnd = o.rnd || Math.random, P = pool(site, L, o.lure); if (!P.common.length && !P.rare.length && !P.super.length) return null;
     const T = tierOdds(site, L, o.mode, o.lure); let x = rnd(), tier = 'common'; for (const k of TIERS) { if (x < T[k]) { tier = k; break; } x -= T[k]; }
     const list = P[tier].length ? P[tier] : P.common.length ? P.common : P.rare.length ? P.rare : P.super; const W = list.reduce((a, f) => a + f.w, 0); let y = rnd() * W;
     for (const f of list) { if (y < f.w) return { sp: f.id, rarity: ROW[f.id].rarity }; y -= f.w; } return { sp: list[list.length - 1].id, rarity: ROW[list[list.length - 1].id].rarity }; }
   // expected XP per cast: E[1 + k t^pow] with t = u^e(L) is 1 + k / (pow e + 1) (the Colossal tail moves t only inside its 1% band)
   const sizeMult = (L) => { const e = typeof FishFood !== 'undefined' ? FishFood.exponent(L) : 1; return 1 + C.XP_SIZE.k / (C.XP_SIZE.pow * e + 1); };
-  function expectedXp(site, L, mode, lureId) { L = L == null ? level() : L; const P = pool(site, L), T = tierOdds(site, L, mode, lureId); let x = 0;
+  function expectedXp(site, L, mode, lureId) { L = L == null ? level() : L; const P = pool(site, L, lureId), T = tierOdds(site, L, mode, lureId); let x = 0;
     for (const k of TIERS) { const list = P[k].length ? P[k] : null; if (!list || !T[k]) continue; const W = list.reduce((a, f) => a + f.w, 0); for (const f of list) x += T[k] * (f.w / W) * Skills.fishBase(f.id); }
     if (!P.common.length && T.common) { /* (no Common here: the Common share falls back like pick()) */ } return x * sizeMult(L); }
 
-  // ---- lures (rarity only). Bait and charged lures need Cooking / Runecraft, which do not exist yet
+  // ---- lures: rarity odds + species affinity. Unlocked by Fishing level only, unlimited (Dominic 4 Dec)
   const lure = () => st().lure;
-  function setLure(id) { const u = LURE[id]; if (!u) return { ok: false, why: 'bad' }; if (u.needs) return { ok: false, why: 'soon', needs: u.needs }; if (level() < u.level) return { ok: false, why: 'level', need: u.level };
-    st().lure = id; if (typeof save === 'function') save(); return { ok: true, lure: id }; }
-  const lures = () => C.LURES.map((r) => { const u = LURE[r[0]]; return { id: u.id, name: u.name, level: u.level, kind: u.kind, odds: u.odds.slice(), avail: !u.needs, unlocked: level() >= u.level, on: st().lure === u.id }; });
+  function setLure(id) { const u = LURE[id]; if (!u) return { ok: false, why: 'bad' }; if (level() < u.level) return { ok: false, why: 'level', need: u.level };
+    st().lure = id; if (typeof save === 'function') save(); fire('hd:fishlure', { lure: id }); return { ok: true, lure: id }; }
+  const lures = () => C.LURES.map((r) => { const u = LURE[r[0]]; return { id: u.id, name: u.name, level: u.level, odds: u.odds.slice(), fav: u.fav.slice(), unlocked: level() >= u.level, on: st().lure === u.id }; });
 
   // ---- where she stands: a Hollow dock deck, or a site's lip (or just past it)
   function where(x, y) { if (x == null) { const h = typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; if (!h) return null; x = h[0]; y = h[1]; }
@@ -66,7 +68,20 @@ const Fishing = (() => {
   // ---- one cast landed: pick, roll, stringer, XP (active and online idle). o: { mode, rnd, now, level, lure, quiet, noXp }
   function castOne(site, o) { o = o || {}; const L = o.level == null ? level() : o.level, p = pick(site, Object.assign({}, o, { level: L })); if (!p || typeof FishFood === 'undefined') return null;
     const fish = FishFood.roll(p.sp, { level: L, mode: o.mode, rarity: p.rarity, rnd: o.rnd, now: o.now }); const c = FishFood.catchFish(fish, { quiet: o.quiet });
-    const xp = o.noXp ? Skills.fishXp(fish.sp, fish.t) : Skills.awardFish(fish); const res = { fish, xp, record: c.record, first: c.first, max: c.max, mode: fish.m, site }; fire('hd:fishcatch', res); return res; }
+    const xp = o.noXp ? Skills.fishXp(fish.sp, fish.t) : Skills.awardFish(fish); st().last = fish.sp; const skin = c.max || fish.max ? giveSkin(fish.sp, fish) : false;
+    const res = { fish, xp, record: c.record, first: c.first, max: c.max, skin, mode: fish.m, site }; fire('hd:fishcatch', res); return res; }
+
+  // ---- rewards. MAX: a catch at the species' exact max weight gives that species' special rod skin (art to come: recorded + an event, nothing shown)
+  function giveSkin(sp, fish) { const f = st(); if (f.skins[sp]) return false; f.skins[sp] = true; if (typeof save === 'function') save(); fire('hd:fishskin', { sp, w: fish && fish.w, at: Date.now() }); return true; }
+  const skins = () => Object.assign({}, st().skins);
+  // WORLD RECORD: the #1 record-size catch of a species across all players pays WORLD_RECORD.XP once per species. There is NO leaderboard backend: the game never grants it
+  // from local data. A server hook registers a verifier (Fishing.setRecordServer(fn)); awardWorldRecord(sp, proof) pays only when that verifier confirms the proof
+  // (fn(sp, proof) -> true). With no server set it refuses ('noserver'). (The Fish Book branch can call it from its JOURNAL.LEADERBOARD hook.)
+  const WR = { verify: null };
+  const setRecordServer = (fn) => { WR.verify = typeof fn === 'function' ? fn : null; return !!WR.verify; };
+  function awardWorldRecord(sp, proof) { if (!ROW[sp]) return { ok: false, why: 'bad' }; if (!WR.verify) return { ok: false, why: 'noserver' }; const f = st(); if (f.wr[sp]) return { ok: false, why: 'done' };
+    let okd = false; try { okd = WR.verify(sp, proof) === true; } catch (e) { okd = false; } if (!okd) return { ok: false, why: 'unconfirmed' };
+    const xp = C.WORLD_RECORD.XP; f.wr[sp] = { at: Date.now(), xp }; Skills.awardFish({ sp, t: 0, xp }); if (typeof save === 'function') save(); fire('hd:fishrecord', { sp, xp }); return { ok: true, xp }; }
 
   // ---- ACTIVE: the beat clock while she stands at a site
   const A = { on: false, site: null, dock: null, t: 0, phase: null, timer: null, last: 0, casts: 0, xp: 0, landed: false, spot: true };
@@ -102,6 +117,7 @@ const Fishing = (() => {
   function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
     if (r.ok) { const f = (m.frac || 0) + r.castsH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }
     const L = level(), now = Date.now(), byR = { common: 0, rare: 0, super: 0 }, fresh = []; let xp = 0;
+    const L0 = level();
     if (n > 0 && !away) { const got = []; for (let i = 0; i < n; i++) { const c = castOne(m.kind, { mode: 'idle', level: L, now, quiet: true, noXp: true }); if (!c) break; got.push(c.fish); byR[c.fish.r]++; if (c.first) fresh.push(c.fish.sp); } xp = Skills.awardFish(got); }
     else if (n > 0) { const k = Math.min(n, C.IDLE.ROLL_MAX), G = new Map(), seen0 = FishFood.seenAll();
       for (let i = 0; i < k; i++) { const p = pick(m.kind, { level: L, mode: 'idle' }); if (!p) break; const q = FishFood.roll(p.sp, { level: L, mode: 'idle', rarity: p.rarity, now }), key = q.sp + '|' + q.r + '|' + q.g;
@@ -110,10 +126,11 @@ const Fishing = (() => {
       const S0 = [...G.values()], rolled = S0.reduce((a, g) => a + g.n, 0);
       if (rolled > 0 && n > rolled) { const sc = n / rolled; let left = n; const fr = S0.map((g) => { const x = g.n * sc, b = Math.floor(x); return { g, b, f: x - b }; }); fr.forEach((o) => { left -= o.b; }); fr.sort((a, b) => b.f - a.f); fr.forEach((o, i) => { o.b += i < left ? 1 : 0; });
         for (const o of fr) { const k2 = o.b / o.g.n; o.g.xp *= k2; o.g.wSum *= k2; o.g.n = o.b; } }
-      const out = S0.filter((g) => g.n > 0); for (const g of out) { byR[g.r] += g.n; if (!seen0[g.sp] && !fresh.includes(g.sp)) fresh.push(g.sp); FishFood.catchStack(Object.assign({}, g, { xp: undefined }), { quiet: true }); }
+      const out = S0.filter((g) => g.n > 0); for (const g of out) { byR[g.r] += g.n; if (!seen0[g.sp] && !fresh.includes(g.sp)) fresh.push(g.sp); FishFood.catchStack(Object.assign({}, g, { xp: undefined }), { quiet: true }); if (g.max) giveSkin(g.sp, g); }
+      if (out.length) st().last = out[out.length - 1].sp;
       xp = Skills.awardFish(out); n = out.reduce((a, g) => a + g.n, 0); }
     m.casts = (m.casts || 0) + n; m.fish = (m.fish || 0) + n; m.xp = (m.xp || 0) + xp;
-    const b = { mode: 'fishing', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, casts: n, fish: n, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: { fish: byR, fresh }, at: now, reason: r.ok ? '' : r.why, stop: null };
+    const b = { mode: 'fishing', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, casts: n, fish: n, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: { fish: byR, fresh, casts: n, L0, L1: level(), site: m.kind }, at: now, reason: r.ok ? '' : r.why, stop: null };
     if (extra) Object.assign(b, extra); if (n > 0 && typeof save === 'function' && !away) save(); fire('hd:idlebatch', b); return b; }
   // each map frame while idle fishing: walk her to a standing spot at the site (the visible part only; the timer pays either way, like idle mining)
   const R = { walkT: 0 };
@@ -126,5 +143,5 @@ const Fishing = (() => {
   if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
 
   return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, castOne,
-    startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick };
+    startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
 })();
