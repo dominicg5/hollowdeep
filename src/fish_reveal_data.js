@@ -9,7 +9,10 @@ const FISH_REVEAL_CFG = {
   LIVE_TEXT: false, // true once Art ships text-free clips plus the card overlay; then every active catch reveals
   MODES: ['active'], // idle / offline catches never reveal one by one (the away summary is Art's to draw)
   TAP_AFTER_S: 0.8, // taps during the intro are ignored, so a stray tap cannot skip the catch
-  Z: 9000, FIT: 'cover',
+  Z: 9000,
+  // Art's clips are phone mockups: a dark bezel (18 px) and rounded corners frame the card. SCREEN is the card area inside the bezel (clip px); the player scales the clip so
+  // SCREEN covers the viewport (cover, centred) and the bezel sits off-screen. The mockup's notch pill (clip y 34-60, x 210-330) is inside SCREEN and still shows.
+  SCREEN: { x: 18, y: 18, w: 504, h: 1084 },
   SAMPLE: [
     ['pipwing', 'common', 'colossal', '1.98'],
     ['glowlure', 'common', 'small', '1.70'],

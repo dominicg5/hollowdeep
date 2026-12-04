@@ -15,7 +15,10 @@ const FishReveal = (() => {
   const R = { el: null, fish: null, a: null, b: null, at: 0, phase: null };
   function vid(url, loop) { const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = !!loop; v.preload = 'auto';
     for (const a of ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback']) v.setAttribute(a, ''); v.setAttribute('preload', 'auto');
-    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:' + C.FIT + ';background:transparent;pointer-events:none'; v.src = url; return v; }
+    v.style.cssText = 'position:absolute;left:0;top:0;width:' + C.W + 'px;height:' + C.H + 'px;transform-origin:0 0;background:transparent;pointer-events:none'; v.src = url; return v; }
+  // fit: the clip's SCREEN rect covers the viewport (the mockup bezel falls outside)
+  function fit() { if (!R.el) return; const Q = C.SCREEN, vw = R.el.clientWidth || innerWidth, vh = R.el.clientHeight || innerHeight, k = Math.max(vw / Q.w, vh / Q.h);
+    const x = (vw - Q.w * k) / 2 - Q.x * k, y = (vh - Q.h * k) / 2 - Q.y * k; for (const v of [R.a, R.b]) if (v) v.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')'; }
   function fail(why) { fire('hd:fishreveal', { phase: 'fail', sp: R.fish && R.fish.sp, why }); close('fail'); }
   function play(v) { try { const p = v.play(); if (p && p.catch) p.catch((e) => fail((e && e.name) || 'play')); } catch (e) { fail('play'); } }
   function toLoop() { if (!R.el || R.phase === 'loop') return; R.phase = 'loop'; R.b.style.visibility = 'visible'; play(R.b); R.a.style.visibility = 'hidden'; try { R.a.pause(); } catch (e) {} fire('hd:fishreveal', { phase: 'loop', sp: R.fish.sp }); }
@@ -28,9 +31,9 @@ const FishReveal = (() => {
     el.addEventListener('pointerup', (e) => { stop(e); if ((performance.now() - R.at) / 1000 >= C.TAP_AFTER_S) close('tap'); }, true);
     el.addEventListener('click', stop, true);
     a.addEventListener('ended', toLoop); a.addEventListener('error', () => fail('load')); b.addEventListener('error', () => fail('load'));
-    Object.assign(R, { el, fish, a, b, at: performance.now(), phase: 'intro' }); document.body.appendChild(el); play(a); fire('hd:fishreveal', { phase: 'intro', sp: fish.sp }); return { ok: true }; }
+    Object.assign(R, { el, fish, a, b, at: performance.now(), phase: 'intro' }); document.body.appendChild(el); fit(); window.addEventListener('resize', fit); play(a); fire('hd:fishreveal', { phase: 'intro', sp: fish.sp }); return { ok: true }; }
   function close(why) { if (!R.el) return false; const sp = R.fish && R.fish.sp; for (const v of [R.a, R.b]) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
-    R.el.remove(); Object.assign(R, { el: null, fish: null, a: null, b: null, phase: null }); if (why !== 'fail') fire('hd:fishreveal', { phase: 'close', sp, why: why || 'close' }); return true; }
+    window.removeEventListener('resize', fit); R.el.remove(); Object.assign(R, { el: null, fish: null, a: null, b: null, phase: null }); if (why !== 'fail') fire('hd:fishreveal', { phase: 'close', sp, why: why || 'close' }); return true; }
   const open = () => (R.el ? Object.assign({ phase: R.phase }, R.fish) : null);
   window.addEventListener('hd:fishcatch', (e) => { const d = e.detail; if (d && d.fish && C.MODES.includes(d.mode)) show(d.fish); });
   return { CFG: C, canShow, show, close, open, sample, src };
