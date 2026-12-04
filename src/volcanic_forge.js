@@ -257,7 +257,7 @@ const FORGE = (() => {
   // shoulder roll / torso twist / dip lead the hand (evaluated ~3 frames ahead); the elbow pole ~1.5 frames ahead
   function strikeBody(t) { const Hh = hitTimes(); let tw = 0, dip = 0, fw = 0, kn = 0, sh = v3(0, 0, 0); for (const th of Hh) { const x = t - th; if (x < -0.8 || x > 0.8) continue;
       const wind = sm(-0.8, -0.3, x) * (1 - sm(-0.2, 0, x)), hitk = sm(-0.2, 0, x) * (1 - sm(0.12, 0.7, x)); tw += 4 * wind - 1.5 * hitk; dip += -3 * wind + 7 * hitk; fw += 1.4 * hitk; kn += 1.0 * hitk; sh.add(v3(0, 1.0 * wind - 1.2 * hitk, -1.2 * wind + 1.0 * hitk)); } /* (pass 6: chest up + a slight twist back on the raise; on the drive the shoulder drops, the torso folds ~7 deg, weight forward, knees flex) */
-    return { tw, dip, sh, fw, kn }; }
+    const K = (typeof THEUS_POSE !== 'undefined' && THEUS_POSE.swing) || { twK: 1, dipK: 1, fwK: 1, knK: 1 }; return { tw: tw * K.twK, dip: dip * K.dipK, sh, fw: fw * K.fwK, kn: kn * K.knK }; }
   // foot placement: in a walk window each foot takes two steps (L .02-.30, R .25-.52, L .50-.78, R .72-1.0), landing where the body will stand a little later; a planted foot keeps its world spot and yaw
   const WALKW = [[6.0, 9.8], [23.8, 26.6]], STEPS = [[[0.02, 0.3, 0.45], [0.5, 0.78, 1]], [[0.25, 0.52, 0.62], [0.72, 1, 1]]];
   function stdFoot(s, X, yaw) { const lx = s * (BP.hipW + 1), lz = 3, c = Math.cos(yaw * DEG), sn = Math.sin(yaw * DEG); return [X - (lx * c + lz * sn), -lx * sn + lz * c, yaw]; }
@@ -324,28 +324,73 @@ const FORGE = (() => {
   function restBar() { if (M.barRest) return M.barRest; setPose(12.0); const j = gJaw(), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2); // laid flat along the loop line (world -x), resting on the striking surface
     const top = HB + (L.plat[3] + L.bar[1] / 2) * U, p = new THREE.Vector3(j.p.x, top, LIP[1]).add(new THREE.Vector3(-BXS * U, 0, 0).applyQuaternion(M.gh.getWorldQuaternion(new THREE.Quaternion())).setY(0)); const local = new THREE.Vector3(-BXS, L.plat[3] + L.bar[1] / 2, (LIP[0] - j.p.x) / U - L.S); M.barRest = { p, q: flat, local }; return M.barRest; }
 
-  // Art's v3 model: built once, feet planted in the ape group; his clips drive the skeleton; the tips are his fists
-  function glbReady() { if (M.glb) return M.glb; if (typeof NpcModels === 'undefined' || typeof THEUS_RIG === 'undefined') return null; const I = NpcModels.make('theus'); if (!I) return null; ghost();
+  /* Art's v3 model: built once, feet planted in the ape group. Dominic (t981u / t982u / t983u): "holding the hammer and the tongs properly", "swing his arm properly ... he's tilting",
+     "a much more relaxed pose", "mimic his movements, hand holds and everything that we originally had with the first Theus". So the ORIGINAL forge motion drives him again: the unseen
+     motion rig M.gh is posed by setPose exactly as in the first build (65d9810: walk with planted feet, dip, tongs on the reins, 7 blows, return) and Art's v3 bones follow it (retarget():
+     body / chest / head take the old turns, each leg is solved onto the old foot, each arm onto the old fist - two-bone IK with the old elbow's side as the pole). The hammer and tongs are
+     parented to his hand bones with the grip offsets and rotations in THEUS_POSE (src/creatures/data.js); the hand takes the tool's pose, so nothing floats. Every number is in THEUS_POSE. */
+  const ABONES = ['body', 'chest', 'neck', 'head', 'clav.U.L', 'clav.U.R', 'clav.L.L', 'clav.L.R', 'armU.L', 'armU.L.fore', 'armU.L.hand', 'armU.R', 'armU.R.fore', 'armU.R.hand', 'armL.L', 'armL.L.fore', 'armL.L.hand', 'armL.R', 'armL.R.fore', 'armL.R.hand', 'thigh.L', 'shin.L', 'foot.L', 'thigh.R', 'shin.R', 'foot.R'];
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+  function glbReady() { if (M.glb) return M.glb; if (typeof NpcModels === 'undefined' || typeof THEUS_RIG === 'undefined' || typeof THEUS_POSE === 'undefined') return null; const I = NpcModels.make('theus'); if (!I) return null; ghost();
     const ape = M.ape; I.root.name = 'theusGlb'; I.root.scale.setScalar(WS); ape.position.set(0, 0, 0); ape.rotation.set(0, 0, 0); ape.add(I.root); ape.updateMatrixWorld(true); let sk = null; I.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isInk && !sk) sk = o; });
-    I.mixer.stopAllAction(); I.key = null; I.act = null; const R = THEUS_RIG, hands = {};
-    for (const nm of [R.hammer.bone, R.tongs.bone, R.tongs.bone2]) { const b = sk.skeleton.bones.find((q) => q.name === nm), h = hand(I, sk, nm); hands[nm] = { b, tip: h.at }; }
-    M.glb = I; M.sk = sk; M.hands = hands; M.gripG = 0.17 * L.handle; M.gripMiss = 0; M.reinG = 0; M.barRest = restBar(); M.hammer.visible = M.tongs.visible = true; M.bar.visible = true; return I; }
+    I.mixer.stopAllAction(); I.key = null; I.act = null; const rt = {}, wq = (b) => b.getWorldQuaternion(new THREE.Quaternion());
+    for (const nm of ABONES) { const b = sk.skeleton.bones.find((q) => q.name === nm); if (!b) throw new Error('theus bone ' + nm); rt[nm] = { nm, b, q0: b.quaternion.clone(), p0: b.position.clone(), s0: b.scale.clone(), w0: wq(b), wp0: b.getWorldPosition(new THREE.Vector3()) }; }
+    const hands = {}; for (const nm of ['armU.R.hand', 'armL.R.hand', 'armL.L.hand', 'armU.L.hand']) hands[nm] = { b: rt[nm].b, tip: handCentre(sk, nm) }; // tip: the middle of his fist in the hand bone's frame
+    const ln = (a, b) => rt[a].wp0.distanceTo(rt[b].wp0); M.len = {}; for (const arm of ['U.L', 'U.R', 'L.L', 'L.R']) M.len[arm] = [ln('arm' + arm, 'arm' + arm + '.fore'), ln('arm' + arm + '.fore', 'arm' + arm + '.hand')];
+    for (const sd of ['L', 'R']) M.len['leg' + sd] = [ln('thigh.' + sd, 'shin.' + sd), ln('shin.' + sd, 'foot.' + sd)];
+    M.ankleOff = (rt['foot.L'].wp0.y + rt['foot.R'].wp0.y) / 2 - BP.ankle * U; /* (his ankle's bind height above the ground minus the old ankle's, so planted soles sit on the ground) */ M.wpD = Object.fromEntries(Object.entries(rt).map(([k, o]) => [k, o.wp0.toArray().map((x) => +(x / U).toFixed(2))])); M.rt = rt; M.glb = I; M.sk = sk; M.hands = hands; M.gripG = THEUS_POSE.hammer.gripAt * L.handle; M.reinG = 0; M.barRest = restBar(); M.hammer.visible = M.tongs.visible = true; M.bar.visible = true;
+    const k0 = ape.localToWorld(new THREE.Vector3(0, 0, 0)); void k0; return I; }
+  // the middle of a hand: every vertex that is mostly his hand's, in the hand bone's frame (bind pose)
+  function handCentre(sk, nm) { const FL = THEUS_POSE.fistLen[nm]; const bones = sk.skeleton.bones, b = bones.findIndex((q) => q.name === nm), P = sk.geometry.attributes.position, J = sk.geometry.attributes.skinIndex, Wt = sk.geometry.attributes.skinWeight, v = new THREE.Vector3(), bt = (sk.applyBoneTransform || sk.boneTransform).bind(sk), c = new THREE.Vector3(); let n = 0; const pts = [];
+    for (let i = 0; i < P.count; i++) { let d = 0, w = -1; for (let q = 0; q < 4; q++) { const x = Wt.array[i * 4 + q]; if (x > w) { w = x; d = J.array[i * 4 + q]; } } if (d !== b || w < 0.6) continue; v.fromBufferAttribute(P, i); bt(i, v); const p = bones[b].worldToLocal(v.clone().applyMatrix4(sk.matrixWorld)); pts.push(p); c.add(p); n++; }
+    if (FL) { const top = Math.max(...pts.map((p) => p.y)); c.set(0, 0, 0); n = 0; for (let i = pts.length - 1; i >= 0; i--) { if (pts[i].y < top - FL) pts.splice(i, 1); else { c.add(pts[i]); n++; } } } c.multiplyScalar(1 / Math.max(1, n)); { const mn = new THREE.Vector3(1e9, 1e9, 1e9), mx = mn.clone().negate(); for (const p of pts) { mn.min(p); mx.max(p); } M.handBox = M.handBox || {}; M.handBox[nm] = { c: c.toArray().map((x) => +x.toFixed(3)), min: mn.toArray().map((x) => +x.toFixed(3)), max: mx.toArray().map((x) => +x.toFixed(3)), n }; } M.handPts = M.handPts || {}; M.handPts[nm] = pts; return c; }
   const fist = (nm) => { const o = M.hands[nm]; return o.b.localToWorld(o.tip.clone()); };
-  function boneAim(b) { return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())).normalize()); }
   function talking() { return typeof Theus !== 'undefined' && !!Theus.step; }
-  function loopClip(T) { const I = M.glb, C = I.def.clips, hitAt = (THEUS_RIG.clipHit != null ? THEUS_RIG.clipHit : 0.6);
-    if (talking() && I.clips[C.talk]) return { key: 'talk', name: C.talk, time: T % I.clips[C.talk].duration, once: false };
-    const strike = I.clips[C.strike]; if (strike) for (const th of hitTimes()) { const start = th - hitAt; if (T >= start && T < start + strike.duration) return { key: 'strike', name: C.strike, time: T - start, once: true, th }; }
-    const ph = phase(T); if ((ph === 'turn' || ph === 'return') && I.clips[C.walk]) { const w = I.clips[C.walk].duration, t0 = ph === 'turn' ? 6 : 23; return { key: 'walk', name: C.walk, time: (((T - t0) % w) + w) % w, once: false }; }
-    const idle = I.clips[C.idle]; return { key: 'idle', name: C.idle, time: idle ? T % idle.duration : 0, once: false }; }
-  function playLoop(T) { const I = M.glb, c = loopClip(T);
-    if (I.key !== c.key) { I.mixer.stopAllAction(); const a = I.mixer.clipAction(I.clips[c.name]); a.reset(); a.setLoop(c.once ? THREE.LoopOnce : THREE.LoopRepeat, c.once ? 1 : Infinity); a.clampWhenFinished = !!c.once; a.setEffectiveWeight(1); a.enabled = true; a.play(); a.paused = true; I.key = c.key; I.act = a; }
-    const a = I.act; if (a) a.time = Math.max(0, Math.min(c.time, a.getClip().duration - 1e-4)); I.mixer.update(0);
-    M.clip = c.key; M.clipT = c.time; M.morph = (M.sk && M.sk.morphTargetInfluences) ? M.sk.morphTargetInfluences[0] : 0;
-    const hitAt = (THEUS_RIG.clipHit != null ? THEUS_RIG.clipHit : 0.6); if (c.key === 'strike') { const prev = M._clipT; if (prev != null && ((prev < hitAt - 1e-6 && c.time + 1e-6 >= hitAt) || (prev > c.time + 1e-6 && c.time + 1e-6 >= hitAt))) M.clipHitAt = T; M._clipT = c.time; } else M._clipT = null; return c; }
-  function place(T, now) { void now; ghost(); const P = setPose(T), ape = M.ape; ape.position.copy(M.gh.position); ape.quaternion.copy(M.gh.quaternion); ape.updateMatrixWorld(true); const I = glbReady(); if (!I) return P; M.gh.updateMatrixWorld(true); playLoop(T); holdTools(); return P; }
-  function holdTools() { const R = THEUS_RIG; { const o = M.hands[R.hammer.bone], f = fist(R.hammer.bone), q = boneAim(o.b); M.hammer.quaternion.copy(q); M.hammer.position.copy(f).sub(new THREE.Vector3(0, 0, (M.gripG == null ? 0.17 * L.handle : M.gripG) * U).applyQuaternion(q)); M.hammer.updateMatrixWorld(true); }
-    { const o = M.hands[R.tongs.bone], o2 = M.hands[R.tongs.bone2], f = fist(R.tongs.bone).add(fist(R.tongs.bone2)).multiplyScalar(0.5), q = boneAim(o.b).slerp(boneAim(o2.b), 0.5); M.tongs.quaternion.copy(q); M.tongs.position.copy(f).sub(new THREE.Vector3(0, 0, (5.5 + (M.reinG || 0)) * U).applyQuaternion(q)); M.tongs.updateMatrixWorld(true); } }
+  // an old bone's point in the world (design m -> world through M.gh)
+  const gPt = (i, v) => (v ? M.B[i].localToWorld(new THREE.Vector3(...v)) : M.B[i].getWorldPosition(new THREE.Vector3()));
+  const gQ = (i) => M.B[i].getWorldQuaternion(new THREE.Quaternion());
+  // turn a bone so its world rotation is qw: its local rotation relative to its parent, then refresh the chain below it
+  function setWorldQ(b, qw) { b.parent.updateWorldMatrix(true, false); b.quaternion.copy(b.parent.getWorldQuaternion(_q3).invert().multiply(qw)); b.updateMatrixWorld(true); }
+  const eul = (d) => new THREE.Quaternion().setFromEuler(new THREE.Euler(d[0] * DEG, d[1] * DEG, d[2] * DEG, 'YXZ'));
+  // a limb from its root bone to a target: two-bone IK (upper turns S->E, lower turns E->W) from the bind directions, the elbow / knee on the pole's side
+  function limb(r0, r1, r2, T, pole, len, stretch) { const S = r0.b.getWorldPosition(new THREE.Vector3()), d = T.clone().sub(S); let reach = len[0] + len[1], k = 1;
+    if (stretch && d.length() > reach * 0.985) { k = clamp(d.length() / (reach * 0.985), 1, 1 + stretch); reach *= k; r0.b.scale.copy(r0.s0); r1.b.scale.copy(r1.s0); const ax = 1; r0.b.scale.setComponent(ax, r0.s0.y * k); r1.b.scale.setComponent(ax, r1.s0.y * k); r0.b.updateMatrixWorld(true); }
+    (M.gap = M.gap || {})[r0.nm] = +(Math.max(0, d.length() - (len[0] + len[1]) * k * 0.985) / U).toFixed(2); const L1 = len[0] * k, L2 = len[1] * k, [E, W] = ik2(S, T, L1, L2, pole, 0.985), d0 = (r) => r.dir0;
+    setWorldQ(r0.b, _q.setFromUnitVectors(d0(r0), E.clone().sub(S).normalize()).multiply(r0.w0).clone()); setWorldQ(r1.b, new THREE.Quaternion().setFromUnitVectors(d0(r1), W.clone().sub(E).normalize()).multiply(r1.w0)); return { S, E, W, k }; }
+  function retarget() { const R = M.rt, P = THEUS_POSE, B = M.B, ape = M.ape, qa = ape.getWorldQuaternion(new THREE.Quaternion()), qai = qa.clone().invert(), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(qa);
+    for (const nm in R) { const o = R[nm]; o.b.quaternion.copy(o.q0); o.b.position.copy(o.p0); o.b.scale.copy(o.s0); } ape.updateMatrixWorld(true);
+    if (!M.dirOK) { for (const [a, b] of [['armU.L', 'armU.L.fore'], ['armU.L.fore', 'armU.L.hand'], ['armU.R', 'armU.R.fore'], ['armU.R.fore', 'armU.R.hand'], ['armL.L', 'armL.L.fore'], ['armL.L.fore', 'armL.L.hand'], ['armL.R', 'armL.R.fore'], ['armL.R.fore', 'armL.R.hand'], ['thigh.L', 'shin.L'], ['shin.L', 'foot.L'], ['thigh.R', 'shin.R'], ['shin.R', 'foot.R']]) R[a].dir0 = R[b].wp0.clone().sub(R[a].wp0).normalize(); M.dirOK = true; }
+    const turn = (nm, gi, k) => { const o = R[nm], d = gQ(gi).premultiply(_q2.copy(qai)); let want = d.multiply(o.w0).premultiply(qa); if (k != null && k < 1) { const base = o.b.parent.getWorldQuaternion(new THREE.Quaternion()).multiply(o.q0); want = base.slerp(want, k); } setWorldQ(o.b, want); };
+    // body: the old hips' turn and their drop / shift; chest and head the old chest / head turns (his gaze); the neck takes half of the head's
+    { const o = R.body, dp = gPt(0).sub(M.gh.localToWorld(new THREE.Vector3(0, BP.hip, 0))); turn('body', 0); o.b.parent.updateWorldMatrix(true, false); o.b.position.copy(o.b.parent.worldToLocal(o.b.parent.localToWorld(o.p0.clone()).add(dp))); o.b.updateMatrixWorld(true); }
+    turn('chest', 1); turn('neck', 2, P.neckK); turn('head', 2);
+    // shoulders: the rest pose lowers them (clavicle turned down about his forward axis); the hammer shoulder rises with the arm (the old M.shEl)
+    const side = (nm) => (R[nm].b.getWorldPosition(_v).sub(ape.getWorldPosition(new THREE.Vector3())).dot(new THREE.Vector3(1, 0, 0).applyQuaternion(qa)) >= 0 ? 1 : -1);
+    const clavs = { 'clav.U.L': P.shoulder.upL, 'clav.U.R': P.shoulder.upR + P.shoulder.hammerRaise * (M.shEl || 0), 'clav.L.L': P.shoulder.lowL, 'clav.L.R': P.shoulder.lowR }; // (deg, + = the shoulder drops)
+    for (const nm in clavs) { const o = R[nm], sg = side(nm), cur = o.b.parent.getWorldQuaternion(new THREE.Quaternion()).multiply(o.q0); setWorldQ(o.b, new THREE.Quaternion().setFromAxisAngle(fwd, -sg * clavs[nm] * DEG).multiply(cur)); }
+    // legs: the old feet (planted ones stay put), his knees forward; the sole level with the ground like the old ankle
+    for (const sd of ['L', 'R']) { const gi = sd === 'L' ? 18 : 19, o = R['thigh.' + sd], T = gPt(gi); T.y += M.ankleOff + P.legs.ankleLift * U; limb(o, R['shin.' + sd], R['foot.' + sd], T, fwd.clone(), M.len['leg' + sd], P.legs.stretch); turn('foot.' + sd, gi); R['foot.' + sd].b.updateMatrixWorld(true); }
+    // arms: the fist of each hand on the old fist; the hand takes the pose that holds its tool (grip rotation from THEUS_POSE), the wrist sits behind it
+    const hq = (nm, qTool, grip) => { const o = R[nm], g = M.hands[nm]; const qh = qTool.clone().multiply(grip.clone().invert()); const kk = o.b.matrixWorld.getMaxScaleOnAxis(); return { qh, off: g.tip.clone().multiplyScalar(kk).applyQuaternion(qh) }; };
+    const arm = (pre, nm, endFist, qHand, poleOld, extra) => { const o = R['arm' + pre], f = R['arm' + pre + '.fore'], h = R['arm' + pre + '.hand'], g = M.hands['arm' + pre + '.hand'], kk = h.b.matrixWorld.getMaxScaleOnAxis(); const Wt = endFist.clone().sub(g.tip.clone().multiplyScalar(kk).applyQuaternion(qHand));
+      const S = o.b.getWorldPosition(new THREE.Vector3()), sh = poleOld.clone(); const r = limb(o, f, h, Wt, sh, M.len[pre], 0); setWorldQ(h.b, qHand.clone()); void extra; void nm; return r; };
+    { // the hammer hand (upper right): the old hammer frame, the grip rotation from the table
+      const qT = gQ(17).premultiply(qai).premultiply(qa), G = eul(P.hammer.gripRot), roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), P.hammer.rollDeg * DEG), qG = G.clone().multiply(roll); const qh = qT.clone().multiply(qG.clone().invert());
+      const fistT = gPt(17, [0, 0, P.hammer.gripAt * L.handle]); const sh0 = gPt(9), el0 = gPt(10); arm('U.R', 'hm', fistT, qh, el0.clone().sub(sh0).add(new THREE.Vector3(...P.hammer.poleAdd).multiplyScalar(U))); M.hqG = qG; }
+    { const qT = gQ(15), G = eul(P.tongs.gripRotL), G2 = eul(P.tongs.gripRotR); M.tqG = [G, G2];
+      arm('L.L', 'tl', gPt(15, [0, 0, P.tongs.reinL]), qT.clone().multiply(G.clone().invert()), gPt(12).sub(gPt(11)).add(new THREE.Vector3(...P.tongs.poleAddL).multiplyScalar(U)));
+      arm('L.R', 'tr', gPt(15, [0, 0, P.tongs.reinR]), qT.clone().multiply(G2.clone().invert()), gPt(14).sub(gPt(13)).add(new THREE.Vector3(...P.tongs.poleAddR).multiplyScalar(U))); }
+    { const gp = gPt(16), qP = gQ(16), G = eul(P.freeHand.gripRot), aim = P.freeHand.rest; void aim; arm('U.L', 'pl', gp.clone().add(new THREE.Vector3(...P.freeHand.fistAdd).multiplyScalar(U)), qP.clone().multiply(G.clone().invert()), gPt(8).sub(gPt(7)).add(new THREE.Vector3(...P.freeHand.poleAdd).multiplyScalar(U))); }
+    if (M.sk.morphTargetInfluences && M.sk.morphTargetInfluences.length) { M.sk.morphTargetInfluences[0] = clamp((M.shEl || 0) * P.morphK, 0, 1); M.morph = M.sk.morphTargetInfluences[0]; } }
+  // place him for loop time T: the old loop poses the motion rig, Art's bones follow it, the tools sit in his fists
+  function place(T, now) { void now; ghost(); const P = setPose(T), ape = M.ape; ape.position.copy(M.gh.position); ape.quaternion.copy(M.gh.quaternion); ape.updateMatrixWorld(true); const I = glbReady(); if (!I) return P; ape.position.copy(M.gh.position); ape.quaternion.copy(M.gh.quaternion); ape.updateMatrixWorld(true); M.gh.updateMatrixWorld(true); retarget(); M.clip = 'motion'; M.sk.skeleton.bones.forEach((b) => b.updateMatrixWorld(true)); holdTools(); return P; }
+  // the hammer and tongs parented to his hands: tool pose = hand bone pose x the grip (THEUS_POSE), the grip point of the tool in the middle of his fist
+  function holdTools() { const P = THEUS_POSE, h = M.hands['armU.R.hand'], q = h.b.getWorldQuaternion(new THREE.Quaternion()).multiply(M.hqG), f = fist('armU.R.hand');
+    M.hammer.quaternion.copy(q); M.hammer.position.copy(f).sub(new THREE.Vector3(0, 0, M.gripG * U).applyQuaternion(q)); M.hammer.updateMatrixWorld(true);
+    { const hl = M.hands['armL.L.hand'], hr = M.hands['armL.R.hand'], ql = hl.b.getWorldQuaternion(new THREE.Quaternion()).multiply(M.tqG[0]), qr = hr.b.getWorldQuaternion(new THREE.Quaternion()).multiply(M.tqG[1]), qm = ql.clone().slerp(qr, 0.5), fl = fist('armL.L.hand'), fr = fist('armL.R.hand');
+      // the tongs' axis through the two fists: its origin is the point 'reinL' / 'reinR' up the reins from the grip point
+      const zl = new THREE.Vector3(0, 0, 1).applyQuaternion(qm), pl = fl.clone().addScaledVector(zl, -P.tongs.reinL * U), pr = fr.clone().addScaledVector(zl, -P.tongs.reinR * U);
+      M.tongs.quaternion.copy(qm); M.tongs.position.copy(pl.add(pr).multiplyScalar(0.5)); M.tongs.updateMatrixWorld(true); } }
   function jawWorld() { const t = M.tongs; return { p: new THREE.Vector3(0, 0, L.tongs - 1.2).applyMatrix4(t.matrixWorld), q: t.getWorldQuaternion(new THREE.Quaternion()) }; }
   function headWorld() { return new THREE.Vector3(0, -L.head[1] / 2, L.handle).applyMatrix4(M.hammer.matrixWorld); } // the hammer head's striking face
   const lin = (c) => c.map((v) => Math.pow(v, 2.2)), CORE = lin([1, 0xde / 255, 0x48 / 255]);
@@ -425,5 +470,5 @@ const FORGE = (() => {
     for (const s of M.sp) { if (n >= M.spN) break; pos.setXYZ(n, s.p.x, s.p.y, s.p.z); const f = s.ground ? Math.max(0, 1 - (s.age - s.tg) / (s.ember ? 6 : 2.5)) * (s.ember ? 0.35 : 0.5) : (s.ember ? 0.55 + 0.25 * Math.sin(now * 11 + s.p.x) : 1) - 0.4 * sm(0, s.life, s.age); col.setXYZ(n, s.c[0] * f, s.c[1] * f * (s.ground ? 0.5 : 1), s.c[2] * f); n++; }
     M.pts.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true; }
   const shaderU = () => new THREE.Vector4(LIP[0], LIP[1], U, 1);
-  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, playLoop, loopClip, on };
+  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
 })();

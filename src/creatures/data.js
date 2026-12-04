@@ -713,6 +713,35 @@ const THEUS_RIG = {
   clipHit: 0.60, // Strike: the blow is at 0.60 s (corr_shoulder_raise has already risen and fallen by then)
 };
 
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// THEUS_POSE (Dominic t981u: "holding the hammer and the tongs properly ... swing his arm properly ... tilting"; t982u: "a much more relaxed pose instead of his arms sticking out";
+// t983u: "mimic his movements, hand holds and everything that we originally had with the first Theus"). The motion is the FIRST Theus's, from commit 65d9810 (the baked ape, before
+// Art's bodies): the 27 s loop's setPose on the unseen motion rig (walk with planted feet, the dip, tongs on the reins at the lift / carry / lay, 7 blows: wind-up, drive, impact,
+// rebound; his gaze) - same code, same keyframes, same timing (HIT0 12.8 s, 1.6 s apart) - and Art's v3 skeleton follows it (src/volcanic_forge.js retarget()). Art's Strike / Walk /
+// Idle clips (arms out to the sides, a tilt through the blow) are not played. Angles are degrees; metres are the old design metres (x1.3 real); rotations are Euler YXZ [x, y, z].
+// Ported unchanged from 65d9810: the loop (hit times), the hammer's grip point at 17% of the handle (hammer.gripAt = FORGE.L.grip share), the hand targets, the elbow sides (poles),
+// the tongs' reins 2.5 / 8.5 up from the tongs' grip point (tongs.reinL / reinR), his body plan (THEUS_RIG.bodyPlan).
+const THEUS_POSE = {
+  source: '65d9810 (first Theus: setPose motion, 7 blows, tongs on the reins)',
+  // the torso through a blow: the old setPose folded the chest 7 deg on the drive and twisted it (-3 / +7 dip, +4 / -1.5 twist); Dominic: "he's tilting when he's swinging". The arm does the
+  // swing, the torso keeps nearly still: share of the old fold / twist / weight shift / knee flex kept (1 = the first Theus's)
+  swing: { dipK: 0.25, twK: 0.2, fwK: 0.4, knK: 0.5 },
+  neckK: 0.5, // the neck takes this share of the head's turn
+  // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
+  // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
+  shoulder: { upL: 14, upR: 14, lowL: 10, lowR: 10, hammerRaise: -22 },
+  legs: { ankleLift: 0, stretch: 0.12 }, // a planted foot may lengthen the leg up to 12% (as the first retarget)
+  // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
+  hammer: { gripAt: 0.17, gripRot: [0, 0, 0], rollDeg: 0, poleAdd: [0, 0, 0] },
+  // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
+  tongs: { reinL: 2.5, reinR: 8.5, gripRotL: [0, 0, 0], gripRotR: [0, 0, 0], poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
+  freeHand: { gripRot: [0, 0, 0], fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
+  // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
+  fistLen: { 'armU.R.hand': 0.85 },
+  morphK: 1.0, // corr_shoulder_raise (Art's shoulder correction) follows the hammer shoulder's rise
+};
+
 // (GD-19) her side of the playground fight. Tap a creature: she runs up, locks on (always facing it) and starts one attack sequence every ATTACK_INTERVAL_S
 // seconds, each the next of her 4 swing styles, each swing rolling the damage once; walking off ends her attacks (the creature's leash is its own row above).
 // (Dominic t720u / t722u, Art's design approved on card t721s2718) overhead combat health bars, hers and the monster's: drawn by src/creatures/healthbars.js
