@@ -1,5 +1,5 @@
 /* ---------- (Dominic 4 Dec 2026, for the Fly Fishing development; t984u: "actual clouds that are higher and lower and making it so you can't see the bottom. I want fictional
-   wavy clouds that makes it feel like an ocean of white clouds that these fish are living in") the Hollow's cloud ocean. Stylised, not fog: three rolling cloud surfaces inside the
+   wavy clouds that makes it feel like an ocean of white clouds that these fish are living in") the Hollow's cloud ocean. Stylised, not fog: five rolling cloud surfaces inside the
    Hollow pit, each a displaced mesh with billowy (cauliflower) tops, soft shaded undersides and a slow drifting swell:
      SEA    one dense, opaque surface across the whole pit, wall to wall (its edge tucks down into the rock), so the bottom of the Hollow can never be seen,
      SWELL  big separate white banks that rise out of it, partly covering it,
@@ -20,10 +20,15 @@ const CREVICE_MIST_CFG = {
   // (world units / s). cov: (banks) coverage thresholds on a broad noise - below the first no cloud, above the second full cloud. covCell: size of the banks. skirt: (sea) how far the edge
   // dips into the rock. edge: radial fade start for banks (0 centre .. 1 wall). op: opacity of a bank. 
   LAYERS: [
-    { id: 'sea',   kind: 'sea',  d: 0.52, amp: 230, cell: 2700, gain: 1.6, sp: 9,  dir: 0.5, swell: 80, swellLen: 3300, swellSp: 70, skirt: 420, seed: 0.0 },
-    { id: 'swell', kind: 'bank', d: 0.42, amp: 340, cell: 2200, gain: 1.6, sp: 13, dir: 3.6, swell: 60, swellLen: 2600, swellSp: 55, cov: [0.42, 0.74], covCell: 4200, edge: 0.78, op: 1.0, seed: 0.31 },
-    { id: 'tufts', kind: 'bank', d: 0.33, amp: 260, cell: 1500, gain: 1.6, sp: 17, dir: 1.2, swell: 50, swellLen: 2100, swellSp: 45, cov: [0.54, 0.80], covCell: 3000, edge: 0.74, op: 1.0, seed: 0.67 }
+    { id: 'sea',   kind: 'sea',  d: 0.337, amp: 300, cell: 2700, gain: 1.6, sp: 9,  dir: 0.5, swell: 80, swellLen: 3300, swellSp: 70, skirt: 420, seed: 0.0 },
+    { id: 'low',   kind: 'bank', d: 0.290, amp: 360, cell: 2400, gain: 1.6, sp: 11, dir: 2.4, swell: 60, swellLen: 2900, swellSp: 50, cov: [0.34, 0.64], covCell: 3800, edge: 0.78, op: 1.0, seed: 0.13, na: 120, nr: 28 },
+    { id: 'swell', kind: 'bank', d: 0.237, amp: 380, cell: 2200, gain: 1.6, sp: 13, dir: 3.6, swell: 60, swellLen: 2600, swellSp: 55, cov: [0.38, 0.68], covCell: 4200, edge: 0.78, op: 1.0, seed: 0.31, na: 120, nr: 28 },
+    { id: 'tufts', kind: 'bank', d: 0.200, amp: 300, cell: 1500, gain: 1.6, sp: 17, dir: 1.2, swell: 50, swellLen: 2100, swellSp: 45, cov: [0.44, 0.72], covCell: 3000, edge: 0.74, op: 1.0, seed: 0.67, na: 120, nr: 28 },
+    { id: 'crown', kind: 'bank', d: 0.163, amp: 240, cell: 1300, gain: 1.6, sp: 19, dir: 5.2, swell: 40, swellLen: 1900, swellSp: 40, cov: [0.50, 0.78], covCell: 2600, edge: 0.72, op: 1.0, seed: 0.89, na: 112, nr: 26 }
   ],
+  // The Heartwood (the Lumen Tree) stands on the inner wall with its trunk base at y 1150: clouds never rise above KEEP.Y near it, and the upper banks fade out around it, so
+  // the trunk, its roots and its mound are never buried. R0: full keep-out radius from the trunk axis, R1: where clouds are back to full height (world units). Off when no tree.
+  KEEP: { ON: true, Y: 1040, R0: 1500, R1: 3300 },
 
 
   NOISE_CONTRAST: 1.7,  // contrast of the cloud noise texture
@@ -52,7 +57,7 @@ const CreviceMist = (() => {
       const q = clamp((v - 0.5) * C.NOISE_CONTRAST + 0.5, 0, 1) * 255, i = (y * N + x) * 4; data[i] = data[i + 1] = data[i + 2] = q; data[i + 3] = 255; }
     TDATA = data; TEX = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); TEX.wrapS = TEX.wrapT = THREE.RepeatWrapping; TEX.minFilter = THREE.LinearFilter; TEX.magFilter = THREE.LinearFilter; TEX.generateMipmaps = false; TEX.needsUpdate = true; return TEX; }
   // ---- the cloud height field, in GLSL (vertex shader: the shape; fragment shader: edges and fine crease) and mirrored in JS below ----
-  const FIELD = `uniform sampler2D tN; uniform float uT, uCell, uCovCell, uSea, uAmp, uY0, uGain, uSkirt, uSeed, uEdge, uSwellSp; uniform vec2 uDrift, uCov, uSwell; uniform vec2 uSwellDir;
+  const FIELD = `uniform sampler2D tN; uniform float uT, uCell, uCovCell, uSea, uAmp, uY0, uGain, uSkirt, uSeed, uEdge, uSwellSp; uniform vec2 uDrift, uCov, uSwell; uniform vec2 uSwellDir; uniform vec4 uKeep; uniform float uKeepY;
     float sab(float v) { return sqrt(v * v + 0.018); }
     vec2 fld(vec2 p) { vec2 q = p / uCell + uDrift * uT / uCell;
       float a = texture2D(tN, q + uSeed).r, b = texture2D(tN, q * 2.3 + vec2(0.37, 0.71) + uSeed - uDrift * uT * 0.5 / uCell).r, c = texture2D(tN, q * 5.3 + vec2(0.11, 0.53) + uSeed + uDrift * uT * 0.8 / uCell).r;
@@ -61,9 +66,11 @@ const CreviceMist = (() => {
       return vec2(H, m); }
     float wave(vec2 p) { vec2 d = uSwellDir; vec2 e = vec2(-d.y, d.x); float k = 6.2831853 / uSwell.y;
       return uSwell.x * (sin(dot(p, d) * k + uT * uSwellSp) + 0.5 * sin(dot(p, e) * k * 1.7 - uT * uSwellSp * 0.7)); }
+    float keepK(vec2 p) { return uKeep.w > 0.5 ? smoothstep(uKeep.z, uKeep.w, length(p - uKeep.xy)) : 1.0; }
     float disp(vec2 p, float f, out vec2 hm) { hm = fld(p); float tp = 1.0 - smoothstep(0.80, 1.0, f); float y;
       if (uSea > 0.5) y = uY0 + uAmp * (hm.x - 0.35) * tp + wave(p) * tp - uSkirt * smoothstep(0.86, 1.0, f);
       else y = uY0 + uAmp * pow(hm.y, 0.65) * (0.35 + 0.65 * hm.x) * tp + wave(p) * 0.5 * hm.y;
+      if (y > uKeepY) y = uKeepY + (y - uKeepY) * keepK(p);
       return y; }`;
   const VS = `varying vec2 vXZ; varying float vRad; varying float vView; varying float vH; varying float vM; varying vec3 vN; attribute float aRad;
     ${FIELD}
@@ -76,7 +83,7 @@ const CreviceMist = (() => {
     void main() {
       float fine = texture2D(tN, vXZ / (uCell * 0.23) + uDrift * uT / (uCell * 0.23) + uSeed * 7.0).r;
       float a = 1.0;
-      if (uSea < 0.5) { a = smoothstep(0.0, 0.34, vM + (fine - 0.5) * 0.40) * uOp * (1.0 - smoothstep(uEdge, 1.0, vRad)) * smoothstep(uNear.x, uNear.y, vView); if (a < 0.02) discard; }
+      if (uSea < 0.5) { a = smoothstep(0.0, 0.34, vM + (fine - 0.5) * 0.40) * uOp * (1.0 - smoothstep(uEdge, 1.0, vRad)) * smoothstep(uNear.x, uNear.y, vView) * (uY0 > uKeepY ? smoothstep(0.0, 0.6, keepK(vXZ)) : 1.0); if (a < 0.02) discard; }
       vec3 N = normalize(vN + vec3((fine - 0.5) * 0.35, 0.0, (fine - 0.5) * 0.25));
       float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.36, 0.64, ndl * 0.5 + 0.5);
       float ao = smoothstep(0.10, 0.75, vH + (fine - 0.5) * 0.25);
@@ -90,9 +97,10 @@ const CreviceMist = (() => {
   function wallR(meshH, hollowR, phi, y) { let lo = Math.max(50, hollowR(phi) - 3000), hi = hollowR(phi) + 300; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (meshH(Math.cos(phi) * m, Math.sin(phi) * m) > y) hi = m; else lo = m; } return (lo + hi) / 2; }
   function layerMaxY(L) { const y0 = C.PIT_TOP - L.d * C.PIT_DEPTH; return y0 + (L.kind === 'sea' ? L.amp * 0.65 + L.swell * 1.5 : L.amp * 1.25 + L.swell * 0.75); } // the tallest the shader can stand (tests + safety)
   function build(scene, meshH, hollowR) {
-    built = true; grp = new THREE.Group(); grp.name = 'creviceMist'; const NA = C.NA, NR = C.NR, minY = C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M;
+    built = true; grp = new THREE.Group(); grp.name = 'creviceMist'; const minY = C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M;
+    const tree = (C.KEEP && C.KEEP.ON && typeof W !== 'undefined' && W && W.heartwood) ? W.heartwood : null;
     C.LAYERS.forEach((L, li) => {
-      const sea = L.kind === 'sea'; let y0 = C.PIT_TOP - L.d * C.PIT_DEPTH; const top = layerMaxY(L); if (top > minY) y0 -= top - minY; // never above the rim safety line
+      const NA = L.na || C.NA, NR = L.nr || C.NR, sea = L.kind === 'sea'; let y0 = C.PIT_TOP - L.d * C.PIT_DEPTH; const top = layerMaxY(L); if (top > minY) y0 -= top - minY; // never above the rim safety line
       const pos = new Float32Array((NA * NR + 1) * 3), rad = new Float32Array(NA * NR + 1), idx = [], Rs = new Float32Array(NA);
       pos[1] = y0;
       for (let a = 0; a < NA; a++) { const phi = (a / NA) * TAU, R = wallR(meshH, hollowR, phi, y0) * C.EDGE_IN; Rs[a] = R;
@@ -103,7 +111,7 @@ const CreviceMist = (() => {
       const dir = new THREE.Vector2(Math.cos(L.dir), Math.sin(L.dir)), sdir = new THREE.Vector2(Math.cos(L.dir + 0.7), Math.sin(L.dir + 0.7));
       const U = { tN: { value: noiseTex() }, uT: { value: 0 }, uCell: { value: L.cell }, uCovCell: { value: L.covCell || 1 }, uSea: { value: sea ? 1 : 0 }, uAmp: { value: L.amp }, uY0: { value: y0 }, uGain: { value: L.gain },
         uSkirt: { value: L.skirt || 0 }, uSeed: { value: L.seed || 0 }, uEdge: { value: L.edge || 0.8 }, uDrift: { value: new THREE.Vector2(dir.x * L.sp, dir.y * L.sp) }, uCov: { value: new THREE.Vector2(...(L.cov || [0, 1])) },
-        uSwell: { value: new THREE.Vector2(L.swell, L.swellLen) }, uSwellSp: { value: L.swellSp * TAU / L.swellLen }, uSwellDir: { value: sdir }, uOp: { value: L.op || 1 },
+        uSwell: { value: new THREE.Vector2(L.swell, L.swellLen) }, uSwellSp: { value: L.swellSp * TAU / L.swellLen }, uSwellDir: { value: sdir }, uKeep: { value: tree ? new THREE.Vector4(tree.x, tree.y, C.KEEP.R0, C.KEEP.R1) : new THREE.Vector4(0, 0, 0, 0) }, uKeepY: { value: tree ? C.KEEP.Y : 1e6 }, uOp: { value: L.op || 1 },
         uSun: { value: new THREE.Vector3(-0.55, 0.75, -0.45) }, uLit: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.6, 0.7, 0.86) }, uWarm: { value: new THREE.Color(1, 0.8, 0.56) }, uTint: { value: new THREE.Color(1, 1, 1) },
         uNear: { value: new THREE.Vector2(C.NEAR_FADE_M[0] * C.M, C.NEAR_FADE_M[1] * C.M) }, uWarmAmt: { value: C.WARM_AMT }, uBright: { value: C.BRIGHT } };
       const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: !sea, depthWrite: sea, side: THREE.DoubleSide, fog: false });
