@@ -17,6 +17,10 @@ const LUMEN_CIRCLE_CFG = {
   V: 1,
   // the room (metres, the Ledge home frame); the walkway's centre line, width and arch height are the Skill Tree walkway's own (SKR.AX / AW / AH)
   ROOM: { W: 7.6, D: 7.6, RH: 4.2, CL: 0.96, WALL: 0.14 }, // inner width (x), inner depth (z), height, corridor length (as the house -> Skill Tree one), wall thickness
+  // doorway collision / nav (metres, t953u). The visual timber arch stays the Skill Tree walkway's (SKR.AW x SKR.AH); these numbers only govern where she may stand and how the path is threaded through the opening.
+  // CLEAR: inb half-width = AW/2 - CLEAR (her body radius 0.2 plus a little). MOUTH: how far the corridor inb extends into each room (was 0.5; widened so the neck overlaps the room floor, not a 5 cm pinch).
+  // FUNNEL / FUNNEL_Z: extra half-width that tapers over this many metres into each room, chamfering the sharp jamb. PORCH: a centre-line waypoint this far into each room, so the follow carrot stays on the opening.
+  DOOR: { CLEAR: 0.22, MOUTH: 0.8, FUNNEL: 0.85, FUNNEL_Z: 0.8, PORCH: 0.7 },
   // the floor circle, centred on the walkway's line; CZ = how far in from the entry wall its centre is (the room's middle)
   CIRCLE: { R: 2.55, CZ: 3.8, ring: 1.78, slotR: 0.23, centreR: 0.3, starR: 1.15, teal0: 1.42, teal1: 2.2 },
   // the slots: c = centre, the rest at compass angles (deg, 0 = n = the far wall, clockwise seen from above: e = +x = her right walking in)

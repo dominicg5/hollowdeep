@@ -1073,6 +1073,20 @@ const CharView = (() => {
   function navObs(G) { return G && (G.home || G.ledge) ? (G.obs || []) : FIELD_OBS; }
   function navBounds(G) { const B = G && G.bnd; return B ? { X0: B.X0, X1: B.X1, Z0: B.Z0, Z1: B.Z1 } : { X0: GW.X0, X1: GW.X1, Z0: GW.Z0, Z1: -0.12 }; }
   function segClear(ax, az, bx, bz, obs, pad) { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz; for (const o of obs) { let t = L2 > 1e-9 ? ((o.x - ax) * vx + (o.z - az) * vz) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = ax + vx * t - o.x, dz = az + vz * t - o.z, rr = o.r + pad; if (dx * dx + dz * dz < rr * rr) return false; } return true; }
+  // t953u: when a home path crosses a doorway, pin it to the opening's centre line (PORCH either side + the mid-corridor point) so the 0.6 m follow carrot cannot cut the jamb.
+  function homeDoorGates(G, sx, sz, pts) { if (!G || !G.home || G.tree || G.bsmt || !pts || !pts.length) return pts; const D = LUMEN_CIRCLE_CFG.DOOR;
+    const doors = [{ ax: SKR.AX, zA: HM.BZ, zB: SKR.Z1 }, { ax: LR.AX, zA: SKR.Z0, zB: LR.Z1 }];
+    let cur = [{ x: sx, z: sz }].concat(pts);
+    for (const door of doors) { const zHi = Math.max(door.zA, door.zB), zLo = Math.min(door.zA, door.zB), mid = (zHi + zLo) / 2;
+      const side = (z) => (z > zHi ? 1 : z < zLo ? -1 : 0);
+      const gatesFor = (az, bz) => { const down = bz < az, seq = down ? [zHi + D.PORCH, mid, zLo - D.PORCH] : [zLo - D.PORCH, mid, zHi + D.PORCH];
+        return seq.filter((z) => (down ? (z < az && z > bz) : (z > az && z < bz))).map((z) => ({ x: door.ax, z })); };
+      const out = [cur[0]];
+      for (let i = 1; i < cur.length; i++) { const a = out[out.length - 1], b = cur[i];
+        if (side(a.z) !== side(b.z)) for (const g of gatesFor(a.z, b.z)) if (Math.hypot(g.x - a.x, g.z - a.z) > 0.08 && Math.hypot(g.x - b.x, g.z - b.z) > 0.08) out.push(g);
+        out.push(b); }
+      cur = out; }
+    return cur.slice(1); }
   function navPlan(G, sx, sz, tx, tz) { const obs = navObs(G), B = navBounds(G), h = G && G.cell ? G.cell : G && G.home ? 0.1 : 0.25, pad = BODY + NAVC;
     tx = clamp(tx, B.X0, B.X1); tz = clamp(tz, B.Z0, B.Z1); const nx = Math.max(2, Math.ceil((B.X1 - B.X0) / h) + 1), nz = Math.max(2, Math.ceil((B.Z1 - B.Z0) / h) + 1), cx = (i) => Math.min(B.X1, B.X0 + i * h), cz = (j) => Math.min(B.Z1, B.Z0 + j * h);
     const near = obs.filter((o) => o.x > B.X0 - o.r - pad && o.x < B.X1 + o.r + pad && o.z > B.Z0 - o.r - pad && o.z < B.Z1 + o.r + pad), free = new Uint8Array(nx * nz);
@@ -1083,7 +1097,7 @@ const CharView = (() => {
     /* (t626u: with an inb floor that isn't convex - the Ledge's house + walkway + Skill Tree room - a straight leg must also stay on the floor) */
     const inSeg = (ax, az, bx, bz) => { if (!G || !G.inb || G.tree) return true; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (h * 0.5)); for (let k = 1; k < n; k++) if (!G.inb(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; };
     const clear = (ax, az, bx, bz) => segClear(ax, az, bx, bz, near, pad - 0.02) && inSeg(ax, az, bx, bz);
-    if (clear(sx, sz, gx, gz)) return { pts: [{ x: gx, z: gz }], goal: { x: gx, z: gz }, snapped, h };
+    if (clear(sx, sz, gx, gz)) return { pts: homeDoorGates(G, sx, sz, [{ x: gx, z: gz }]), goal: { x: gx, z: gz }, snapped, h };
     const N = nx * nz, gs = new Float32Array(N).fill(1e9), par = new Int32Array(N).fill(-1), closed = new Uint8Array(N), heap = [], S0 = si * nz + sj, GI = gi * nz + gj, H = (i, j) => { const dx = Math.abs(i - gi), dz = Math.abs(j - gj); return (dx + dz + (Math.SQRT2 - 2) * Math.min(dx, dz)) * h; };
     const push = (f, n) => { heap.push([f, n]); let k = heap.length - 1; while (k > 0) { const q = (k - 1) >> 1; if (heap[q][0] <= heap[k][0]) break; [heap[q], heap[k]] = [heap[k], heap[q]]; k = q; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
@@ -1095,7 +1109,7 @@ const CharView = (() => {
     const raw = []; for (let n = GE; n !== -1; n = par[n]) raw.push({ x: cx((n / nz) | 0), z: cz(n % nz) }); raw.reverse(); raw[0] = { x: sx, z: sz }; raw[raw.length - 1] = { x: ex, z: ez };
     // string pulling: from each kept point jump to the farthest later point still in clear line of sight
     const out = []; let a = 0; while (a < raw.length - 1) { let b = raw.length - 1; while (b > a + 1 && !clear(raw[a].x, raw[a].z, raw[b].x, raw[b].z)) b--; out.push(raw[b]); a = b; }
-    return { pts: out, goal: { x: ex, z: ez }, snapped: sn, h }; }
+    return { pts: homeDoorGates(G, sx, sz, out), goal: { x: ex, z: ez }, snapped: sn, h }; }
   function pathLen(sx, sz, pts) { let L = 0, px = sx, pz = sz; for (const q of pts) { L += Math.hypot(q.x - px, q.z - pz); px = q.x; pz = q.z; } return L; }
   // walk there: plan, then hand the walker the path; done() runs on arrival (at the snapped goal if the tap was inside something)
   const STALL_T = 0.7; // s without getting closer to the goal before she gives up and stands still (blocked by a wall / obstacle)
@@ -3774,9 +3788,18 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const vis = { front: cp.z < L.Z1 - nw, back: cp.z > L.Z0 + nw, left: cp.x > L.X0 + nw, right: cp.x < L.X1 - nw };
     for (const k in vis) { W[k].visible = vis[k]; for (const m of W[k + 'X'] || []) m.visible = vis[k]; } W.ceil.visible = cp.y < L.RH - 0.05 && cp.z < L.Z1 && cp.z > L.Z0 && cp.x > L.X0 && cp.x < L.X1;
     const cut = lumenDeep() && cp.z > L.Z1; for (const m of W.corr) m.visible = !cut; }
-  // where she may stand in the Ledge (house, corridor, Skill Tree room), centre of her body
-  function homeInb(x, z) { const R = SKR, m = 0.35, mr = 0.45; if (x >= -HM.W / 2 + m && x <= HM.W / 2 - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true; if (Math.abs(x - R.AX) <= R.AW / 2 - 0.22 && z <= HM.BZ + 0.5 && z >= R.Z1 - 0.5) return true; if (x >= R.X0 + mr && x <= R.X1 - mr && z >= R.Z0 + mr && z <= R.Z1 - mr) return true;
-    /* (the Lumen Circle room: its walkway, then the room) */ const L = LR; if (Math.abs(x - L.AX) <= L.AW / 2 - 0.22 && z <= R.Z0 + 0.5 && z >= L.Z1 - 0.5) return true; return x >= L.X0 + mr && x <= L.X1 - mr && z >= L.Z0 + mr && z <= L.Z1 - mr; }
+  // where she may stand in the Ledge (house, both walkways, Skill Tree room, Lumen Circle room), centre of her body
+  // t953u: the Lumen Circle doorway used the same tight 0.56 m corridor and a 5 cm room/corridor overlap, with no centre-line waypoints, so an angled approach (around the tree) hung her on the jamb. Numbers in LUMEN_CIRCLE_CFG.DOOR; the visual arch is unchanged.
+  function doorGap(ax, aw, x, z, zA, zB) { const D = LUMEN_CIRCLE_CFG.DOOR, half = aw / 2 - D.CLEAR, zHi = Math.max(zA, zB), zLo = Math.min(zA, zB);
+    if (Math.abs(x - ax) <= half && z <= zHi + D.MOUTH && z >= zLo - D.MOUTH) return true;
+    const funnel = (zDoor, sign) => { const d = (z - zDoor) * sign; return d >= 0 && d <= D.FUNNEL_Z && Math.abs(x - ax) <= half + D.FUNNEL * (d / D.FUNNEL_Z); };
+    return funnel(zHi, 1) || funnel(zLo, -1); }
+  function homeInb(x, z) { const R = SKR, L = LR, m = 0.35, mr = 0.45;
+    if (x >= -HM.W / 2 + m && x <= HM.W / 2 - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true;
+    if (doorGap(R.AX, R.AW, x, z, HM.BZ, R.Z1)) return true;
+    if (x >= R.X0 + mr && x <= R.X1 - mr && z >= R.Z0 + mr && z <= R.Z1 - mr) return true;
+    if (doorGap(L.AX, L.AW, x, z, R.Z0, L.Z1)) return true;
+    return x >= L.X0 + mr && x <= L.X1 - mr && z >= L.Z0 + mr && z <= L.Z1 - mr; }
   function makeHome() { const g = new THREE.Group(); g.name = 'home'; HM.room = makeRoom(); furnishRoom(HM.room); furnishSmithing(HM.room); furnishGlobe(HM.room);  g.add(HM.room); g.add(makeSkillRoom()); g.add(makeLumenRoom()); bsBuild(g); HM.ext = makeHomeExt(); g.add(HM.ext); HM.cords = new THREE.Group(); g.add(HM.cords); HM.tw = twinOf(S && (S.homeStrands || (LGRADES[S.homeLine] ? { grade: S.homeLine, dir: 'in' } : null)), { a: { grade: 'lumen', dir: 'to' }, b: { grade: 'lumen', dir: 'from' } }); refreshPorts(); return g; }
   // ports: locks on the 8 small ones until unlocked; plugged Ledge Tethers get a brass plug and a cord (outside: down off the shelf; inside, the centre port's line runs to the vault)
   // rounded corners for a polyline route (exterior Ledge Tether cords)
