@@ -54,8 +54,26 @@ const TetherSlots = (() => {
       return res; }
     return null;
   }
-  // ~how long a food slot lasts in idle combat (estimate only)
-  function estimate(id, n) { if (!foodOf(id)) return null; n = n == null ? count(id) : n; const h = n / C.MEALS_PER_HOUR;
+  // ---- time away (Dominic 4 Dec: away idle combat eats tethered meals too, same rules and caps as a live fight). Deterministic, per paid away batch (IdleCombat.onBatch):
+  // every kill starts at her resume HP (Idle combat settings: the resume share with HP-wait on, full HP with it off) and takes the batch's expected damage per kill (rate().Dk).
+  // If that leaves her under EAT_BELOW she eats in that fight: enough meals to climb back to the line, at most the per-fight heal cap's worth and one per FishFood cooldown
+  // over the fight's length (rate().tF). Meals come from the tethered food slots in slot order, straight from the vault; the kill rate itself is unchanged (it is the timer's).
+  function awayEat(bt) {
+    if (!bt || !bt.away || !(bt.kills > 0) || !bt.rate || !bt.rate.ok || typeof FISH_FOOD === 'undefined' || typeof Combat === 'undefined') return null;
+    const P = Combat.playerStats(), max = P.hp || 10, set = typeof IdleCombatSettings !== 'undefined' ? IdleCombatSettings.get() : { waitHp: true, restTo: 0.8 };
+    const start = (set.waitHp ? set.restTo : 1) * max, low = start - (bt.rate.Dk || 0), line = C.EAT_BELOW * max; if (!(low < line)) return null;
+    const cap = (Combat.HEAL_CAP || FISH_FOOD.FIGHT_HEAL_CAP) * max, cdMeals = Math.floor((bt.rate.tF || 0) / FISH_FOOD.EAT_CD_S) + 1;
+    let left = bt.kills, total = 0; const used = {}, s = slots();
+    for (let i = 0; i < N && left > 0; i++) { const id = s[i], r = id && unlocked(i) && foodOf(id); if (!r) continue; let have = count(id); if (have <= 0) continue;
+      const h = FISH_FOOD.RARITY[r].heal * max, per = Math.max(1, Math.min(Math.ceil((line - low) / h), Math.ceil(cap / h), cdMeals));
+      const fed = Math.min(left, Math.floor(have / per)); let n = fed * per; left -= fed; if (left > 0 && have - n > 0) { n = have; left--; } // the last few meals feed one more fight
+      if (n > 0 && CR().slotDraw(() => CR().add('vault', id, -n))) { used[id] = n; total += n; } }
+    if (!total) return null; const res = { away: true, meals: total, used, kills: bt.kills }; fire('hd:tethereat', res); redraw();
+    return { meals: total, used, chips: [total === 1 ? T.awayMeal : fill(T.awayMeals, { n: total })] };
+  }
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('tether', awayEat);
+  // ~how long a food slot lasts in idle combat (estimate only; hidden while SHOW_EST is false)
+  function estimate(id, n) { if (!C.SHOW_EST || !foodOf(id)) return null; n = n == null ? count(id) : n; const h = n / C.MEALS_PER_HOUR;
     if (h >= 36) return fill(T.days, { n: Math.round(h / 24) }); if (h >= 24) return T.day; if (h >= 1.5) return fill(T.hours, { n: Math.round(h) }); if (h >= 1) return T.hour; return T.under; }
 
   // ---- the row (Craft's Backpack and Backpack ⇄ Vault screens)
@@ -149,6 +167,8 @@ const TetherSlots = (() => {
 .tHead i{flex:0 0 22px;height:22px;display:block}.tHead svg{width:22px;height:22px;fill:none;stroke:#1d8b82;stroke-width:1.6;filter:drop-shadow(0 0 2px rgba(90,235,222,.8))}
 .tHead small{font:italic 11.5px Georgia,serif;color:#5a3c20;margin-left:auto}
 .kKit .vaultpanel .cxvv{max-height:146px}
+#bagSheet .cxg.cxg-tether{flex:none;position:relative;overflow:visible;grid-auto-rows:auto;margin:2px -2px 4px!important;padding:10px 5px 12px!important;border-radius:12px;background:linear-gradient(#173f3e,#0c2524)!important;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),inset 0 0 0 2px #5b3a18,0 0 0 1.5px rgba(255,222,170,.3)!important;gap:6px}
+#bagSheet .cxs.tt{aspect-ratio:1/1;min-height:0}#bagSheet .tHead{flex:none;margin:8px 2px 6px}
 #ttLayer{position:fixed;inset:0;z-index:90;display:none}#ttLayer.on{display:block}
 #ttLayer .tdim{position:fixed;inset:0;background:rgba(10,8,6,.55);z-index:20}
 #ttLayer .tsheet{position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:30;padding:14px 12px 14px;border-radius:16px;background:linear-gradient(#f8eed6,#e8d4aa);color:var(--kInk);box-shadow:0 0 0 2px #a76d33,0 0 0 3px #4e2d12,0 -6px 24px rgba(0,0,0,.55);outline:1px dashed rgba(140,100,50,.55);outline-offset:-6px;font-family:Georgia,serif}
@@ -198,5 +218,5 @@ const TetherSlots = (() => {
 `.replace(/\n/g, '');
   if (typeof document !== 'undefined' && !document.getElementById('ttCss')) { const e = document.createElement('style'); e.id = 'ttCss'; e.textContent = CSS; document.head.appendChild(e); }
 
-  return { CFG: C, migrate, st, slots, idOf, level, unlocked, openCount, stateOf, count, isTethered, tether, untether, combatEat, estimate, slotHTML, rowHTML, tap, pick, close, view: () => V.view, CSS };
+  return { CFG: C, migrate, st, slots, idOf, level, unlocked, openCount, stateOf, count, isTethered, tether, untether, combatEat, awayEat, estimate, slotHTML, rowHTML, tap, pick, close, view: () => V.view, CSS };
 })();

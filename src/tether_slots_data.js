@@ -6,8 +6,10 @@ const TETHER_CFG = {
   SAVE: 'tetherSlots', V: 1,
   UNLOCK: [1, 50, 100, 150, 200], // Combat level that opens slot 1..5 (the slot count is this list's length)
   LOW_BELOW: 100,                 // under this many in the vault the slot turns amber ("Running low"); 0 is "Vault empty" (ember), and the tether stays set
-  EAT_BELOW: 0.5,                 // idle combat eats one tethered meal when her HP drops under this share of max (FishFood.eat keeps its cooldown and the 15% fight cap)
-  MEALS_PER_HOUR: 8,              // estimate only ("~6 days of idle combat · est."): Art's sample rate until Cooking sets how fast food is eaten
+  // PLACEHOLDERS (Dominic 4 Dec: "We don't know those numbers yet"). Kept here so they are easy to set later; neither is shown to the player.
+  EAT_BELOW: 0.5,                 // PLACEHOLDER: idle combat eats a tethered meal when her HP is under this share of max (live and away; FishFood keeps its cooldown and the 15% fight cap)
+  MEALS_PER_HOUR: 8,              // PLACEHOLDER: Art's sample rate for the "~N days of idle combat · est." stat, which stays hidden while SHOW_EST is false
+  SHOW_EST: false,                // the estimate stat in the confirm card and the slot panel (hidden: no invented numbers)
   // which art each look uses (Art's @3x exports: 96 pt canvas, the slot is the middle 64 pt, so the glow has room)
   ART: {
     frame: { locked: 'assets/ui/tether_slots/frame_locked.png', open: 'assets/ui/tether_slots/frame_open_empty.png', tethered: 'assets/ui/tether_slots/frame_tethered.png',
@@ -38,6 +40,7 @@ const TETHER_CFG = {
     lockT: 'Slot {n} · Locked', lockP: 'Reach <b>Combat Lv {lv}</b> to open this Tether slot.', lockBar: 'Combat Lv {have} / {lv}',
     open: 'open', thisOne: '◀ this', ok: 'OK',
     slotOpen: 'Slot {n}: open. Tap to tether an item.', slotLocked: 'Slot {n}: locked until Combat Lv {lv}.', slotItem: 'Slot {n}: {item}, {c} in the vault.',
+    awayMeals: '{n} meals eaten', awayMeal: '1 meal eaten', // (While you were away card: the existing chip line)
     days: '~{n} days', day: '~1 day', hours: '~{n} hours', hour: '~1 hour', under: 'under 1 hour',
   },
 };

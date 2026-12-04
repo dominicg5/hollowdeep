@@ -52,7 +52,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const E1 = await p.evaluate(async () => { document.querySelector('#ttLayer .trow[data-id="food:common"]').click(); await new Promise((r) => requestAnimationFrame(r)); const L = document.getElementById('ttLayer');
     return { view: TetherSlots.view(), h: L.querySelector('.tcard h3').textContent, p: L.querySelector('.tcard p').textContent, facts: [...L.querySelectorAll('.facts div')].map((d) => d.textContent).join('|'), btns: [...L.querySelectorAll('.tbtns .kBtn')].map((x) => x.textContent).join(), prev: L.querySelector('.pair .cxs.tt').dataset.look }; });
   ok(E1.view === 'conf' && E1.h === 'Tether Common meal to Slot 1?' && E1.p === 'Slot 1 draws straight from the Ledge Vault. One shared pool: nothing moves into your backpack.' && E1.btns === 'Back,Tether' && E1.prev === 'tethered', 'confirm card: title, copy, Back / Tether, item -> slot preview');
-  ok(E1.facts === '×1,240in vault|~6 daysidle combat · est.', 'confirm stats: "in vault" and "idle combat · est." (' + E1.facts + ')');
+  ok(E1.facts === '×1,240in vault', 'confirm stats: "in vault" only; the unknown "idle combat · est." stat is hidden (' + E1.facts + ')');
   const E2 = await evt('hd:tether', "document.querySelector('#ttLayer [data-tt=ok]').click(); window.__ttToast = (document.querySelector('.ttoast') || {}).textContent"); // (the toast text is read in the same task: a loaded box can take longer than its 2.6 s life)
   const E3 = await p.evaluate(async () => { await new Promise((r) => requestAnimationFrame(r)); const s = document.querySelector('#modalBody .cxs.tt[data-i="0"]');
     return { look: s.dataset.look, badge: (s.querySelector('.cxct') || {}).textContent, frame: s.querySelector('.ttF').style.backgroundImage.includes('frame_tethered'), icon: !!s.querySelector('.cxsv'), toast: window.__ttToast, view: TetherSlots.view(), bag: Craft.get('bag', 'food:common'), saved: JSON.parse(localStorage.getItem(CONFIG.saveKey)).tetherSlots.slots[0] }; });
@@ -76,7 +76,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const H = await p.evaluate(async () => { document.querySelector('#modalBody .cxs.tt[data-i="0"]').click(); await new Promise((r) => requestAnimationFrame(r)); const L = document.getElementById('ttLayer');
     const out = { view: TetherSlots.view(), h: L.querySelector('h3').textContent, sub: L.querySelector('.tsh-h small').textContent, facts: [...L.querySelectorAll('.facts div')].map((d) => d.textContent).join('|'), btns: [...L.querySelectorAll('.tbtns .kBtn')].map((x) => x.textContent).join(), foot: L.querySelector('.tfoot').textContent };
     L.querySelector('[data-tt=change]').click(); out.change = TetherSlots.view() + ':' + L.querySelector('h3').textContent; L.querySelector('.kX').click(); out.closed = TetherSlots.view(); document.querySelector('#modalBody .cxs.tt[data-i="0"]').click(); return out; });
-  ok(H.view === 'menu' && H.h === 'Slot 1 · Common meal' && H.sub === '×1,240 in vault · shared pool' && H.facts === '~6 daysof idle combat · est.|Low at <100slot turns amber' && H.btns === 'Change item,Untether' && H.foot === 'Untether keeps everything in the vault.', 'tethered panel: title, shared-pool line, estimate, low rule, buttons, footer');
+  ok(H.view === 'menu' && H.h === 'Slot 1 · Common meal' && H.sub === '×1,240 in vault · shared pool' && H.facts === 'Low at <100slot turns amber' && H.btns === 'Change item,Untether' && H.foot === 'Untether keeps everything in the vault.', 'tethered panel: title, shared-pool line, low rule (no invented estimate), buttons, footer ' + H.facts);
   ok(H.change === 'pick:Tether to Slot 1' && H.closed === null, 'Change item reopens the picker');
   const H2 = await evt('hd:tether', "document.querySelector('#ttLayer [data-tt=untether]').click()");
   const H3 = await p.evaluate(() => ({ look: TetherSlots.stateOf(0), v: Craft.get('vault', 'food:common') }));
@@ -104,6 +104,69 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     TetherSlots.combatEat(F); }));
   ok(K.ok && K.slot === 0 && K.id === 'food:rare' && K.healed && K.hpUp && K.v === K.v0 - 1 && K.cooked, 'idle combat eats one tethered Rare meal from the vault (heal applied, vault -1, the cooked pouch untouched) ' + JSON.stringify(K));
   ok(K.high === null && K.wired, 'no meal above the eat line; IdleCombat.tick calls TetherSlots.combatEat');
+
+  // M. 'send': every gain of a tethered item goes to the vault, from anywhere, even with a full backpack (mining, combat loot, smithing output); untethering stops it
+  const M = await p.evaluate(() => { closeModalQuiet(); const b0 = JSON.stringify(S.backpack), o0 = JSON.stringify(S.bagOrder); for (const k of Object.keys(S.backpack)) delete S.backpack[k]; S.bagOrder = [];
+    Craft.add('bag', 'tool:pick_bronze', 17); Craft.add('bag', 'coin:gold', 5); Craft.add('bag', 'ore:tin', 30); Craft.add('bag', 'ore:copper', 10); const full = Craft.order('bag').filter(Boolean).length; // 20 / 20
+    for (let i = 0; i < 5; i++) TetherSlots.untether(i); S.combat.xp = Math.ceil(Combat.xpTo(100)); TetherSlots.tether(0, 'ore:copper'); TetherSlots.tether(1, 'coin:gold'); TetherSlots.tether(2, 'ingot:bronze');
+    const v = (id) => Craft.get('vault', id), g = (id) => Craft.get('bag', id), r = { full };
+    // mining: a strike of 3 copper ore with the backpack full
+    const c0 = v('ore:copper'); Explore.ORE.mining = { type: 'copper' }; r.mine = [Explore.mineGive('copper', 3), v('ore:copper') - c0, g('ore:copper')]; Explore.ORE.mining = null;
+    // combat loot: a Lv 5 kill's coins
+    const k0 = v('coin:gold'), gold0 = Gold.getGold(); const kl = CoinDrops.kill('tethertest', { level: 5 }, 0, 0); r.loot = [kl.bag, v('coin:gold') - k0, g('coin:gold'), kl.n, Gold.getGold() - gold0];
+    // spending pulls the vault's coins too, from anywhere
+    const sp0 = Gold.getGold(); r.spend = [Gold.spendGold(8), sp0 - Gold.getGold(), g('coin:gold')];
+    // smithing: one Bronze bar from the backpack's copper + tin (the furnace's own recipe)
+    const rec = Craft.SMELT.find((q) => q.out === 'ingot:bronze'); const b0v = v('ingot:bronze'); const made = Craft.make(rec, 1); r.smith = [made, v('ingot:bronze') - b0v, g('ingot:bronze'), JSON.stringify(rec.in)];
+    // untether: gains go back to the backpack rule (full -> refused), and nothing moves
+    TetherSlots.untether(0); const c1 = v('ore:copper'), cb = g('ore:copper'); Explore.ORE.mining = { type: 'copper' }; r.after = [Explore.mineGive('copper', 2), v('ore:copper') - c1, g('ore:copper') - cb]; Explore.ORE.mining = null;
+    // a withdraw of a tethered item stays in the vault (nothing moves into the backpack)
+    r.wd = Craft.move('vault', 'bag', 'coin:gold', 1);
+    for (let i = 0; i < 5; i++) TetherSlots.untether(i); S.backpack = JSON.parse(b0); S.bagOrder = JSON.parse(o0); Craft.order('bag'); S.combat.xp = Math.ceil(Combat.xpTo(60)); return r; });
+  console.log(JSON.stringify(M));
+  ok(M.full === 20 && M.mine[0] === 3 && M.mine[1] === 3 && M.mine[2] === 0, 'mining a tethered ore with a full backpack: all 3 go to the vault total, none to the backpack');
+  ok(M.loot[0] === true && M.loot[1] === M.loot[3] && M.loot[3] > 0 && M.loot[2] === 5 && M.loot[4] === M.loot[3], 'combat loot: a kill\'s coins go to the vault when coins are tethered (backpack coins unchanged)');
+  ok(M.spend[0] === true && M.spend[1] === 8 && M.spend[2] === 0, 'spending tethered coins uses the backpack first, then the vault, from anywhere');
+  ok(M.smith[0] === 1 && M.smith[1] === 1 && M.smith[2] === 0, 'smithing output: the Bronze bar lands in the vault with a full backpack ' + M.smith[3]);
+  ok(M.after[0] === 2 && M.after[1] === 0 && M.after[2] === 2, 'untethered: copper gains go to the backpack again (its copper stack) and the vault total stays put');
+  ok(M.wd === 0, 'withdrawing a tethered item keeps it in the vault');
+
+  // N. time away eats tethered meals too (deterministic, same rule and caps), with a chip on the While you were away card
+  const NN = await p.evaluate(() => { S.combat.xp = Math.ceil(Combat.xpTo(60)); for (let i = 0; i < 5; i++) TetherSlots.untether(i); TetherSlots.tether(0, 'food:rare'); TetherSlots.tether(1, 'food:common');
+    const P = Combat.playerStats(), max = P.hp; const bt = (kills, Dk, tF) => ({ away: true, kills, rate: { ok: true, Dk, tF } });
+    const v0 = Craft.get('vault', 'food:rare'), c0 = Craft.get('vault', 'food:common'); IdleCombatSettings.set({ waitHp: true, restTo: 0.8 });
+    const none = TetherSlots.awayEat(bt(50, 0.2 * max, 6)); // 0.8 - 0.2 = 0.6: above the line
+    const live = TetherSlots.awayEat({ away: false, kills: 50, rate: { ok: true, Dk: 0.5 * max, tF: 6 } }); // a live timer batch: the visible fight eats instead
+    const a = TetherSlots.awayEat(bt(40, 0.5 * max, 6)); const dRare = v0 - Craft.get('vault', 'food:rare');
+    // the same batch again on a copy of the numbers gives the same count (deterministic)
+    Craft.add('vault', 'food:rare', dRare); const a2 = TetherSlots.awayEat(bt(40, 0.5 * max, 6));
+    // more fights than rare meals: the rest come from slot 2 (common)
+    const v1 = Craft.get('vault', 'food:rare'); const bigK = Math.ceil(v1 / 2) + 30; const b = TetherSlots.awayEat(bt(bigK, 0.5 * max, 6));
+    const after = { rare: Craft.get('vault', 'food:rare'), common: c0 - Craft.get('vault', 'food:common') };
+    for (let i = 0; i < 5; i++) TetherSlots.untether(i); Craft.add('vault', 'food:rare', 310 - Craft.get('vault', 'food:rare')); Craft.add('vault', 'food:common', 1240 - Craft.get('vault', 'food:common'));
+    return { none, live, a, dRare, a2, b, after, per: Math.ceil(0.2 / FISH_FOOD.RARITY.rare.heal) }; });
+  console.log(JSON.stringify(NN));
+  ok(NN.none === null && NN.live === null, 'no away meals when a fight stays above the eat line, and none on live timer batches');
+  ok(NN.a && NN.a.meals === 80 && NN.dRare === 80 && NN.a.chips[0] === '80 meals eaten' && NN.a2 && NN.a2.meals === 80, 'away: 40 fights dropping her to 30% eat 2 Rare meals each (heal 8%, capped by the 15% fight cap), deterministic; card chip "80 meals eaten"');
+  ok(NN.b && NN.after.rare === 0 && NN.after.common > 0 && NN.b.used['food:common'] === NN.after.common, 'when slot 1 runs out the rest come from the next food slot ' + JSON.stringify(NN.after));
+  const AW = await p.evaluate(() => { const hooked = IdleCombat.onBatch.toString().length > 0; TetherSlots.tether(0, 'food:common'); const v0 = Craft.get('vault', 'food:common');
+    // a real away settle: idle combat on a row that hits hard enough to need food
+    if (!S.swordR && !S.swordL) { Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); } const P = Combat.playerStats(); let row = { level: 3, hp: 40, def: 0, str: 1, acc: 1, atkS: 3, xp: 5, respawnS: 30, sp: null }, r = null;
+    for (let str = 1; str < 2000; str = Math.ceil(str * 1.15)) { row.str = str; r = IdleCombat.rate(row, { walkM: 10, nKind: 6 }); if (r.ok && r.Dk > 0.36 * P.hp) break; }
+    IdleCombat.hold(true); IdleCombat.st().main = { mode: 'combat', kind: 'tin_golem', name: 'Tin Golem', level: 3, row, anchor: { x: 0, y: 0 }, walkM: 10, nKind: 6, target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 };
+    const L = IdleCombat.settle(2 * 3600e3); const ext = L && L.ext && L.ext.tether; IdleCombat.st().main = null; TetherSlots.untether(0);
+    return { ok: r && r.ok, dk: r && +(r.Dk / P.hp).toFixed(2), kills: L && L.kills, chips: ext && ext.chips, meals: ext && ext.meals, used: v0 - Craft.get('vault', 'food:common') }; });
+  console.log(JSON.stringify(AW));
+  ok(AW.ok && AW.kills > 0 && AW.meals > 0 && AW.used === AW.meals && AW.chips && /meals? eaten$/.test(AW.chips[0]), 'a real away settle eats tethered meals from the vault and the While you were away card gets the chip ' + JSON.stringify(AW.chips));
+
+  // O. the small backpack sheet over the map: the same Tether row and taps
+  const O = await p.evaluate(async () => { TetherSlots.tether(0, 'food:common'); Craft.sheet(true); await new Promise((r) => requestAnimationFrame(r)); const sh = document.getElementById('bagSheet'), row = sh && sh.querySelector('.cxg-tether');
+    const sl = row ? [...row.querySelectorAll('.cxs.tt')] : [], bag = sh.querySelector('.cxg-bag .cxs'), rb = row && row.getBoundingClientRect(), shb = sh.getBoundingClientRect(), s0 = sl[0] && sl[0].getBoundingClientRect(), b0 = bag && bag.getBoundingClientRect();
+    const out = { n: sl.length, looks: sl.map((q) => q.dataset.look).join(), head: (sh.querySelector('.tHead') || {}).textContent, inside: rb && rb.bottom <= shb.bottom + 1 && rb.top >= shb.top, sq: s0 && Math.abs(s0.width - s0.height) < 1.5, colW: s0 && b0 && Math.abs(s0.width - b0.width) < 2 };
+    sl[2].click(); out.lock = TetherSlots.view(); TetherSlots.close(); sl[0].click(); out.menu = TetherSlots.view(); TetherSlots.close(); sl[1].click(); out.pick = TetherSlots.view(); TetherSlots.close(); out.ttZ = (parseInt(getComputedStyle(document.getElementById('ttLayer')).zIndex, 10) || 0) > (parseInt(getComputedStyle(sh).zIndex, 10) || 0);
+    Craft.sheet(false); TetherSlots.untether(0); return out; });
+  ok(O.n === 5 && O.looks === 'tethered,open,locked,locked,locked' && O.head === 'Tether slotsCombat Lv 60 · 2 open' && O.inside && O.sq && O.colW, 'map backpack sheet: the same Tether row, square slots on the sheet\'s own columns, inside the sheet ' + JSON.stringify(O));
+  ok(O.lock === 'lock' && O.menu === 'menu' && O.pick === 'pick' && O.ttZ, 'map sheet taps open the same locked card, slot panel and picker, above the sheet');
 
   // L. save + reload keeps the tethers; migration cleans a bad save
   await p.evaluate(() => { TetherSlots.untether(0); TetherSlots.tether(0, 'food:common'); TetherSlots.tether(1, 'ore:copper'); save(); });
