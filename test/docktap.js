@@ -1,0 +1,66 @@
+// (Dominic 4 Dec, t1027: "I can't seem to tap on the dock to walk on it") Real touch taps on every walkable part of all three fishing docks (apron, walkway, wide stair,
+// main deck, side stair, lower deck), from the bank and from on the dock: each tap must send her there along the docks, and she must arrive (waits on the arrival event,
+// Explore.EX.arrived, never a fixed delay). A tap past a deck's edge over the drop must not take her off the planks. Also logs where the old terrain-only ray sent the tap.
+// Optional still: SHOT=path writes one picture of her on the lower deck after a tap.
+const { chromium } = require('playwright-core');
+const URL = process.env.URL || 'http://localhost:8765/index.html';
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 23, 1.2], ['side', 23.8, 7], ['low', 24, 12.5]];
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 })).newPage();
+    const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+    await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'load' });
+    await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof setTab === 'function', null, { timeout: 240000 });
+    await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
+    await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && typeof FishDocks !== 'undefined' && FishDocks.ensure() && typeof Explore !== 'undefined' && Explore.on && CharView.st.gnd, null, { timeout: 400000 });
+    await p.evaluate(() => {
+      Explore.build();
+      const WS = DOCKS_CFG.M;
+      // which part (with slack, m) a world point lies on
+      window.__partAt = (d, x, z, sl) => { const [u, v] = FishDocks.local(d, x, z); for (const P of DOCKS_CFG.PARTS) if (u >= P.u[0] - sl && u <= P.u[1] + sl && v >= P.v[0] - sl && v <= P.v[1] + sl) return P.id; return null; };
+      window.__put = (k, u, v) => { const d = FishDocks.list()[k], [x, , z] = FishDocks.world(d, u, v, 0); Explore.enter(x, z); for (let i = 0; i < 4; i++) Explore.tick(1 / 30); };
+      // swing the camera until the target point is on screen, over the canvas, and not hidden behind terrain; return its screen point
+      window.__aim = (k, u, v) => { const d = FishDocks.list()[k], [x, y, z] = FishDocks.world(d, u, v, FishDocks.localH(u, v, 0)), E = Explore.EX, el = M3.renderer.domElement; let best = null;
+        for (const dz of [7.6, 11, 15]) for (const tl of [0.25, 0.45, 0.7]) for (let a = 0; a < 24; a++) { E.d = dz; E.tilt = tl; E.az = a * Math.PI / 12; for (let i = 0; i < 2; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam);
+          const q = M3.project(x, z, y, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 140 || q[1] > innerHeight * 0.72) continue; const top = document.elementFromPoint(q[0], q[1]); if (top !== el) continue;
+          const g = M3.unproject(q[0], q[1], true), cp = M3.camera.position, dT = Math.hypot(cp.x - x, cp.y - y, cp.z - z), dG = Math.hypot(cp.x - g[0], cp.y - M3.meshH(g[0], g[1]), cp.z - g[1]); if (dG < dT - WS * 0.5) continue; /* terrain in front of it */
+          const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45) + dz * 4; if (!best || sc < best.sc) best = { sc, dz, tl, az: E.az, q }; }
+        if (!best) return null; E.d = best.dz; E.tilt = best.tl; E.az = best.az; for (let i = 0; i < 3; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, y, true);
+        const g = M3.unproject(q[0], q[1], true), h = Explore.here(), P = Explore.plan(h[0], h[1], g[0], g[1]);
+        return { sx: q[0], sy: q[1], x, z, n0: Explore.EX.arrived || 0, oldOff: +(Math.hypot(g[0] - x, g[1] - z) / WS).toFixed(1), oldGoal: P ? +(Math.hypot(P.goal[0] - x, P.goal[1] - z) / WS).toFixed(1) : null }; };
+      // after the tap: her goal, route and arrival
+      window.__after = (k, T) => { const d = FishDocks.list()[k], G = CharView.st.gnd, R = Explore.EX.route, h = Explore.here(); let over = 0; if (R) for (let i = 0; i + 1 < R.pts.length; i++) { const a = R.pts[i], c = R.pts[i + 1]; for (let s = 0; s <= 4; s++) { const px = a[0] + (c[0] - a[0]) * s / 4, py = a[1] + (c[1] - a[1]) * s / 4; if (FishDocks.deckAt(px, py) == null && M3.meshH(px, py) < d.h0 - WS * 4) over++; } }
+        return { arrived: (Explore.EX.arrived || 0) > T.n0, goal: !!(G && G.goal), off: +(Math.hypot(h[0] - T.x, h[1] - T.z) / WS).toFixed(2), on: FishDocks.deckAt(h[0], h[1]) != null, part: __partAt(d, h[0], h[1], 0.4), over, snapped: R ? !!R.snapped : null }; };
+    });
+    const tap = async (k, u, v) => { const T = await p.evaluate(([k, u, v]) => __aim(k, u, v), [k, u, v]); if (!T) return { aim: false }; await p.touchscreen.tap(T.sx, T.sy);
+      const went = await p.evaluate(() => !!(CharView.st.gnd && CharView.st.gnd.goal));
+      if (went) await p.waitForFunction((n0) => (Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal, T.n0, { timeout: 240000, polling: 250 }).catch(() => {});
+      return Object.assign({ aim: true, went, oldOff: T.oldOff, oldGoal: T.oldGoal }, await p.evaluate(([k, T]) => __after(k, T), [k, T])); };
+    const res = [];
+    for (let k = 0; k < 3; k++) {
+      // from the bank: a tap on each part (she is put back on the bank before each)
+      for (const [id, u, v] of PARTS) { await p.evaluate(([k]) => __put(k, -28, 0), [k]); const r = await tap(k, u, v); res.push(Object.assign({ k, from: 'bank', id }, r)); }
+      // on the dock: hop part to part, outward and back to the apron
+      await p.evaluate(([k]) => __put(k, -10, 0), [k]);
+      for (const [id, u, v] of [PARTS[2], PARTS[3], PARTS[4], PARTS[5], PARTS[3], PARTS[1], PARTS[0]]) { const r = await tap(k, u, v); res.push(Object.assign({ k, from: 'dock', id }, r)); }
+      // past the lower deck's far edge, over the drop: she must stay on the planks
+      await p.evaluate(([k]) => __put(k, 24, 12.5), [k]); { const T = await p.evaluate(([k]) => { const d = FishDocks.list()[k], [x, , z] = FishDocks.world(d, 24, 18, 0.3), E = Explore.EX; let best = null;
+          for (let a = 0; a < 24; a++) { E.d = 9; E.tilt = 0.5; E.az = a * Math.PI / 12; Explore.tick(1 / 30); Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 140 || q[1] > innerHeight * 0.72 || document.elementFromPoint(q[0], q[1]) !== M3.renderer.domElement) continue; const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45); if (!best || sc < best.sc) best = { sc, az: E.az }; }
+          if (!best) return null; E.az = best.az; Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); return { sx: q[0], sy: q[1], x, z, n0: Explore.EX.arrived || 0 }; }, [k]);
+        if (T) { await p.touchscreen.tap(T.sx, T.sy); await p.waitForFunction((n0) => (Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal, T.n0, { timeout: 240000, polling: 250 }).catch(() => {}); }
+        const r = T ? await p.evaluate(([k, T]) => __after(k, T), [k, T]) : null; res.push({ k, from: 'dock', id: 'pastEdge', aim: !!T, edge: true, on: r && r.on, part: r && r.part }); }
+    }
+    let shot = null; if (process.env.SHOT) { await p.evaluate(() => __put(0, -28, 0)); const r = await tap(0, 24, 12.5); shot = r; await p.evaluate(() => { const E = Explore.EX; E.d = 7.6; E.tilt = 0.35; for (let i = 0; i < 4; i++) Explore.tick(1 / 30); }); await p.waitForTimeout(800); await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 85 }); }
+    for (const r of res) console.log(JSON.stringify(r));
+    const taps = res.filter((r) => !r.edge), bad = taps.filter((r) => !r.aim || !r.went || !r.arrived || !r.on || r.part !== r.id || r.off > 2.6 || r.over || r.snapped);
+    ok(taps.length === 39, 'tapped every part on all three docks: ' + taps.length + ' taps (18 from the bank, 21 on the dock)');
+    ok(bad.length === 0, 'every tap on a deck, stair or apron walks her there along the docks and she arrives on that part' + (bad.length ? ' - bad: ' + bad.map((r) => JSON.stringify(r)).join(' ') : ''));
+    const oldMiss = res.filter((r) => r.from === 'bank' && r.oldOff != null && r.id !== 'apron' && r.oldOff > 3).length; console.log('old terrain-only ray: ' + oldMiss + ' of 15 over-the-drop bank taps landed > 3 m off the tapped plank (max ' + Math.max(...res.filter((r) => r.oldOff != null).map((r) => r.oldOff)) + ' m)');
+    const edges = res.filter((r) => r.edge); ok(edges.length === 3 && edges.every((r) => r.aim && r.on), 'a tap past the lower deck\'s edge over the drop never takes her off the planks (' + edges.map((r) => r.part).join(', ') + ')');
+    if (shot) ok(shot.arrived && shot.part === 'low', 'still: she stands on the lower deck after a tap (' + process.env.SHOT + ')');
+    ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  } finally { await b.close(); }
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
