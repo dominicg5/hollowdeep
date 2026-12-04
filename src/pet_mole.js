@@ -1,7 +1,7 @@
 /* ---------- Mole pet (Mia's mole_turnaround / mole_details / pet_mole): a chubby dark-furred mole with a pink star nose, closed happy eyes, rosy cheeks,
    pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore it trots after her; whenever her
    backpack holds ore, ingots or gems it fills its satchel, waddles to the nearest Ledge Tether (any wired drill line, or the Ledge door hub where every
-   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (Mole button on the Explore bar). ---------- */
+   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's Pet slot (Equip.companion / Mole.start / Mole.stop). ---------- */
 const Mole = (() => {
   const M = { on: false, haul: false, g: null, st: 'off', pos: null, face: 0, path: null, pi: 0, carry: {}, trips: 0, moved: 0, t: 0, cool: 0, replan: 0, goal: null, dig: 0, walk: 0, routes: null, routesT: 0, hist: [] };
   const WS = () => Explore.WS, H = NPC_MODELS.mole_pet.nativeH; // standing height in metres (her knee-to-hip: a pet she looks down at): Art's model's
@@ -42,8 +42,8 @@ const Mole = (() => {
   function her() { return Explore.here(); }
   function spawnNear() { const h = her(); if (!h) return false; const b = Explore.EX.az || 0, x = h[0] - Math.cos(b) * WS() * 2.4, y = h[1] + Math.sin(b) * WS() * 2.4, k = Explore.reach ? Explore.reach(x, y) : [x, y]; M.pos = [k[0], k[1]]; M.path = null; return true; }
   function ensure() { if (!M.g) M.g = build(); if (!M.g.parent && M3.scene) { M3.scene.add(M.g); M3.scene.add(M.g.userData.spark); } }
-  function start() { M.on = true; S.mole = Object.assign(S.mole || {}, { out: true, on: false, haul: false }); M.st = 'follow'; M.cool = 0.5; if (Explore.on) { ensure(); if (!M.pos) spawnNear(); M.g.visible = true; } bar(); if (typeof save === 'function') save(); return true; }
-  function stop() { M.on = false; M.haul = false; S.mole = Object.assign(S.mole || {}, { out: false, on: false, haul: false }); for (const id in M.carry) if (Craft.add('bag', id, M.carry[id])) delete M.carry[id]; /* full: she keeps the undelivered load; never to the vault by itself */ M.st = 'off'; M.path = null; if (M.g) { M.g.visible = false; M.g.userData.spark.visible = false; } M.pos = null; bar(); if (typeof save === 'function') save(); return true; }
+  function start() { M.on = true; S.mole = Object.assign(S.mole || {}, { out: true, on: false, haul: false }); M.st = 'follow'; M.cool = 0.5; if (Explore.on) { ensure(); if (!M.pos) spawnNear(); M.g.visible = true; } bar(); if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion('mole'); if (typeof save === 'function') save(); return true; }
+  function stop() { M.on = false; M.haul = false; S.mole = Object.assign(S.mole || {}, { out: false, on: false, haul: false }); for (const id in M.carry) if (Craft.add('bag', id, M.carry[id])) delete M.carry[id]; /* full: she keeps the undelivered load; never to the vault by itself */ M.st = 'off'; M.path = null; if (M.g) { M.g.visible = false; M.g.userData.spark.visible = false; } M.pos = null; bar(); if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion(null); if (typeof save === 'function') save(); return true; }
   // hauling is a task she gives it (Haul button), never automatic, never restored from a save; Stop hands the load back and it just follows
   function task() { if (!M.on) start(); M.haul = true; M.cool = 0; if (typeof toast === 'function') toast('🐾 Mole: hauling your backpack to the vault'); bar(); return true; }
   function untask() { M.haul = false; M.task = null; M.fetch = null; for (const id in M.carry) if (Craft.add('bag', id, M.carry[id])) delete M.carry[id]; if (M.st !== 'off') M.st = 'follow'; M.path = null; if (M.g) M.g.userData.spark.visible = false; bar(); return true; }
@@ -125,6 +125,8 @@ const Mole = (() => {
     Explore.tick = (dt) => { t0(dt); try { tick(dt); bubbleTick(); } catch (e) { console.error(e); } };
     const tp0 = Explore.tap; Explore.tap = (sx, sy, ...r) => { if (Explore.on && moleHit(sx, sy)) { bubble(true); return 'mole'; } if (M.bub != null) bubble(false); return tp0(sx, sy, ...r); };
     Explore.exit = (...a) => { const r = x0(...a); if (M.g) { M.g.visible = false; M.g.userData.spark.visible = false; } if (M.st === 'toTether' || M.st === 'deposit') { /* left mid-trip: the load still reaches the vault */ deliver(); M.st = M.on ? 'follow' : 'off'; } M.pos = null; return r; };
-    Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { M.haul = false; S.mole = Object.assign({ out: true }, S.mole || {}, { on: false, haul: false }); if (!M.on && S.mole.out !== false) { M.on = true; M.st = 'follow'; M.cool = 0.5; } bar(); } return r; }; }
+    Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { M.haul = false; S.mole = Object.assign(S.mole || {}, { on: false, haul: false });
+      const want = (typeof Equip !== 'undefined' && Equip.companionOn) ? Equip.companionOn('mole') : S.mole.out !== false;
+      S.mole.out = !!want; if (want) { if (!M.on) { M.on = true; M.st = 'follow'; M.cool = 0.5; } } else if (M.on) stop(); bar(); } return r; }; }
   return { M, SC, tethers, flowCheck, flowFix, setTask, moleHit, bubble, openScreen, start, stop, task, untask, get haul() { return M.haul; }, tick, build, nearestTether, routes, haulN, get on() { return M.on; } };
 })();

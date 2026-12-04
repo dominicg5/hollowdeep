@@ -148,10 +148,10 @@ nav#tabs button .dot{position:absolute;top:2px;right:24%;width:8px;height:8px;bo
 #city.hidden{display:none}
 /* (t584u) the Character tab's own stage: the map's play HUD (in #cityWrap) steps aside; the pickaxe viewer (preview only) */
 body.cvSolo #cityWrap{display:none}
-/* (t793u) the player Character tab (#charWrap.me): the Character view without its options - Art's equipment slots (src/equip.js), left Tool 1 / Tool 2 / Tether, right 3 pets + Backpack */
+/* (t793u / t979u) the player Character tab (#charWrap.me): the Character view without its options - Art's equipment slots (src/equip.js), left Tool 1 / Tool 2 / Tether, right Pet (the Mole) + 3 beast slots + Backpack */
 #meEq{display:none}#charWrap.me #meEq{display:block;position:absolute;inset:0;z-index:3;pointer-events:none}
 #charWrap.me #pvBtn,#charWrap.me #swAtk,#charWrap.me #pvPanel,#charWrap.me #charSex,#charWrap.me #charAnim,#charWrap.me #charClimb,#charWrap.me #charEquip,#charWrap.me #charPick,#charWrap.me #ledgeCtl,#charWrap.me #ledgeHome,#charWrap.me #homeCtl,#charWrap.me #ledgeInfo,#charWrap.me #treeBack,#charWrap.me #treeInfo{display:none!important}
-#meEq .meCol{position:absolute;display:flex;flex-direction:column;align-items:center;gap:22px;--ms:clamp(58px,18.5vw,84px)}#meEq .meL{left:8px;top:clamp(140px,25%,230px)}#meEq .meR{right:8px;top:clamp(120px,21%,200px);gap:20px}
+#meEq .meCol{position:absolute;display:flex;flex-direction:column;align-items:center;gap:22px;--ms:clamp(58px,18.5vw,84px)}#meEq .meL{left:8px;top:clamp(140px,25%,230px)}#meEq .meR{right:8px;top:clamp(96px,16%,170px);gap:14px}
 #meEq .meSlot,#meEq .meBag{pointer-events:auto;position:relative;width:var(--ms,72px);height:var(--ms,72px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}#meEq .meSlot:active,#meEq .meBag:active{transform:scale(.96)}
 #meEq .meArt{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(40,20,8,.45))}#meEq .meIco{position:absolute;inset:18%;display:flex;align-items:center;justify-content:center;pointer-events:none}#meEq .meIco>*{max-width:100%;max-height:100%;transform:scale(1.25)}
 #meEq .meLab{position:absolute;left:50%;top:-17px;transform:translateX(-50%);white-space:nowrap;font:700 10px Georgia,serif;color:#3a2212;background:#f3dfb2;border:1px solid #a87b3c;border-radius:9px;padding:1px 8px;pointer-events:none}/* (t800u) every slot's label above its box, Tool 2 too */#meEq .meL{gap:40px}
