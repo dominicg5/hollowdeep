@@ -3918,7 +3918,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     else { const u = Math.min(1, A.t / (CL.flashIn || 0.5)); HM.fade = 1 - ss(0, 1, u); if (u >= 1) { G = st.gnd; G.y = 0; delete G.hy; G.obs = down ? HM.bsM.obs : HM.obs; HM.anim = null; HM.fade = 0; HM.fadeCol = null; Basement.emit(A.to, 'arrive', false); } } }
   function bsCam(cf) { return cf; }
   function bsFrame(dt, o) { const M = HM.bsM; camPose(bsCam(sceneFollow('home', dt)), o.d, o.tilt || 0, o.az, 1, HM.bsIn); HM.tgt = st.camLook; if (st.homeCam) st.homeCam(cam);
-    for (const c of HM.g.children) if (c !== M.g && c.visible) { c.visible = false; (HM.bsHid || (HM.bsHid = new Set())).add(c); } homeLights(false); occFade(null, dt); if (st.gnd) bsKey(st.gnd); Basement.tickMeadow(M, HM.t || 0, st.gnd); }
+    for (const c of HM.g.children) if (c !== M.g && c.visible) { c.visible = false; (HM.bsHid || (HM.bsHid = new Set())).add(c); } homeLights(false); occFade(null, dt); if (st.gnd) bsKey(st.gnd); Basement.tickMeadow(M, HM.t || 0, st.gnd); if (typeof BasementPets !== 'undefined') BasementPets.tick(M, dt, st.gnd); }
   function homeTick(dt) { const A = HM.anim, G = st.gnd; HM.t = (HM.t || 0) + dt; iaHome(); iaTick(dt); smithTick(dt); globeTick(dt); skillRoomTick();
     // fade transition (0.32 s out, switch scenes, 0.32 s in); the door leaf stays shut
     if (A && A.k === 'bs') bsAnim(A, dt); else if (A) { A.t += dt; if (A.k === 'fade') { const F = 0.32; if (A.t >= F && !A.sw) { A.sw = true; setHomeMode(A.to); HM.anim = A; } HM.fade = A.t < F ? ss(0, F, A.t) : 1 - ss(F, 2 * F, A.t); if (A.t >= 2 * F) { HM.anim = null; HM.fade = 0; } } }
