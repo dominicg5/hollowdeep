@@ -98,21 +98,36 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const h = R.sites.hollow_rim;
   ok(h && h.standWalk >= 1 && h.standReach >= 1 && h.lipFrac >= 0.10 && h.lipFrac < 0.85, 'Hollow rim has a walkable, reachable west approach; the rest of the 10 m ring is the Lumen Tree roots\' footprint (lip ' + (h && +(h.lipFrac * 100).toFixed(0)) + '%, stands ' + (h && h.standReach) + '/12)');
   ok(R.slide && R.slide.fell === 0 && R.slide.minSd >= 0, 'a slide toward Emberwound\'s opening never enters it (min ' + (R.slide && R.slide.minSd) + ' m outside the edge)');
-  const pins = await p.evaluate(() => {
+  const map = await p.evaluate(() => {
     const L = ExMap.labels();
+    const B = ExMap.baseImage(), C = Explore.C, R = Explore.REG, K = B.K;
+    const g = B.cv.getContext('2d');
+    const sample = (x, y) => { const i = Math.floor((x - R.X0) / (C * K)), j = Math.floor((y - R.Y0) / (C * K)); const d = g.getImageData(i, j, 1, 1).data; return [d[0], d[1], d[2]]; };
+    const dark = (c) => c[0] < 40 && c[1] < 36 && c[2] < 48;
+    const sites = {};
+    for (const s of FishSites.list()) {
+      const mid = sample(s.x, s.y);
+      const inside = s.kind === 'sinkhole'
+        ? sample(s.x + s.r * FishSites.WS * 0.4, s.y)
+        : sample(s.x + s.ux * s.len * FishSites.WS * 0.1, s.y + s.uy * s.len * FishSites.WS * 0.1);
+      const lip = s.kind === 'sinkhole'
+        ? sample(s.x + (s.r + s.lip * 0.6) * FishSites.WS, s.y)
+        : sample(s.x + s.uy * (s.wid / 2 + s.lip * 0.6) * FishSites.WS, s.y - s.ux * (s.wid / 2 + s.lip * 0.6) * FishSites.WS);
+      sites[s.id] = { mid, inside, lip, midDark: dark(mid), inDark: dark(inside), lipDark: dark(lip) };
+    }
     return {
-      all: L.map((q) => ({ t: q.t, k: q.k, x: +q.x.toFixed(1), y: +q.y.toFixed(1) })),
-      fish: (FishSites.pins ? FishSites.pins() : []).map((q) => ({ id: q.id, t: q.t, k: q.k, x: q.x, y: q.y }))
+      labels: L.map((q) => ({ t: q.t, k: q.k })),
+      sites,
+      fishLabel: L.some((q) => q.k === 'fish' || /sinkhole|Hollow rim crevice|Emberwound|Hushwood|Mirrorlake/i.test(q.t))
     };
   });
-  const fishLabs = pins.all.filter((q) => q.k === 'fish');
-  ok(pins.fish.length === 4 && fishLabs.length === 4, 'ExMap pins the four fishing sites from the table (' + fishLabs.map((q) => q.t).join(', ') + ')');
-  for (const s of pins.fish) {
-    const lab = fishLabs.find((q) => q.t === s.t);
-    ok(!!lab && Math.abs(lab.x - s.x) < 0.6 && Math.abs(lab.y - s.y) < 0.6, s.id + ' pin uses the table name at the site (' + (s.t) + ')');
+  ok(!map.fishLabel, 'fishing sites are not pinned or labelled on the 2D map (' + map.labels.filter((q) => q.k === 'fish').map((q) => q.t).join(', ') + ')');
+  ok(!map.labels.some((q) => q.k === 'city' || /Colossus/.test(q.t)), 'Colossus pin is off the 2D map');
+  ok(!map.labels.some((q) => q.k === 'ss' || /portaledge/i.test(q.t)), 'old Silverseam portaledge pin is off the 2D map');
+  for (const id of ['emberwound', 'hushwood', 'mirrorlake_docks', 'hollow_rim']) {
+    const s = map.sites[id];
+    ok(s && s.midDark && s.inDark && !s.lipDark, id + ' opening is drawn as a crevice hole on the 2D map, lip stays ground (' + JSON.stringify(s) + ')');
   }
-  ok(!pins.all.some((q) => q.k === 'city' || /Colossus/.test(q.t)), 'Colossus pin is off the 2D map');
-  ok(!pins.all.some((q) => q.k === 'ss' || /portaledge/i.test(q.t)), 'old Silverseam portaledge pin is off the 2D map');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   await b.close(); process.exit(fails ? 1 : 0);

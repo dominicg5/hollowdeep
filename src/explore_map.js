@@ -22,17 +22,18 @@ const ExMap = (() => {
         else { const t = Math.max(0, Math.min(1, (hk - h0) / (h1 - h0 || 1))); c = [96 + t * 60, 86 + t * 56, 80 + t * 56].map((v) => v * (0.55 + 0.45 * sh)); if ((i + j) % 6 === 0) c = c.map((v) => v * 0.85); } }
       if (r <= cr && typeof FORGE !== 'undefined' && FORGE.mapTint) { const t = FORGE.mapTint(x, y, c); if (t) c = t; } /* (Dominic t565u) his volcano: lava, cone, charred ground */
       D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
-    g.putImageData(img, 0, 0); return (st.base = { cv, bw, bh, K }); }
+    g.putImageData(img, 0, 0);
+    if (typeof FishSites !== 'undefined' && FishSites.fillMap) { const toS = (x, y) => [(x - R.X0) / (C * K), (y - R.Y0) / (C * K)]; FishSites.fillMap(g, toS); } // fishing-site openings, true shape, in the Crevice colour
+    return (st.base = { cv, bw, bh, K }); }
   // ---- view transform (world <-> screen)
   const W2S = (x, y) => { const v = st.view; return [(x - v.cx) * v.s + v.W / 2, (y - v.cy) * v.s + v.H / 2]; }, S2W = (sx, sy) => { const v = st.view; return [(sx - v.W / 2) / v.s + v.cx, (sy - v.H / 2) / v.s + v.cy]; };
-  // static 2D map pins (Explore.places ids). The Colossus town pin is left off (the place and the orb teleport stay). The old Silverseam portaledge pin is left off too: "paarledge" was read as that typo, and that hanging-camp pin is the stale ledge-style mark on this map; the climb, the camp, and the tether still exist.
+  // static 2D map pins (Explore.places ids). The Colossus town pin is left off (the place and the orb teleport stay). The old Silverseam portaledge pin is left off too: "paarledge" was read as that typo, and that hanging-camp pin is the stale ledge-style mark on this map; the climb, the camp, and the tether still exist. The four fishing openings are drawn as crevice holes, not as pins.
   const PLACE_PINS = [
     { id: 'ledge', t: '🏠 Your Ledge', k: 'home' },
     { id: 'tree', t: '🌳 Lumen Tree', k: 'tree' },
   ];
   function labels() { const L = [], P = Explore.places(), by = (id) => P.find((q) => q.id === id);
     for (const p of PLACE_PINS) { const q = by(p.id); if (q) L.push({ x: q.ox, y: q.oy, t: p.t, k: p.k }); }
-    if (typeof FishSites !== 'undefined' && FishSites.pins) for (const p of FishSites.pins()) L.push(p);
     if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind }); // every tether end, by its (renamable) name; kind picks the marker
     if (typeof Mosby !== 'undefined' && Mosby.MS && Mosby.MS.trip && Mosby.MS.at) L.push({ x: Mosby.MS.at.x, y: Mosby.MS.at.y, t: Mosby.MS.trip.done ? '🏠 Your house (on Mosby\'s cousin)' : '🏠 Your house, on the move', k: 'tort' });
     if (typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.at) L.push({ x: Mosby.GM.at.x, y: Mosby.GM.at.y, t: '🐢 Mosby', k: 'mosby' }); // the giant tortoise, where he is now (tap: walk to him)
@@ -44,6 +45,7 @@ const ExMap = (() => {
     const line = (pts, w, col, dash) => { g.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = W2S(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.lineWidth = w; g.strokeStyle = col; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); };
     g.lineCap = g.lineJoin = 'round';
     for (const c of W.cracks || []) line(c.pts, Math.max(1.2, 30 * v.s), 'rgba(12,8,16,.85)'); // crevices
+    if (typeof FishSites !== 'undefined' && FishSites.fillMap) FishSites.fillMap(g, (x, y) => W2S(x, y), 'rgba(12,8,16,.92)'); // the four fishing openings, true circle / slot, same crevice ink as the legend
     const PW = Math.max(1.4, Math.min(4, 22 * v.s));
     if (M3.VR) for (const [, , Pv] of M3.VR.list) { line(Pv, PW + 1.6, 'rgba(70,48,24,.55)'); line(Pv, PW, '#e2c890'); } // the two remaining route treads (the E-basin rock scramble, the forge switchback)
     for (const Bq of Explore.BRIDGES) { if (!Bq.a || Bq.a[0] > 1e6) continue; line([Bq.a, Bq.b], PW + 2.4, 'rgba(70,48,24,.75)'); line([Bq.a, Bq.b], PW + 0.6, '#c9a46a'); } // bridges: a plank-toned stretch
@@ -66,8 +68,8 @@ const ExMap = (() => {
     // ore spots: a small crystal per cluster (copper orange, tin silver-blue, coal black); cliff veins get a dashed ring (seen, not yet minable)
     if (Explore.oreSpots) { const r = Math.max(16, Math.min(28, v.s * 90)); for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
     }
-    const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus', fish: 'map_poi' };
-    g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, 36)) || (L.k === 'fish' && pin(g, x, y, '🕳️', '#3d5a4a')); const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? 40 : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? 40 : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? 27 : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
+    const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus' };
+    g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, 36)) ; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? 40 : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? 40 : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? 27 : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
     const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, 40)) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
     chip(); }
   // ---- ETA: walk / run pace on the ground, the Climbing Pick grade's pace on climb pitches (3D length), deck = ground

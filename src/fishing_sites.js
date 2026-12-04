@@ -5,7 +5,7 @@
    (z is the map's y). Each site carries a fishing-spot id and its own PLACEHOLDER fish table; the skill itself is not built here.
    The map layers read this one table: the ground is cut over every opening and a rock shaft drops into darkness (map3d crevMask / buildCrevices), the walk
    grid blocks the opening and keeps the lip walkable (explore.js build), she cannot step in (collide), scenery stays off the opening and its lip, and the
-   2D map (ExMap) pins each site by its table name.
+   2D map (ExMap) fills each opening in the map's crevice colour at its true circle or slot. The sites are not pinned.
    CITY.crevices stays false: nothing here brings the old crack overlay back, and nothing here is part of world generation (no rnd() is drawn).
    ===================================================================== */
 const FishSites = (() => {
@@ -53,8 +53,9 @@ const FishSites = (() => {
       x = sx + ox * hw; y = sy + oy * hw; out.push({ x, y, ox, oy, sx, sy }); } return out; }
   // paints every opening (red) into the ground-cut mask's 2D context (the map3d crevMask transform is already set; world units) - a hair inside the edge, like the cracks
   function paint(g, x0, y0, S) { g.fillStyle = '#f00'; for (const s of TABLE) { if (s.x + s.reach < x0 - 200 || s.x - s.reach > x0 + S + 200 || s.y + s.reach < y0 - 200 || s.y - s.reach > y0 + S + 200) continue; const o = outline(s, s.kind === 'slot' ? 96 : 72); g.beginPath(); o.forEach((p, i) => { const x = p.sx + p.ox * (s.hw - 1.2), y = p.sy + p.oy * (s.hw - 1.2); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); } }
+  // the pull-out 2D map (ExMap): fill each opening in the map's crevice colour, at the table's true circle or slot (a hair inside the lip, same as the ground cut)
+  const CREV_FILL = '#0c0810';
+  function fillMap(g, toS, col) { g.fillStyle = col || CREV_FILL; for (const s of TABLE) { const o = outline(s, s.kind === 'slot' ? 96 : 72); g.beginPath(); o.forEach((p, i) => { const x = p.sx + p.ox * (s.hw - 1.2), y = p.sy + p.oy * (s.hw - 1.2); const q = toS ? toS(x, y) : [x, y]; i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); } }
   const list = () => TABLE.slice(), get = (id) => byId.get(id) || bySpot.get(id) || null, fish = (id) => { const s = get(id); return s ? s.fish.slice() : []; };
-  // 2D map pins (ExMap): one row per site, names from this table, same disc-and-label style as the other key places
-  const pins = () => TABLE.map((s) => ({ id: s.id, x: s.x, y: s.y, t: '🕳️ ' + s.name, k: 'fish' }));
-  return { WS, TABLE, GUARD_M, list, get, fish, pins, spotId: (id) => { const s = get(id); return s ? s.spot : null; }, edge, at, hit, inOpening, push, nav, stand, outline, paint, sd };
+  return { WS, TABLE, GUARD_M, list, get, fish, fillMap, CREV_FILL, spotId: (id) => { const s = get(id); return s ? s.spot : null; }, edge, at, hit, inOpening, push, nav, stand, outline, paint, sd };
 })();
