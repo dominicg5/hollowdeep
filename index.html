@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='af0d021c';
+<script>window.HD_BUILD='10263a09';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build af0d021c</div>
-<script src="assets/vendor/three.min.js?v=af0d021c"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 10263a09</div>
+<script src="assets/vendor/three.min.js?v=10263a09"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -9341,7 +9341,7 @@ diffuseColor *= sdc;
   function buildModelScene() { if (!MD || !scene) return;
     for (const s2 of IM.all) for (const m of s2.meshes.concat(s2.ns ? [s2.ns] : [])) { scene.remove(m); m.geometry.dispose(); } IM.all = []; IM.homes = []; IM.trees = []; for (const G of MG.values()) if (G.mesh) { scene.remove(G.mesh); G.mesh.geometry.dispose(); } MG.clear();
     PR.box = []; PR.cyl = []; PR.lamp = []; PR.smoke = []; PR.glow = [];
-    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof rampHit === 'function' && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && rampHit(o.x, o.z, k.startsWith('t_') ? 60 : 20)) return; /* (t782u) nor the plateau ramps */ if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FishSites !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && FishSites.hit(o.x, o.z, k.startsWith('t_') ? 40 : 14)) return; /* nor a fishing site's opening and lip (trees stand a trunk's width back) */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
+    const byKey = {}; const onR = typeof GRAND !== 'undefined' && GRAND.onRamp; const push = (k, o) => { if (onR && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && GRAND.onRamp(o.x, o.z, k.startsWith('t_') ? 150 : 70)) return; if (typeof rampHit === 'function' && !o.edge && !/^(h\d|h_|home)|P\d+$/.test(k) && rampHit(o.x, o.z, k.startsWith('t_') ? 60 : 20)) return; /* (t782u) nor the plateau ramps */ if (typeof Town !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && Town.hit(o.x, o.z, k.startsWith('t_') ? 30 : 8)) return; /* nor the beginner town's */ if (typeof FishSites !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && FishSites.hit(o.x, o.z, k.startsWith('t_') ? 40 : 14)) return; /* nor a fishing site's opening and lip (trees stand a trunk's width back) */ if (typeof FishDocks !== 'undefined' && !/^(h\d|h_|home)|P\d+$/.test(k) && FishDocks.hit(o.x, o.z, k.startsWith('t_') ? 40 : 14)) return; /* nor a fishing dock's bank */ if (typeof FORGE !== 'undefined' && k.startsWith('t_') && FORGE.clear(o.x, o.z, 0)) return; /* every tree off the Volcanic Forge's scorched oval (whatever placed it) */ /* the walk-in caves keep their footprint clear */ (byKey[k] || (byKey[k] = [])).push(o); }; // option B ramps stay clear of trees, rocks and props
     W.homes.forEach((h, i) => { const tier = tierOf(h); let key = HOUSE_KIT.keyFor(tier, hash1(i * 3.71 + 0.3)), w = homeW(h, tier) * 0.95 * (1 + 0.06 * (tier % 2)), rot = (h.isPlayer ? 0.4 : hash1(i * 7.13 + 1) * TAU);
       if (h.isPlayer && /^h\d/.test(key) && HOUSE_KIT.variant) { const pk = key + 'P' + Math.round(w * 10); if (!MD[pk]) { const raw = HOUSE_KIT.variant(key, 1), d0 = raw.doors[0]; MD[pk] = d0 ? HOUSE_KIT.variant(key, HOUSE_KIT.DOOR_H / (d0.h * w), true) : raw; } key = pk; } // the player's larger home: its door still the one world size
       h._rot = rot; h._key = key; h._w = w; if (h.away) return; /* on Mosby's back: the plot stands empty */ const y = homeElev(h); push(key, { x: h.x, y: y - (h.elev != null ? 0 : 2), z: h.y, rot, s: w, c: h.isPlayer ? [1.05, 1, 0.95] : tintFor(i + 1, 1 + (tier % 2)), lum: lumAt(h.x, h.y) * 0.9, h }); yardProps(h, i, key, w); });
@@ -9539,6 +9539,7 @@ diffuseColor *= sdc;
     const sky = tmpC.copy(cDay).lerp(cNight, night); scene.background.copy(sky); scene.fog.color.copy(sky);
     scene.fog.near = D * 1.4 + 1500; scene.fog.far = D * 5 + 12000;
     if (typeof CreviceMist !== 'undefined') CreviceMist.tick({ scene, camera, sky, night, meshH, hollowR, sunDir, sunCol: sun.color }); // the Hollow's mist sheets (src/crevice_mist.js)
+    if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
     // the Hollow: the great light (day values only - no night cycle)
     // Lumen: a rich pulse that drifts between warm gold and soft teal (tone-mapped, so it never clips to white)
     const hue = 0.5 + 0.5 * Math.sin(t * 0.23), LC = tmpL.setRGB(1.0, 0.58, 0.16).lerp(tmpT.setRGB(0.35, 0.9, 0.85), hue * 0.55 * (0.35 + 0.65 * night));
@@ -13598,6 +13599,189 @@ const CreviceMist = (() => {
     for (const s of sheets) { const u = s.m.uniforms; u.uT.value = T; u.uLit.value.copy(tc.lit); u.uShade.value.copy(tc.shade); u.uWarm.value.copy(tc.warm); u.uTint.value.setRGB(dim, dim, dim + 0.04 * night); if (o.sunDir) u.uSun.value.copy(o.sunDir); } }
   const band = () => { const q = C.LAYERS.map((L, i) => ({ id: L.id, base: sheets[i] ? sheets[i].y0 : C.PIT_TOP - L.d * C.PIT_DEPTH, top: sheets[i] ? sheets[i].maxY : layerMaxY(L) })); return { rim: C.PIT_TOP, safeTop: C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M, layers: q, seaBase: q[0].base, seaTop: q[0].top, cloudTop: Math.max(...q.map((x) => x.top)) }; };
   return { tick, setEnabled: (b) => { on = !!b; if (grp) grp.visible = on && grp.visible; }, get enabled() { return on; }, cfg: C, band, surfaceY, info: () => ({ built, on, sheets: sheets.length, visible: !!(grp && grp.visible), ys: sheets.map((s) => Math.round(s.y0)), maxYs: sheets.map((s) => Math.round(s.maxY)) }), get group() { return grp; }, get sheets() { return sheets; } };
+})();
+/* =====================================================================
+   FISHING DOCKS (Dominic 4 Dec, approved via Art: "3 of these docks going out into the Hollow crevice, equal distance apart"). Three weathered timber piers
+   round the Hollow rim, 120 deg apart, each starting on a dirt-and-grass bank with grey rocks and reaching out over the drop toward the centre, from Art's approved
+   concept (fishing_dock_v4_1_hero): a plank walkway, a wide stair up to a high square main deck (barrel, crate, coiled rope), a second stair down to a
+   lower side deck, thick square posts with X cross-bracing dropping into the clouds, moss and hanging vines, glowing lantern posts, and a teal glow rising through the cloud.
+   Every number is in DOCKS_CFG below (local metres: u = out from the rim toward the Hollow centre, v = sideways, y = up from the walkway).
+   The docks are WALKABLE: Explore asks FishDocks.deckAt(x, y) for the deck height (hAt), FishDocks.nav() paints the walkway, stairs and decks into the walk grid (the bank end
+   lies on the rim's own walkable ground, so it joins the rim walk), FishDocks.cols() are invisible collision circles along the old rail line (she cannot step off; the visible railing is off), and FishDocks.hit() keeps trees, rocks and ore
+   off the footprint. Look and cost: one merged wood mesh, one foliage mesh, one lantern mesh and a few glow sprites per dock (about 8k triangles each), no lights, built lazily
+   when the camera is near (FishDocks.tick, once per frame from M3.render) and hidden when it is far. The Lumen Tree (CREVICE_MIST_CFG.KEEP) is far from all three: DOCKS_CFG.KEEP
+   checks it. Public API: tick(o), deckAt(x, y), nav(cls, h, nx, ny, REG, C), cols(), hit(x, y, pad), list(), info(), CFG.
+   ===================================================================== */
+const DOCKS_CFG = {
+  ON: true,
+  M: 6.35,                    // map units per metre
+  COUNT: 3, START_DEG: 32,    // dock k stands at START_DEG + k * 360 / COUNT degrees round the Hollow: 120 deg apart; 32 / 152 / 272 clear of every house, the Lumen Tree's trunk and every one of its roots
+  KEEP: { TREE_MIN_U: 1400, ROOT_MIN_U: 300, HOME_MIN_U: 260 }, // the closest a dock may come to the Heartwood's trunk and to a house (map units); test/docks.js checks both
+  BUILD_R: 4200, SHOW_R: 6500, // map units: built when the camera is nearer than BUILD_R to a dock, hidden past SHOW_R
+  NAV_PAD: 0.3,           // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
+  DECK_T: 0.3, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
+  POST_BOTTOM_Y: 845,         // world height the posts end at (inside the cloud sea: CreviceMist sea top ~ 834)
+  // the walkable parts (local metres). deck = level; stair = a ramp along `axis` from h[0] to h[1] (visible steps, walked as a smooth ramp). rim = the rim line, u = 0.
+  PARTS: [
+    { id: 'apron', kind: 'stair', u: [-18, -14],  v: [-2.3, 2.3], h: [-0.3, 0], axis: 'u', steps: 3 },
+    { id: 'walk',  kind: 'deck',  u: [-14, 12],   v: [-2.3, 2.3], h: [0, 0] },
+    { id: 'stair', kind: 'stair', u: [12, 18],    v: [-2.9, 2.9], h: [0, 2.6], axis: 'u', steps: 12 },
+    { id: 'main',  kind: 'deck',  u: [18, 27.5],  v: [-4.5, 4.5], h: [2.6, 2.6] },
+    { id: 'side',  kind: 'stair', u: [21.4, 26.2], v: [4.5, 9.5],  h: [2.6, 0.3], axis: 'v', steps: 10 },
+    { id: 'low',   kind: 'deck',  u: [20, 28],    v: [9.5, 15],   h: [0.3, 0.3] },
+  ],
+  PATH: { u: [-36, -16], w: 4.2 }, // the dirt track across the bank to the walkway's foot
+  SHOW_RAILS: false,          // Dominic 4 Dec 13:40 CST: "Docks look good but remove the railing". The RAILS polylines stay as invisible collision so she cannot walk off.
+  RAIL_H: 1.05, RAIL_POST_STEP: 2.4, // m: post height and spacing, used only when SHOW_RAILS is on
+  RAIL_COL_R: 0.3, RAIL_COL_STEP: 0.45, // m: invisible collision circles along each RAILS polyline (radius, spacing)
+  // edge polylines of [u, v] (height follows the part under them; gaps are the stair mouths). Used for collision, moss and vines; drawn only if SHOW_RAILS.
+  RAILS: [
+    [[-17.6, -2.3], [12, -2.3]], [[-17.6, 2.3], [12, 2.3]], [[12, -2.3], [12, -2.9]], [[12, 2.3], [12, 2.9]],
+    [[12, -2.9], [18, -2.9]], [[12, 2.9], [18, 2.9]],
+    [[18, -4.5], [18, -2.9]], [[18, 2.9], [18, 4.5]],
+    [[18, -4.5], [27.5, -4.5]], [[27.5, -4.5], [27.5, 4.5]], [[27.5, 4.5], [26.2, 4.5]], [[21.4, 4.5], [18, 4.5]],
+    [[21.4, 4.5], [21.4, 9.5]], [[26.2, 4.5], [26.2, 9.5]],
+    [[20, 9.5], [21.4, 9.5]], [[26.2, 9.5], [28, 9.5]], [[20, 9.5], [20, 15]], [[20, 15], [28, 15]], [[28, 15], [28, 9.5]],
+  ],
+  // support posts [u, v] (square timbers, top just under the deck, bottom in the cloud), X-braced to every aligned neighbour within BRACE_SPAN
+  POSTS: [[3, -2.1], [3, 2.1], [8, -2.1], [8, 2.1], [12.6, -2.7], [12.6, 2.7], [15.2, -2.7], [15.2, 2.7],
+          [18.3, -4.2], [18.3, 4.2], [22.8, -4.2], [22.8, 4.2], [27.2, -4.2], [27.2, 4.2],
+          [20.4, 9.9], [27.6, 9.9], [20.4, 14.6], [27.6, 14.6], [21.6, 7.1], [26, 7.1]],
+  POST_W: 0.7, BRACE_W: 0.26, BRACE_SPAN: 5.6, BRACE_DEPTHS: [2.6, 11, 22, 36, 54], // m below the deck for each X-brace level
+  // lantern posts as in fishing_dock_v4_1_hero: four short thick posts with a pyramid cap and a glowing lamp. They stand on the bank grass and inset on the decks, not on a rail (Art, 4 Dec: drop the lamp posts that sat on the railings).
+  LAMPS: [[-16.2, -3.9], [26.6, -3.7], [19.0, 3.7], [26.6, 13.9]], // bank grass left of the walkway foot; main deck far-left corner; main deck near-right corner; lower deck far-outer corner
+  LAMP: { w: 0.58, h: 1.22, box: 0.36, boxH: 0.44, capW: 0.64, capH: 0.40, glow: 1.48, colR: 0.32 }, // m: post size/height, lantern box, pyramid cap, glow height, collision radius
+  PROPS: { barrel: [26.3, -3.2], crate: [26.3, -1.7], rope: [24.0, -2.4] },
+  MOSS: { patches: 64, vines: 88, vineLen: [1.6, 5.2], seed: 11 },
+  GLOW: { colour: [0.12, 0.85, 0.72], depths: [12, 26, 44, 66, 92], size: [34, 48, 64, 84, 110], op: [0.85, 0.8, 0.7, 0.55, 0.4] }, // teal sprites under the deck, metres below it
+  COL: { wood: [0.60, 0.47, 0.31], post: [0.42, 0.33, 0.25], dark: [0.28, 0.22, 0.17], moss: [0.31, 0.46, 0.17], dirt: [0.18, 0.125, 0.075], rock: [0.21, 0.21, 0.21], mist: [0.78, 0.86, 0.93], rope: [0.72, 0.6, 0.38], lamp: 0xffd88a, tealUnder: [0.1, 0.5, 0.45] },
+  ROCKS: [[-17.5, 4.4, 1.7], [-14.5, -4.8, 1.2], [-22, -3.8, 1.9], [-12, 6, 1.0], [-26, 3.6, 1.3]], // [u, v, size m]: grey boulders on the bank
+};
+const FishDocks = (() => {
+  const C = DOCKS_CFG, WS = C.M, TAU = Math.PI * 2;
+  let D = null, root = null, tris = 0, mats = null, built = 0, lastNight = 0;
+  // ---- placement: each dock's rim point, axes and base height, resolved once the world exists
+  function ensure() { if (D) return D; if (typeof hollowR !== 'function' || typeof W === 'undefined' || !W || !W.hTerms || typeof M3 === 'undefined' || !M3.meshH) return null;
+    D = []; for (let k = 0; k < C.COUNT; k++) { const deg = C.START_DEG + k * 360 / C.COUNT, a = deg * Math.PI / 180, R = hollowR(a), d = { k, id: 'dock' + (k + 1), deg, a, ox: Math.cos(a) * R, oy: Math.sin(a) * R, Ux: -Math.cos(a), Uy: -Math.sin(a), Vx: Math.sin(a), Vy: -Math.cos(a) };
+      let g = -1e9; for (let u = -18; u <= 2; u += 1) for (let v = -2.4; v <= 2.4; v += 1.2) g = Math.max(g, M3.meshH(d.ox + (d.Ux * u + d.Vx * v) * WS, d.oy + (d.Uy * u + d.Vy * v) * WS));
+      d.h0 = g + C.BANK_LIFT * WS; d.cx = d.ox + (d.Ux * 7 + d.Vx * 5) * WS; d.cy = d.oy + (d.Uy * 7 + d.Vy * 5) * WS; d.reach = 34 * WS; D.push(d); }
+    return D; }
+  const world = (d, u, v, y) => [d.ox + (d.Ux * u + d.Vx * v) * WS, d.h0 + (y || 0) * WS, d.oy + (d.Uy * u + d.Vy * v) * WS];
+  const local = (d, x, y) => { const dx = x - d.ox, dy = y - d.oy; return [(dx * d.Ux + dy * d.Uy) / WS, (dx * d.Vx + dy * d.Vy) / WS]; };
+  // height (m, above the dock's base) of a part at local (u, v), or null if outside it; pad shrinks the part
+  function partH(P, u, v, pad) { if (u < P.u[0] + pad || u > P.u[1] - pad || v < P.v[0] + pad || v > P.v[1] - pad) return null; if (P.kind === 'deck') return P.h[0]; const t = P.axis === 'v' ? (v - P.v[0]) / (P.v[1] - P.v[0]) : (u - P.u[0]) / (P.u[1] - P.u[0]); return P.h[0] + (P.h[1] - P.h[0]) * Math.max(0, Math.min(1, t)); }
+  function localH(u, v, pad) { for (const P of C.PARTS) { const h = partH(P, u, v, pad || 0); if (h != null) return h; } return null; }
+  // the same, but eroded: the point must have deck on all sides within pad (the union's outer edge shrinks by pad; seams between parts stay open so the walk grid joins there)
+  function innerH(u, v, pad) { const h = localH(u, v, 0); if (h == null) return null; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) if (localH(u + a * pad, v + b * pad, 0) == null) return null; return h; }
+  // ---- walking: deck height under a point (world units), or null
+  function deckAt(x, y) { if (!C.ON || !D) return null; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y), h = localH(u, v, 0); if (h != null) return d.h0 + h * WS; } return null; }
+  function hit(x, y, pad) { if (!C.ON || !ensure()) return false; pad = pad || 0; const pm = pad / WS; for (const d of D) { if (Math.abs(x - d.cx) > d.reach + 400 + pad || Math.abs(y - d.cy) > d.reach + 400 + pad) continue; const [u, v] = local(d, x, y);
+      for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
+      if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
+  // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
+  function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
+    for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
+    return n; }
+  // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
+  let COLS = null;
+  function cols() { if (COLS) return COLS; if (!C.ON || !ensure()) return []; COLS = []; for (const d of D) { for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.ceil(L / C.RAIL_COL_STEP));
+        for (let q = 0; q <= n; q++) { const t = q / n, [x, , z] = world(d, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, 0); COLS.push({ x, y: z, r: C.RAIL_COL_R * WS, key: 'dockrail' }); } } for (const [u, v] of C.LAMPS) { const [x, , z] = world(d, u, v, 0); COLS.push({ x, y: z, r: C.LAMP.colR * WS, key: 'docklamp' }); } } return COLS; }
+  // ---- geometry: one merged, vertex-coloured mesh per material per dock
+  function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  function mkBuf() { return { p: [], n: [], c: [], uv: [], i: [] }; }
+  function finish(b, mat, name) { if (!b.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = name; m.frustumCulled = true; tris += b.i.length / 3; return m; }
+  const cl = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // a box along p0 -> p1 (world units), cross-section w x t (units), colours c0 at p0 and c1 at p1; uvk = texture repeats per metre
+  function beam(b, p0, p1, w, t, c0, c1, uvk) { const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], L = Math.hypot(dx, dy, dz); if (L < 1e-4) return; const ax = dx / L, ay = dy / L, az = dz / L;
+    let ux = 0, uy = 1, uz = 0; if (Math.abs(ay) > 0.95) { ux = 1; uy = 0; uz = 0; }
+    let sx = uy * az - uz * ay, sy = uz * ax - ux * az, sz = ux * ay - uy * ax; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+    const tx = ay * sz - az * sy, ty = az * sx - ax * sz, tz = ax * sy - ay * sx; c1 = c1 || c0; const hw = w / 2, ht = t / 2, k = uvk || 0.4;
+    const pt = (e, s, q) => { const P = e ? p1 : p0; return [P[0] + sx * hw * s + tx * ht * q, P[1] + sy * hw * s + ty * ht * q, P[2] + sz * hw * s + tz * ht * q]; };
+    // each face: four [e, s, q] corners, its normal, and the extents its uv spans (along the beam, across the face)
+    const F = [[[[0, -1, -1], [0, 1, -1], [1, 1, -1], [1, -1, -1]], [-tx, -ty, -tz], w], [[[0, -1, 1], [1, -1, 1], [1, 1, 1], [0, 1, 1]], [tx, ty, tz], w], [[[0, -1, -1], [1, -1, -1], [1, -1, 1], [0, -1, 1]], [-sx, -sy, -sz], t], [[[0, 1, -1], [0, 1, 1], [1, 1, 1], [1, 1, -1]], [sx, sy, sz], t], [[[0, -1, -1], [0, -1, 1], [0, 1, 1], [0, 1, -1]], [-ax, -ay, -az], 0], [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [ax, ay, az], 0]];
+    for (const [cs, nn, dim] of F) { const o = b.p.length / 3; cs.forEach(([e, s, q], i) => { const P = pt(e, s, q), cc = e ? c1 : c0; b.p.push(P[0], P[1], P[2]); b.n.push(nn[0], nn[1], nn[2]); b.c.push(cc[0], cc[1], cc[2]);
+        if (dim) b.uv.push(e * L / WS * k, (dim === w ? (s + 1) / 2 : (q + 1) / 2) * dim / WS * k); else b.uv.push((s + 1) / 2 * w / WS * k, (q + 1) / 2 * t / WS * k); }); b.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+  // a vertical/axis-aligned box centred at a world point (sizes in units), optional yaw about up
+  function block(b, c, sx, sy, sz, yaw, col, uvk) { const cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), hx = sx / 2 * cs, hz = sx / 2 * sn; beam(b, [c[0] - hx, c[1], c[2] - hz], [c[0] + hx, c[1], c[2] + hz], sz, sy, col, col, uvk); }
+  function pyr(b, c, r, h, col) { const base = [[c[0] - r, c[1], c[2] - r], [c[0] + r, c[1], c[2] - r], [c[0] + r, c[1], c[2] + r], [c[0] - r, c[1], c[2] + r]], pk = [c[0], c[1] + h, c[2]]; for (let i = 0; i < 4; i++) { const p = base[i], q = base[(i + 1) % 4], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = pk[0] - p[0], vy = pk[1] - p[1], vz = pk[2] - p[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const o = b.p.length / 3; for (const P of [p, q, pk]) { b.p.push(P[0], P[1], P[2]); b.n.push(nx, ny, nz); b.c.push(col[0], col[1], col[2]); b.uv.push(0, 0); } b.i.push(o, o + 1, o + 2); } }
+  function cyl(b, c, r, h, seg, col, c2) { const base = b.p.length / 3; c2 = c2 || col; for (let i = 0; i <= seg; i++) { const a = i / seg * TAU, cx = Math.cos(a), sz = Math.sin(a); for (const [yy, cc] of [[0, col], [h, c2]]) { b.p.push(c[0] + cx * r, c[1] + yy, c[2] + sz * r); b.n.push(cx, 0, sz); b.c.push(cc[0], cc[1], cc[2]); b.uv.push(i / seg * 2, yy / h); } }
+    for (let i = 0; i < seg; i++) { const q = base + i * 2; b.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+    const cap = b.p.length / 3; b.p.push(c[0], c[1] + h, c[2]); b.n.push(0, 1, 0); b.c.push(c2[0], c2[1], c2[2]); b.uv.push(0.5, 0.5); for (let i = 0; i < seg; i++) { const a = i / seg * TAU; b.p.push(c[0] + Math.cos(a) * r, c[1] + h, c[2] + Math.sin(a) * r); b.n.push(0, 1, 0); b.c.push(c2[0], c2[1], c2[2]); b.uv.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5); }
+    for (let i = 0; i < seg; i++) b.i.push(cap, cap + 1 + i, cap + 1 + (i + 1) % seg); }
+  function torus(b, c, R, r, n, m, col) { const base = b.p.length / 3; for (let i = 0; i <= n; i++) { const a = i / n * TAU; for (let j = 0; j <= m; j++) { const t = j / m * TAU, cr = R + r * Math.cos(t), nx = Math.cos(a) * Math.cos(t), ny = Math.sin(t), nz = Math.sin(a) * Math.cos(t), k = 0.78 + 0.22 * Math.sin(i * 1.3 + j * 0.9);
+        b.p.push(c[0] + Math.cos(a) * cr, c[1] + r * Math.sin(t), c[2] + Math.sin(a) * cr); b.n.push(nx, ny, nz); b.c.push(col[0] * k, col[1] * k, col[2] * k); b.uv.push(i / n * 4, j / m); } }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = base + i * (m + 1) + j, bb = a + m + 1; b.i.push(a, bb, a + 1, a + 1, bb, bb + 1); } }
+  function tex(kind) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (kind === 'plank') { for (let y = 0; y < 8; y++) { const v = 150 + R() * 70 | 0; g.fillStyle = `rgb(${v},${v * 0.84 | 0},${v * 0.64 | 0})`; g.fillRect(0, y * 16, 128, 16); for (let k = 0; k < 14; k++) { const q = 120 + R() * 120 | 0; g.fillStyle = `rgba(${q},${q * 0.82 | 0},${q * 0.6 | 0},.45)`; g.fillRect(R() * 128, y * 16 + R() * 15, 20 + R() * 60, 1); } g.fillStyle = 'rgba(40,26,14,.7)'; g.fillRect(0, y * 16, 128, 1.5); if (R() < 0.5) { g.fillStyle = 'rgba(40,26,14,.8)'; g.fillRect(R() * 120, y * 16, 1.5, 16); } if (R() < 0.35) { g.fillStyle = 'rgba(50,32,18,.6)'; g.beginPath(); g.ellipse(R() * 128, y * 16 + 8, 3, 2, 0, 0, 7); g.fill(); } } }
+    else if (kind === 'moss') { g.clearRect(0, 0, 128, 128); for (let k = 0; k < 90; k++) { const x = 10 + R() * 108, y = 128 - R() * R() * 110, a = 0.5 + R() * 0.5, c = R() < 0.5 ? [58, 104, 38] : [86, 134, 48]; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.beginPath(); g.ellipse(x, y, 8 + R() * 10, 5 + R() * 6, R() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(30,60,20,.5)'; for (let k = 0; k < 20; k++) g.fillRect(R() * 128, 100 + R() * 28, 2, 4); }
+    else { g.clearRect(0, 0, 128, 128); for (let st = 0; st < 5; st++) { const x0 = 12 + st * 26 + R() * 8; g.strokeStyle = '#2f5a22'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, 0); for (let y = 0; y <= 128; y += 16) g.lineTo(x0 + Math.sin(y * 0.1 + st) * 4, y); g.stroke(); for (let y = 6; y < 128; y += 9) { g.fillStyle = R() < 0.5 ? '#4f8a30' : '#3c7226'; g.beginPath(); g.ellipse(x0 + (R() - 0.5) * 12, y, 5.5, 3.2, R() * 3, 0, 7); g.fill(); } } }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; return t; }
+  function glowTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); return t; }
+  function makeMats() { if (mats) return mats; const gt = glowTex(); mats = { wood: new THREE.MeshLambertMaterial({ map: tex('plank'), vertexColors: true, side: THREE.DoubleSide }), leaf: new THREE.MeshLambertMaterial({ map: tex('vine'), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide }), moss: new THREE.MeshLambertMaterial({ map: tex('moss'), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }), lamp: new THREE.MeshBasicMaterial({ color: C.COL.lamp }), ground: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), gt,
+      glow: (col, op, add) => new THREE.SpriteMaterial({ map: gt, color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: op, blending: add === false ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, fog: false }) }; return mats; }
+  function buildDock(d, meshH) { const g = new THREE.Group(); g.name = d.id; const M = makeMats(), CO = C.COL, r = rng(C.MOSS.seed + d.k * 31), wood = mkBuf(), leaf = mkBuf(), lamp = mkBuf(), gnd = mkBuf(), moss = mkBuf();
+    const WP = (u, v, y) => world(d, u, v, y), TH = C.DECK_T, mist = CO.mist, fade = (c, t) => [c[0] + (mist[0] - c[0]) * t, c[1] + (mist[1] - c[1]) * t, c[2] + (mist[2] - c[2]) * t], jit = (c, a) => { const k = 1 + (r() - 0.5) * a; return [c[0] * k, c[1] * k, c[2] * k]; };
+    // decks and stairs
+    for (const P of C.PARTS) { const w = P.axis === 'v' ? P.u[1] - P.u[0] : P.v[1] - P.v[0], len = P.axis === 'v' ? P.v[1] - P.v[0] : P.u[1] - P.u[0], mid = [(P.u[0] + P.u[1]) / 2, (P.v[0] + P.v[1]) / 2];
+      if (P.kind === 'deck') { const h = P.h[0]; beam(wood, WP(P.u[0], mid[1], h - TH / 2), WP(P.u[1], mid[1], h - TH / 2), (P.v[1] - P.v[0]) * WS, TH * WS, jit(CO.wood, 0.1), null, 0.6);
+        // joists under the deck, a rim beam round it
+        for (let u = P.u[0] + 1; u < P.u[1]; u += 3) beam(wood, WP(u, P.v[0] + 0.1, h - TH - 0.18), WP(u, P.v[1] - 0.1, h - TH - 0.18), 0.28 * WS, 0.3 * WS, CO.dark);
+        for (const v of [P.v[0] + 0.12, P.v[1] - 0.12]) beam(wood, WP(P.u[0], v, h - TH - 0.1), WP(P.u[1], v, h - TH - 0.1), 0.4 * WS, 0.55 * WS, jit(CO.post, 0.1)); }
+      else { const n = P.steps, ax = P.axis; const pt = (t, o, y) => ax === 'u' ? WP(P.u[0] + (P.u[1] - P.u[0]) * t, mid[1] + o, y) : WP(mid[0] + o, P.v[0] + (P.v[1] - P.v[0]) * t, y);
+        for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, hh = P.h[0] + (P.h[1] - P.h[0]) * (t0 + t1) / 2, a = pt(t0, 0, hh - 0.09), bb = pt(t1, 0, hh - 0.09); beam(wood, a, bb, (ax === 'u' ? w : w) * WS * 0.96, 0.18 * WS, jit(CO.wood, 0.14), null, 0.6); }
+        for (const o of [-w / 2 + 0.15, w / 2 - 0.15]) beam(wood, pt(0, o, P.h[0] - 0.42), pt(1, o, P.h[1] - 0.42), 0.3 * WS, 0.42 * WS, jit(CO.post, 0.08)); } }
+    // visible guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail. Off unless SHOW_RAILS. Lanterns are built separately, on the decks and bank as in the v4.1 sheet.
+    if (C.SHOW_RAILS) for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / C.RAIL_POST_STEP)), at = (t) => { const u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; let h = localH(u, v, 0); if (h == null) h = localH(u + (u1 - u0) * 0.02, v + (v1 - v0) * 0.02, 0); if (h == null) h = localH(u - (u1 - u0) * 0.02, v - (v1 - v0) * 0.02, 0); return [u, v, h == null ? 0 : h]; };
+      let pr = null; for (let q = 0; q <= n; q++) { const [u, v, h] = at(q / n), top = WP(u, v, h + C.RAIL_H), mid = WP(u, v, h + C.RAIL_H * 0.5), bot = WP(u, v, h - 0.05);
+        beam(wood, bot, top, 0.28 * WS, 0.28 * WS, jit(CO.post, 0.1)); if (pr) { beam(wood, pr[0], top, 0.24 * WS, 0.17 * WS, CO.wood); beam(wood, pr[1], mid, 0.16 * WS, 0.12 * WS, CO.post); } pr = [top, mid]; } }
+    // support posts to the cloud, X-braced to each aligned neighbour
+    const bot = C.POST_BOTTOM_Y, P0 = C.POSTS.map(([u, v]) => { const h = localH(u, v, 0) != null ? localH(u, v, 0) : 0; return [u, v, h - TH - 0.45]; });
+    for (const [u, v, y] of P0) { const a = WP(u, v, y), b = [a[0], bot, a[2]]; beam(wood, a, b, C.POST_W * WS, C.POST_W * WS, jit(CO.post, 0.12), fade(CO.post, 0.88), 0.25); }
+    for (let i = 0; i < P0.length; i++) for (let j = i + 1; j < P0.length; j++) { const A = P0[i], B = P0[j], du = Math.abs(A[0] - B[0]), dv = Math.abs(A[1] - B[1]); if (!((du < 0.05 && dv < C.BRACE_SPAN && dv > 0.5) || (dv < 0.05 && du < C.BRACE_SPAN && du > 0.5))) continue;
+      const lv = C.BRACE_DEPTHS; for (let q = 0; q < lv.length; q++) { const ya = Math.min(A[2], B[2]) - lv[q], c0 = fade(CO.post, Math.min(0.85, lv[q] / 70)); if (ya * WS + d.h0 < bot) break; beam(wood, WP(A[0], A[1], ya), WP(B[0], B[1], ya), C.BRACE_W * WS, C.BRACE_W * WS, c0);
+        if (q + 1 < lv.length) { const yb = Math.min(A[2], B[2]) - lv[q + 1], c1 = fade(CO.post, Math.min(0.85, lv[q + 1] / 70)); if (yb * WS + d.h0 < bot) continue; beam(wood, WP(A[0], A[1], ya), WP(B[0], B[1], yb), C.BRACE_W * WS * 0.8, C.BRACE_W * WS * 0.8, c0, c1); beam(wood, WP(B[0], B[1], ya), WP(A[0], A[1], yb), C.BRACE_W * WS * 0.8, C.BRACE_W * WS * 0.8, c0, c1); } } }
+    // props on the main deck: barrel, crate, coiled rope
+    const mainH = C.PARTS.find((p) => p.id === 'main').h[0], B = WP(...C.PROPS.barrel, mainH), Cr = WP(...C.PROPS.crate, mainH), Rp = WP(...C.PROPS.rope, mainH);
+    cyl(wood, B, 0.46 * WS, 0.95 * WS, 12, [0.55, 0.38, 0.22], [0.5, 0.35, 0.2]); for (const y of [0.18, 0.75]) cyl(wood, [B[0], B[1] + y * WS, B[2]], 0.485 * WS, 0.07 * WS, 12, [0.2, 0.17, 0.14]);
+    block(wood, [Cr[0], Cr[1] + 0.42 * WS, Cr[2]], 0.84 * WS, 0.84 * WS, 0.84 * WS, 0.35, [0.63, 0.46, 0.28], 1); for (const s of [-1, 1]) block(wood, [Cr[0], Cr[1] + 0.42 * WS, Cr[2]], 0.9 * WS, 0.1 * WS, 0.9 * WS, 0.35, CO.dark, 1), void s;
+    torus(wood, [Rp[0], Rp[1] + 0.11 * WS, Rp[2]], 0.5 * WS, 0.1 * WS, 18, 6, CO.rope); torus(wood, [Rp[0], Rp[1] + 0.3 * WS, Rp[2]], 0.42 * WS, 0.1 * WS, 16, 6, CO.rope); torus(wood, [Rp[0], Rp[1] + 0.48 * WS, Rp[2]], 0.3 * WS, 0.09 * WS, 14, 6, CO.rope);
+    // lantern posts (v4.1): a short thick post on the deck or bank grass, a warm lamp box, a pyramid cap
+    const lamps = [], LP = C.LAMP; for (const [u, v] of C.LAMPS) { let h = localH(u, v, 0); if (h == null) { const [x, , z] = WP(u, v, 0); h = (meshH(x, z) - d.h0) / WS; }
+      beam(wood, WP(u, v, h - 0.08), WP(u, v, h + LP.h), LP.w * WS, LP.w * WS, jit(CO.post, 0.1));
+      const lc = WP(u, v, h + LP.glow); beam(lamp, [lc[0], lc[1] - LP.boxH * 0.5 * WS, lc[2]], [lc[0], lc[1] + LP.boxH * 0.5 * WS, lc[2]], LP.box * WS, LP.box * WS, [1, 0.85, 0.5]);
+      const capB = WP(u, v, h + LP.glow + LP.boxH * 0.5); pyr(wood, capB, LP.capW * 0.5 * WS, LP.capH * WS, CO.dark); lamps.push(lc); }
+    // moss along the deck edges, hanging vines
+    const edges = []; for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) edges.push([run[i], run[i + 1]]);
+    const along = () => { const [A, Bq] = edges[Math.floor(r() * edges.length)], t = r(), u = A[0] + (Bq[0] - A[0]) * t, v = A[1] + (Bq[1] - A[1]) * t, h = localH(u, v, 0); return h == null ? null : [u, v, h]; };
+    for (let i = 0; i < C.MOSS.patches; i++) { const q = along(); if (!q) continue; const c = WP(q[0] + (r() - 0.5) * 0.3, q[1] + (r() - 0.5) * 0.3, q[2] - 0.02), s = (0.55 + r() * 0.7) * WS, hh = s * (0.45 + r() * 0.3), col = jit([0.8, 0.95, 0.72], 0.3), yw = r() * Math.PI;
+      for (let k = 0; k < 2; k++) { const a = yw + k * Math.PI / 2, dx = Math.cos(a) * s / 2, dz = Math.sin(a) * s / 2, o = moss.p.length / 3; [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([sx, yy, uu, vv]) => { moss.p.push(c[0] + dx * sx, c[1] + yy * hh, c[2] + dz * sx); moss.n.push(0, 1, 0); moss.c.push(col[0], col[1], col[2]); moss.uv.push(uu, vv); }); moss.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+    for (let i = 0; i < C.MOSS.vines; i++) { const q = along(); if (!q) continue; const len = (C.MOSS.vineLen[0] + r() * (C.MOSS.vineLen[1] - C.MOSS.vineLen[0])) * WS, top = WP(q[0], q[1], q[2] - 0.1), ang = r() * Math.PI, w = (0.45 + r() * 0.3) * WS, dx = Math.cos(ang) * w / 2, dz = Math.sin(ang) * w / 2, base = leaf.p.length / 3, col = jit([0.85, 0.95, 0.8], 0.3);
+      const rep = Math.max(1, len / WS / 3); [[-1, 0, 0, 0], [1, 0, 1, 0], [1, -len, 1, rep], [-1, -len, 0, rep]].forEach(([sx, yy, uu, vv]) => { leaf.p.push(top[0] + dx * sx, top[1] + yy, top[2] + dz * sx); leaf.n.push(0, 1, 0); leaf.c.push(col[0], col[1], col[2]); leaf.uv.push(uu, 1 - vv * 0); });
+      leaf.uv.splice(leaf.uv.length - 8, 8, 0, 0, 1, 0, 1, rep, 0, rep); leaf.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
+    // the bank: a dirt track draped on the ground, and grey boulders
+    { const P = C.PATH, n = 14, base = gnd.p.length / 3; for (let i = 0; i <= n; i++) { const u = P.u[0] + (P.u[1] - P.u[0]) * i / n; const tp = Math.min(1, (u - P.u[0]) / 8), tw = 0.55 + 0.45 * Math.sqrt(tp); for (const s of [-1, 0, 1]) { const v = s * P.w / 2 * tw * (1 + 0.25 * Math.sin(u * 0.6)), [x, , z] = WP(u, v, 0), y = meshH(x, z) + 0.35, k = s === 0 ? 1 : 0.9 + 0.12 * Math.sin(u * 1.7 + s), c = CO.dirt; gnd.p.push(x, y, z); gnd.n.push(0, 1, 0); gnd.c.push(c[0] * k, c[1] * k, c[2] * k); gnd.uv.push(0, 0); } }
+      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = base + i * 3 + j, b2 = a + 3; gnd.i.push(a, a + 1, b2, a + 1, b2 + 1, b2); } }
+    for (const [u, v, s] of C.ROCKS) { const [x, , z] = WP(u, v, 0), y = meshH(x, z), rr = rng(Math.floor(u * 100 + v * 10 + 9)), n = 7, R = s * WS, col = jit(CO.rock, 0.25);
+      const ring = (k, rad, hh, off) => Array.from({ length: n }, (_, i) => { const a = (i + off) / n * TAU + (rr() - 0.5) * 0.35, q = rad * (0.85 + rr() * 0.3); return [x + Math.cos(a) * q, y + hh + (rr() - 0.5) * 0.08 * R, z + Math.sin(a) * q]; });
+      const r0 = ring(0, R, -0.12 * R, 0), r1 = ring(1, R * 0.88, 0.5 * R, 0.5), r2 = ring(2, R * 0.46, 0.86 * R, 0), top = [x + (rr() - 0.5) * 0.2 * R, y + 0.98 * R, z + (rr() - 0.5) * 0.2 * R];
+      const tri = (p, q, w) => { const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = w[0] - p[0], vy = w[1] - p[1], vz = w[2] - p[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (ny < 0 && (p[1] + q[1] + w[1]) / 3 > y + 0.1 * R) { nx = -nx; ny = -ny; nz = -nz; }
+        const o = gnd.p.length / 3, up = Math.max(0, ny), cc = [col[0] * (0.8 + 0.3 * up) * (0.9 + 0.2 * rr()) + CO.moss[0] * 0.4 * up * up, col[1] * (0.8 + 0.3 * up) + CO.moss[1] * 0.5 * up * up, col[2] * (0.8 + 0.3 * up) + CO.moss[2] * 0.2 * up * up]; for (const P of [p, q, w]) { gnd.p.push(P[0], P[1], P[2]); gnd.n.push(nx, ny, nz); gnd.c.push(cc[0], cc[1], cc[2]); gnd.uv.push(0, 0); } gnd.i.push(o, o + 1, o + 2); };
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(r0[i], r1[i], r0[j]); tri(r0[j], r1[i], r1[j]); tri(r1[i], r2[i], r1[j]); tri(r1[j], r2[i], r2[j]); tri(r2[i], top, r2[j]); } }
+    for (const m of [finish(wood, M.wood, 'dockWood'), finish(leaf, M.leaf, 'dockFoliage'), finish(moss, M.moss, 'dockMoss'), finish(lamp, M.lamp, 'dockLamps'), finish(gnd, M.ground, 'dockGround')]) if (m) { if (m.name === 'dockWood' || m.name === 'dockGround') m.castShadow = false; g.add(m); }
+    // glow: a halo round every lamp, and teal sprites stacked under the deck, rising through the cloud
+    d.lamps = lamps; d.glows = []; for (const lc of lamps) { const s = new THREE.Sprite(M.glow([1, 0.78, 0.42], 0.75)); s.position.set(lc[0], lc[1], lc[2]); s.scale.setScalar(3.4 * WS); s.name = 'lampGlow'; g.add(s); d.glows.push(s); }
+    const ctr = WP(22, 3, 0), GL = C.GLOW; d.teal = []; GL.depths.forEach((dep, i) => { const s = new THREE.Sprite(M.glow(GL.colour, GL.op[i], false)); s.position.set(ctr[0], ctr[1] - dep * WS, ctr[2]); s.scale.setScalar(GL.size[i] * WS); s.name = 'tealGlow'; s.userData.op = GL.op[i]; g.add(s); d.teal.push(s); });
+    return g; }
+  // ---- lazy build / cull, once per frame from M3.render
+  function tick(o) { if (!C.ON || !o || !o.scene || !o.camera || typeof THREE === 'undefined') return; if (!ensure()) return; const cp = o.camera.position;
+    if (!root) { root = new THREE.Group(); root.name = 'fishDocks'; o.scene.add(root); } else if (!root.parent) o.scene.add(root);
+    for (const d of D) { const dist = Math.hypot(cp.x - d.cx, cp.z - d.cy, (cp.y - d.h0) * 0.5);
+      if (!d.g && dist < C.BUILD_R) { try { d.g = buildDock(d, o.meshH || M3.meshH); root.add(d.g); built++; } catch (e) { d.g = null; d.err = String(e && e.message || e); console.warn('FishDocks build failed', d.err); d.dead = true; } }
+      if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
+  }
+  const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
+  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
 /* ---------- The Basement (Dominic via Art, 3 Dec 2026: basement_v3 concepts, "include the wall concept as well ... go ahead and make it") ----------
    A meadow reached from the Ledge's Skill Tree room. In that room, well away from the tree (foreground right as she walks in), a brass ladder drops into a
@@ -18825,7 +19009,7 @@ const Explore = (() => {
   // the mid stair off the hero bridge's door side: long enough to stay a gentle flight (~24 deg) down to the cobbled path
   function deckH(B, t) { const ar = B.arch != null ? B.arch : B.gen === 'stair' ? 0 : Math.min(14, Math.max(3, B.L * 0.06)); return B.ha + (B.hb - B.ha) * t + 1.6 + ar * Math.sin(Math.PI * clamp(t, 0, 1)); } // gently arched where the span allows
   function onBridge(x, y, pad) { for (const B0 of BRIDGES) { const B = brSpec(B0), px = x - B.a[0], py = y - B.a[1]; const bw = B.dw || DW; if (Math.abs(px) > B.L + bw || Math.abs(py) > B.L + bw) continue; const t = (px * B.ux + py * B.uy) / B.L, s = Math.abs(-px * B.uy + py * B.ux); if (t > 0 && t < 1 && s < bw / 2 - 2 + (pad || 0)) return [B, t]; } return null; }
-  function hAt(x, y) { const ob = onBridge(x, y, 0); if (ob) return deckH(ob[0], ob[1]); if (NV.root) { const [i, j] = cellOf(x, y), k = j * NV.nx + i; if (NV.root[k]) return rootH(x, y); } return surfH(x, y); } /* (t855u / t856u, Dominic: 'The mole is sinking into the ground in some areas' / 'No in the map') the walkable / visible ground, not the bare terrain grid: in an ore field the dirt overlay (ore_ground) sits 0.9 map units plus the high side of the local slope (~0.14-0.3 m, up to ~1 m on a steep face) above meshH. The pet mole, the world golems, her Explore hy() and coin drops all stand on hAt; they were using meshH and sinking into that dirt. surfH is the same analytic surface as the overlay (no blanket lift). */
+  function hAt(x, y) { if (typeof FishDocks !== 'undefined') { const fd = FishDocks.deckAt(x, y); if (fd != null) return fd; } /* the fishing docks' planks and stairs (src/fishing_docks.js) */ const ob = onBridge(x, y, 0); if (ob) return deckH(ob[0], ob[1]); if (NV.root) { const [i, j] = cellOf(x, y), k = j * NV.nx + i; if (NV.root[k]) return rootH(x, y); } return surfH(x, y); } /* (t855u / t856u, Dominic: 'The mole is sinking into the ground in some areas' / 'No in the map') the walkable / visible ground, not the bare terrain grid: in an ore field the dirt overlay (ore_ground) sits 0.9 map units plus the high side of the local slope (~0.14-0.3 m, up to ~1 m on a steep face) above meshH. The pet mole, the world golems, her Explore hy() and coin drops all stand on hAt; they were using meshH and sinking into that dirt. surfH is the same analytic surface as the overlay (no blanket lift). */
   function rootH(x, y) { const fx = clamp((x - REG.X0) / C, 0, NV.nx - 1.001), fy = clamp((y - REG.Y0) / C, 0, NV.ny - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = NV.h, n = NV.nx, k = j * n + i; return NV.h0 + NV.hs * ((H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + n] * (1 - u) + H[k + n + 1] * u) * v); } // on a root's back: the nav surface
   // ---- the nav grid: walk / climb / blocked cells from the terrain heightfield, bridge decks walkable
   // (t577u iOS memory) the A* visit stamps are Uint16 (4.25 MB each, not 8.5): when the stamp would pass 65535 both are cleared and it restarts at 1
@@ -18875,6 +19059,7 @@ const Explore = (() => {
     if (typeof Town !== 'undefined' && Town.nav) Town.nav(cls, nx, ny, REG, C); // the beginner town: flat terraces walk, its walls and buildings are solid, the cobble stairs walk
     // the Silverseam climb is a made route: its ledges walk and its rock pitches climb, however tall the cliff around it
     { const R = M3.SSR, [ax, ay] = R.a, dx = R.b[0] - ax, dy = R.b[1] - ay, L2 = dx * dx + dy * dy; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = REG.X0 + i * C, y = REG.Y0 + j * C, t = ((x - ax) * dx + (y - ay) * dy) / L2; if (t < -0.05 || t > 1.05) continue; const tc = clamp(t, 0, 1), d = Math.hypot(x - (ax + dx * tc), y - (ay + dy * tc)); if (d > R.w - 8) continue; const k = j * nx + i; cls[k] = sl[k] < SLOPE_WALK ? 1 : sl[k] < SLOPE_CLIMB ? 2 : 0; } }
+    if (typeof FishDocks !== 'undefined' && FishDocks.nav) NV.docks = FishDocks.nav(cls, h, nx, ny, REG, C); // the three fishing docks round the Hollow rim: walkway, stairs and decks walk at deck height, the bank end joins the rim's own ground
     // bridge decks (and their abutments) are walkable at deck height
     for (const B0 of BRIDGES) { const B = brSpec(B0); const bw = B.dw || DW; for (let t = -12; t <= B.L + 12; t += C / 3) for (let s = -(bw / 2 - 2); s <= bw / 2 - 2; s += C / 3) { const x = B.a[0] + B.ux * t - B.uy * s, y = B.a[1] + B.uy * t + B.ux * s, i = Math.round((x - REG.X0) / C), j = Math.round((y - REG.Y0) / C); if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (t > 0 && t < B.L) { cls[k] = 3; h[k] = deckH(B, t / B.L); } else if (!cls[k]) cls[k] = 1; }
     // (Dominic t419u) a generated link taken out for having no real gap under it (a hairline crack under ~2 m) or banks ~2 m apart left its regions cut off -
@@ -18907,7 +19092,7 @@ const Explore = (() => {
      round her, cliff blocks - all circles in one spatial hash (64-unit cells). collide(x, y, r) pushes a body circle out of every overlap (deepest
      first, a few passes) and returns the corrected point: moving into an obstacle keeps the tangential part of the step, so she slides round it. */
   const COLH = { map: null, n: 0, S: 64, dyn: [], ext: [], extOff: false };
-  function colList() { const L = (M3.colliders ? M3.colliders() : []).slice(); oreSpots(); for (const n of ORE.nodes || []) if (!n.cliff && n.cls <= 3 && n.s > WS * 0.9) L.push({ x: n.x, y: n.y, r: n.s * 0.6, key: 'ore' }); for (const k of ORE.rocks || []) if (k.s > WS * 0.75 && !k.peb) L.push({ x: k.x, y: k.y, r: k.s * 0.75, key: 'oreRock' }); for (const d of ORE.deco || []) if (decoTall(d)) L.push({ x: d.x, y: d.y, r: Math.min(d.s * 3.2, WS * 1.7) * 0.42, key: 'oreXtal' }); for (const k of focalRocks()) if (k.s > WS * 0.75) L.push({ x: k.x, y: k.y, r: k.s * 0.7, key: 'focal' }); for (const c of ORE.cliffs || []) for (const b of c.blk || []) L.push(b); for (const c of hwColl()) L.push(c); if (typeof Town !== 'undefined') for (const q of Town.cols()) L.push(q); return L; }
+  function colList() { const L = (M3.colliders ? M3.colliders() : []).slice(); oreSpots(); for (const n of ORE.nodes || []) if (!n.cliff && n.cls <= 3 && n.s > WS * 0.9) L.push({ x: n.x, y: n.y, r: n.s * 0.6, key: 'ore' }); for (const k of ORE.rocks || []) if (k.s > WS * 0.75 && !k.peb) L.push({ x: k.x, y: k.y, r: k.s * 0.75, key: 'oreRock' }); for (const d of ORE.deco || []) if (decoTall(d)) L.push({ x: d.x, y: d.y, r: Math.min(d.s * 3.2, WS * 1.7) * 0.42, key: 'oreXtal' }); for (const k of focalRocks()) if (k.s > WS * 0.75) L.push({ x: k.x, y: k.y, r: k.s * 0.7, key: 'focal' }); for (const c of ORE.cliffs || []) for (const b of c.blk || []) L.push(b); for (const c of hwColl()) L.push(c); if (typeof Town !== 'undefined') for (const q of Town.cols()) L.push(q); if (typeof FishDocks !== 'undefined') for (const q of FishDocks.cols()) L.push(q); /* the docks' guard rails */ return L; }
   // the Lumen Tree: its trunk foot (a ring of circles hugging the buttressed outline) and every great root where it lies at or below head height
   let HWC = null; function hwColl() { if (HWC) return HWC; const X = M3.hwx; if (!X || !X.trunkRad || !X.ax) return []; HWC = []; const c = X.ax(0.02); let rMin = 1e9;
     const D = typeof GRAND !== 'undefined' && GRAND.door, dd = D ? Math.hypot(D.x - c.x, D.y - c.z) : 1e9, hw2 = D ? (D.w || 600) / 2 + 40 : 0;
@@ -19215,7 +19400,7 @@ const Explore = (() => {
   const ORE = { spots: null, nodes: [], grp: null, lab: null, near: null };
   const slopeAt = (x, y) => { const e = WS * 1.5; return Math.hypot(mH(x + e, y) - mH(x - e, y), mH(x, y + e) - mH(x, y - e)) / (2 * e); };
   // keep-outs for an ore field: houses (plus a walk-round margin), the Ledge door, bridge decks and their abutments, worn paths, water
-  function oreBad(x, y, r) { if (W.playerDoor && Math.hypot(x - W.playerDoor.x, y - W.playerDoor.y) < r + WS * 14) return true;
+  function oreBad(x, y, r) { if (typeof FishDocks !== 'undefined' && FishDocks.hit(x, y, r + WS * 3)) return true; if (W.playerDoor && Math.hypot(x - W.playerDoor.x, y - W.playerDoor.y) < r + WS * 14) return true;
     if (M3.solids) for (const S of M3.solids()) { const R = Math.max(Math.abs(S.b[0]), Math.abs(S.b[1]), Math.abs(S.b[2]), Math.abs(S.b[3])) * S.w * 1.42; if (Math.hypot(x - S.x, y - S.y) < R + r + WS * 3) return true; }
     for (const B0 of BRIDGES) { const B = brSpec(B0); if (onBridge(x, y, r + WS * 4) || Math.hypot(x - B.a[0], y - B.a[1]) < r + WS * 7 || Math.hypot(x - B.a[0] - B.ux * B.L, y - B.a[1] - B.uy * B.L) < r + WS * 7) return true; }
     for (let k = 0; k < 9; k++) { const a = k * 0.785, d = k ? r + WS * 1.5 : 0, qx = x + Math.cos(a) * d, qy = y + Math.sin(a) * d; if ((typeof GRAND !== 'undefined' && GRAND.spec && GRAND.wet(qx, qy, 4))) return true; }
