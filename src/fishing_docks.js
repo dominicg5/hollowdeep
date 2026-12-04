@@ -16,37 +16,39 @@ const DOCKS_CFG = {
   COUNT: 3, START_DEG: 20,    // dock k stands at START_DEG + k * 360 / COUNT degrees round the Hollow: 120 deg apart; 20 / 140 / 260 clear of every house and the Lumen Tree
   KEEP: { TREE_MIN_U: 1400, HOME_MIN_U: 260 }, // the closest a dock may come to the Heartwood's trunk and to a house (map units); test/docks.js checks both
   BUILD_R: 5200, SHOW_R: 7600, // map units: built when the camera is nearer than BUILD_R to a dock, hidden past SHOW_R
-  DECK_T: 0.22, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
+  NAV_PAD: 0.3,           // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
+  DECK_T: 0.3, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
   POST_BOTTOM_Y: 845,         // world height the posts end at (inside the cloud sea: CreviceMist sea top ~ 834)
   // the walkable parts (local metres). deck = level; stair = a ramp along `axis` from h[0] to h[1] (visible steps, walked as a smooth ramp). rim = the rim line, u = 0.
   PARTS: [
-    { id: 'walk',  kind: 'deck',  u: [-14, 12],   v: [-2, 2],     h: [0, 0] },
-    { id: 'stair', kind: 'stair', u: [12, 18],    v: [-2.6, 2.6], h: [0, 2.6], axis: 'u', steps: 12 },
+    { id: 'apron', kind: 'stair', u: [-18, -14],  v: [-2.3, 2.3], h: [-0.3, 0], axis: 'u', steps: 3 },
+    { id: 'walk',  kind: 'deck',  u: [-14, 12],   v: [-2.3, 2.3], h: [0, 0] },
+    { id: 'stair', kind: 'stair', u: [12, 18],    v: [-2.9, 2.9], h: [0, 2.6], axis: 'u', steps: 12 },
     { id: 'main',  kind: 'deck',  u: [18, 27.5],  v: [-4.5, 4.5], h: [2.6, 2.6] },
-    { id: 'side',  kind: 'stair', u: [22, 25.6],  v: [4.5, 9.5],  h: [2.6, 0.3], axis: 'v', steps: 10 },
+    { id: 'side',  kind: 'stair', u: [21.4, 26.2], v: [4.5, 9.5],  h: [2.6, 0.3], axis: 'v', steps: 10 },
     { id: 'low',   kind: 'deck',  u: [20, 28],    v: [9.5, 15],   h: [0.3, 0.3] },
   ],
-  PATH: { u: [-34, -13], w: 3.4 }, // the dirt track across the bank to the walkway's foot
+  PATH: { u: [-36, -16], w: 4.2 }, // the dirt track across the bank to the walkway's foot
   RAIL_H: 1.05, RAIL_POST_STEP: 2.4,
   // guard rails: polylines of [u, v]; the height follows the part under them. Gaps are the stair mouths.
   RAILS: [
-    [[-13.5, -2], [12, -2]], [[-13.5, 2], [12, 2]], [[12, -2], [12, -2.6]], [[12, 2], [12, 2.6]],
-    [[12, -2.6], [18, -2.6]], [[12, 2.6], [18, 2.6]],
-    [[18, -4.5], [18, -2.6]], [[18, 2.6], [18, 4.5]],
-    [[18, -4.5], [27.5, -4.5]], [[27.5, -4.5], [27.5, 4.5]], [[27.5, 4.5], [25.6, 4.5]], [[22, 4.5], [18, 4.5]],
-    [[22, 4.5], [22, 9.5]], [[25.6, 4.5], [25.6, 9.5]],
-    [[20, 9.5], [22, 9.5]], [[25.6, 9.5], [28, 9.5]], [[20, 9.5], [20, 15]], [[20, 15], [28, 15]], [[28, 15], [28, 9.5]],
+    [[-17.6, -2.3], [12, -2.3]], [[-17.6, 2.3], [12, 2.3]], [[12, -2.3], [12, -2.9]], [[12, 2.3], [12, 2.9]],
+    [[12, -2.9], [18, -2.9]], [[12, 2.9], [18, 2.9]],
+    [[18, -4.5], [18, -2.9]], [[18, 2.9], [18, 4.5]],
+    [[18, -4.5], [27.5, -4.5]], [[27.5, -4.5], [27.5, 4.5]], [[27.5, 4.5], [26.2, 4.5]], [[21.4, 4.5], [18, 4.5]],
+    [[21.4, 4.5], [21.4, 9.5]], [[26.2, 4.5], [26.2, 9.5]],
+    [[20, 9.5], [21.4, 9.5]], [[26.2, 9.5], [28, 9.5]], [[20, 9.5], [20, 15]], [[20, 15], [28, 15]], [[28, 15], [28, 9.5]],
   ],
   // support posts [u, v] (square timbers, top just under the deck, bottom in the cloud), X-braced to every aligned neighbour within BRACE_SPAN
-  POSTS: [[3, -1.8], [3, 1.8], [8, -1.8], [8, 1.8], [12.6, -2.3], [12.6, 2.3], [15.2, -2.3], [15.2, 2.3],
+  POSTS: [[3, -2.1], [3, 2.1], [8, -2.1], [8, 2.1], [12.6, -2.7], [12.6, 2.7], [15.2, -2.7], [15.2, 2.7],
           [18.3, -4.2], [18.3, 4.2], [22.8, -4.2], [22.8, 4.2], [27.2, -4.2], [27.2, 4.2],
-          [20.4, 9.9], [27.6, 9.9], [20.4, 14.6], [27.6, 14.6], [22.2, 7.1], [25.4, 7.1]],
-  POST_W: 0.5, BRACE_W: 0.2, BRACE_SPAN: 5.6, BRACE_DEPTHS: [2.6, 11, 22, 36, 54], // m below the deck for each X-brace level
-  LAMPS: [[-13, -2.4], [18.3, -4.2], [27.2, -4.2], [27.2, 4.2], [27.7, 14.6]], // [u, v] lantern posts: the bank end, the main deck's corners, the lower deck's far corner
+          [20.4, 9.9], [27.6, 9.9], [20.4, 14.6], [27.6, 14.6], [21.6, 7.1], [26, 7.1]],
+  POST_W: 0.7, BRACE_W: 0.26, BRACE_SPAN: 5.6, BRACE_DEPTHS: [2.6, 11, 22, 36, 54], // m below the deck for each X-brace level
+  LAMPS: [[-16.4, -2.9], [18.3, -4.2], [27.2, -4.2], [27.2, 4.2], [27.7, 14.6]], // [u, v] lantern posts: the bank end, the main deck's corners, the lower deck's far corner
   PROPS: { barrel: [26.3, -3.2], crate: [26.3, -1.7], rope: [24.3, -3.1] },
   MOSS: { patches: 46, vines: 70, vineLen: [1.4, 4.6], seed: 11 },
-  GLOW: { colour: [0.2, 0.9, 0.78], depths: [16, 34, 56, 80], size: [26, 36, 48, 60], op: [0.5, 0.42, 0.34, 0.26] }, // teal sprites under the deck, metres below it
-  COL: { wood: [0.60, 0.45, 0.30], post: [0.44, 0.33, 0.23], dark: [0.30, 0.22, 0.15], moss: [0.31, 0.46, 0.17], dirt: [0.50, 0.39, 0.25], rock: [0.46, 0.46, 0.45], mist: [0.78, 0.86, 0.93], rope: [0.72, 0.6, 0.38], lamp: 0xffd88a, tealUnder: [0.1, 0.5, 0.45] },
+  GLOW: { colour: [0.12, 0.85, 0.72], depths: [12, 26, 44, 66, 92], size: [34, 48, 64, 84, 110], op: [0.85, 0.8, 0.7, 0.55, 0.4] }, // teal sprites under the deck, metres below it
+  COL: { wood: [0.55, 0.44, 0.33], post: [0.42, 0.33, 0.25], dark: [0.28, 0.22, 0.17], moss: [0.31, 0.46, 0.17], dirt: [0.40, 0.29, 0.18], rock: [0.34, 0.34, 0.33], mist: [0.78, 0.86, 0.93], rope: [0.72, 0.6, 0.38], lamp: 0xffd88a, tealUnder: [0.1, 0.5, 0.45] },
   ROCKS: [[-17, 4.2, 1.5], [-12.4, -4.6, 1.1], [-21, -3.6, 1.7], [-9.6, 5.6, 0.9]], // [u, v, size m]: grey boulders on the bank
 };
 const FishDocks = (() => {
@@ -55,7 +57,7 @@ const FishDocks = (() => {
   // ---- placement: each dock's rim point, axes and base height, resolved once the world exists
   function ensure() { if (D) return D; if (typeof hollowR !== 'function' || typeof W === 'undefined' || !W || !W.hTerms || typeof M3 === 'undefined' || !M3.meshH) return null;
     D = []; for (let k = 0; k < C.COUNT; k++) { const deg = C.START_DEG + k * 360 / C.COUNT, a = deg * Math.PI / 180, R = hollowR(a), d = { k, id: 'dock' + (k + 1), deg, a, ox: Math.cos(a) * R, oy: Math.sin(a) * R, Ux: -Math.cos(a), Uy: -Math.sin(a), Vx: Math.sin(a), Vy: -Math.cos(a) };
-      let g = -1e9; for (let u = -14; u <= 2; u += 1) for (let v = -2.4; v <= 2.4; v += 1.2) g = Math.max(g, M3.meshH(d.ox + (d.Ux * u + d.Vx * v) * WS, d.oy + (d.Uy * u + d.Vy * v) * WS));
+      let g = -1e9; for (let u = -18; u <= 2; u += 1) for (let v = -2.4; v <= 2.4; v += 1.2) g = Math.max(g, M3.meshH(d.ox + (d.Ux * u + d.Vx * v) * WS, d.oy + (d.Uy * u + d.Vy * v) * WS));
       d.h0 = g + C.BANK_LIFT * WS; d.cx = d.ox + (d.Ux * 7 + d.Vx * 5) * WS; d.cy = d.oy + (d.Uy * 7 + d.Vy * 5) * WS; d.reach = 34 * WS; D.push(d); }
     return D; }
   const world = (d, u, v, y) => [d.ox + (d.Ux * u + d.Vx * v) * WS, d.h0 + (y || 0) * WS, d.oy + (d.Uy * u + d.Vy * v) * WS];
@@ -68,10 +70,10 @@ const FishDocks = (() => {
   function hit(x, y, pad) { if (!C.ON || !ensure()) return false; pad = pad || 0; const pm = pad / WS; for (const d of D) { if (Math.abs(x - d.cx) > d.reach + 400 + pad || Math.abs(y - d.cy) > d.reach + 400 + pad) continue; const [u, v] = local(d, x, y);
       for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
       if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
-  // the walk grid: every cell whose centre is inside a part (shrunk 0.5 m so her body stays on the planks) is walkable at deck height
+  // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
   function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = localH(u, v, 0.5); if (hh == null) continue; const k = j * nx + i; cls[k] = 3; h[k] = d.h0 + hh * WS; n++; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = localH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
     return n; }
   // ---- the rails as solid circles (r 0.3 m, every 0.45 m): she cannot step off a deck or through a rail
   let COLS = null;
@@ -103,26 +105,27 @@ const FishDocks = (() => {
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = base + i * (m + 1) + j, bb = a + m + 1; b.i.push(a, bb, a + 1, a + 1, bb, bb + 1); } }
   function tex(kind) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
     if (kind === 'plank') { for (let y = 0; y < 8; y++) { const v = 150 + R() * 70 | 0; g.fillStyle = `rgb(${v},${v * 0.84 | 0},${v * 0.64 | 0})`; g.fillRect(0, y * 16, 128, 16); for (let k = 0; k < 14; k++) { const q = 120 + R() * 120 | 0; g.fillStyle = `rgba(${q},${q * 0.82 | 0},${q * 0.6 | 0},.45)`; g.fillRect(R() * 128, y * 16 + R() * 15, 20 + R() * 60, 1); } g.fillStyle = 'rgba(40,26,14,.7)'; g.fillRect(0, y * 16, 128, 1.5); if (R() < 0.5) { g.fillStyle = 'rgba(40,26,14,.8)'; g.fillRect(R() * 120, y * 16, 1.5, 16); } if (R() < 0.35) { g.fillStyle = 'rgba(50,32,18,.6)'; g.beginPath(); g.ellipse(R() * 128, y * 16 + 8, 3, 2, 0, 0, 7); g.fill(); } } }
+    else if (kind === 'moss') { g.clearRect(0, 0, 128, 128); for (let k = 0; k < 90; k++) { const x = 10 + R() * 108, y = 128 - R() * R() * 110, a = 0.5 + R() * 0.5, c = R() < 0.5 ? [58, 104, 38] : [86, 134, 48]; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.beginPath(); g.ellipse(x, y, 8 + R() * 10, 5 + R() * 6, R() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(30,60,20,.5)'; for (let k = 0; k < 20; k++) g.fillRect(R() * 128, 100 + R() * 28, 2, 4); }
     else { g.clearRect(0, 0, 128, 128); for (let st = 0; st < 5; st++) { const x0 = 12 + st * 26 + R() * 8; g.strokeStyle = '#2f5a22'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, 0); for (let y = 0; y <= 128; y += 16) g.lineTo(x0 + Math.sin(y * 0.1 + st) * 4, y); g.stroke(); for (let y = 6; y < 128; y += 9) { g.fillStyle = R() < 0.5 ? '#4f8a30' : '#3c7226'; g.beginPath(); g.ellipse(x0 + (R() - 0.5) * 12, y, 5.5, 3.2, R() * 3, 0, 7); g.fill(); } } }
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; return t; }
   function glowTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); return t; }
-  function makeMats() { if (mats) return mats; const gt = glowTex(); mats = { wood: new THREE.MeshLambertMaterial({ map: tex('plank'), vertexColors: true, side: THREE.DoubleSide }), leaf: new THREE.MeshLambertMaterial({ map: tex('vine'), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide }), lamp: new THREE.MeshBasicMaterial({ color: C.COL.lamp }), ground: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), gt,
-      glow: (col, op) => new THREE.SpriteMaterial({ map: gt, color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }) }; return mats; }
-  function buildDock(d, meshH) { const g = new THREE.Group(); g.name = d.id; const M = makeMats(), CO = C.COL, r = rng(C.MOSS.seed + d.k * 31), wood = mkBuf(), leaf = mkBuf(), lamp = mkBuf(), gnd = mkBuf();
+  function makeMats() { if (mats) return mats; const gt = glowTex(); mats = { wood: new THREE.MeshLambertMaterial({ map: tex('plank'), vertexColors: true, side: THREE.DoubleSide }), leaf: new THREE.MeshLambertMaterial({ map: tex('vine'), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide }), moss: new THREE.MeshLambertMaterial({ map: tex('moss'), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }), lamp: new THREE.MeshBasicMaterial({ color: C.COL.lamp }), ground: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), gt,
+      glow: (col, op, add) => new THREE.SpriteMaterial({ map: gt, color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: op, blending: add === false ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, fog: false }) }; return mats; }
+  function buildDock(d, meshH) { const g = new THREE.Group(); g.name = d.id; const M = makeMats(), CO = C.COL, r = rng(C.MOSS.seed + d.k * 31), wood = mkBuf(), leaf = mkBuf(), lamp = mkBuf(), gnd = mkBuf(), moss = mkBuf();
     const WP = (u, v, y) => world(d, u, v, y), TH = C.DECK_T, mist = CO.mist, fade = (c, t) => [c[0] + (mist[0] - c[0]) * t, c[1] + (mist[1] - c[1]) * t, c[2] + (mist[2] - c[2]) * t], jit = (c, a) => { const k = 1 + (r() - 0.5) * a; return [c[0] * k, c[1] * k, c[2] * k]; };
     // decks and stairs
     for (const P of C.PARTS) { const w = P.axis === 'v' ? P.u[1] - P.u[0] : P.v[1] - P.v[0], len = P.axis === 'v' ? P.v[1] - P.v[0] : P.u[1] - P.u[0], mid = [(P.u[0] + P.u[1]) / 2, (P.v[0] + P.v[1]) / 2];
       if (P.kind === 'deck') { const h = P.h[0]; beam(wood, WP(P.u[0], mid[1], h - TH / 2), WP(P.u[1], mid[1], h - TH / 2), (P.v[1] - P.v[0]) * WS, TH * WS, jit(CO.wood, 0.1), null, 0.6);
         // joists under the deck, a rim beam round it
         for (let u = P.u[0] + 1; u < P.u[1]; u += 3) beam(wood, WP(u, P.v[0] + 0.1, h - TH - 0.18), WP(u, P.v[1] - 0.1, h - TH - 0.18), 0.28 * WS, 0.3 * WS, CO.dark);
-        for (const v of [P.v[0] + 0.12, P.v[1] - 0.12]) beam(wood, WP(P.u[0], v, h - TH - 0.1), WP(P.u[1], v, h - TH - 0.1), 0.3 * WS, 0.4 * WS, jit(CO.post, 0.1)); }
+        for (const v of [P.v[0] + 0.12, P.v[1] - 0.12]) beam(wood, WP(P.u[0], v, h - TH - 0.1), WP(P.u[1], v, h - TH - 0.1), 0.4 * WS, 0.55 * WS, jit(CO.post, 0.1)); }
       else { const n = P.steps, ax = P.axis; const pt = (t, o, y) => ax === 'u' ? WP(P.u[0] + (P.u[1] - P.u[0]) * t, mid[1] + o, y) : WP(mid[0] + o, P.v[0] + (P.v[1] - P.v[0]) * t, y);
         for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, hh = P.h[0] + (P.h[1] - P.h[0]) * (t0 + t1) / 2, a = pt(t0, 0, hh - 0.09), bb = pt(t1, 0, hh - 0.09); beam(wood, a, bb, (ax === 'u' ? w : w) * WS * 0.96, 0.18 * WS, jit(CO.wood, 0.14), null, 0.6); }
         for (const o of [-w / 2 + 0.15, w / 2 - 0.15]) beam(wood, pt(0, o, P.h[0] - 0.42), pt(1, o, P.h[1] - 0.42), 0.3 * WS, 0.42 * WS, jit(CO.post, 0.08)); } }
     // guard rails: posts every RAIL_POST_STEP, a top rail and a mid rail
     for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) { const [u0, v0] = run[i], [u1, v1] = run[i + 1], L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / C.RAIL_POST_STEP)), at = (t) => { const u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; let h = localH(u, v, 0); if (h == null) h = localH(u + (u1 - u0) * 0.02, v + (v1 - v0) * 0.02, 0); if (h == null) h = localH(u - (u1 - u0) * 0.02, v - (v1 - v0) * 0.02, 0); return [u, v, h == null ? 0 : h]; };
       let pr = null; for (let q = 0; q <= n; q++) { const [u, v, h] = at(q / n), top = WP(u, v, h + C.RAIL_H), mid = WP(u, v, h + C.RAIL_H * 0.5), bot = WP(u, v, h - 0.05);
-        beam(wood, bot, top, 0.2 * WS, 0.2 * WS, jit(CO.post, 0.1)); if (pr) { beam(wood, pr[0], top, 0.17 * WS, 0.13 * WS, CO.wood); beam(wood, pr[1], mid, 0.12 * WS, 0.09 * WS, CO.post); } pr = [top, mid]; } }
+        beam(wood, bot, top, 0.28 * WS, 0.28 * WS, jit(CO.post, 0.1)); if (pr) { beam(wood, pr[0], top, 0.24 * WS, 0.17 * WS, CO.wood); beam(wood, pr[1], mid, 0.16 * WS, 0.12 * WS, CO.post); } pr = [top, mid]; } }
     // support posts to the cloud, X-braced to each aligned neighbour
     const bot = C.POST_BOTTOM_Y, P0 = C.POSTS.map(([u, v]) => { const h = localH(u, v, 0) != null ? localH(u, v, 0) : 0; return [u, v, h - TH - 0.45]; });
     for (const [u, v, y] of P0) { const a = WP(u, v, y), b = [a[0], bot, a[2]]; beam(wood, a, b, C.POST_W * WS, C.POST_W * WS, jit(CO.post, 0.12), fade(CO.post, 0.88), 0.25); }
@@ -137,12 +140,13 @@ const FishDocks = (() => {
     // lantern posts with a glowing lamp, a cap, and a soft glow sprite
     const lamps = []; for (const [u, v] of C.LAMPS) { const h = localH(u, v, 0) != null ? localH(u, v, 0) : 0, a = WP(u, v, h - 0.1), top = WP(u, v, h + 1.55);
       beam(wood, a, top, 0.3 * WS, 0.3 * WS, jit(CO.post, 0.1)); beam(wood, WP(u, v, h + 1.5), WP(u, v, h + 1.62), 0.42 * WS, 0.42 * WS, CO.dark);
-      const lc = WP(u, v, h + 1.95); beam(lamp, [lc[0], lc[1] - 0.25 * WS, lc[2]], [lc[0], lc[1] + 0.25 * WS, lc[2]], 0.34 * WS, 0.34 * WS, [1, 0.85, 0.5]);
-      const cap = WP(u, v, h + 2.35); beam(wood, [lc[0], lc[1] + 0.27 * WS, lc[2]], [cap[0], cap[1] - 0.06 * WS, cap[2]], 0.44 * WS, 0.44 * WS, CO.dark); beam(wood, [cap[0], cap[1] - 0.06 * WS, cap[2]], [cap[0], cap[1] + 0.12 * WS, cap[2]], 0.22 * WS, 0.22 * WS, CO.dark); lamps.push(lc); }
+      const lc = WP(u, v, h + 1.95); beam(lamp, [lc[0], lc[1] - 0.32 * WS, lc[2]], [lc[0], lc[1] + 0.32 * WS, lc[2]], 0.46 * WS, 0.46 * WS, [1, 0.85, 0.5]);
+      const cap = WP(u, v, h + 2.35); beam(wood, [lc[0], lc[1] + 0.34 * WS, lc[2]], [cap[0], cap[1] - 0.04 * WS, cap[2]], 0.58 * WS, 0.58 * WS, CO.dark); beam(wood, [cap[0], cap[1] - 0.06 * WS, cap[2]], [cap[0], cap[1] + 0.12 * WS, cap[2]], 0.22 * WS, 0.22 * WS, CO.dark); lamps.push(lc); }
     // moss along the deck edges, hanging vines
     const edges = []; for (const run of C.RAILS) for (let i = 0; i + 1 < run.length; i++) edges.push([run[i], run[i + 1]]);
     const along = () => { const [A, Bq] = edges[Math.floor(r() * edges.length)], t = r(), u = A[0] + (Bq[0] - A[0]) * t, v = A[1] + (Bq[1] - A[1]) * t, h = localH(u, v, 0); return h == null ? null : [u, v, h]; };
-    for (let i = 0; i < C.MOSS.patches; i++) { const q = along(); if (!q) continue; const c = WP(q[0], q[1], q[2] + 0.02), s = (0.5 + r() * 0.9) * WS; block(gnd, [c[0], c[1], c[2]], s, 0.12 * WS, s * (0.6 + r() * 0.5), r() * 3, jit(CO.moss, 0.3), 1); }
+    for (let i = 0; i < C.MOSS.patches; i++) { const q = along(); if (!q) continue; const c = WP(q[0] + (r() - 0.5) * 0.3, q[1] + (r() - 0.5) * 0.3, q[2] - 0.02), s = (0.55 + r() * 0.7) * WS, hh = s * (0.45 + r() * 0.3), col = jit([0.8, 0.95, 0.72], 0.3), yw = r() * Math.PI;
+      for (let k = 0; k < 2; k++) { const a = yw + k * Math.PI / 2, dx = Math.cos(a) * s / 2, dz = Math.sin(a) * s / 2, o = moss.p.length / 3; [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([sx, yy, uu, vv]) => { moss.p.push(c[0] + dx * sx, c[1] + yy * hh, c[2] + dz * sx); moss.n.push(0, 1, 0); moss.c.push(col[0], col[1], col[2]); moss.uv.push(uu, vv); }); moss.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
     for (let i = 0; i < C.MOSS.vines; i++) { const q = along(); if (!q) continue; const len = (C.MOSS.vineLen[0] + r() * (C.MOSS.vineLen[1] - C.MOSS.vineLen[0])) * WS, top = WP(q[0], q[1], q[2] - 0.1), ang = r() * Math.PI, w = (0.45 + r() * 0.3) * WS, dx = Math.cos(ang) * w / 2, dz = Math.sin(ang) * w / 2, base = leaf.p.length / 3, col = jit([0.85, 0.95, 0.8], 0.3);
       const rep = Math.max(1, len / WS / 3); [[-1, 0, 0, 0], [1, 0, 1, 0], [1, -len, 1, rep], [-1, -len, 0, rep]].forEach(([sx, yy, uu, vv]) => { leaf.p.push(top[0] + dx * sx, top[1] + yy, top[2] + dz * sx); leaf.n.push(0, 1, 0); leaf.c.push(col[0], col[1], col[2]); leaf.uv.push(uu, 1 - vv * 0); });
       leaf.uv.splice(leaf.uv.length - 8, 8, 0, 0, 1, 0, 1, rep, 0, rep); leaf.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
@@ -153,10 +157,10 @@ const FishDocks = (() => {
       for (let i = 0; i < n; i++) { const a = i / n * TAU + rr() * 0.4, rad = s * WS * (0.55 + rr() * 0.3); gnd.p.push(x + Math.cos(a) * rad, y - 0.1 * WS, z + Math.sin(a) * rad); gnd.n.push(Math.cos(a), 0.2, Math.sin(a)); gnd.c.push(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8); gnd.uv.push(0, 0); }
       gnd.p.push(x + (rr() - 0.5) * s * 0.3 * WS, y + s * WS * (0.55 + rr() * 0.25), z + (rr() - 0.5) * s * 0.3 * WS); gnd.n.push(0, 1, 0); gnd.c.push(col[0] * 1.1, col[1] * 1.12, col[2] * 1.0); gnd.uv.push(0, 0); const top = base + n;
       for (let i = 0; i < n; i++) gnd.i.push(base + i, base + (i + 1) % n, top); }
-    for (const m of [finish(wood, M.wood, 'dockWood'), finish(leaf, M.leaf, 'dockFoliage'), finish(lamp, M.lamp, 'dockLamps'), finish(gnd, M.ground, 'dockGround')]) if (m) { if (m.name === 'dockWood' || m.name === 'dockGround') m.castShadow = false; g.add(m); }
+    for (const m of [finish(wood, M.wood, 'dockWood'), finish(leaf, M.leaf, 'dockFoliage'), finish(moss, M.moss, 'dockMoss'), finish(lamp, M.lamp, 'dockLamps'), finish(gnd, M.ground, 'dockGround')]) if (m) { if (m.name === 'dockWood' || m.name === 'dockGround') m.castShadow = false; g.add(m); }
     // glow: a halo round every lamp, and teal sprites stacked under the deck, rising through the cloud
     d.lamps = lamps; d.glows = []; for (const lc of lamps) { const s = new THREE.Sprite(M.glow([1, 0.78, 0.42], 0.75)); s.position.set(lc[0], lc[1], lc[2]); s.scale.setScalar(3.4 * WS); s.name = 'lampGlow'; g.add(s); d.glows.push(s); }
-    const ctr = WP(22, 3, 0), GL = C.GLOW; d.teal = []; GL.depths.forEach((dep, i) => { const s = new THREE.Sprite(M.glow(GL.colour, GL.op[i])); s.position.set(ctr[0], ctr[1] - dep * WS, ctr[2]); s.scale.setScalar(GL.size[i] * WS); s.name = 'tealGlow'; s.userData.op = GL.op[i]; g.add(s); d.teal.push(s); });
+    const ctr = WP(22, 3, 0), GL = C.GLOW; d.teal = []; GL.depths.forEach((dep, i) => { const s = new THREE.Sprite(M.glow(GL.colour, GL.op[i], false)); s.position.set(ctr[0], ctr[1] - dep * WS, ctr[2]); s.scale.setScalar(GL.size[i] * WS); s.name = 'tealGlow'; s.userData.op = GL.op[i]; g.add(s); d.teal.push(s); });
     return g; }
   // ---- lazy build / cull, once per frame from M3.render
   function tick(o) { if (!C.ON || !o || !o.scene || !o.camera || typeof THREE === 'undefined') return; if (!ensure()) return; const cp = o.camera.position;
