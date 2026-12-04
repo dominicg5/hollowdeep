@@ -1,5 +1,5 @@
 // (Dominic 3 Dec 2026: "the idle combat search should also have a button for mining ore search for idle mining") IDLE MINING (src/idle_mine.js) rides the one idle timer (IdleCombat.accrue):
-// the Idle Menu's centre panel has an Idle combat and an Idle mining button; Idle mining lists the ore veins near her, she walks to one and mines it, the visible swings pay nothing, and the timer pays
+// the Idle Menu's centre panel has Tethers and Idle Task; Idle Task lists Idle combat and Idle mining (IDLE_TASKS registry); Idle mining lists the ore veins near her, she walks to one and mines it, the visible swings pay nothing, and the timer pays
 // ore (backpack, then the Ledge Vault) + Mining XP at her real pickaxe rate, online in 5 s batches and for time away from the saved timestamp. Waits on game events / frames, never on fixed delays:
 // the clock is driven by hand (IdleCombat.hold(true) + pulse(fakeNow)) for the exact numbers. SHOT=<dir> also writes the menu screenshots.
 const { chromium } = require('playwright-core');
@@ -19,14 +19,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return { grade: S.pickGrade, canMine: Equip.canMine(), nodes: ns.length, kinds: [...new Set(ns.map((q) => q.type))], mod: typeof IdleMine, mode: typeof IdleCombat.registerMode }; });
   console.log(JSON.stringify(S0)); ok(S0.mod === 'object' && S0.mode === 'function' && S0.canMine && S0.nodes > 0, 'IdleMine is loaded and registered on the idle timer; she holds a pickaxe; ore veins exist (' + S0.kinds + ')');
 
-  // A. the Idle Menu: two buttons (Idle combat, Idle mining); mining opens 'Nearby ore' with ore/h + XP/h read from the Skills tables; a row starts it
+  // A. the Idle Menu: Tethers + Idle Task on the preview; Idle Task lists Idle combat and Idle mining; mining opens 'Nearby ore' with ore/h + XP/h from the Skills tables; a row starts it
   const A = await p.evaluate(async () => { IdleMenu.open(); IdleMenu.select('c'); await new Promise((q) => requestAnimationFrame(q)); const P = () => document.querySelector('#idleMenu .imPanel');
-    const btns = [...P().querySelectorAll('.imBtns button')].map((x) => ({ act: x.dataset.act, txt: x.textContent.trim() })); window.__menu = btns;
-    IdleMenu.view('mlist'); await new Promise((q) => requestAnimationFrame(q)); const rows = [...P().querySelectorAll('.imRow')].map((r) => ({ kind: r.dataset.kind, txt: r.textContent, dis: r.querySelector('.go').disabled }));
+    const home = [...P().querySelectorAll('.imBtns button')].map((x) => ({ act: x.dataset.act, txt: x.textContent.trim() }));
+    IdleMenu.view('task'); await new Promise((q) => requestAnimationFrame(q));
+    const btns = [...P().querySelectorAll('[data-task]')].map((r) => ({ id: r.dataset.task, act: (r.querySelector('[data-act]') || {}).dataset.act, txt: r.textContent.trim() })); window.__menu = btns;
+    IdleMenu.view('mlist'); await new Promise((q) => requestAnimationFrame(q)); const rows = [...P().querySelectorAll('.imRow[data-kind]')].map((r) => ({ kind: r.dataset.kind, txt: r.textContent, dis: r.querySelector('.go').disabled }));
     const L = IdleMine.nearby(), want = L.map((q) => ({ kind: q.kind, oreH: Skills.equippedOrePerHour(q.kind, Skills.level('mining')), ok: q.est.ok, oreEst: q.est.oreH, xpH: q.est.xpH, xp: Skills.oreOf(q.kind).xp }));
-    return { btns, rows, want, hasCombat: typeof IdleCombat.nearby }; });
-  console.log(JSON.stringify({ btns: A.btns, rows: A.rows.map((r) => r.kind + ':' + r.txt.slice(0, 60)), want: A.want }));
-  ok(A.btns.length === 2 && A.btns[0].act === 'list' && A.btns[1].act === 'mlist' && /Idle combat/.test(A.btns[0].txt) && /Idle mining/.test(A.btns[1].txt), 'the centre panel shows both buttons: ' + A.btns.map((x) => x.txt).join(' | '));
+    return { home, btns, rows, want, hasCombat: typeof IdleCombat.nearby }; });
+  console.log(JSON.stringify({ home: A.home, btns: A.btns, rows: A.rows.map((r) => r.kind + ':' + r.txt.slice(0, 60)), want: A.want }));
+  ok(A.home.length === 2 && A.home[0].act === 'tethers' && A.home[1].act === 'task' && /Tethers/.test(A.home[0].txt) && /Idle Task/.test(A.home[1].txt), 'the centre preview is Tethers and Idle Task: ' + A.home.map((x) => x.txt).join(' | '));
+  ok(A.btns.some((x) => x.id === 'combat' && x.act === 'list' && /Idle combat/.test(x.txt)) && A.btns.some((x) => x.id === 'mining' && x.act === 'mlist' && /Idle mining/.test(x.txt)), 'Idle Task lists Idle combat and Idle mining: ' + A.btns.map((x) => x.txt).join(' | '));
   ok(A.want.length > 0 && A.want.every((w) => w.ok ? w.oreEst === w.oreH && w.xpH === w.oreH * w.xp : true) && A.rows.length === A.want.length, `'Nearby ore' lists ${A.rows.length} kind(s) with the pickaxe's own ore/h and XP/h (Skills tables)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/menu_list.png', timeout: 170000 });
   const kind = A.want.find((w) => w.ok).kind;
@@ -60,10 +63,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(card && /While you were away/.test(card) && /Mining XP/.test(card), 'the While you were away card shows the ore and Mining XP: ' + (card || '').replace(/\s+/g, ' ').slice(0, 90)); await p.evaluate(() => { const c = document.getElementById('idleAway'); if (c) c.remove(); });
 
   // E. the saved game keeps it (mode, kind, the timestamp) and the running panel shows ore/h
-  const E = await p.evaluate(async () => { save(); const raw = JSON.parse(localStorage.getItem(CONFIG.saveKey)), mm = raw.idle && raw.idle.main; IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view(''); await new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q))); const t = document.querySelector('#idleMenu .imPanel').textContent.replace(/,/g, ''), r = IdleMine.mainRate(); const acts = [...document.querySelectorAll('#idleMenu .imBtns button')].map((x) => x.dataset.act); const sl = document.querySelector('#idleMenu .imSlot.c');
+  const E = await p.evaluate(async () => { save(); const raw = JSON.parse(localStorage.getItem(CONFIG.saveKey)), mm = raw.idle && raw.idle.main; IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); await new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(q))); const t = document.querySelector('#idleMenu .imPanel').textContent.replace(/,/g, ''), r = IdleMine.mainRate(); const acts = [...document.querySelectorAll('#idleMenu .imBtns button')].map((x) => x.dataset.act); const sl = document.querySelector('#idleMenu .imSlot.c');
     return { mm: mm && { mode: mm.mode, kind: mm.kind, at: mm.at > 0 }, t, oreH: r.oreH, acts, st: sl && sl.dataset.state }; });
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/menu_running.png', timeout: 170000 }); await p.evaluate(() => IdleMenu.close());
-  ok(E.mm && E.mm.mode === 'mining' && E.mm.at, 'S.idle.main (mode mining, kind, at) is in the save'); ok(E.t.includes('Idle mining') && E.t.includes('≈ ' + Math.round(E.oreH) + ' ore/h') && E.acts.join() === 'mlist,stop', 'the running panel: ' + E.t.slice(0, 120));
+  ok(E.mm && E.mm.mode === 'mining' && E.mm.at, 'S.idle.main (mode mining, kind, at) is in the save'); ok(E.t.includes('Idle mining') && E.t.includes('≈ ' + Math.round(E.oreH) + ' ore/h') && E.acts.join() === 'mlist,stop', 'the Idle Task running panel: ' + E.t.slice(0, 120));
 
   // F. no pickaxe in hand: the timer pays 0 and says why; her pickaxe back = it pays again
   const F = await p.evaluate(() => { const m = IdleCombat.main(), pk = Craft.worn().pick; Equip.unequipPick(); const r = IdleMine.mainRate(m), now = Date.now(); m.at = now - 3600e3; const L = IdleCombat.pulse(now); const res = { why: r.why, ok: r.ok, ore: L && L.ore, reason: L && L.reason }; Equip.equipPick(pk); res.back = IdleMine.mainRate(m).ok; return res; });

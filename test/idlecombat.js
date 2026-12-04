@@ -21,11 +21,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // B. the menu: Lumen Circle layout
   const B = await p.evaluate(async () => { document.querySelector('#idleHud .ih').click(); await new Promise((r) => requestAnimationFrame(r)); const m = document.getElementById('idleMenu'); Explore.drillHud();
     const s = [...m.querySelectorAll('.imSlot')].map((e) => e.dataset.slot), c = m.querySelector('.imSlot.c'), cr = c.getBoundingClientRect(), ring = m.querySelector('.imCircle').getBoundingClientRect();
-    return { on: m.classList.contains('on'), s, centred: Math.abs(cr.left + cr.width / 2 - (ring.left + ring.width / 2)) < 2 && Math.abs(cr.top + cr.height / 2 - (ring.top + ring.height / 2)) < 2, lock: !!m.querySelector('.imSlot.lock[data-slot=se]'), hudHidden: !document.getElementById('idleHud').classList.contains('on'), btn: !!m.querySelector('[data-act=list]') }; });
-  console.log(JSON.stringify(B)); ok(B.on && B.s.length === 9 && B.s.includes('c') && B.centred, 'the Idle Menu opens as the Lumen Circle: centre slot + 8 ring slots'); ok(B.lock, 'the se slot shows locked (Combat Lv 40)'); ok(B.hudHidden, 'the HUD button hides while the menu is open'); ok(B.btn, 'the centre slot offers Idle combat');
+    return { on: m.classList.contains('on'), s, centred: Math.abs(cr.left + cr.width / 2 - (ring.left + ring.width / 2)) < 2 && Math.abs(cr.top + cr.height / 2 - (ring.top + ring.height / 2)) < 2, lock: !!m.querySelector('.imSlot.lock[data-slot=se]'), hudHidden: !document.getElementById('idleHud').classList.contains('on'), tethers: !!m.querySelector('[data-act=tethers]'), task: !!m.querySelector('[data-act=task]'), drills: !!m.querySelector('[data-act=drills]') }; });
+  console.log(JSON.stringify(B)); ok(B.on && B.s.length === 9 && B.s.includes('c') && B.centred, 'the Idle Menu opens as the Lumen Circle: centre slot + 8 ring slots'); ok(B.lock, 'the se slot shows locked (Combat Lv 40)'); ok(B.hudHidden, 'the HUD button hides while the menu is open'); ok(B.tethers && B.task && !B.drills, 'the centre slot offers Tethers and Idle Task; All drills is gone');
   await shot('idle-menu.png');
-  const B2 = await p.evaluate(async () => { document.querySelector('#idleMenu [data-act=drills]').click(); await new Promise((r) => requestAnimationFrame(r)); const on = document.getElementById('drillCtl') && document.getElementById('drillCtl').classList.contains('on'); Explore.drillPanel(null); return { on, menu: document.getElementById('idleMenu').classList.contains('on') }; });
-  ok(B2.on && !B2.menu, 'All drills opens the old Drills stats panel');
+  const B2 = await p.evaluate(async () => { const foot = [...document.querySelectorAll('#idleMenu .imFoot button')].map((x) => x.dataset.act);
+    return { foot, all: !!document.querySelector('#idleMenu [data-act=drills]'), menu: document.getElementById('idleMenu').classList.contains('on') }; });
+  ok(B2.menu && !B2.all && B2.foot.join() === 'close', 'the Idle Menu footer is Close only; All drills is gone');
   // C. no sword: refused
   await p.evaluate(() => { Equip.unequipAll(); S.swordL = S.swordR = null; const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'), WS = Explore.WS, k = Explore.reach(g.sx + WS * 30, g.sy); Explore.enter(k[0], k[1]); for (let i = 0; i < 10; i++) Explore.tick(1 / 30); });
   const C0 = await p.evaluate(() => ({ start: IdleCombat.start('tin_golem'), main: IdleCombat.main(), why: (IdleCombat.nearby()[0] || {}).est }));
@@ -33,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // D. Lv 30 with an iron sword: the enemy list with distances in metres
   await p.evaluate(() => { S.combat.xp = Math.ceil(Combat.xpTo(30)); Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); WorldGolems.W.F = null; save(); });
   await p.waitForFunction(() => { Explore.tick(1 / 30); return Creatures.ready('tin_golem'); }, null, { timeout: 90000, polling: 100 });
-  const D = await p.evaluate(async () => { IdleMenu.open(); IdleMenu.select('c'); document.querySelector('#idleMenu [data-act=list]').click(); await new Promise((r) => requestAnimationFrame(r));
+  const D = await p.evaluate(async () => { IdleMenu.open(); IdleMenu.select('c'); document.querySelector('#idleMenu [data-act=task]').click(); await new Promise((r) => requestAnimationFrame(r)); document.querySelector('#idleMenu [data-act=list]').click(); await new Promise((r) => requestAnimationFrame(r));
     const rows = [...document.querySelectorAll('#idleMenu .imRow[data-kind]')].map((r) => ({ kind: r.dataset.kind, m: r.querySelector('.dm').textContent, txt: r.textContent }));
     const h = Explore.here(), WS = Explore.WS, tin = WorldGolems.list.filter((g) => g.kind === 'tin_golem' && !(g.dead > 0)).map((g) => Math.hypot(g.x - h[0], g.y - h[1]) / WS).sort((a, b) => a - b)[0];
     return { rows, tin: Math.round(tin), est: IdleCombat.nearby().find((q) => q.kind === 'tin_golem').est }; });

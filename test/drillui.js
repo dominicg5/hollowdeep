@@ -58,10 +58,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log(JSON.stringify(h2)); ok(h2.n === 1, `one Idle Menu HUD button for everything idle (${h2.n}; running-drill badge ${h2.badge})`); ok(!h2.over.length, `HUD button clear of the other buttons (${h2.over.join(',') || 'none'})`); ok(h2.min >= 44 && h2.hud, `touch-sized (${h2.min}px) in the right-hand stack above Skills and Bag`);
   await shot('hud.png');
   // tap the icon: the panel
-  const pn = await p.evaluate(async () => { document.querySelector('#idleHud .ih').click(); await new Promise((r) => requestAnimationFrame(r)); document.querySelector('#idleMenu [data-act=drills]').click(); await new Promise((r) => requestAnimationFrame(r)); const c = document.getElementById('drillCtl'), t = c.textContent;
+  const pn = await p.evaluate(async () => { document.querySelector('#idleHud .ih').click(); await new Promise((r) => requestAnimationFrame(r)); const menu = document.getElementById('idleMenu'), noBtn = !menu.querySelector('[data-act=drills]'); if (typeof IdleMenu !== 'undefined') IdleMenu.close(); Explore.drillPanel(true); await new Promise((r) => requestAnimationFrame(r)); const c = document.getElementById('drillCtl'), t = c.textContent;
     const h = document.getElementById('idleHud');
-    return { on: c.classList.contains('on'), t, hud: !!(h && h.classList.contains('on') && h.offsetParent !== null), acts: [...c.querySelectorAll('[data-k=act] button, .prow')].map((b) => b.textContent.trim()), bit: !!c.querySelector('[data-k=bit] button'), cards: c.querySelectorAll('.dcard').length, foot: /Actions live on the drill prompt/.test(t) }; });
-  const T = pn.t; ok(pn.on && !pn.hud, 'Idle button -> All drills opens the drill stats menu and hides the button');
+    return { on: c.classList.contains('on'), t, hud: !!(h && h.classList.contains('on') && h.offsetParent !== null), acts: [...c.querySelectorAll('[data-k=act] button, .prow')].map((b) => b.textContent.trim()), bit: !!c.querySelector('[data-k=bit] button'), cards: c.querySelectorAll('.dcard').length, foot: /Actions live on the drill prompt/.test(t), noBtn }; });
+  const T = pn.t; ok(pn.noBtn, 'the Idle Menu no longer has an All drills button'); ok(pn.on && !pn.hud, 'Explore.drillPanel still opens the drill stats menu and hides the HUD button');
   ok(pn.cards === 2 && pn.foot && !pn.bit && !pn.acts.length, 'stats menu lists every placed drill and has no bit slots or action buttons');
   ok(/Copper|Tin|Iron|Gold|Coal|Mithril|Runite|Lumenite/.test(T), 'panel: ore type');
   ok(/Mithril/.test(T) && !/Drill Stand/.test(T) && !/°/.test(T), 'panel: bit tier, no stand or angle');
