@@ -60,7 +60,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imSlot .lab{position:absolute;left:50%;top:50%;margin-top:${Q.LAB_Y}px;transform:translate(-50%,0);white-space:nowrap;padding:1.5px 5px 2px;border-radius:6px;background:rgba(14,28,28,.84);border:.8px solid rgba(184,138,56,.9);color:#f4efe0;font:700 11px/1.2 ${BODY};box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:none}
 #idleMenu .imSlot.c .lab{margin-top:${Q.LAB_Y_C}px}#idleMenu .imSlot.next .lab{border-color:#ffd25a;box-shadow:0 0 0 1px #ffd25a,0 1px 4px rgba(255,210,90,.5)}
 #idleMenu .imSlot.sel::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffd25a;box-shadow:0 0 8px rgba(255,210,90,.6);pointer-events:none}
-#idleMenu .imCard{position:absolute;left:12px;top:392px;width:350px;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
+#idleMenu .imCard{position:absolute;left:12px;right:12px;top:392px;width:auto;max-width:none;height:auto;max-height:308px;box-sizing:border-box;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 2px 6px rgba(0,0,0,.35);padding:14px 14px 14px;display:flex;flex-direction:column;overflow:hidden}
 #idleMenu .imCard::before{content:'';position:absolute;inset:3px;border-radius:8px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
@@ -118,6 +118,8 @@ const IdleMenu = (() => {
   const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); }; // the first 'Loading Colossus' screen (playHudOk does not see it)
   const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || cap(t) || '—'; };
   const slotName = (id) => (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.NAMES[id]) || id;
+  // pop-up titles never say “Centre”: the main port has no slot-name prefix (Dominic 4 Dec: get rid of the word centre on each pop-up)
+  const panelHead = (id, rest) => { const n = (id && id !== 'c') ? slotName(id) : ''; return n && rest ? `${n} · ${rest}` : (n || rest || ''); };
   const lvl = () => (typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1);
   // a creature's real icon (baked from its in-game model); its data icon (emoji) if the file is missing
   const emoji = (kind) => { const C = typeof Creatures !== 'undefined' && Creatures.get && Creatures.get(kind); return (C && C.icon) || '⚔️'; };
@@ -216,9 +218,9 @@ const IdleMenu = (() => {
     if (M.view === 'mlist') return mineListHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
-  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(slotName(id))} · ${T.tethers}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
+  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
   function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
-    return `<div class="imTR"><div class="imT">${T.centre} · ${T.tether}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
+    return `<div class="imTR"><div class="imT">${esc(T.tether)}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let rate = 0, oh = 0;
     try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); rate = (f && f.rate) || 0; oh = d.on ? (f.oreH || 0) : 0; } } catch (e) {}
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled'; return { ore, bit, rate, oh, k, st: d.off ? T.drill.paused : Explore.drillStatusText ? Explore.drillStatusText(d) : T.drill[k] }; }
@@ -244,7 +246,7 @@ const IdleMenu = (() => {
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
   function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
-    return `<div class="imTR"><div class="imT">${esc(T.sendTitle.replace('{s}', slotName(id)))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
@@ -254,7 +256,7 @@ const IdleMenu = (() => {
     return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>` + (cur ? '' : homeBtns()); }
   function panelHTML() {
-    if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, slotName(M.sel), M.titem);
+    if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, panelHead(M.sel, ''), M.titem);
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'task' || M.view === 'list' || M.view === 'mlist') return taskHTML();

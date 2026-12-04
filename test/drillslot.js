@@ -29,9 +29,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const mid = close ? (close.r.left + close.r.right) / 2 : 0, sheetMid = (sheet.left + sheet.right) / 2;
     const title = P.querySelector('.imT'), home = P.querySelector('.imHome');
     const cR = P.getBoundingClientRect(), tR = title && title.getBoundingClientRect(), hR = home && home.getBoundingClientRect();
+    const leather = m.querySelector('.imLeather'), circ = m.querySelector('.imCircle');
+    const lR = leather && leather.getBoundingClientRect(), kR = circ && circ.getBoundingClientRect();
+    const leftM = lR ? cR.left - lR.left : null, rightM = lR ? lR.right - cR.right : null;
     return { on: m.classList.contains('on'), acts, footBtns, footTxt: foot ? foot.textContent : '', panel: P.textContent, beast: !!P.querySelector('[data-beast-row]'), all: !!(m.querySelector('[data-act=drills]') || /All drills/i.test(m.textContent)),
-      closeCx: mid, sheetMid, closeOff: Math.abs(mid - sheetMid), view: P.dataset.view,
-      cardH: cR.height, gap: (hR && tR) ? hR.top - tR.bottom : null, btnUnder: !!(hR && tR && hR.top >= tR.bottom - 1) }; });
+      closeCx: mid, sheetMid, closeOff: Math.abs(mid - sheetMid), view: P.dataset.view, title: title && title.textContent.trim(),
+      cardH: cR.height, gap: (hR && tR) ? hR.top - tR.bottom : null, btnUnder: !!(hR && tR && hR.top >= tR.bottom - 1),
+      leftM, rightM, dxRing: (cR && kR) ? (cR.left + cR.right) / 2 - (kR.left + kR.right) / 2 : null, inside: !!(lR && cR.left >= lR.left - 0.5 && cR.right <= lR.right + 0.5) }; });
   console.log(JSON.stringify({ acts: A.acts, foot: A.footBtns.map((x) => x.act + ':' + x.txt), closeOff: A.closeOff, all: A.all, beast: A.beast, cardH: A.cardH, gap: A.gap }));
   ok(A.on && A.acts.some((x) => x.act === 'tethers' && /Tethers/.test(x.txt)) && A.acts.some((x) => x.act === 'task' && /Idle Task/.test(x.txt)), 'the centre slot panel shows Tethers and Idle Task');
   ok(A.acts.length === 2 && !A.acts.some((x) => x.act === 'list' || x.act === 'mlist'), 'the preview itself is just those two buttons (Idle combat / Idle mining live under Idle Task)');
@@ -39,6 +43,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(A.closeOff < 20, `Close is centred in the footer (offset ${A.closeOff.toFixed(1)} px)`);
   ok(!A.beast && !/No beast|Fights beside her/.test(A.panel), 'the beast row is not on the slot home panel (it lives under Idle Task)');
   ok(A.btnUnder && A.gap != null && A.gap < 28 && A.cardH < 160, `the two buttons sit right under the title (gap ${A.gap && A.gap.toFixed(1)} px, panel ${A.cardH && A.cardH.toFixed(0)} px, no tall blank gap)`);
+  ok(A.title === 'Tether here' && !/Centre/.test(A.panel), 'the main port pop-up is titled “Tether here” and does not say Centre');
+  ok(A.inside && A.leftM != null && A.rightM != null && A.leftM > 4 && A.rightM > 4 && Math.abs(A.leftM - A.rightM) < 2 && Math.abs(A.dxRing) < 3, `the pop-up is centred in the Idle panel (margins ${A.leftM && A.leftM.toFixed(1)} / ${A.rightM && A.rightM.toFixed(1)} px, dx vs ring ${A.dxRing && A.dxRing.toFixed(1)} px)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/menu.png', timeout: 170000 });
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/two_buttons.png', timeout: 170000 });
 
@@ -73,7 +79,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const rows = [...P.querySelectorAll('[data-thr]')].map((r) => ({ i: r.dataset.thr, txt: r.textContent.trim(), eq: !!(r.querySelector('[data-act=tequip]')) }));
     return { view: P.dataset.view, title: P.querySelector('.imT') && P.querySelector('.imT').textContent, rows, n: rows.length, hasEquip: rows.some((r) => r.eq), txt: P.textContent }; });
   console.log(JSON.stringify({ view: C.view, title: C.title, n: C.n, rows: C.rows }));
-  ok(C.view === 'teth' && /Tethers/.test(C.title) && C.n >= 1 && C.hasEquip && /Socket|Equip|Empty/.test(C.txt), 'Tethers opens the existing equipment sockets (Socket N with Equip)');
+  ok(C.view === 'teth' && C.title === 'Tethers' && !/Centre/.test(C.title) && C.n >= 1 && C.hasEquip && /Socket|Equip|Empty/.test(C.txt), 'Tethers opens the existing equipment sockets (Socket N with Equip); the title does not say Centre');
   await p.evaluate(async () => { document.querySelector('#idleMenu [data-act=back]').click(); await new Promise((r) => requestAnimationFrame(r)); });
 
   // D. a ring slot with a drill: the old All drills stats, plus slot actions, no All drills button, no beast preview
@@ -108,6 +114,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(D.acts.includes('toggle') && D.acts.includes('relink') && D.acts.includes('unlink'), 'Pause / Change drill / Unlink stay on the slot');
   ok(D.acts.includes('tethers') && D.acts.includes('task'), 'Tethers and Idle Task stay reachable from a drill slot');
   ok(!D.all && !D.beast, 'no All drills button and no beast preview on the drill slot panel');
+  ok(!/Centre/.test(D.t), 'an outer-slot pop-up does not say Centre');
   ok(D.panelSlot === 'n' && D.slotsEl.n && D.slotsEl.n.sel && !Object.keys(D.slotsEl).some((k) => k !== 'n' && D.slotsEl[k].sel), 'the gold selected highlight is on the tapped North slot, not another socket');
   ok(D.cardH > 140 && D.cardH <= 310, `the drill-slot panel still fits its stats (${D.cardH && D.cardH.toFixed(0)} px)`);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/drill_slot.png', timeout: 170000 });
