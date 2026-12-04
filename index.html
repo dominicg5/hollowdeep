@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='171a820b';
+<script>window.HD_BUILD='83742449';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 171a820b</div>
-<script src="assets/vendor/three.min.js?v=171a820b"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 83742449</div>
+<script src="assets/vendor/three.min.js?v=83742449"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -13853,7 +13853,7 @@ const BasementPets = (() => {
   const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id);
   // who should be in the meadow now: [{ key, kind: 'pet' | 'beast', id (creature), name, boss, lv, uid }]; recomputed only when the roster changes
   function list() { const B = typeof Beasts !== 'undefined' ? Beasts : null, eq = eqId(), own = B && C.BEASTS.on ? B.owned() : [];
-    const s = [eq, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
+    const s = [eq, C.BEASTS.cap, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
     const out = Object.keys(C.RESIDENTS).filter(want).map((id) => ({ key: 'pet:' + id, kind: 'pet', id: C.RESIDENTS[id].creature, name: C.RESIDENTS[id].name, comp: id }));
     const bs = own.filter((q) => !(C.BEASTS.hideEquipped && eq === 'beast:' + q.uid) && !(C.BEASTS.hideAssigned && B.where(q.uid))).map((q) => ({ key: 'beast:' + q.uid, kind: 'beast', id: q.id, uid: q.uid, name: B.name(q.id), boss: !!(B.STATS[q.id] && B.STATS[q.id].boss), lv: B.level(q) }));
     const ord = { boss: (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0), level: (a, b) => b.lv - a.lv, uid: (a, b) => a.uid - b.uid };

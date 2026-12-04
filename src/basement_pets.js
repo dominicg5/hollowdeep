@@ -37,7 +37,7 @@ const BasementPets = (() => {
   const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id);
   // who should be in the meadow now: [{ key, kind: 'pet' | 'beast', id (creature), name, boss, lv, uid }]; recomputed only when the roster changes
   function list() { const B = typeof Beasts !== 'undefined' ? Beasts : null, eq = eqId(), own = B && C.BEASTS.on ? B.owned() : [];
-    const s = [eq, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
+    const s = [eq, C.BEASTS.cap, ...Object.keys(C.RESIDENTS).filter(want), ...own.map((q) => q.uid + ':' + q.id + (C.BEASTS.hideAssigned && B.where(q.uid) ? '*' : ''))].join('|'); if (s === sig) return LIST; sig = s;
     const out = Object.keys(C.RESIDENTS).filter(want).map((id) => ({ key: 'pet:' + id, kind: 'pet', id: C.RESIDENTS[id].creature, name: C.RESIDENTS[id].name, comp: id }));
     const bs = own.filter((q) => !(C.BEASTS.hideEquipped && eq === 'beast:' + q.uid) && !(C.BEASTS.hideAssigned && B.where(q.uid))).map((q) => ({ key: 'beast:' + q.uid, kind: 'beast', id: q.id, uid: q.uid, name: B.name(q.id), boss: !!(B.STATS[q.id] && B.STATS[q.id].boss), lv: B.level(q) }));
     const ord = { boss: (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0), level: (a, b) => b.lv - a.lv, uid: (a, b) => a.uid - b.uid };
