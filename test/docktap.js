@@ -36,9 +36,12 @@ const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 2
       window.__after = (k, T) => { const d = FishDocks.list()[k], G = CharView.st.gnd, R = Explore.EX.route, h = Explore.here(); let over = 0; if (R) for (let i = 0; i + 1 < R.pts.length; i++) { const a = R.pts[i], c = R.pts[i + 1]; for (let s = 0; s <= 4; s++) { const px = a[0] + (c[0] - a[0]) * s / 4, py = a[1] + (c[1] - a[1]) * s / 4; if (FishDocks.deckAt(px, py) == null && M3.meshH(px, py) < d.h0 - WS * 4) over++; } }
         return { arrived: (Explore.EX.arrived || 0) > T.n0, goal: !!(G && G.goal), off: +(Math.hypot(h[0] - T.x, h[1] - T.z) / WS).toFixed(2), on: FishDocks.deckAt(h[0], h[1]) != null, ground: M3.meshH(h[0], h[1]) > d.h0 - WS * 4, part: __partAt(d, h[0], h[1], 0.4), over, snapped: R ? !!R.snapped : null }; };
     });
+    // step the game in the page until her arrival event fires (or the walk ends): the loaded test box draws a frame only every few seconds, so the
+    // simulation is advanced here at 30 steps per game second, up to 160 game seconds, instead of waiting on wall-clock frames
+    const walk = async (n0) => { for (let c = 0; c < 16; c++) { const done = await p.evaluate((n0) => { for (let i = 0; i < 300; i++) { if ((Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal) return true; Explore.tick(1 / 30); } return false; }, n0); if (done) return true; } return false; };
     const tap = async (k, u, v) => { const T = await p.evaluate(([k, u, v]) => __aim(k, u, v), [k, u, v]); if (!T) return { aim: false }; await p.touchscreen.tap(T.sx, T.sy);
       const went = await p.evaluate(() => !!(CharView.st.gnd && CharView.st.gnd.goal));
-      if (went) await p.waitForFunction((n0) => (Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal, T.n0, { timeout: 240000, polling: 250 }).catch(() => {});
+      if (went) await walk(T.n0);
       return Object.assign({ aim: true, went, oldOff: T.oldOff, oldGoal: T.oldGoal }, await p.evaluate(([k, T]) => __after(k, T), [k, T])); };
     const res = [];
     for (let k = 0; k < 3; k++) {
@@ -51,7 +54,7 @@ const PARTS = [['apron', -16, 0], ['walk', 0, 0], ['stair', 15, 0.8], ['main', 2
       await p.evaluate(([k]) => __put(k, 24, 12.5), [k]); { const T = await p.evaluate(([k]) => { const d = FishDocks.list()[k], [x, , z] = FishDocks.world(d, 24, 18, 0.3), E = Explore.EX; let best = null;
           for (const [dz, tl] of [[7.6, 0.2], [12, 0.25], [18, 0.3]]) for (let a = 0; a < 32; a++) { E.d = dz; E.tilt = tl; E.az = a * Math.PI / 16; Explore.tick(1 / 30); Explore.tick(1 / 30); M3.place(CityMap.cam, 'keep'); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); if (q[0] < 40 || q[0] > innerWidth - 40 || q[1] < 60 || q[1] > innerHeight * 0.8 || !__canvas(document.elementFromPoint(q[0], q[1]))) continue; const sc = Math.abs(q[0] - innerWidth / 2) + Math.abs(q[1] - innerHeight * 0.45) + dz * 4; if (!best || sc < best.sc) best = { sc, az: E.az, dz, tl }; }
           if (!best) return null; E.az = best.az; E.d = best.dz; E.tilt = best.tl; for (let i = 0; i < 10; i++) Explore.tick(1 / 30); M3.render(0, CityMap.cam); const q = M3.project(x, z, d.h0 + 0.3 * DOCKS_CFG.M, true); return { sx: q[0], sy: q[1], x, z, n0: Explore.EX.arrived || 0 }; }, [k]);
-        if (T) { await p.touchscreen.tap(T.sx, T.sy); await p.waitForFunction((n0) => (Explore.EX.arrived || 0) > n0 || !CharView.st.gnd.goal, T.n0, { timeout: 240000, polling: 250 }).catch(() => {}); }
+        if (T) { await p.touchscreen.tap(T.sx, T.sy); await walk(T.n0); }
         const r = T ? await p.evaluate(([k, T]) => __after(k, T), [k, T]) : null; res.push({ k, from: 'dock', id: 'pastEdge', aim: !!T, edge: true, on: r && r.on, ground: r && r.ground, part: r && r.part }); console.log(JSON.stringify(res[res.length - 1])); }
     }
     let shot = null; if (process.env.SHOT) { await p.evaluate(() => __put(0, -28, 0)); const r = await tap(0, 24, 12.5); shot = r; await p.evaluate(() => { const E = Explore.EX; E.d = 7.6; E.tilt = 0.35; for (let i = 0; i < 4; i++) Explore.tick(1 / 30); }); await p.waitForTimeout(800); await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 85 }); }
