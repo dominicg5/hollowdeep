@@ -143,11 +143,13 @@ const FishingUI = (() => {
 
   // ---- the line + bobber (Art's v1.1 paint-over, drawn live): world points projected to the screen each frame
   const WS = () => (typeof FishSites !== 'undefined' ? FishSites.WS : 6.35);
-  const scr = (x, y, up, abs) => { if (typeof M3 === 'undefined' || !M3.project) return null; const p = M3.project(x, y, up, abs); return p && p[0] > -999 ? p : null; };
+  // M3.project gives px in the map canvas (#city3d); the paint layer can sit elsewhere in the page, so shift by the two boxes' offset
+  const scr = (x, y, up, abs) => { if (typeof M3 === 'undefined' || !M3.project) return null; const p = M3.project(x, y, up, abs); if (!(p && p[0] > -999)) return null; const cv = document.getElementById('city3d'), sv = U.paint;
+    if (cv && sv && sv.isConnected) { const a = cv.getBoundingClientRect(), b = sv.getBoundingClientRect(); return [p[0] + a.left - b.left, p[1] + a.top - b.top]; } return p; };
   function anchors(s) { const h = Explore.here(); if (!h) return null; const [x, y] = h, w = WS(); let deck = null; try { deck = typeof FishDocks !== 'undefined' ? FishDocks.deckAt(x, y) : null; } catch (e) {}
     const hand = deck != null ? scr(x, y, deck + Q.HAND_M * w, true) : scr(x, y, Q.HAND_M * w); let L = null, Lin = null;
-    if (s.dock != null && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[s.dock]; if (d) { const v = FishDocks.local(d, x, y)[1], a = FishDocks.world(d, Q.DOCK_U, v, 0), b = FishDocks.world(d, Q.DOCK_U * Q.REEL_IN + 28 * (1 - Q.REEL_IN), v, 0);
-        const sy = (X, Z) => { let q = null; try { q = typeof CreviceMist !== 'undefined' ? CreviceMist.surfaceY(X, Z) : null; } catch (e) {} if (q == null) q = typeof DOCKS_CFG !== 'undefined' ? DOCKS_CFG.POST_BOTTOM_Y : a[1]; return q; };
+    if (s.dock != null && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[s.dock]; if (d) { const v0 = FishDocks.local(d, x, y)[1], a = FishDocks.world(d, Q.DOCK_U, Q.DOCK_V, 0), b = FishDocks.world(d, Q.DOCK_U * Q.REEL_IN + 28 * (1 - Q.REEL_IN), Q.DOCK_V * Q.REEL_IN + v0 * (1 - Q.REEL_IN), 0);
+        let bd = null; try { bd = typeof CreviceMist !== 'undefined' && CreviceMist.band ? CreviceMist.band() : null; } catch (e) {} const ly = bd && bd.layers.find((q) => q.id === Q.DOCK_LAYER), Y = ly ? ly.top : bd ? bd.cloudTop : d.h0 - 60 * w, sy = () => Y;
         L = scr(a[0], a[2], sy(a[0], a[2]), true); Lin = scr(b[0], b[2], sy(b[0], b[2]), true); } }
     else if (typeof FishSites !== 'undefined') { const S0 = FishSites.get(s.site); if (S0) { const q = spineAt(S0, x, y), dx = x - q[0], dy = y - q[1], dd = Math.hypot(dx, dy) || 1, inn = Math.max(0, S0.hw - Q.CAST_IN_M * w),
         lx = q[0] + dx / dd * inn, ly = q[1] + dy / dd * inn, ix = q[0] + dx / dd * (inn + (S0.hw - inn) * Q.REEL_IN), iy = q[1] + dy / dd * (inn + (S0.hw - inn) * Q.REEL_IN), dn = -(1.6 + S0.depth * w * Q.SEA_DZ);
@@ -202,7 +204,7 @@ const FishingUI = (() => {
       return `<div class="lt${sel ? ' sel' : ''}${lock ? ' lock' : ''}${pk ? ' pick' : ''}" data-lu="${x.id}"><div class="tile">${lureImg(x.id, 'ic')}${lock ? G(Q.G_LOCK, 'pl') : ''}${sel ? '<span class="ck">✓</span>' : ''}</div><div class="nm">${esc(x.name)}</div><div class="lv">${T.lv.replace('{n}', x.level)}</div></div>`; };
     const lock = !u.unlocked, sel = u.id === cur;
     const btn = sel ? `<button class="imB teal" disabled>${T.inUse}</button>` : lock ? `<button class="imB teal" disabled>${T.lock.replace('{n}', u.level)}</button>` : `<button class="imB teal" data-lu-act="use">${esc(T.use.replace('{n}', u.name))}</button>`;
-    return `<div class="lea"><div class="lh">${G(Q.G_FISH, 'g')}<h2>${T.lures}</h2><button class="x" data-lu-act="close" aria-label="${T.close}"></button></div>`
+    return `<div class="lea"><div class="lh">${G(Q.G_FISH, 'g')}<h2>${T.lures}</h2></div>`
       + `<div class="lsub">${esc(T.lureSub.replace('{n}', lv))}</div><div class="grid">${L.map(tile).join('')}</div>`
       + `<div class="det"><div class="big${lock ? ' lock' : ''}">${G(lureSrc(u.id))}</div><div class="tx"><div class="n">${esc(u.name)}</div>${lock ? `<div class="k"><span style="color:#a33a2a">${T.needs.replace('{n}', u.level)}</span></div>` : ''}`
       + `<div class="fav"><b>${T.favours}</b>${u.fav.map((f) => `<span>${G(fishSrc(f))}${esc(fishName(f))}</span>`).join('')}</div><div class="od"><span class="chip r">${T.rare.replace('{n}', one(u.odds[1]))}</span><span class="chip s">${T.sup.replace('{n}', one(u.odds[2]))}</span></div></div></div>`

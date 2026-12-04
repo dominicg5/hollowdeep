@@ -247,7 +247,7 @@ const IdleMenu = (() => {
   function taskIsOn(t, m) { if (!m) return false; const mode = m.mode || 'combat'; return mode === t.mode; }
   function taskRunBits(t, m) { if (t.mode === 'fishing') { const F = FT();
       return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))} · ${esc(m.name)}</div>`,
-        chips: `<div class="imChips"><span class="chip">${gFish('')}${F.casts.replace('{n}', fmt(m.casts))}</span><span class="chip">${img('g_xp', '')}${F.xpGain.replace('{n}', fmt(m.xp))}</span></div>` + fishChips(m), change: 'flist', changeLab: F.changeSpot }; }
+        chips: `<div class="imChips"><span class="chip">${gFish('')}${F.casts.replace('{n}', fmt(m.casts))}</span><span class="chip">${img('g_xp', '')}${F.xpGain.replace('{n}', fmt(m.xp))}</span></div>` + fishChips(m), change: 'flist', changeLab: T.change }; }
     if (t.mode === 'mining') { const r = typeof IdleMine !== 'undefined' && IdleMine.mainRate ? IdleMine.mainRate(m) : null;
       return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}</div>`,
         chips: `<div class="imChips">${mineTotals(m)}</div><div class="imChips">${r && r.ok ? `<span class="chip rate">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmt(r.oreH))}</span><span class="chip rate">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`,

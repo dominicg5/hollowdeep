@@ -4,7 +4,7 @@
    Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
    Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
    The Fishing skill (src/fishing.js) calls FishFood.roll() + FishFood.catchFish() per catch, and FishFood.catchStack() for an away batch (grouped stacks).
-   SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow docks (once the Hollow rim) have two fish lists in the design (A and B), both on the docks. ---------- */
+   SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow docks carry the 15 old Hollow rim fish (design lists A and B, one table). ---------- */
 const FISH_FOOD = {
   SAVE: 'fishFood', V: 1,
   RARITY: { // potency per PORTION: Bond XP when fed to a beast, heal as a fraction of her max HP when eaten in combat
@@ -44,24 +44,23 @@ const FISH_FOOD = {
     PORTIONS: { small: 1, medium: 2, large: 4, trophy: 7, colossal: 10 },
   },
   RECORD_TOAST: 'New record', // not shown: Art will own record toasts and the Stringer UI
-  // sites (ids mirror the fishing-sites branch); `sub` splits the Hollow docks' two lists
+  // sites (ids mirror the fishing-sites branch)
   SITES: {
-    hollow_docks_a: { id: 'hollow_docks_a', site: 'hollow_docks', spot: 'fish_hollow_docks', name: 'Hollow docks A' },
-    hollow_docks_b: { id: 'hollow_docks_b', site: 'hollow_docks', spot: 'fish_hollow_docks', name: 'Hollow docks B' },
+    hollow_docks: { id: 'hollow_docks', site: 'hollow_docks', spot: 'fish_hollow_docks', name: 'Hollow docks' }, // (Dominic 4 Dec: "Move the rim fish to the Hollow docks") the 15 old rim fish, stats unchanged
     emberwound: { id: 'emberwound', site: 'emberwound', spot: 'fish_emberwound', name: 'Emberwound' },
     hushwood: { id: 'hushwood', site: 'hushwood', spot: 'fish_hushwood', name: 'Hushwood' },
     mirrorlake_docks: { id: 'mirrorlake_docks', site: 'mirrorlake_docks', spot: 'fish_mirrorlake_docks', name: 'Mirrorlake Docks' },
   },
   // 24 fish: [id, name, site list, rarity, min lb, typical lb (flavour only), max lb]. 16 Common, 5 Rare, 3 Super Rare.
   FISH: [
-    ['pipwing', 'Pipwing', 'hollow_docks_a', 'common', 0.2, 0.5, 2], ['glowlure', 'Glowlure', 'hollow_docks_a', 'common', 0.5, 1.5, 6],
-    ['rimsprite', 'Rimsprite', 'hollow_docks_a', 'common', 0.4, 1.2, 5], ['cobblewing', 'Cobblewing', 'hollow_docks_a', 'common', 1, 3, 10],
-    ['ambersail', 'Ambersail', 'hollow_docks_a', 'common', 2, 5, 18], ['grainwisp', 'Grainwisp', 'hollow_docks_a', 'common', 0.5, 2, 8],
-    ['chalkwhisk', 'Chalkwhisk', 'hollow_docks_a', 'common', 2, 5, 16], ['tinlance', 'Tinlance', 'hollow_docks_a', 'common', 4, 8, 28],
-    ['coppercoil', 'Coppercoil', 'hollow_docks_b', 'common', 3, 7, 24], ['dunemoth', 'Dunemoth', 'hollow_docks_b', 'common', 4, 9, 30],
-    ['glasslance', 'Glasslance', 'hollow_docks_b', 'rare', 2, 6, 20], ['lumenkite', 'Lumenkite', 'hollow_docks_b', 'rare', 6, 14, 45],
-    ['shardmaw', 'Shardmaw', 'hollow_docks_b', 'rare', 20, 45, 180], ['heartfin', 'Heartfin', 'hollow_docks_b', 'super', 8, 22, 90],
-    ['gleamscale', 'Gleamscale', 'hollow_docks_b', 'super', 25, 55, 220],
+    ['pipwing', 'Pipwing', 'hollow_docks', 'common', 0.2, 0.5, 2], ['glowlure', 'Glowlure', 'hollow_docks', 'common', 0.5, 1.5, 6],
+    ['rimsprite', 'Rimsprite', 'hollow_docks', 'common', 0.4, 1.2, 5], ['cobblewing', 'Cobblewing', 'hollow_docks', 'common', 1, 3, 10],
+    ['ambersail', 'Ambersail', 'hollow_docks', 'common', 2, 5, 18], ['grainwisp', 'Grainwisp', 'hollow_docks', 'common', 0.5, 2, 8],
+    ['chalkwhisk', 'Chalkwhisk', 'hollow_docks', 'common', 2, 5, 16], ['tinlance', 'Tinlance', 'hollow_docks', 'common', 4, 8, 28],
+    ['coppercoil', 'Coppercoil', 'hollow_docks', 'common', 3, 7, 24], ['dunemoth', 'Dunemoth', 'hollow_docks', 'common', 4, 9, 30],
+    ['glasslance', 'Glasslance', 'hollow_docks', 'rare', 2, 6, 20], ['lumenkite', 'Lumenkite', 'hollow_docks', 'rare', 6, 14, 45],
+    ['shardmaw', 'Shardmaw', 'hollow_docks', 'rare', 20, 45, 180], ['heartfin', 'Heartfin', 'hollow_docks', 'super', 8, 22, 90],
+    ['gleamscale', 'Gleamscale', 'hollow_docks', 'super', 25, 55, 220],
     ['slagwing', 'Slagwing', 'emberwound', 'common', 5, 12, 40], ['whiskerflare', 'Whiskerflare', 'emberwound', 'rare', 8, 20, 70],
     ['caldersun', 'Caldersun', 'emberwound', 'super', 30, 70, 240],
     ['hushwing', 'Hushwing', 'hushwood', 'common', 1, 3, 12], ['amberpuff', 'Amberpuff', 'hushwood', 'common', 0.8, 2, 8],

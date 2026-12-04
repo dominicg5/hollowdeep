@@ -119,7 +119,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return {
       labels: L.map((q) => ({ t: q.t, k: q.k })),
       sites,
-      fishLabel: L.some((q) => q.k === 'fish' || /sinkhole|Emberwound|Hushwood|Mirrorlake/i.test(q.t))
+      fishLabel: L.some((q) => q.k === 'fish' || /sinkhole|Hollow rim crevice|Emberwound|Hushwood|Mirrorlake/i.test(q.t))
     };
   });
   ok(!map.fishLabel, 'fishing sites are not pinned or labelled on the 2D map (' + map.labels.filter((q) => q.k === 'fish').map((q) => q.t).join(', ') + ')');
