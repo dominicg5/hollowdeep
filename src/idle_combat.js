@@ -15,8 +15,8 @@ const IDLE_CFG = {
   CHAIN_M: 60,            // after a kill she re-targets the nearest of the kind within this of her
   ENGAGE_M: 180,          // a target closer than this is engaged at once (existing chase); farther she walks first (under WORLD_GOLEMS.DESPAWN_M 200)
   REPATH_S: 2.5,          // a long walk to a far target is re-planned at most this often
-  LOW_HP: 0.35,           // after a kill, under this share of her HP she rests ...
-  REST_TO: 0.9,           // ... until back to this share (2 %/s out-of-combat regen)
+  LOW_HP: 0.35,           // fallback after a kill if IdleCombatSettings is missing (the live values are IDLE_COMBAT_SET.REST_BELOW / REST_TO)
+  REST_TO: 0.9,           // fallback resume share; settings default is 80%, and 2 %/s out-of-combat regen is still Combat.REGEN
   BACK_ARRIVE_M: 10,      // after a death she runs back (on her own, idle only) to where she fell; within this of it (or within CHAIN_M of one of her kind) the normal chain takes over
   WALK_M: 20,             // offline: default metres walked between kills (replaced by the measured spawn spacing at selection)
   WALK_MIN_M: 6,          // ... measured spacing clamped to [WALK_MIN_M, CHAIN_M]
@@ -99,7 +99,7 @@ const IdleCombat = (() => {
     const n = Math.ceil(row.hp / E), tF = (n - 1) * atkInt() + strikeAt(), /* the first swing goes in as she arrives */ q = Combat.hitChance(row.acc, P.def || 0), Ec = (1 - Math.min(1, P.parry || 0)) * (q * row.str + (1 - q) * row.str / 2), Dk = Ec * tF / (row.atkS || 3);
     const maxHP = P.hp || 10, regen = (P.regen || Combat.REGEN) * maxHP;
     if (Dk >= C.SAFE_K * maxHP) return { ok: false, why: 'strong', swings: n, tF, Dk, killsH: 0, xpH: 0, coinsH: 0 };
-    const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR = Math.max(0, Dk - regen * tW) / regen, t = tF + tW + tR;
+    const walkM = Math.max(C.WALK_MIN_M, Math.min(C.CHAIN_M, opt.walkM || C.WALK_M)), tW = walkM / (opt.run || runSpeed()) + C.SETTLE_S, tR0 = Math.max(0, Dk - regen * tW) / regen, tR = (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.restSec) ? IdleCombatSettings.restSec(Dk, regen, tW, maxHP) : tR0, t = tF + tW + tR;
     let K = 3600 / t; const cap = opt.nKind ? opt.nKind * 3600 / (row.respawnS || 30) : Infinity; K = Math.min(K, cap) * (opt.eff != null ? opt.eff : 1);
     const pk = !opt.noPack && typeof BeastTree !== 'undefined' && typeof Beasts !== 'undefined' ? BeastTree.packHunt(!!opt.offline) : 0; K *= 1 + pk; // (Tether Beasts, Camp > Pack Hunt: +1% idle kills per hour per rank, +5% cap, while a beast is awake)
     const coinAvg = typeof COIN_DROPS !== 'undefined' ? (COIN_DROPS.MIN_K + COIN_DROPS.MAX_K) / 2 * row.level : 2 * row.level;
@@ -143,7 +143,7 @@ const IdleCombat = (() => {
     if (w.eng && w.tgt) { if (w.tgt.kind !== m.kind) return; R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); }
     // (Dominic 2 Dec: 'start back at their ledge requiring them to run back to where they were in combat') she died and is back at her Ledge: on idle she runs back on her own to where she fell (WorldGolems.W.back, set at death), then the normal chain takes over
     { const bk = w.back; if (bk && bk.idle) { if (pick(m, h, C.CHAIN_M) || distM(bk, h) <= C.BACK_ARRIVE_M) w.back = null; else { if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(bk.x, bk.y, null, { noMark: true }); } finally { R.ours = false; } } return setState(m, 'walking', null); } } }
-    const F = w.F; if (F && (R.restOn || F.hp < C.LOW_HP * F.max)) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); }
+    const F = w.F; if (F) { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.shouldRest) { R.restOn = IdleCombatSettings.shouldRest(F.hp, F.max, R.restOn); if (R.restOn) return setState(m, 'resting', null); } else if (R.restOn || F.hp < C.LOW_HP * F.max) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); } }
     // a far target she is walking to: engage once in range, keep walking otherwise
     if (R.tgt && R.tgt.dead <= 0 && R.tgt.kind === m.kind) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); } else return go(R.tgt); }
     const g = pick(m, h, C.CHAIN_M); if (g) return go(g);
