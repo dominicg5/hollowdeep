@@ -725,9 +725,10 @@ const THEUS_POSE = {
   source: '65d9810 (first Theus: setPose motion, 7 blows, tongs on the reins)',
   // the torso through a blow: the old setPose folded the chest 7 deg on the drive and twisted it (-3 / +7 dip, +4 / -1.5 twist); Dominic: "he's tilting when he's swinging". The arm does the
   // swing, the torso keeps nearly still: share of the old fold / twist / weight shift / knee flex kept (1 = the first Theus's)
-  swing: { dipK: 0.25, twK: 0.2, fwK: 0.2, knK: 3.5 },
+  swing: { dipK: 0.25, twK: 0.2, fwK: 0.2, knK: 4.5 },
   // Art's arms reach 25 design m to the fist (the first Theus's ape: 36): the tongs are held that much nearer his body (every TG key's forward z), and the blows fall nearer the jaws
-  layout: { tongsZ: -18, strikeAlong: 8 },
+  layout: { tongsZ: -20, strikeAlong: 8 },
+  layLean: 12, // the chest's forward lean (deg) while he works at the bar (10-12 s, the blows, 23 s): the first Theus's 22, held still through every blow (see swing for the share of the old fold)
   neckK: 0.5, // the neck takes this share of the head's turn
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
