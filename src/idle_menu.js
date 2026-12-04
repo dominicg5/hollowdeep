@@ -15,7 +15,7 @@ const IDLE_MENU = {
   CIRCLE: { d: 316, plate: 340, R: 113, top: 60 },         // plate diameter, its sprite, socket ring radius, top inside the sheet
   SLOT: 52, SLOT_ART: 84, CENTRE: 80, CENTRE_ART: 120, PORTRAIT: 54, ORE: 34, BADGE_OFF: 0.37,
   LAB_Y: 31, LAB_Y_C: 42,                                 // label top is this far below the slot's centre (under the visible disc, not the hit-box edge; Safari's button box can grow past SLOT/CENTRE)
-  REFRESH_MS: 1000,
+  HUD_POLL_MS: 1000, REFRESH_MS: 1000,
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
   STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', dead: '#7a2a2a', paused: '#6a6a66' },
   STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
@@ -33,7 +33,7 @@ const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIR
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
 html:has(#skillTree.on) #idleHud{display:none!important}
 #idleHud .ih{position:relative;display:block;width:64px;height:64px;border:0;padding:0;margin:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#idleHud .ih::before{content:'';position:absolute;left:-7px;top:-7px;width:78px;height:78px;background:url(${A}hud_idle.webp) center/78px 78px no-repeat;pointer-events:none}
+#idleHud .ih::before{content:'';position:absolute;left:0;top:0;width:64px;height:64px;background:url(${A}hud_idle.webp) center/contain no-repeat;pointer-events:none}/* (Dominic 4 Dec) the same 64 px box + contain as the other round HUD buttons (was a 78 px overhang) */
 #idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
 #idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
 #idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
@@ -128,9 +128,9 @@ const IdleMenu = (() => {
   // ---- the HUD button (where the Drills button was): idle / drills running (lit + count) / idling (swords badge) ----
   function hud(show) { css(); /* (under the boot screen, which covers it, as the other HUD buttons) */ let h = M.hud || document.getElementById('idleHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'idleHud'; h.setAttribute('aria-label', 'Idle Menu'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
-    M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = drills().filter((d) => d.on).length, sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
+    M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = typeof TetherPorts !== 'undefined' ? TetherPorts.running().length : drills().filter((d) => d.on).length, /* the badge = idle tasks really running on open ports (TetherPorts.running) */ sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
     if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
-    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? ' act' : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${!m && nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
+    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? ' act' : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
   // ---- the overlay ----
   function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
@@ -145,7 +145,11 @@ const IdleMenu = (() => {
   function view(v) { M.view = v; if (v !== 'thr') M.titem = ''; M.sig = ''; render(); }
   // ---- the circle ----
   function nextLocked() { const G = GATE(); const n = G && G.next ? G.next() : null; return n ? n.id : null; }
-  function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '';
+  // (Dominic 4 Dec) the main port also carries a drill linked from the Lumen Circle room: shown here like a ring port's drill (art, ore, state) when no idle task is running
+  const centreDrill = () => { const L = LC(); return L ? drillById(L.linkOf('c')) : null; };
+  function slotHTMLc() { const m = IdleCombat.main(), sel = M.sel === 'c' ? '_sel' : '', cd = !m ? centreDrill() : null;
+    if (cd) { const k = cd.off ? 'paused' : cd.on ? 'running' : 'stalled';
+      return { cls: k === 'running' ? 'c on' : k === 'paused' ? 'c on idlepaused' : 'c dead', st: k, inner: img('centre_' + k + sel, 'art') + oreImg(cd.type, 'por') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(cd.type)} · ${T.drill[k]}` }; }
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + (m.mode === 'mining' ? oreImg(m.kind, 'por') : creatureImg(m.kind, 'por')) + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
@@ -220,7 +224,8 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
-  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last;
+  function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = centreDrill();
+    if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
     return `<div class="imTR"><div class="imT">${esc(T.tether)}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
   function drillLine(d) { const ore = oreName(d.type), bit = d.tier ? cap(d.tier) + ' bit' : T.noBit; let rate = 0, oh = 0;
     try { if (typeof Explore !== 'undefined' && Explore.drillFlow) { const f = Explore.drillFlow(d); rate = (f && f.rate) || 0; oh = d.on ? (f.oreH || 0) : 0; } } catch (e) {}
@@ -229,7 +234,7 @@ const IdleMenu = (() => {
     let tot = 0; for (const d of L) { try { if (d.on && typeof Explore !== 'undefined' && Explore.drillFlow) tot += Explore.drillFlow(d).oreH || 0; } catch (e) {} }
     return { used: L.length, slots, nxt, lv, nrun: L.filter((d) => d.on).length, tot, coal: Math.floor(vaultCoal()), nextTxt: nxt ? T.nextSlot.replace('{n}', nxt) : T.allSlots }; }
   function drillStatsHTML(cur, name) { const x = drillLine(cur), s = drillSum();
-    return `<div class="imT">${oreImg(cur.type, 'g')}${esc(name)} · ${esc(cur.name || x.ore + ' drill')}</div>`
+    return `<div class="imT">${oreImg(cur.type, 'g')}${name ? esc(name) + ' · ' : ''}${esc(cur.name || x.ore + ' drill')}</div>`
       + `<div class="imSub">${T.rateToVault}</div>`
       + `<div class="imTiles" data-drill-stats data-drill-id="${esc(cur.id)}"><div class="tile" data-k="ore">${esc(x.ore)}</div><div class="tile" data-k="bit">${esc(x.bit)}</div><div class="tile flow" data-k="rate">${fmtOreH(x.rate)} → ${fmtOreH(x.oh)} ore/h</div><div class="tile ${x.k}" data-k="stat">${esc(x.st)}</div></div>`
       + `<div class="imDrillMeta" data-drill-sum>${esc(T.slotsInUse.replace('{a}', s.used).replace('{b}', s.slots))} · ${esc(T.drillNow.replace('{n}', s.nrun).replace('{r}', fmtOreH(s.tot)).replace('{c}', s.coal))}</div>`
@@ -252,7 +257,7 @@ const IdleMenu = (() => {
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
     if (cur && M.view !== 'link') return drillStatsHTML(cur, name);
-    const head = `<div class="imTR"><div class="imT">${esc(name)} · ${cur ? T.changeDrill : T.empty}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
+    const head = `<div class="imTR"><div class="imT">${esc(panelHead(id, cur ? T.changeDrill : T.empty))}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
     if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>` + (cur ? '' : homeBtns());
     return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>` + (cur ? '' : homeBtns()); }
@@ -262,7 +267,7 @@ const IdleMenu = (() => {
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
     if (M.view === 'task' || M.view === 'list' || M.view === 'mlist') return taskHTML();
-    return M.sel === 'c' ? centreHomeHTML() : slotHTML(M.sel); }
+    return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
     const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
@@ -302,6 +307,8 @@ const IdleMenu = (() => {
           : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
         + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
   window.addEventListener('hd:idleaway', (e) => away(e.detail));
+  window.addEventListener('hd:lumencircle', () => refreshHud());
+  setInterval(() => { if (M.hud && M.hud.classList.contains('on')) refreshHud(); }, Q.HUD_POLL_MS); // the number follows drills starting / stalling / pausing: re-read live (the DOM only changes when the number does)
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
   window.addEventListener('hd:threads', () => { if (M.on) { M.sig = ''; render(); } });
   window.addEventListener('hd:beast', (e) => { if (M.on && e.detail && e.detail.why !== 'seen') { M.sig = ''; render(); } });

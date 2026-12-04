@@ -49,7 +49,7 @@ const IdleMine = (() => {
     if (!b.est.ok) { say(b.est.why === 'weak' ? C.TEXT.weak : C.TEXT.noPick); return false; }
     if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
     const now = Date.now(); IdleCombat.st().main = { mode: 'mining', kind, name: b.name, level: b.level, anchor: { x: b.node.x, y: b.node.y }, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, ore: 0, xp: 0, coins: 0 };
-    if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(C.SLOT, C.TASK + kind); LumenCircle.setActive(C.SLOT, true); }
+    if (typeof LumenCircle !== 'undefined') { const sl = LumenCircle.slot(C.SLOT); if (!(sl && sl.task && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.SLOT, C.TASK + kind); /* (Dominic 4 Dec) a drill linked to the main port keeps its link */ LumenCircle.setActive(C.SLOT, true); }
     R.walkT = 0; say(C.TEXT.start, b.name); if (typeof save === 'function') save(); fire(); return true; }
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire(); };
   // each map frame (IdleCombat.tick routes here): the swings are only the picture; she walks to the vein and mines it, and keeps at it

@@ -31,5 +31,13 @@ const TetherPorts = (() => {
       else if (s.active) LumenCircle.setActive(s.id, false); }
     if (n) { if (typeof save === 'function') try { save(); } catch (e) {} if (typeof toast === 'function') toast(n === 1 ? T.STOP.toast.one : T.STOP.toast.many.replace('{n}', n)); }
     return n; }
-  return { CFG: T, state, capped, canRun, stopLocked };
+  // (Dominic 4 Dec) the one list of idle tasks going right now, for the Idle Menu button's number: her own idle task (combat / mining, not paused) on her port,
+  // plus every drill linked to an open port that is running (d.on and not paused). Capped ports never count. Read live each time, nothing is cached.
+  function running() { const out = []; if (!has() || typeof LumenCircle === 'undefined') return out;
+    const slot = typeof IDLE_CFG !== 'undefined' ? IDLE_CFG.SLOT : 'c', m = typeof IdleCombat !== 'undefined' && IdleCombat.main ? IdleCombat.main() : null;
+    if (m && m.state !== 'paused' && canRun(slot)) out.push({ slot, kind: 'idle', id: m.mode || 'combat' });
+    const L = S.drills && S.drills.list ? S.drills.list : [];
+    for (const sl of LumenCircle.slots()) { if (capped(sl.id)) continue; const did = LumenCircle.linkOf(sl.id), d = did ? L.find((q) => q.id === did) : null; if (d && d.on && !d.off) out.push({ slot: sl.id, kind: 'drill', id: d.id }); }
+    return out; }
+  return { CFG: T, state, capped, canRun, stopLocked, running };
 })();

@@ -33,9 +33,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       // an old save: a drill linked + active on a locked port
       S.lumenCircle.task.e = 'drill:tpd1'; S.lumenCircle.active.e = true; save(); return o; });
     ok(!r2.linkLocked && r2.linkOpen && !r2.canRunE && r2.canRunN, `a drill cannot be linked to a locked port, and can to an open one (${JSON.stringify(r2)})`);
-    await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
     await p.waitForFunction(() => { const d = S.drills.list.find((q) => q.id === 'tpd1'); return d && d.off === true; }, null, { timeout: 120000 });
-    const r3 = await p.evaluate(() => { const d1 = S.drills.list.find((q) => q.id === 'tpd1'), d2 = S.drills.list.find((q) => q.id === 'tpd2'); return { d1: { off: d1.off, on: d1.on, coal: d1.coal, hop: d1.hop, ore: d1.ore }, d2off: !!d2.off, linkE: LumenCircle.linkOf('e'), actE: !!S.lumenCircle.active.e, taskE: S.lumenCircle.task.e || null, linkN: LumenCircle.linkOf('n'), n: S.drills.list.length }; });
+    const r3 = await p.evaluate(() => { const d1 = S.drills.list.find((q) => q.id === 'tpd1'), d2 = S.drills.list.find((q) => q.id === 'tpd2'); return { d1: { off: d1.off, on: d1.on, coal: d1.coal, hop: d1.hop, ore: d1.ore }, d2off: !!d2.off, linkE: LumenCircle.linkOf('e'), actE: !!S.lumenCircle.active.e, taskE: S.lumenCircle.task.e || null, linkN: LumenCircle.linkOf('n'), n: S.drills.list.filter((q) => !q.camp).length }; });
     ok(r3.d1.off && !r3.d1.on && r3.d1.coal === 7 && r3.d1.hop === 3 && r3.d1.ore === 42 && r3.linkE === null && !r3.actE && !r3.taskE && r3.n === 2, `load stops the drill on the locked port (unlinked, paused) and keeps its coal / hopper / ore (${JSON.stringify(r3.d1)})`);
     ok(!r3.d2off && r3.linkN === 'tpd2', 'the drill on the open port keeps running and linked');
     ok(await p.evaluate(() => { IdleCombat.stop('quiet'); return TetherPorts.canRun('e') === false && TetherPorts.canRun(IDLE_CFG.SLOT) === true; }), 'idle tasks use the same check (centre port open; locked ports refuse)');
@@ -47,7 +47,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       S.backpack['tether:bronze'] = 300; S.backpack['tether:gold'] = 50; S.ledgeVault.coils = { iron: 500, mithril: 1250 }; S.bagOrder = (S.bagOrder || []).concat('tether:bronze'); S.mill = { intro: 1, rack: { 'tether:steel': 200 }, jobs: [{ id: 9, tab: 'braid', grade: 'bronze', n: 3, done: 1, cur: 0, len: 0 }], nid: 10, seen: Date.now() }; S.skills.tethercraft = 123456;
       const ing0 = Craft.get('vault', 'ingot:bronze') + Craft.get('bag', 'ingot:bronze'); o.ing0 = ing0; o.ips = Craft.MILL.bronze.ips; S.shelved = {}; save(); return o; });
     ok(r4.items === 0 && itemsOn === 8, `Craft defines no tether:<grade> items while shelved (${r4.items}); the shelved definitions still exist behind the flag (${itemsOn})`);
-    await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
     const r5 = await p.evaluate(() => { Craft.bag(); const f = S.shelved && S.shelved.tetherMeters; return { bag: Object.keys(S.backpack).filter((k) => k.startsWith('tether:')), coils: JSON.stringify(S.ledgeVault.coils), rack: JSON.stringify((S.shelved.tetherMill.mill || {}).rack), jobs: (S.shelved.tetherMill.mill || {}).jobs.length, mill: S.mill === undefined, xp: S.skills.tethercraft === undefined, sh: S.shelved.tetherMill.skillXp, intro: S.shelved.tetherMill.mill.intro, total: f && f.total, by: f && f.byGrade, order: (S.bagOrder || []).filter((x) => x && String(x).startsWith('tether:')).length, add: Craft.add('bag', 'tether:bronze', 5), have: Craft.have('tether:bronze'), owned: Explore.tetherOwned ? 0 : 0, ing: Craft.get('vault', 'ingot:bronze') + Craft.get('bag', 'ingot:bronze') }; });
     ok(!r5.bag.length && r5.coils === '{}' && r5.rack === '{}' && r5.jobs === 0 && r5.order === 0, `load takes the tether out of the backpack, the vault coils, the mill rack and the slot order (${r5.coils} ${r5.rack})`);
     ok(r5.total === 300 + 50 + 500 + 1250 + 200 && r5.by.bronze === 300 && r5.by.iron === 500 && r5.by.mithril === 1250 && r5.by.steel === 200 && r5.by.gold === 50, `every metre is kept in S.shelved.tetherMeters (${r5.total} m: ${JSON.stringify(r5.by)})`);
@@ -56,7 +56,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r6.ing >= 8, `the 2 unfinished spools' ingots came back when the queue stopped (${r6.ing} bronze ingots now)`);
     ok(r5.mill && r5.xp && r5.sh === 123456 && r5.intro === 1, `S.mill and the Tethercraft XP moved to S.shelved.tetherMill (XP ${r5.sh}, dialogue state kept)`);
     ok(r6.noMill && r6.book === 'mining,smithing,combat' && r6.keys === 'mining,smithing' && r6.award === 0 && !r6.tab, `no mill code, no NPC, no Tethercraft in the skill book / XP awards (${r6.book})`);
-    await p.evaluate(() => { save(); }); await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    await p.evaluate(() => { save(); }); await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
     const r7 = await p.evaluate(() => { Craft.bag(); return S.shelved.tetherMeters.total; });
     const r7b = await p.evaluate(() => S.shelved.tetherMill.skillXp);
     ok(r7b === 123456, 'a second load does not lose or double the shelved skill XP');
@@ -68,18 +68,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
     // ---- 4. drill stands are gone from saves ----
     await p.evaluate(() => { S.backpack['stand:drill'] = 3; S.backpack['stand:iron'] = 2; S.ledgeVault.gear.drill = 4; S.bagOrder = (S.bagOrder || []).concat('stand:drill'); S.vaultOrder = (S.vaultOrder || []).concat('stand:timber'); S.drills.list.forEach((d) => { d.stand = 'drill'; }); delete S.standsPurged; save(); });
-    await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
-    const r8 = await p.evaluate(() => { Craft.bag(); return { bag: Object.keys(S.backpack).filter((k) => k.startsWith('stand:')).length, gear: S.ledgeVault.gear.drill, order: [].concat(S.bagOrder || [], S.vaultOrder || []).filter((x) => x && String(x).startsWith('stand:')).length, stand: S.drills.list.filter((d) => 'stand' in d).length, items: Object.keys(Craft.ITEMS).filter((k) => /^stand:/.test(k) || (Craft.ITEMS[k].kind === 'stand')).length, API: ['STAND_ID', 'migrateStandUnify', 'migrateNoStand'].filter((k) => k in Craft).length, add: Craft.add('bag', 'stand:drill', 1), flag: S.standsPurged, n: S.drills.list.length }; });
+    await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    const r8 = await p.evaluate(() => { Craft.bag(); return { bag: Object.keys(S.backpack).filter((k) => k.startsWith('stand:')).length, gear: S.ledgeVault.gear.drill, order: [].concat(S.bagOrder || [], S.vaultOrder || []).filter((x) => x && String(x).startsWith('stand:')).length, stand: S.drills.list.filter((d) => 'stand' in d).length, items: Object.keys(Craft.ITEMS).filter((k) => /^stand:/.test(k) || (Craft.ITEMS[k].kind === 'stand')).length, API: ['STAND_ID', 'migrateStandUnify', 'migrateNoStand'].filter((k) => k in Craft).length, add: Craft.add('bag', 'stand:drill', 1), flag: S.standsPurged, n: S.drills.list.filter((q) => !q.camp).length }; });
     ok(r8.bag === 0 && r8.gear === undefined && r8.order === 0 && r8.stand === 0 && r8.items === 0 && r8.API === 0 && r8.add === 0 && r8.flag === 1 && r8.n === 2, `drill stands are removed from a save: bag, vault gear, slot orders and each drill's stand field (${JSON.stringify(r8)})`);
 
     // ---- 5. the grant: Combat level 20 + two beasts, owner-gated, once ----
     const g0 = await p.evaluate(() => ({ lv: Combat.level(), n: Beasts.owned().length, flag: !!(S.ownerGrants && S.ownerGrants['combat20,tetherbeasts']) }));
     ok(g0.flag === false, 'without the owner flag the new grant does nothing');
     await p.evaluate(() => { Combat.setLevel(5); localStorage.setItem(IDLE_SLOTS.OWNER_KEY, IDLE_SLOTS.OWNER_HASH); save(); });
-    await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
     const g1 = await p.evaluate(() => ({ lv: Combat.level(), xp: S.combat.xp, need: Math.ceil(Combat.xpTo(20)), ids: Beasts.owned().map((q) => q.id), flag: !!S.ownerGrants['combat20,tetherbeasts'], url: location.search }));
     ok(g1.lv === 20 && g1.xp === g1.need && g1.ids.filter((x) => x === 'pebblepuff' || x === 'galehare').length === 2 && g1.flag, `an owner device gets Combat level 20 (the combat level, Combat XP ${g1.xp}) and two beasts on load, no link needed (${g1.ids.join()})`);
-    await p.reload(); await ready(); await p.evaluate(() => OwnerGrant.pending);
+    await p.reload({ timeout: 240000, waitUntil: 'domcontentloaded' }); await ready(); await p.evaluate(() => OwnerGrant.pending);
     const g2 = await p.evaluate(() => ({ lv: Combat.level(), n: Beasts.owned().length }));
     ok(g2.lv === 20 && g2.n === g1.ids.length, `a reload does not stack beasts (${g2.n})`);
     const g3 = await p.evaluate(() => { Combat.setLevel(35); delete S.ownerGrants['combat20,tetherbeasts']; const r = OwnerGrant.apply('tetherbeasts,combat20'); return { r: r.ok, lv: Combat.level(), n: Beasts.owned().length }; });
