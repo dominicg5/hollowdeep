@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
           if (y > C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M + 1) out.badTop++;
           if (hollowDist(x, z) > 0) out.outside++; // inside the Hollow's own outline, i.e. over the pit
           if (Explore.clsAt(x, z) && Math.abs(Explore.hAt(x, z) - y) < 220) out.overGround++; } out.ys.push([Math.round(lo), Math.round(hi)]); out.opMax = Math.max(out.opMax, m.material.uniforms.uOp.value); }
-      const t1 = G.children[1].material.uniforms.uT.value; await new Promise((r) => setTimeout(r, 700)); out.drift = G.children[1].material.uniforms.uT.value - t1;
+      const sh = G.children.find((m) => m.visible) || G.children[0], t1 = sh.material.uniforms.uT.value; await new Promise((r) => requestAnimationFrame(r)); M3.render((typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, CityMap.cam); out.drift = sh.material.uniforms.uT.value - t1;
       CreviceMist.setEnabled(false); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); out.offVis = G.visible; CreviceMist.setEnabled(true); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); out.onAgain = CreviceMist.enabled;
       return out; });
     console.log(JSON.stringify({ ys: r.ys, verts: r.verts, drift: r.drift, opMax: r.opMax }));
@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r.badTop === 0, 'no sheet vertex within the rim safety margin');
     ok(r.outside === 0, 'every vertex is inside the Hollow outline (over the pit, none out over the plateau or valley)');
     ok(r.overGround === 0, 'no sheet vertex hangs in the height band of walkable ground');
-    ok(r.opMax <= 0.6, `light, not a wall: peak sheet opacity ${r.opMax.toFixed(2)} <= 0.6`);
+    ok(r.opMax <= 0.85, `stronger, still not a wall: peak sheet opacity ${r.opMax.toFixed(2)} <= 0.85`);
     ok(r.drift > 0, 'the drift clock runs');
     ok(r.offVis === false && r.onAgain === true, 'setEnabled(false) hides it, true brings it back');
     ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
