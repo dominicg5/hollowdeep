@@ -257,40 +257,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const bb = await p.evaluate(() => { const r = document.getElementById('charCanvas').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, 560) }; }); await p.screenshot({ path: `/workspace/probe/js/onyx_t${t}.png`, clip: bb }); }
     require('child_process').execSync(`ffmpeg -y -loglevel error -i /workspace/probe/js/onyx_t0.png -i /workspace/probe/js/onyx_t5.png -i /workspace/probe/js/onyx_t10.png -filter_complex "[0][1][2]hstack=inputs=3" ${OUT}ember_onyx_tiers_hand.png`);
   }
-  // Art's v3 Theus: the v3 GLB is his body (x10, 98 m), clips Idle / Walk / Talk / Strike drive him, Strike hits at 0.60 s, corr_shoulder_raise rises and falls in Strike
-  await p.waitForFunction(() => { const q = typeof NpcModels !== 'undefined' && NpcModels.state('theus'); return q && (q.ready || q.err); }, null, { timeout: 90000 }).catch(() => {});
-  const TG = await p.evaluate(async () => { const F = FORGE, M = F.M, R = NPC_MODELS.theus, q = NpcModels.state('theus'), o = { st: q && { ready: q.ready, err: q.err } }, fr = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
-    if (!M.glb) return o; const I = M.glb; Theus.closeUp && Theus.closeUp(); Theus.close();
-    o.file = { model: R.model, oldRef: /theus_i23d/.test(R.model), names: I.names.slice(), bones: I.bones.map((b) => b.name) };
-    I.mixer.stopAllAction(); const idle = I.mixer.clipAction(I.clips.Idle); idle.reset(); idle.setEffectiveWeight(1); idle.enabled = true; idle.play(); idle.paused = true; idle.time = 0; I.mixer.update(0); I.key = null; I.root.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(I.model), want = R.nativeH * R.scaleM;
-    o.size = { H: +((bb.max.y - bb.min.y) / F.WS).toFixed(1), foot: +((bb.min.y - M.ape.position.y) / F.WS).toFixed(2), want, inGrp: I.root.parent === M.ape && M.ape.parent === M.grp, old: ['shells', 'toolTris', 'apeTris'].filter((k) => M[k] != null).join(), ghostHidden: !!M.gh && !M.gh.visible, props: !!(M.hammer.visible && M.tongs.visible), grip: [M.gripG, M.gripMiss, M.reinG] };
-    const names = new Set(); I.model.traverse((n) => { if (n.name) names.add(n.name); });
-    const unresolved = (clip) => (clip.tracks || []).filter((t) => { const parsed = THREE.PropertyBinding.parseTrackName(t.name); return !names.has(parsed.nodeName); }).map((t) => t.name);
-    const poseAt = (name, t) => { const c = I.clips[name], a = I.mixer.clipAction(c); I.mixer.stopAllAction(); a.reset(); a.setEffectiveWeight(1); a.enabled = true; a.play(); a.paused = true; a.time = t; I.mixer.update(0); I.model.updateMatrixWorld(true);
-      const moved = I.bones.filter((b) => { const r = I.rest[b.name], q = b.quaternion; return r && Math.hypot(q.x - r.x, q.y - r.y, q.z - r.z, q.w - r.w) > 0.02; }).map((b) => b.name);
-      const morph = (I.model.getObjectByName && (() => { let sm = M.sk; return sm && sm.morphTargetInfluences ? sm.morphTargetInfluences[0] : 0; })());
-      return { moved, morph, nMoved: moved.length }; };
-    o.clips = {}; for (const [key, name] of Object.entries(R.clips)) { const c = I.clips[name]; o.clips[key] = c ? { name, dur: +c.duration.toFixed(3), tracks: c.tracks.length, unresolved: unresolved(c), mid: poseAt(name, c.duration * 0.4) } : null; }
-    const sm = M.sk, dict = sm && sm.morphTargetDictionary, infl = sm && sm.morphTargetInfluences;
-    o.morph = { dict, has: !!(dict && dict.corr_shoulder_raise != null), mat: !!(sm && sm.material && sm.material.morphTargets), geo: !!(sm && sm.geometry && sm.geometry.morphAttributes && sm.geometry.morphAttributes.position && sm.geometry.morphAttributes.position.length) };
-    const Sdur = I.clips.Strike.duration, samples = [0, 0.20, 0.33, 0.46, 0.60, 0.90, Sdur - 0.01].map((t) => { const p = poseAt('Strike', t); return { t: +t.toFixed(3), w: +p.morph.toFixed(4) }; });
-    o.strikeMorph = samples; o.rise = Math.max(...samples.map((q) => q.w)); o.w00 = samples[0].w; o.w60 = samples.find((q) => q.t === 0.6).w; o.wEnd = samples[samples.length - 1].w;
-    const at = async (T) => { M.tOv = T; F.anim(0, 0); await fr(2); const h = F.fist(THEUS_RIG.hammer.bone).distanceTo(M.hammer.position.clone().add(new THREE.Vector3(0, 0, M.gripG * F.U).applyQuaternion(M.hammer.quaternion))) / F.U, j = F.jawWorld().p; return { clip: M.clip, clipT: +(M.clipT || 0).toFixed(3), morph: +(M.morph || 0).toFixed(4), running: I.running.join(), hand: +h.toFixed(3), jaw: +((j.y - M.grp.position.y) / F.U).toFixed(1) }; };
-    const H = F.hitTimes(), hitAt = THEUS_RIG.clipHit; M.clipHitAt = null; M._clipT = null; M.tOv = H[0] - 0.05; F.anim(0, 0); const before = { clip: M.clip, clipT: M.clipT, hit: M.clipHitAt }; M.tOv = H[0]; F.anim(0, 0); o.hit = { at: hitAt, loop: H[0], before, after: { clip: M.clip, clipT: +(M.clipT || 0).toFixed(3), fired: M.clipHitAt }, lastT: M.lastT };
-    o.ph = { dip: await at(2.5), walk: await at(8), strike: await at(H[0]), back: await at(25) }; M.tOv = null; return o; });
-  ok(TG.st && TG.st.ready && !TG.st.err && TG.file && /theus_v3_rigged\.glb/.test(TG.file.model) && !TG.file.oldRef && ['Idle','Walk','Talk','Strike'].every((n) => (TG.file.names || []).includes(n)) && (TG.file.names || []).length === 4,
-    `v3 Theus is the only model: ${TG.file && TG.file.model} clips ${TG.file && TG.file.names} ` + JSON.stringify(TG.st));
-  ok(TG.size && TG.size.inGrp && Math.abs(TG.size.H - TG.size.want) < 1.5 && Math.abs(TG.size.foot) < 0.6 && TG.size.old === '' && TG.size.ghostHidden && TG.size.props,
-    `scale / grounding: ${TG.size && TG.size.H} m tall (want ${TG.size && TG.size.want}), feet at ${TG.size && TG.size.foot} m, in the forge group ` + JSON.stringify(TG.size));
-  const clipOk = TG.clips && ['idle', 'walk', 'talk', 'strike'].every((k) => { const c = TG.clips[k]; return c && c.unresolved.length === 0 && c.mid.nMoved > 0; });
-  ok(clipOk, 'all four clips bind with zero unresolved tracks and move bones ' + JSON.stringify(TG.clips && Object.fromEntries(Object.entries(TG.clips).map(([k, c]) => [k, c && { dur: c.dur, tracks: c.tracks, unresolved: c.unresolved, nMoved: c.mid.nMoved }]))));
-  ok(TG.morph && TG.morph.has && TG.morph.mat && TG.morph.geo && TG.rise > 0.8 && TG.w00 < 0.05 && TG.w60 < 0.05 && TG.wEnd < 0.05,
-    `corr_shoulder_raise is present, on the skinned material, and rises then falls in Strike (peak ${TG.rise}, t0 ${TG.w00}, t0.60 ${TG.w60}, end ${TG.wEnd}) ` + JSON.stringify(TG.strikeMorph));
-  ok(TG.hit && TG.hit.at === 0.6 && TG.hit.after.clip === 'strike' && Math.abs(TG.hit.after.clipT - 0.6) < 0.02 && Math.abs((TG.hit.after.fired || 0) - TG.hit.loop) < 0.02,
-    `Strike hit event fires at 0.60 s (loop ${TG.hit && TG.hit.loop}, clipT ${TG.hit && TG.hit.after && TG.hit.after.clipT}, fired ${TG.hit && TG.hit.after && TG.hit.after.fired}) ` + JSON.stringify(TG.hit));
-  ok(TG.ph && TG.ph.dip.clip === 'idle' && TG.ph.walk.clip === 'walk' && TG.ph.strike.clip === 'strike' && Math.abs(TG.ph.strike.clipT - 0.6) < 0.02 && TG.ph.back.clip === 'walk' && Object.values(TG.ph).every((v) => v.hand < 0.08),
-    'loop phases play Idle / Walk / Strike / Walk, the hammer stays in his fist, Strike is at 0.60 s on the first blow ' + JSON.stringify(TG.ph));
+  // (Theus's smithing motion and hand holds are checked in test/theus_pose.js: the first Theus's motion retargeted onto the v3 body, hammer + tongs in his hands)
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })();
