@@ -37,7 +37,7 @@ const CREVICE_MIST_CFG = {
   COL_LIT: [1.0, 0.99, 0.96],       // sunlit tops (times the live sun colour)
   COL_SHADE: [0.46, 0.57, 0.80],  // shaded sides and undersides (blended toward the live sky / fog colour)
   COL_WARM: [1.0, 0.80, 0.56],    // the Hollow's Lumen glow, in the deep creases between billows
-  BRIGHT: 1.05,         // overall brightness (the renderer tone-maps, so whites need a little push)
+  BRIGHT: 1.0,          // overall brightness (the renderer tone-maps, so whites need a little push)
   SKY_MIX: 0.30,        // blend of the live sky / fog colour into the shade colour
   WARM_AMT: 0.22,       // how much Lumen warmth shows in the creases
   NIGHT_DIM: 0.62,      // how much night darkens it
@@ -87,8 +87,9 @@ const CreviceMist = (() => {
       vec3 N = normalize(vN + vec3((fine - 0.5) * 0.35, 0.0, (fine - 0.5) * 0.25));
       float ndl = dot(N, normalize(uSun)), lit = smoothstep(0.46, 0.86, ndl * 0.5 + 0.5);
       float ao = smoothstep(0.10, 0.75, vH + (fine - 0.5) * 0.25);
-      vec3 col = mix(uShade, uLit, lit) * mix(0.40, 1.0, ao);
+      vec3 col = mix(uShade, uLit, lit) * mix(0.34, 1.0, ao);
       col += uWarm * (1.0 - ao) * uWarmAmt * (1.0 - lit * 0.6);
+      if (uSea < 0.5) col *= mix(0.66, 1.0, smoothstep(0.12, 0.75, vM)); // banks: shaded rims where they thin out over the layer below
       col *= uBright;
       gl_FragColor = vec4(col * uTint, a);
       #include <tonemapping_fragment>
