@@ -182,8 +182,12 @@ const M3 = (() => {
       const g = new THREE.BufferGeometry(), src = [...map.keys()]; for (const n in geo.attributes) { const a = geo.attributes[n], s = a.itemSize, arr = new a.array.constructor(src.length * s); src.forEach((v, j) => { for (let q = 0; q < s; q++) arr[j * s + q] = a.array[v * s + q]; }); g.setAttribute(n, new THREE.BufferAttribute(arr, s, a.normalized)); }
       g.setIndex(ni); g.computeBoundingSphere(); out.push(g); } return out; }
   /* the fishing sites (fishing_sites.js): each opening gets the crevice look - a grassy rounded lip, then strata rock bulging and receding down into fog-dark depths and a
-     closed floor - built from the opening's outline into the same mesh and material as the crevices (the ground is cut over it by crevMask) */
-  function fishShafts(pos, col, uv, idx) { const PROFS = [[1.0, 3.5, -1], [1.0, 0, 0.012], [0.985, 0, 0.04], [0.95, 0, 0.1], [0.9, 0, 0.22], [0.84, 0, 0.38], [0.77, 0, 0.58], [0.68, 0, 0.8], [0.58, 0, 1]];
+     closed floor - its own mesh (not a creviceChunk), cut from the ground by crevMask */
+  let fishMesh = null;
+  function fishShafts() { if (fishMesh) { scene.remove(fishMesh); fishMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); fishMesh = null; }
+    if (typeof FishSites === 'undefined') return;
+    const pos = [], col = [], uv = [], idx = [];
+    const PROFS = [[1.0, 3.5, -1], [1.0, 0, 0.012], [0.985, 0, 0.04], [0.95, 0, 0.1], [0.9, 0, 0.22], [0.84, 0, 0.38], [0.77, 0, 0.58], [0.68, 0, 0.8], [0.58, 0, 1]];
     for (const s of FishSites.TABLE) { const n = s.kind === 'slot' ? 96 : 72, ring = FishSites.outline(s, n), D = s.depth * 6.35, K = PROFS.length, base0 = pos.length / 3; let arc = 0;
       for (let k = 0; k < K; k++) { const [f, ex, dz] = PROFS[k]; for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + n - 1) % n]; if (k === 0 && i) arc += Math.hypot(p.x - q.x, p.y - q.y); const a = k === 0 ? arc : uv[(base0 + i) * 2] * 70;
           const mid = dz > 0.02 && dz < 0.99, rel = mid ? (vnoise(a / 22 + 7, dz * 5) - 0.5) * 0.4 + (vnoise(a / 7, dz * 14 + 3) - 0.5) * 0.14 : 0, o = s.hw * f * (1 + rel) + ex, x = p.sx + p.ox * o, y = p.sy + p.oy * o, top = meshH(p.x + p.ox * 1, p.y + p.oy * 1);
@@ -192,7 +196,13 @@ const M3 = (() => {
           pos.push(x, yy, y); col.push(c3[0], c3[1], c3[2]); uv.push(a / 70, (top - yy) / 90); } }
       for (let k = 0; k + 1 < K; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a0 = base0 + k * n + i, b0 = base0 + k * n + j, c0 = base0 + (k + 1) * n + i, d0 = base0 + (k + 1) * n + j; idx.push(a0, c0, b0, b0, c0, d0); }
       /* the floor: a fan closing the last ring (fog-dark, so the shaft reads as bottomless) */ const cb = pos.length / 3; let mx = 0, my = 0, mz = 0; for (let i = 0; i < n; i++) { const v = base0 + (K - 1) * n + i; mx += pos[v * 3]; my += pos[v * 3 + 1]; mz += pos[v * 3 + 2]; } pos.push(mx / n, my / n - 4, mz / n); col.push(0.05, 0.06, 0.09); uv.push(0, 0);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(cb, base0 + (K - 1) * n + j, base0 + (K - 1) * n + i); } } }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(cb, base0 + (K - 1) * n + j, base0 + (K - 1) * n + i); } }
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const mat = new THREE.MeshLambertMaterial({ map: strataTex(), vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
+    fishMesh = new THREE.Group(); fishMesh.name = 'fishShafts';
+    for (const g of splitGeo(geo, 8000)) { g.computeBoundingSphere(); hdFreeGeo(g); const m = new THREE.Mesh(g, mat); m.name = 'fishShaft'; m.receiveShadow = true; m.castShadow = true; fishMesh.add(m); }
+    geo.dispose(); scene.add(fishMesh); }
   function buildCrevices() { if (CRV.mesh) { scene.remove(CRV.mesh); CRV.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     const pos = [], col = [], uv = [], idx = []; let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     // wall profile across the crack, from the left lip down to the floor and up to the right lip: [offset as a fraction of the half-width (+ extra units), depth fraction]
@@ -208,9 +218,9 @@ const M3 = (() => {
         const m = PROF.length * 2; if (prev >= 0) for (let q = 0; q + 1 < m; q++) { const a0 = prev + q, b0 = prev + q + 1, c0 = base + q, d0 = base + q + 1; idx.push(a0, c0, b0, b0, c0, d0); }
         const endHere = i === n - 1 || hollowDist(c.pts[i + 1][0], c.pts[i + 1][1]) < 30; if (prev < 0 || endHere) for (let q = 1; q + 1 < m / 2; q++) { const a0 = base + q, b0 = base + q + 1, c0 = base + m - 1 - q, d0 = base + m - 2 - q; idx.push(a0, b0, c0, b0, d0, c0); } /* end caps: a rock wall closes each end of the cut (no open, see-through ends) */
         prev = base; } }
-    if (typeof FishSites !== 'undefined') fishShafts(pos, col, uv, idx);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
     const mat = new THREE.MeshLambertMaterial({ map: strataTex(), vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2; CRV.mesh = new THREE.Group(); CRV.mesh.name = 'crevices'; for (const g of splitGeo(geo, CRV_CELL)) { g.computeBoundingSphere(); hdFreeGeo(g); const m = new THREE.Mesh(g, mat); m.name = 'creviceChunk'; m.receiveShadow = true; m.castShadow = true; CRV.mesh.add(m); } geo.dispose(); /* the walls shade their own depths */ scene.add(CRV.mesh);
+    if (typeof FishSites !== 'undefined') fishShafts();
     CRV.maskCv = document.createElement('canvas'); CRV.maskCv.width = CRV.maskCv.height = QUALITY.name === 'mobile' ? 1024 : 2048; /* (t577u iOS memory: 4 MB not 16 on a phone) */ CRV.tex = new THREE.CanvasTexture(CRV.maskCv); CRV.tex.flipY = false; CRV.tex.generateMipmaps = false; CRV.tex.minFilter = THREE.LinearFilter; CRV.win = null; }
   /* perf (draw calls): a crevice chunk is only drawn where it can show - inside the ground-cut window (outside it the uncut ground covers the walls; margin for the
      lips) and nearer than the fog's far plane (past it a chunk is pure fog colour). Coarser cells (2400 u) also halve the chunks a view touches. */

@@ -1,0 +1,102 @@
+// fishing sites: four openings (three valley sinkholes and the Hollow rim slot) with walkable lips,
+// a collide() guard so she cannot slide in, a fishing-spot id and a placeholder fish table each.
+// CITY.crevices stays false; overlay crack 0 is not restored. The Fly Fishing skill is not built here.
+const { chromium } = require('playwright-core');
+const URL = process.env.URL || 'http://localhost:8765/index.html';
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })).newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'commit' });
+  await p.waitForFunction(() => typeof setTab === 'function' && typeof S !== 'undefined' && S, null, { timeout: 180000 });
+  await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
+  await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok, null, { timeout: 300000 });
+  await p.waitForFunction(() => typeof Explore !== 'undefined' && Explore.on && CharView.st && CharView.st.gnd, null, { timeout: 120000 });
+  await p.waitForFunction(() => typeof FishSites !== 'undefined' && FishSites.list && FishSites.list().length === 4, null, { timeout: 60000 });
+
+  const R = await p.evaluate(() => {
+    Explore.build();
+    const WS = FishSites.WS, out = { crev: CITY.crevices, n: FishSites.list().length, sites: {}, fishCells: Explore.NV.fishCells, cracks0: !!(W.cracks && W.cracks[0] && W.cracks[0].overlay) };
+    const from = [0, 3200];
+    for (const s of FishSites.list()) {
+      const rec = { id: s.id, spot: s.spot, kind: s.kind, x: s.x, z: s.z, r: s.r || null, len: s.len || null, wid: s.wid || null, bearing: s.bearing || null, lip: s.lip, fishN: (FishSites.fish(s.id) || []).length, placeholder: (FishSites.fish(s.id) || []).length === 3 && (FishSites.fish(s.id) || []).every((f) => f && f.placeholder), frozen: !!(s.fish && Object.isFrozen && Object.isFrozen(s.fish)) };
+      // opening samples must be non-walkable
+      let inN = 0, inWalk = 0;
+      for (let gx = -1; gx <= 1; gx += 0.15) for (let gy = -1; gy <= 1; gy += 0.15) {
+        const x = s.x + gx * s.reach, y = s.y + gy * s.reach;
+        if (FishSites.sd(s, x, y) < 0) { inN++; if (Explore.clsAt(x, y) === 1) inWalk++; }
+      }
+      rec.inN = inN; rec.inWalk = inWalk;
+      // lip band from 3.2 m out to the lip's outer edge (closer samples can land in the blocked edge cell)
+      const o = FishSites.outline(s, 120); let lipN = 0, lipWalk = 0, lipMain = 0;
+      for (const q of o) for (let m = 3.2; m <= s.lip - 0.4; m += 1.2) {
+        const x = q.x + q.ox * m * WS, y = q.y + q.oy * m * WS; lipN++;
+        if (Explore.clsAt(x, y) === 1) { lipWalk++; const [i, j] = [Math.round((x - Explore.REG.X0) / Explore.C), Math.round((y - Explore.REG.Y0) / Explore.C)]; if (Explore.NV.comp[j * Explore.NV.nx + i] === Explore.NV.main) lipMain++; }
+      }
+      rec.lipN = lipN; rec.lipWalk = lipWalk; rec.lipMain = lipMain; rec.lipFrac = lipN ? lipWalk / lipN : 0;
+      // stand spots: planned from a far ground point
+      rec.stands = FishSites.stand(s.id, 12).map((q) => {
+        const cls = Explore.clsAt(q.x, q.y); let plan = null;
+        if (cls === 1) { const P = Explore.plan(from[0], from[1], q.x, q.y); plan = P && P.pts && P.pts.length ? +Math.hypot(P.pts[P.pts.length - 1][0] - q.x, P.pts[P.pts.length - 1][1] - q.y).toFixed(1) : 'null'; }
+        return { cls, plan };
+      });
+      rec.standWalk = rec.stands.filter((t) => t.cls === 1).length;
+      rec.standReach = rec.stands.filter((t) => t.plan === 0).length;
+      // the guard: a body stepped into the opening is pushed back onto the lip
+      const mid = [s.x, s.y], pushed = FishSites.push(mid[0], mid[1], Explore.BODY_R);
+      rec.guard = !!(pushed && FishSites.sd(s, pushed[0], pushed[1]) >= 0);
+      rec.guardOut = pushed ? +(FishSites.sd(s, pushed[0], pushed[1]) / WS).toFixed(2) : null;
+      // collide() itself
+      const [cx, cy, hit] = Explore.collide(s.x, s.y, Explore.BODY_R);
+      rec.collideOut = FishSites.sd(s, cx, cy) >= 0; rec.collideHit = hit > 0;
+      // no wild / golem spawn in the opening
+      let spawnIn = 0;
+      if (typeof WorldGolems !== 'undefined' && WorldGolems.list) {
+        try { WorldGolems.tick(1 / 30); WorldGolems.fixSpawns(); } catch (e) {}
+        for (const g of WorldGolems.list) if (FishSites.inOpening(g.sx, g.sy, 0)) spawnIn++;
+      }
+      rec.spawnIn = spawnIn;
+      out.sites[s.id] = rec;
+    }
+    // a body stepped from a lip stand toward the opening centre is pushed back onto the lip
+    const ev = FishSites.stand('emberwound', 12)[0], ew = FishSites.get('emberwound');
+    let minSd = 1e9, fell = 0;
+    for (let i = 0; i < 16; i++) {
+      const t = i / 15, x = ev.x + (ew.x - ev.x) * t, y = ev.y + (ew.y - ev.y) * t;
+      const q = Explore.collide(x, y, Explore.BODY_R), d = FishSites.sd(ew, q[0], q[1]);
+      minSd = Math.min(minSd, d); if (d < 0) fell++;
+    }
+    out.slide = { minSd: +(minSd / WS).toFixed(2), fell };
+    return out;
+  });
+
+  ok(R.crev === false, 'CITY.crevices stays false');
+  ok(R.n === 4 && R.fishCells > 0, 'four sites in the table, openings painted into the walk grid (' + R.fishCells + ' cells)');
+  const want = {
+    emberwound: { x: 9038.9, z: -2647.4, r: 28, lip: 8, spot: 'fish_emberwound' },
+    hushwood: { x: -2653.0, z: 7858.0, r: 20, lip: 7, spot: 'fish_hushwood' },
+    mirrorlake_docks: { x: -10416.8, z: -2585.1, r: 28, lip: 8, spot: 'fish_mirrorlake_docks' },
+    hollow_rim: { x: 757.1, z: -2678.9, len: 43, wid: 12, bearing: 14.6, lip: 10, spot: 'fish_hollow_rim' }
+  };
+  for (const id of Object.keys(want)) {
+    const s = R.sites[id], w = want[id];
+    ok(!!s && s.spot === w.spot && Math.abs(s.x - w.x) < 1e-6 && Math.abs(s.z - w.z) < 1e-6 && s.lip === w.lip && (w.r ? s.r === w.r : s.len === w.len && s.wid === w.wid && s.bearing === w.bearing),
+      id + ' matches the approved table ' + JSON.stringify({ x: s && s.x, z: s && s.z, r: s && s.r, len: s && s.len, lip: s && s.lip, spot: s && s.spot }));
+    ok(s && s.fishN === 3 && s.placeholder, id + ' has a 3-entry placeholder fish list');
+    ok(s && s.inN > 10 && s.inWalk === 0, id + ' opening is non-walkable (' + (s && s.inN) + ' samples)');
+    ok(s && s.guard && s.collideOut && s.collideHit, id + ' guard pushes a body out of the opening (out ' + (s && s.guardOut) + ' m)');
+    ok(s && s.spawnIn === 0, id + ' has no creature spawn in the opening');
+  }
+  for (const id of ['emberwound', 'hushwood', 'mirrorlake_docks']) {
+    const s = R.sites[id];
+    ok(s && s.lipFrac >= 0.98 && s.standWalk === 12 && s.standReach === 12, id + ' lip is walkable and reachable from the ground (lip ' + (s && s.lipWalk) + '/' + (s && s.lipN) + ', stands ' + (s && s.standReach) + '/12)');
+  }
+  // the Hollow rim slot: the Lumen Tree's roots occupy the east of the planned 10 m ring, so only the west lip is walkable; do not claim a full ring
+  const h = R.sites.hollow_rim;
+  ok(h && h.standWalk >= 1 && h.standReach >= 1 && h.lipFrac >= 0.10 && h.lipFrac < 0.85, 'Hollow rim has a walkable, reachable west approach; the rest of the 10 m ring is the Lumen Tree roots\' footprint (lip ' + (h && +(h.lipFrac * 100).toFixed(0)) + '%, stands ' + (h && h.standReach) + '/12)');
+  ok(R.slide && R.slide.fell === 0 && R.slide.minSd >= 0, 'a slide toward Emberwound\'s opening never enters it (min ' + (R.slide && R.slide.minSd) + ' m outside the edge)');
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS');
+  await b.close(); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
