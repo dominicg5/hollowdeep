@@ -1,6 +1,6 @@
 /* ---------- NOT IN THE BUILD. Placeholder Stringer screen only.
    Dominic (4 Dec): Art will design the menus, buttons, food icons and rarity trim. This file is kept for reference and is not listed in build.sh, so FishStringer is undefined in a normal session. ---------- */
-/* ---------- The Fishing Stringer screen (design: fish_size_food_v3.md section 5). A modal: the Food Pouch (portions by rarity), the stringer grouped by species
+/* ---------- The Fishing Stringer screen (design: fish_size_food_v3.md section 5). A modal: the stringer grouped by species
    (count, grade mix, biggest on the string, record, total lb as flavour, rarity breakdown), tap a species for its fish heaviest first, Process one / all, Feed a beast.
    FishStringer.open() is the entry point; no menu button points at it until Fly Fishing exists. ---------- */
 const FishStringer = (() => {
@@ -12,13 +12,6 @@ const FishStringer = (() => {
   const rcol = (r) => ({ common: ['#3b2f1e', 'rgba(60,40,10,.12)'], rare: ['#0d4a73', 'rgba(60,150,230,.2)'], super: ['#6a4a00', 'rgba(255,190,40,.35)'] })[r];
   const rchip = (r, n) => chip(`${C.RARITY[r].short}${n != null ? ' ' + n : ''}`, rcol(r)[0], rcol(r)[1]);
   const gname = (id) => F().grade(id).name;
-  // the Food Pouch: one row per food item (tier icon, its name, rarity chip, flat HP, count); Feed spends that tier's portions (Bond XP is by rarity)
-  function pouchHtml() {
-    const L = F().foodList(), B = ownedBeasts().length;
-    return `<div class="ffPouch" style="margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(60,40,10,.08)"><div style="font:700 12px system-ui;opacity:.7">🎒 ${T.pouch}</div>`
-      + L.map((x) => `<div class="ffFood" data-tier="${x.tier}" data-r="${x.rarity}" style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="${x.icon}" width="40" height="40" alt="" style="flex:none"><div style="flex:1;font:700 13px system-ui">${esc(x.name || 'Lv ' + x.tier)} ${rchip(x.rarity)}<span style="opacity:.7;font-weight:600"> +${x.hp} HP</span></div><b style="font:700 14px system-ui">× ${x.n}</b><button class="btn sm alt" data-ffx="pouch" data-r="${x.rarity}" data-t="${x.tier}" ${B ? '' : 'disabled'} style="padding:5px 9px">${T.feed}</button></div>`).join('')
-      + '' + '</div>';
-  }
   const ownedBeasts = () => (typeof Beasts !== 'undefined' && Beasts.owned ? Beasts.owned() : []);
   function groupHtml(g) {
     const open = U.sp === g.sp, rec = g.record;
@@ -37,7 +30,7 @@ const FishStringer = (() => {
   function html() {
     const G = F().groups(), n = F().count();
     return `<div class="ffSheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎣 ${T.title}</h2><button class="btn ghost sm" data-ffx="close" style="padding:4px 10px">Close</button></div>`
-      + `<div style="font:12px system-ui;opacity:.7;margin-top:2px">${n} fish hanging</div>` + pouchHtml() + feedHtml()
+      + `<div style="font:12px system-ui;opacity:.7;margin-top:2px">${n} fish hanging</div>` + feedHtml()
       + (G.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 13px system-ui;opacity:.75">By species · tap for each fish</b><button class="btn sm deep" data-ffx="all" style="padding:5px 10px">${T.processAll}</button></div>${G.map(groupHtml).join('')}` : '') + '</div>';
   }
   function draw() { if (typeof ui === 'undefined' || ui.modal !== 'fish-stringer') return; const body = document.getElementById('modalBody'), y = (body.querySelector('.sheet') || body).scrollTop; body.innerHTML = html(); const sh = document.querySelector('#modal .sheet'); if (sh) sh.scrollTop = y; }
@@ -48,7 +41,6 @@ const FishStringer = (() => {
     else if (a === 'proc') { const r = F().process(+d.id); if (r.fish) toast(`+${r.portions} ${C.RARITY[C.RARITY_ORDER.find((k) => Object.values(r.got).some((e) => e[k]))].short} portion${r.portions > 1 ? 's' : ''}`); }
     else if (a === 'all') { const r = F().process('all'); if (r.fish) toast(`Processed ${r.fish} fish: ${r.portions} portions`); U.sp = null; }
     else if (a === 'feedf') U.feed = { fish: +d.id };
-    else if (a === 'pouch') U.feed = { fish: null, rarity: d.r, tier: d.t != null ? +d.t : undefined };
     else if (a === 'feedx') U.feed = null;
     else if (a === 'to' || a === 'cap') {
       const f = U.feed; if (!f) return; const r = a === 'cap' ? F().feedUpToCap(+d.uid, { rarity: f.rarity, tier: f.tier }) : F().feed(+d.uid, f.fish != null ? { fish: f.fish } : { rarity: f.rarity, tier: f.tier });

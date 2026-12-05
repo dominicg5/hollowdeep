@@ -38,6 +38,6 @@ const BEAST_TREE = {
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
     { id: 'busy_paws', limb: 'bond', name: 'Busy Paws', max: 3, cost: 120, req: { dormant: 'Bond' }, fx: 'busy', live: 'dormant', per: 1, u: ' Bond', text: '2nd Pet Task slot opens sooner', long: 'The second Pet Task slot opens at Bond 9, then 8, then 7.' },
-    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 5, u: '% heal', text: 'Fish heal +5% more / rank', long: 'Each fish heals +5% more. Max +20%. Still inside the 15% healing cap per fight.' }
+    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 1, u: ' HP per meal', text: '+1 HP per meal / rank', long: 'Each meal heals +1 HP more. Max +4 HP.' }
   ]
 };

@@ -104,7 +104,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(P1.r1[25].super === 10 && P1.rawA[25].super === 10 && JSON.stringify(P1.cookedA) === '{}' && P1.gone, 'processing a 200 lb Colossal Gleamscale (Super, Lv 25): 10 RAW Super portions in tier 25, nothing cooked ' + JSON.stringify(P1.rawA));
   ok(P1.rawB[1].common === 3 && P1.rec === 200, 'a Medium (2) + a Small (1) Common = 3 raw Common portions; the 200 lb record stays after processing');
   const P2 = await p.evaluate(() => { const F = FishFood, before = F.count(), r = F.process('all'), c = F.count(); return { before, got: r.got, c, raw: F.rawPortions(), cooked: F.cooked(), fish: r.fish }; });
-  ok(P2.c === 0 && P2.fish === P2.before && P2.raw[15].rare === 4 && P2.raw[25].super === 16 && P2.raw[1].common > 600 && JSON.stringify(P2.cooked) === '{}', 'Process all empties the stringer into raw stacks; the cooked pouch stays empty ' + JSON.stringify({ raw: P2.raw, cooked: P2.cooked }));
+  ok(P2.c === 0 && P2.fish === P2.before && P2.raw[15].rare === 4 && P2.raw[25].super === 16 && P2.raw[1].common > 600 && JSON.stringify(P2.cooked) === '{}', 'Process all empties the stringer into raw stacks; the cooked food stays empty ' + JSON.stringify({ raw: P2.raw, cooked: P2.cooked }));
 
   // ---- raw is refused: you cannot feed or eat raw fish or raw portions
   const T0 = Date.parse('2026-12-04T12:00:00-06:00'), LATE = Date.parse('2026-12-04T23:59:00-06:00'), NEXT = Date.parse('2026-12-05T00:01:00-06:00');
@@ -125,7 +125,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   }, { T0 });
   ok(Raw.rawFish[0] === false && Raw.rawFish[1] === 'raw' && Raw.stillOn, 'feed() refuses a raw stringer fish with why: raw, and the fish stays on the string');
   ok(Raw.rawFlag[1] === 'raw' && Raw.rawSrc[1] === 'raw', 'feed() refuses a raw flag or source: raw');
-  ok(Raw.emptyCooked[0] === false && Raw.emptyCooked[1] === 'empty', 'feed() will not spend raw portions from the processed stack (cooked pouch is empty)');
+  ok(Raw.emptyCooked[0] === false && Raw.emptyCooked[1] === 'empty', 'feed() will not spend raw portions from the processed stack (cooked food is empty)');
   ok(Raw.eatRaw[1] === 'raw' && Raw.eatSrc[1] === 'raw' && Raw.eatEmpty[1] === 'empty' && Raw.hp === 500, 'eat() refuses raw (why: raw) and will not eat uncooked portions; HP unchanged');
 
   // ---- cook(): the Cooking-skill hook. Raw fish / raw portions become cooked; yield is 1 at every cooking level (placeholder).
@@ -167,7 +167,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return o;
   }, { T0, LATE, NEXT, u1: Raw.u1, u2: Raw.u2 });
   ok(JSON.stringify(Fd.day) === JSON.stringify(['2026-12-04', '2026-12-04', '2026-12-05', '2026-12-04', '2026-12-05']), 'the feed day is the America/Chicago calendar day, rolling at local midnight ' + Fd.day.join(' '));
-  ok(Fd.gulp[0] === 10 && Fd.gulp[1] === 20 && Fd.gulp[2] === 390 && Fd.gulp[3] === 290 && Fd.gulp[4] === 100, 'asking for 25 cooked Common portions spends one gulp of 10 (20 Bond XP); the rest stays in the cooked pouch, lowest tier spent first (tier 1: 300 -> 290) ' + JSON.stringify(Fd.gulp));
+  ok(Fd.gulp[0] === 10 && Fd.gulp[1] === 20 && Fd.gulp[2] === 390 && Fd.gulp[3] === 290 && Fd.gulp[4] === 100, 'asking for 25 cooked Common portions spends one gulp of 10 (20 Bond XP); the rest stays in the cooked food, lowest tier spent first (tier 1: 300 -> 290) ' + JSON.stringify(Fd.gulp));
   ok(Fd.super[0] === 10 && Fd.super[1] === 150 && Fd.today === 170, 'a gulp of 10 cooked Super portions = 150 Bond XP (30% of the cap)');
   ok(Fd.upto[0] === 330 && Fd.upto[1] === 165 && Fd.upto[3] === 'cap' && Fd.upto[4] === 0 && Fd.upto[5] === 390 - 165 && Fd.upto[6] === 125 && Fd.upto[7] === 100, 'Feed up to cap burns exactly 165 more cooked Common portions to hit 500 XP and stops ' + JSON.stringify(Fd.upto));
   ok(Fd.over[0] === false && Fd.over[1] === 'cap' && Fd.over[2] === 225, 'past the daily cap nothing is eaten and no cooked portion is spent');
@@ -200,6 +200,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     f = mk(); f.hp = 500; F.resetEat(); F.eat(f, 'common', { tier: 5, now: 400 }); const cd = F.eat(f, 'common', { tier: 5, now: 401 }); const cd2 = F.eat(f, 'common', { tier: 5, now: 404 }); o.cd = [cd.ok, cd.why, cd2.ok, f.hp - 500];
     f = mk(); f.hp = 500; F.resetEat(); F.eat(f, 'common', { now: 500 }); F.eat(f, 'rare', { now: 504 }); F.eat(f, 'rare', { now: 508 }); F.eat(f, 'rare', { now: 512 }); o.chain = [f.hp - 500, Object.values(F.cooked()).reduce((a, e) => a + e.rare, 0)];
     { let n = 3; const pool = { have: () => n, take: () => (n > 0 ? (n--, true) : false) }; f = mk(); f.hp = 500; F.resetEat(); const q1 = F.eat(f, 'rare', { tier: 20, pool, now: 620 }), q2 = F.eat(f, 'rare', { pool, now: 630 }); o.pool = [q1.ok, q1.healed, q1.from, n, q2.ok, q2.why]; }
+    { const real = typeof BeastTree !== 'undefined' ? BeastTree.rank : null; BeastTree.rank = (id) => (id === 'full_belly' ? 3 : 0); try { f = mk(); f.hp = 500; F.resetEat(); o.belly = F.eat(f, 'rare', { tier: 15, now: 640 }).healed; } finally { BeastTree.rank = real; } }
     f = mk(); F.resetEat(); o.full = F.eat(f, 'rare', { now: 600 }).why; o.noTier = (() => { f = mk(); f.hp = 500; F.resetEat(); const x = F.eat(f, 'rare', { tier: 20, now: 610 }); return [x.ok, x.why]; })();
     S.fishFood.cooked = {}; f = mk(); f.hp = 500; F.resetEat();
     o.empty = F.eat(f, 'common', { now: 700 }).why; o.rawStill = F.eat(f, 'common', { raw: true, now: 710 }).why; o.leftRaw = F.rawPortions()[1].common; o.cooked = F.cookedTotals().common;
@@ -208,10 +209,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(E.flat[0] === 3 && E.flat[1] === 3, 'the same meal heals the same HP at 200 max HP and at 5000 max HP (no percentage) ' + JSON.stringify(E.flat));
   ok(E.nocap[0] === 100 && E.nocap[1] === 100 && E.nocap[2] === 100 && E.nocap[3] === 400 && E.nocap[4] === 0 && E.nocap[5] === 150 && E.nocap[6] && E.top === 5, 'no per-fight cap on food: three 100 HP meals heal 300 against a 150 cap, food leaves the fight\'s healed counter alone, and a meal never heals past max HP ' + JSON.stringify([E.nocap, E.top]));
   ok(E.pool[0] && E.pool[1] === 8 && E.pool[2] === 'pool' && E.pool[3] === 2 && E.pool[4] === false && E.pool[5] === 'bad', 'an outside pool (the tethered vault meals) is eaten by tier: a Lv 20 Rare heals 8 and takes one from the pool, not from the pouch; a pool meal with no tier is refused ' + JSON.stringify(E.pool));
+  ok(E.belly === 6 + 3, 'Full Belly adds flat HP per meal per rank (rank 3: a 6 HP Rare meal heals 9), no percentage ' + E.belly);
   ok(E.lifeCap[0] === 150 && E.lifeCap[1] === 150, 'Combat\'s 15% cap on lifesteal is unchanged, and eating does not use it up ' + JSON.stringify(E.lifeCap));
   ok(E.cd[0] === false && E.cd[1] === 'cooldown' && E.cd[2] === true && E.cd[3] === 6, 'the eat cooldown blocks chain-eating (3 s) ' + JSON.stringify(E.cd));
   ok(E.chain[0] === 3 + 6 + 6 + 6 && E.chain[1] === 6 && E.noTier[0] === false && E.noTier[1] === 'empty', 'chained meals add up (3 + 6 + 6 + 6 = 21 HP), spend one portion each (10 Rare - 1 - 3 left 6), and a tier she holds none of is empty ' + JSON.stringify([E.chain, E.noTier]));
-  ok(E.full === 'full' && E.empty === 'empty' && E.rawStill === 'raw' && E.leftRaw === 10 && E.cooked === 0, 'no meal at full HP; an empty cooked pouch cannot fall back to raw portions; eat({ raw: true }) is refused');
+  ok(E.full === 'full' && E.empty === 'empty' && E.rawStill === 'raw' && E.leftRaw === 10 && E.cooked === 0, 'no meal at full HP; an empty cooked food cannot fall back to raw portions; eat({ raw: true }) is refused');
 
   // ---- save round trip (raw + cooked stacks, stringer, records)
   const Rt = await p.evaluate(() => { const F = FishFood; S.fishFood.stringer = []; S.fishFood.raw = { 1: { common: 4, rare: 0, super: 0 } }; S.fishFood.cooked = { 10: { common: 0, rare: 2, super: 0 }, 15: { common: 0, rare: 0, super: 1 } };

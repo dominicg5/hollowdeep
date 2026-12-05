@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='19f2e60d';
+<script>window.HD_BUILD='7e13d319';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 19f2e60d</div>
-<script src="assets/vendor/three.min.js?v=19f2e60d"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 7e13d319</div>
+<script src="assets/vendor/three.min.js?v=7e13d319"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23394,7 +23394,7 @@ const BEAST_TREE = {
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
     { id: 'busy_paws', limb: 'bond', name: 'Busy Paws', max: 3, cost: 120, req: { dormant: 'Bond' }, fx: 'busy', live: 'dormant', per: 1, u: ' Bond', text: '2nd Pet Task slot opens sooner', long: 'The second Pet Task slot opens at Bond 9, then 8, then 7.' },
-    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 5, u: '% heal', text: 'Fish heal +5% more / rank', long: 'Each fish heals +5% more. Max +20%. Still inside the 15% healing cap per fight.' }
+    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 1, u: ' HP per meal', text: '+1 HP per meal / rank', long: 'Each meal heals +1 HP more. Max +4 HP.' }
   ]
 };
 /* ---------- TETHER BEASTS SKILL BRANCH, logic (data: src/beasts/branch_data.js BEAST_TREE; spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md).
@@ -24234,7 +24234,7 @@ const FISH_FOOD = {
   DAY_TZ: 'America/Chicago', // the daily cap's calendar day (open question 5 in the doc; same clock as the Bond v3 doc)
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
-  FULL_BELLY: { id: 'full_belly', per: 0.05 },   // Beast tree: a meal's flat HP is +5% more per rank, rounded to whole HP (dormant: rank 0)
+  FULL_BELLY: { id: 'full_belly', hp: 1 },      // Beast tree: +hp flat HP per meal per rank (dormant: rank 0); src/beasts/branch_data.js full_belly.per shows the same number
   // Cooking (skill not built): cook() maps raw grade -> cooked portions. YIELD is 1 at every cooking level for now (placeholder).
   COOK: {
     SKILL: 'cooking',
@@ -24270,7 +24270,7 @@ const FISH_FOOD = {
   // the doc's check numbers, asserted by test/fishfood.js: expected portions per catch by Fishing level
   CHECK: { levels: { 1: { e: 4.015, p: 1.388 }, 10: { e: 3.397, p: 1.453 }, 20: { e: 2.709, p: 1.556 }, 30: { e: 2.022, p: 1.720 }, 40: { e: 1.335, p: 2.020 } },
     grades1: [0.7960, 0.1349, 0.0565, 0.0102, 0.0025], grades40: [0.5034, 0.3027, 0.1562, 0.0302, 0.0075] },
-  TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', pouch: 'Food Pouch', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
+  TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
 };
 /* ---------- Fish food: weight roll, size grade, portions, the Fishing Stringer, cooked vs raw, beast feeding and combat meals (design: fish_size_food_v3.md).
    Numbers: FISH_FOOD (src/fish_food_data.js). State lives on S.fishFood (an unknown top-level key survives load()); it is created lazily by st().
@@ -24386,7 +24386,6 @@ const FishFood = (() => {
   const count = () => { const f = st(); return f ? f.stringer.reduce((a, q) => a + nOf(q), 0) : 0; }; // fish, a grouped stack counting its n
   const cooked = () => { const f = st(); return f ? bookCopy(f.cooked) : {}; };       // { '<tier lv>': { common, rare, super } }
   const rawPortions = () => { const f = st(); return f ? bookCopy(f.raw) : {}; };
-  const pouch = () => cooked(); // the Food Pouch is cooked portions only
   const cookedTotals = () => { const f = st(); return f ? bookTotals(f.cooked) : emptyStacks(); }; // portions by rarity, every tier together
   // the food items she holds, lowest tier first: { tier, rarity, n, name, hp, icon, iconPt: [@1x, @2x, @3x] }
   function foodList(book) { const f = st(), b = book || (f ? f.cooked : {}), out = [];
@@ -24456,7 +24455,7 @@ const FishFood = (() => {
     bookTake(f.cooked, r, spend, o.tier); grant(f, uid, xp, o.now); save_();
     const res = { ok: true, uid, rarity: r, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
   }
-  // "Feed up to cap": gulps from the cooked pouch (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
+  // "Feed up to cap": gulps from the cooked food (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
   function feedUpToCap(uid, o) {
     o = o || {}; if (isRawReq(o)) return { ok: false, why: 'raw', xp: 0, spent: 0, gulps: 0, room: room(uid, o.now) };
     const f = st(); if (!f) return { ok: false, why: 'no-save', xp: 0, spent: 0, gulps: 0 };
@@ -24486,13 +24485,13 @@ const FishFood = (() => {
     if (tier == null || (pool ? int(pool.have()) : bookHave(f.cooked, rarity, tier)) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     if (pool && !pool.take()) return { ok: false, why: 'empty' };
-    const amt = Math.round(hpOf(tier, rarity) * (1 + C.FULL_BELLY.per * belly())), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
+    const amt = hpOf(tier, rarity) + C.FULL_BELLY.hp * belly(), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
     if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
 /* ---------- FISHING: the skill's logic (numbers: FISHING_CFG in src/fishing_data.js; weight / grade / stringer: FishFood; XP: Skills.awardFish).

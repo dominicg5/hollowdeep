@@ -49,7 +49,7 @@ const FISH_FOOD = {
   DAY_TZ: 'America/Chicago', // the daily cap's calendar day (open question 5 in the doc; same clock as the Bond v3 doc)
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
-  FULL_BELLY: { id: 'full_belly', per: 0.05 },   // Beast tree: a meal's flat HP is +5% more per rank, rounded to whole HP (dormant: rank 0)
+  FULL_BELLY: { id: 'full_belly', hp: 1 },      // Beast tree: +hp flat HP per meal per rank (dormant: rank 0); src/beasts/branch_data.js full_belly.per shows the same number
   // Cooking (skill not built): cook() maps raw grade -> cooked portions. YIELD is 1 at every cooking level for now (placeholder).
   COOK: {
     SKILL: 'cooking',
@@ -85,5 +85,5 @@ const FISH_FOOD = {
   // the doc's check numbers, asserted by test/fishfood.js: expected portions per catch by Fishing level
   CHECK: { levels: { 1: { e: 4.015, p: 1.388 }, 10: { e: 3.397, p: 1.453 }, 20: { e: 2.709, p: 1.556 }, 30: { e: 2.022, p: 1.720 }, 40: { e: 1.335, p: 2.020 } },
     grades1: [0.7960, 0.1349, 0.0565, 0.0102, 0.0025], grades40: [0.5034, 0.3027, 0.1562, 0.0302, 0.0075] },
-  TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', pouch: 'Food Pouch', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
+  TEXT: { title: 'Fishing Stringer', empty: 'Nothing on the stringer yet. Every fish you catch hangs here, with no limit.', process: 'Process', processAll: 'Process all', feed: 'Feed', record: 'Record', biggest: 'Biggest' },
 };

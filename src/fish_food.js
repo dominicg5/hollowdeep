@@ -112,7 +112,6 @@ const FishFood = (() => {
   const count = () => { const f = st(); return f ? f.stringer.reduce((a, q) => a + nOf(q), 0) : 0; }; // fish, a grouped stack counting its n
   const cooked = () => { const f = st(); return f ? bookCopy(f.cooked) : {}; };       // { '<tier lv>': { common, rare, super } }
   const rawPortions = () => { const f = st(); return f ? bookCopy(f.raw) : {}; };
-  const pouch = () => cooked(); // the Food Pouch is cooked portions only
   const cookedTotals = () => { const f = st(); return f ? bookTotals(f.cooked) : emptyStacks(); }; // portions by rarity, every tier together
   // the food items she holds, lowest tier first: { tier, rarity, n, name, hp, icon, iconPt: [@1x, @2x, @3x] }
   function foodList(book) { const f = st(), b = book || (f ? f.cooked : {}), out = [];
@@ -182,7 +181,7 @@ const FishFood = (() => {
     bookTake(f.cooked, r, spend, o.tier); grant(f, uid, xp, o.now); save_();
     const res = { ok: true, uid, rarity: r, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
   }
-  // "Feed up to cap": gulps from the cooked pouch (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
+  // "Feed up to cap": gulps from the cooked food (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
   function feedUpToCap(uid, o) {
     o = o || {}; if (isRawReq(o)) return { ok: false, why: 'raw', xp: 0, spent: 0, gulps: 0, room: room(uid, o.now) };
     const f = st(); if (!f) return { ok: false, why: 'no-save', xp: 0, spent: 0, gulps: 0 };
@@ -212,12 +211,12 @@ const FishFood = (() => {
     if (tier == null || (pool ? int(pool.have()) : bookHave(f.cooked, rarity, tier)) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     if (pool && !pool.take()) return { ok: false, why: 'empty' };
-    const amt = Math.round(hpOf(tier, rarity) * (1 + C.FULL_BELLY.per * belly())), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
+    const amt = hpOf(tier, rarity) + C.FULL_BELLY.hp * belly(), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
     if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
