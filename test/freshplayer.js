@@ -52,7 +52,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     ok(C.n === 5 && C.imgs.every(Boolean) && C.emoji === 0 && C.loaded.every(Boolean) && new Set(C.src.map((s) => s.replace(/.*\//, '').replace(/[a-z]+\.webp/, ''))).size === 1, 'all five tabs are images from the same set, all loaded');
 
     // ---- D. Beast Book chapter title is not cut off
-    await p.evaluate(() => setTab('beasts'));
+    await p.evaluate(() => { setTab('beasts'); Journal.open('beast'); }); // (Journal) the Beast Book opens from the Journal
     await p.waitForFunction(() => document.querySelector('#bkBook .row[data-n="5"] .nm'), null, { timeout: 150000 });
     const D = await p.evaluate(() => { const n = document.querySelector('#bkBook .row[data-n="5"] .nm'), r = n.getBoundingClientRect(), cs = getComputedStyle(n); return { txt: n.textContent, full: n.scrollHeight <= n.clientHeight + 1 && cs.textOverflow !== 'ellipsis' && cs.whiteSpace === 'normal', lines: Math.round(r.height / parseFloat(cs.lineHeight)) }; });
     ok(/Hushwood and the Lumen Tree/.test(D.txt) && D.full && D.lines <= 2, 'the long chapter title shows in full on up to two lines (' + D.txt + ', ' + D.lines + ' lines)');

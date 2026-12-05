@@ -325,7 +325,7 @@ const IdleMenu = (() => {
     if (a === 'close') return close();
     if (a === 'tethers') return view('teth'); if (a === 'task') return view('task');
     if (a === 'cset') return view('cset');
-    if (a === 'waitHp' || a === 'eatFood' || a === 'hpTo' || a === 'food') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
+    if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (a === 'fgo') { if (FU() && Fishing.startIdle(b.dataset.kind).ok) close(); else { M.sig = ''; render(); } return; }
     if (a === 'flure') { if (typeof FishingUI !== 'undefined') FishingUI.picker(); return; } if (a === 'back') return backView();

@@ -1,16 +1,16 @@
 /* ---------- (Dominic t961u / t962u) IDLE COMBAT SETTINGS: a gear on a running idle combat task (Idle Menu, Idle Task
-   view) opens a cream/brown sheet. Combat only — not idle mining or other IDLE_TASKS. Two controls:
+   view) opens a cream/brown sheet. Combat only — not idle mining or other IDLE_TASKS. One control:
    1. "Wait for HP to recover": when on, after a fight (the same moment IdleCombat already checks), if her HP is below
       REST_BELOW she stops and rests on the existing out-of-combat regen (Combat.REGEN / playerStats().regen, no new
       numbers) until REST_TO (the chosen threshold, default 80%). REST_BELOW stays in this table (default 30%).
-   2. "Eat food from vault" plus a food picker. Food is not in the game yet: the picker shows "No food yet". The food
-      system plugs in later through IdleCombatSettings.food.hook({ getFoods, consume }).
+   (Dominic 4 Dec) the old "Eat food from vault" box and its food picker are gone: idle combat eats the cooked meals tethered to the backpack's
+      Tether slots instead (src/tether_slots.js). migrate() v2 drops eatFood / foodId from old saves.
    Stored on the save as S.idle.settings (global for idle combat, not per slot: only one idle combat main exists).
    IdleCombatSettings.migrate() fills defaults on old saves (load() in src/game.js calls it; get() also migrates).
    Offline/accrue already simulates HP in IdleCombat.rate as rest time tR. When wait is off, tR is 0. When wait is on,
    tR is only the time to climb back to REST_TO if a fight would leave her below REST_BELOW after the walk regen. ---------- */
 const IDLE_COMBAT_SET = {
-  V: 1,
+  V: 2,                  // v2: the eat-from-vault setting is removed (Tether slots feed idle combat)
   WAIT_DEFAULT: true,     // the visible fight already rested between kills; the box starts checked
   REST_BELOW: 0.30,       // start resting when HP is under this share of max (after a fight, not mid-swing)
   REST_TO: 0.80,          // resume attacking once HP reaches this share (the player's threshold)
@@ -26,9 +26,6 @@ const IDLE_COMBAT_SET = {
     wait: 'Wait for HP to recover',
     restTo: 'Resume at {n}% HP',
     restBelow: 'Rest when below {n}% HP',
-    eat: 'Eat food from vault',
-    food: 'Food',
-    noFood: 'No food yet',
     back: 'Back',
   },
 };
@@ -49,8 +46,7 @@ const IdleCombatSettings = (() => {
     q.v = C.V;
     q.waitHp = q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp;
     q.restTo = clampTo(q.restTo);
-    q.eatFood = !!q.eatFood;
-    q.foodId = (typeof q.foodId === 'string' && q.foodId) ? q.foodId : null;
+    delete q.eatFood; delete q.foodId; // (v2) the vault-eat setting is gone
     return s;
   }
 
@@ -59,7 +55,7 @@ const IdleCombatSettings = (() => {
     const q = (has() && S.idle && S.idle.settings) || {};
     const restTo = clampTo(q.restTo);
     const restBelow = Math.max(C.REST_BELOW_MIN, Math.min(C.REST_BELOW, restTo - C.STEP));
-    return { waitHp: q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp, restBelow, restTo, eatFood: !!q.eatFood, foodId: q.foodId || null };
+    return { waitHp: q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp, restBelow, restTo };
   }
 
   function set(patch) {
@@ -68,8 +64,6 @@ const IdleCombatSettings = (() => {
     if (patch && typeof patch === 'object') {
       if ('waitHp' in patch) q.waitHp = !!patch.waitHp;
       if ('restTo' in patch) q.restTo = clampTo(patch.restTo);
-      if ('eatFood' in patch) q.eatFood = !!patch.eatFood;
-      if ('foodId' in patch) q.foodId = patch.foodId ? String(patch.foodId) : null;
     }
     if (typeof save === 'function') save();
     try { window.dispatchEvent(new CustomEvent('hd:idlesettings', { detail: get() })); } catch (e) {}
@@ -91,16 +85,6 @@ const IdleCombatSettings = (() => {
     return Math.max(0, (start - after) / regen);
   }
 
-  // ---- food hook (empty until the vault food system exists; do not invent items or heal amounts) ----
-  let _foods = () => [], _consume = () => false;
-  const food = {
-    getFoods: () => { try { return _foods() || []; } catch (e) { return []; } },
-    consume: (id) => { try { return !!_consume(id); } catch (e) { return false; } },
-    hook: (h) => { if (!h || typeof h !== 'object') return food; if (typeof h.getFoods === 'function') _foods = h.getFoods; if (typeof h.consume === 'function') _consume = h.consume; return food; },
-  };
-  // later: if eatFood is on and a food is selected, consume() can be called from idle combat; heal numbers come from the food system
-  function tryEat() { const s = get(); if (!s.eatFood || !s.foodId) return false; return food.consume(s.foodId); }
-
   const gearHTML = () => {
     const m = typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main();
     if (!m || (m.mode && m.mode !== 'combat')) return '';
@@ -110,14 +94,7 @@ const IdleCombatSettings = (() => {
   const chk = (act, on, lab) => `<label class="imChk" data-act="${act}"><input type="checkbox" data-act="${act}"${on ? ' checked' : ''}><span class="box"></span>${lab}</label>`;
 
   function sheetHTML() {
-    const s = get(), foods = food.getFoods();
-    let foodBody = `<div class="imEmpty" data-idle-food="empty"><span>${T.noFood}</span></div>`;
-    if (foods.length) {
-      foodBody = `<div class="imList" data-idle-food="list">` + foods.map((f) => {
-        const id = f && (f.id || f.kind) || '', name = (f && f.name) || id || 'Food', on = s.foodId === id;
-        return `<button class="imRow${on ? ' on' : ''}" data-act="food" data-id="${id}"${id ? '' : ' disabled'}><span class="txt"><span class="nm">${name}</span></span></button>`;
-      }).join('') + `</div>`;
-    }
+    const s = get();
     return `<div class="imTR" data-idle-set-sheet="1"><div class="imT">${T.title}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imSetBody">`
       + chk('waitHp', s.waitHp, T.wait)
@@ -126,17 +103,13 @@ const IdleCombatSettings = (() => {
         + `<span class="imStepVal">${pct(s.restTo)}%</span>`
         + `<button type="button" class="imB ghost sm" data-act="hpTo" data-d="1" aria-label="Raise">+</button></div>`
         + `<div class="imHint">${T.restBelow.replace('{n}', pct(s.restBelow))}</div></div>` : '')
-      + chk('eatFood', s.eatFood, T.eat)
-      + (s.eatFood ? `<div class="imFood"><div class="imSub">${T.food}</div>${foodBody}</div>` : '')
       + `</div>`;
   }
 
   function onAct(act, el) {
     const boxOf = (el) => (el && el.matches && el.matches('input[type=checkbox]') ? el : el && el.querySelector && el.querySelector('input[type=checkbox]'));
     if (act === 'waitHp') { const box = boxOf(el); set({ waitHp: !!(box && box.checked) }); return true; }
-    if (act === 'eatFood') { const box = boxOf(el); set({ eatFood: !!(box && box.checked) }); return true; }
     if (act === 'hpTo') { set({ restTo: get().restTo + ((el && +el.dataset.d) || 0) * C.STEP }); return true; }
-    if (act === 'food') { set({ foodId: (el && el.dataset.id) || null }); return true; }
     return false;
   }
 
@@ -154,9 +127,7 @@ const IdleCombatSettings = (() => {
 #idleMenu .imStepVal{flex:1;text-align:center;font:20px ${'"Bree Serif",Georgia,serif'};color:#2b1a10}
 #idleMenu .imStep .imB{width:36px;min-width:36px;padding:0}
 #idleMenu .imHint{font:12.5px Georgia,serif;color:#5f4a33;margin:2px 0 4px}
-#idleMenu .imFood{padding:0 2px 2px 32px}
-#idleMenu .imFood .imEmpty{padding:12px 8px;min-height:48px}
 `.replace(/\n/g, '');
 
-  return { CFG: C, CSS, migrate, get, set, shouldRest, restSec, food, tryEat, gearHTML, sheetHTML, onAct };
+  return { CFG: C, CSS, migrate, get, set, shouldRest, restSec, gearHTML, sheetHTML, onAct };
 })();

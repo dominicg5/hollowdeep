@@ -55,12 +55,12 @@ const FishFood = (() => {
     f.rec = f.rec && typeof f.rec === 'object' && !Array.isArray(f.rec) ? f.rec : {}; for (const k of Object.keys(f.rec)) if (!SP[k]) delete f.rec[k];
     f.bondXp = f.bondXp && typeof f.bondXp === 'object' && !Array.isArray(f.bondXp) ? f.bondXp : {};
     f.fed = f.fed && typeof f.fed === 'object' && !Array.isArray(f.fed) ? f.fed : {};
-    // seen[sp] = { n: catches ever, at: first catch } (the Fish Book's caught / uncaught and counts; a stack counts its n)
-    f.seen = f.seen && typeof f.seen === 'object' && !Array.isArray(f.seen) ? f.seen : {}; for (const k of Object.keys(f.seen)) if (!SP[k] || !(f.seen[k] && f.seen[k].n > 0)) delete f.seen[k];
-    for (const k of Object.keys(f.rec)) if (!f.seen[k]) f.seen[k] = { n: 1, at: f.rec[k].at || 0 }; // (a save from before seen: its records were caught at least once)
+    // seen[sp] = { n: catches ever, first: first catch time } (the Journal / Fish Book's caught / uncaught and counts; a stack counts its n). Older saves: { at } becomes first; a record with no seen entry gets one
+    f.seen = f.seen && typeof f.seen === 'object' && !Array.isArray(f.seen) ? f.seen : {}; for (const k of Object.keys(f.seen)) { const q = f.seen[k]; if (!SP[k] || !(q && int(q.n) > 0)) { delete f.seen[k]; continue; } f.seen[k] = { n: int(q.n), first: +q.first || +q.at || (f.rec[k] && f.rec[k].at) || 0 }; }
+    for (const k of Object.keys(f.rec)) if (!f.seen[k]) f.seen[k] = { n: Math.max(1, f.stringer.filter((x) => x.sp === k).reduce((a, x) => a + Math.max(1, Math.floor(+x.n || 1)), 0)), first: f.rec[k].at || 0 };
     return f;
   }
-  const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw ? f : migrate(); };
+  const st = () => { const f = has() ? S[C.SAVE] : null; return f && f.v === C.V && f.cooked && f.raw && f.seen ? f : migrate(); };
 
   // ---- the roll
   const level = () => { try { return has() && typeof Skills !== 'undefined' && S.skills && S.skills.fishing != null ? Math.max(1, Skills.level('fishing')) : 1; } catch (e) { return 1; } };
@@ -93,7 +93,7 @@ const FishFood = (() => {
   function catchFish(fish, o) {
     const f = st(); if (!f || !fish || !SP[fish.sp] || !R[fish.r]) return null;
     fish.id = f.nextId++; f.stringer.push(fish);
-    const sn = f.seen[fish.sp], first = !sn; f.seen[fish.sp] = { n: (sn ? sn.n : 0) + nOf(fish), at: sn ? sn.at : (fish.at || Date.now()) };
+    const sn = f.seen[fish.sp], first = !sn; f.seen[fish.sp] = { n: (sn ? sn.n : 0) + nOf(fish), first: sn ? sn.first : (fish.at || Date.now()) };
     const old = f.rec[fish.sp], beat = !old || fish.w > old.w; if (beat) { f.rec[fish.sp] = { w: fish.w, g: fish.g, L: fish.L, m: fish.m, at: fish.at, r: fish.r }; if (fish.max) f.rec[fish.sp].max = true; }
     if (!o || !o.quiet) save_(); const res = { fish, record: !!(beat && old), first, max: !!fish.max }; fire('catch', res); return res;
   }
@@ -202,6 +202,7 @@ const FishFood = (() => {
   // (Combat.fightHeal leaves 'food' out of the cap). o.tier picks a tier; without it she eats the best tier she has of that rarity. A short cooldown stays.
   let eatAt = -1e9;
   const nowS = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000);
+  const mealHp = (tier, r) => hpOf(tier, r) + C.FULL_BELLY.hp * belly(); // one meal's heal: the tier's flat HP + Full Belly
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
@@ -211,12 +212,20 @@ const FishFood = (() => {
     if (tier == null || (pool ? int(pool.have()) : bookHave(f.cooked, rarity, tier)) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     if (pool && !pool.take()) return { ok: false, why: 'empty' };
-    const amt = hpOf(tier, rarity) + C.FULL_BELLY.hp * belly(), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
+    const amt = mealHp(tier, rarity), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
     if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  // ---- food items (Craft / Tether slots): food:lv<tier>_<rarity>, one per FISH_FOOD.TIERS row x rarity
+  const foodId = (tier, r) => 'food:lv' + tier + '_' + r;
+  const foodOfId = (id) => { const m = /^food:lv(\d+)_(common|rare|super)$/.exec(id || ''); return m && TIER[+m[1]] ? { tier: +m[1], rarity: m[2] } : null; };
+  const legacyFoodId = (id) => { const m = /^food:(common|rare|super)$/.exec(id || ''); return m ? foodId(legacyTier(m[1]), m[1]) : null; };
+  function foodItems(ITEMS) { if (!ITEMS) return; for (const t of TLV) for (const r of C.RARITY_ORDER) { const nm = tierName(t) || ('Lv ' + t);
+    ITEMS[foodId(t, r)] = { name: nm, short: nm, emoji: '🍲', col: R[r].col, kind: 'food', cooked: true, rarity: r, tier: t }; } }
+  if (typeof Craft !== 'undefined' && Craft.ITEMS) foodItems(Craft.ITEMS);
+
+  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();

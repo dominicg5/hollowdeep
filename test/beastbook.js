@@ -17,7 +17,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // A. the tab bar: Beasts in place of Backpack, Art's book icon; the Backpack still opens from the map's Bag button and the Character screen
   const A = await p.evaluate(() => { const tabs = [...document.querySelectorAll('nav#tabs [data-tab]')], bt = document.querySelector('nav#tabs [data-tab=beasts]'), ic = bt && bt.querySelector('img');
     return { ids: tabs.map((t) => t.dataset.tab).join(), lab: bt && bt.textContent.trim(), icon: ic && ic.getAttribute('src'), iconOk: !!ic && ic.complete && ic.naturalWidth > 0, bagView: typeof VIEWS.bag === 'function', mapBag: !!document.getElementById('exBagBtn') }; });
-  ok(A.ids === 'city,me,home,atk,beasts' && A.lab === 'Beasts' && /assets\/ui\/tabs\/tab_beasts\.webp$/.test(A.icon) && A.iconOk, 'tab bar: Colossus, Character, Ledge, Attack, Beasts (the Beasts tab icon) - no Backpack tab ' + JSON.stringify(A));
+  ok(A.ids === 'city,me,home,atk,beasts' && A.lab === 'Journal' && /assets\/ui\/tabs\/tab_journal\.webp$/.test(A.icon) && A.iconOk, 'tab bar: Colossus, Character, Ledge, Attack, Journal (Art\'s Journal icon; the Beast Book opens from it) - no Backpack tab ' + JSON.stringify(A));
   const mapBag = await p.evaluate(async () => { const bb = document.getElementById('exBagBtn'); if (!bb) return { has: false }; bb.click(); for (let i = 0; i < 60 && !Craft.sheetOn(); i++) await new Promise((r) => requestAnimationFrame(r)); const on = Craft.sheetOn(); Craft.sheet(false); return { has: true, on }; });
   ok(mapBag.has && mapBag.on, 'the Backpack opens from the map\'s round Bag button ' + JSON.stringify(mapBag));
   await p.click('nav#tabs [data-tab=me]'); await p.waitForSelector('#meEq [data-mebag]', { timeout: 120000 }); await p.click('#meEq [data-mebag]'); const charBag = await p.waitForFunction(() => Craft.sheetOn(), null, { timeout: 10000 }).then(() => true).catch(() => false);
@@ -35,7 +35,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     bb.meter.ledge_lynx = 288; bb.knots = 21; const lynx = Beasts.owned().find((q) => q.id === 'ledge_lynx' && q.xp > 0); Beasts.equipActive(lynx.uid, 0); save(); });
 
   // C. the cover: 4 cover marks, 10 chapter rows with their progress line and three marks
-  await p.click('nav#tabs [data-tab=beasts]'); await p.waitForSelector('#bkBook [data-page=cover]');
+  await p.click('nav#tabs [data-tab=beasts]'); await p.waitForSelector('#jnBook [data-jn=beast]'); await p.click('#jnBook [data-jn=beast]'); await p.waitForSelector('#bkBook [data-page=cover]'); // (Journal) the Beast Book opens from the Journal
   await p.evaluate(() => Promise.all([...document.querySelectorAll('#bkBook img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))))); // (the page's images: wait for their load events)
   const C = await p.evaluate(() => { const q = (s) => [...document.querySelectorAll(s)]; return { title: document.querySelector('#bkBook h2').textContent, sub: document.querySelector('#bkBook .sub').textContent, cnt: document.querySelector('#bkBook .cnt').textContent,
     marks: q('#bkBook .cover > div').map((d) => d.dataset.cover + ':' + d.querySelector('i').textContent), rows: q('#bkBook .row').map((r) => r.querySelector('.nm').textContent.replace(/\s+/g, ' ').trim() + ' | ' + r.querySelector('.pr').textContent),

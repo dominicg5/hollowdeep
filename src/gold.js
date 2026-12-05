@@ -26,9 +26,13 @@ const Gold = (() => {
     if (v < 2) { const r = s.res && typeof s.res === 'object' ? s.res : null, c = r ? Math.max(0, Math.floor((+r.crowns || 0) * T().CROWN_RATE)) : 0; if (r) delete r.crowns; n += c; s.crownsMigrated = c; }
     s.goldV = T().MIGRATE_V; if (n > 0) force(s, n); return s; }
   function force(s, n) { const b = bagOf(s), id = T().ITEM; b[id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(b[id] || 0) + n); if (s === (typeof S !== 'undefined' ? S : null) && typeof Craft !== 'undefined' && Craft.order) Craft.order('bag'); return n; }
-  function getGold(s) { s = migrate(st(s)); if (!s) return 0; return Math.max(0, Math.floor((bagOf(s)[T().ITEM]) || 0)); }
+  // (Tether slots, Dominic 4 Dec) coins tethered to a backpack Tether slot are one shared pool with the vault: their gains go to the vault (Craft.add routes them)
+  // and prices read and spend the vault's coins too, from anywhere (the backpack's first)
+  const pooled = (s) => s === (typeof S !== 'undefined' ? S : null) && typeof TetherSlots !== 'undefined' && typeof Craft !== 'undefined' && TetherSlots.isTethered(T().ITEM);
+  const vaultCoins = (s) => (pooled(s) ? Craft.get('vault', T().ITEM) : 0);
+  function getGold(s) { s = migrate(st(s)); if (!s) return 0; return Math.max(0, Math.floor((bagOf(s)[T().ITEM]) || 0)) + vaultCoins(s); }
   const canAfford = (n, s) => getGold(s) >= Math.max(0, Math.ceil(+n || 0));
-  function spendGold(n, s) { s = migrate(st(s)); n = Math.ceil(+n || 0); if (!s || !(n >= 0) || getGold(s) < n) return false; if (!n) return true; const b = bagOf(s), id = T().ITEM; b[id] = getGold(s) - n; if (b[id] <= 0) delete b[id];
+  function spendGold(n, s) { s = migrate(st(s)); n = Math.ceil(+n || 0); if (!s || !(n >= 0) || getGold(s) < n) return false; if (!n) return true; const b = bagOf(s), id = T().ITEM, inBag = Math.max(0, Math.floor(b[id] || 0)), fromBag = Math.min(inBag, n); if (n > fromBag && !Craft.slotDraw(() => Craft.add('vault', id, -(n - fromBag)))) return false; b[id] = inBag - fromBag; if (b[id] <= 0) delete b[id];
     if (s === (typeof S !== 'undefined' ? S : null) && typeof Craft !== 'undefined' && Craft.order) Craft.order('bag'); return true; }
   function addGold(n, s) { s = migrate(st(s)); n = Math.floor(+n || 0); if (!s || !(n > 0)) return 0; if (typeof Craft !== 'undefined' && Craft.add && s === S && Craft.add('bag', T().ITEM, n) === n) return n; return force(s, n); }
   function earn(n, s) { s = migrate(st(s)); if (!s) return 0; n = +n || 0; if (n < 0) { const t = Math.min(getGold(s), Math.ceil(-n)); spendGold(t, s); return -t; }

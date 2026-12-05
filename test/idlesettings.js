@@ -1,5 +1,5 @@
 // (Dominic t961u / t962u) Idle combat settings: a gear on a running idle combat task opens a sheet
-// (wait-for-HP + food picker hook). Combat only, not mining. Waits on game events (hd:idle, hd:idlesettings), not fixed delays.
+// (wait-for-HP; the old eat-from-vault box is gone: Tether slots feed idle combat). Combat only, not mining. Waits on game events (hd:idle, hd:idlesettings), not fixed delays.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');
@@ -53,22 +53,25 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const sheet = document.querySelector('#idleMenu [data-idle-set-sheet]');
     const wait = document.querySelector('#idleMenu [data-act=waitHp]');
     const def = IdleCombatSettings.get();
-    const changed = await new Promise((r) => { window.addEventListener('hd:idlesettings', (e) => r(e.detail), { once: true }); IdleCombatSettings.set({ waitHp: true, restTo: 0.7, eatFood: true, foodId: null }); });
-    return { sheet: !!sheet, title: sheet && sheet.textContent.includes('Idle combat settings'), waitDef: def.waitHp, restToDef: def.restTo, restBelow: def.restBelow, waitInp: !!(wait && wait.checked), changed, noFood: (document.querySelector('#idleMenu [data-idle-food]') || {}).textContent || '', foods: IdleCombatSettings.food.getFoods() }; });
+    const changed = await new Promise((r) => { window.addEventListener('hd:idlesettings', (e) => r(e.detail), { once: true }); IdleCombatSettings.set({ waitHp: true, restTo: 0.7 }); });
+    return { sheet: !!sheet, title: sheet && sheet.textContent.includes('Idle combat settings'), waitDef: def.waitHp, restToDef: def.restTo, restBelow: def.restBelow, waitInp: !!(wait && wait.checked), changed, eatBox: !!document.querySelector('#idleMenu [data-act=eatFood], #idleMenu [data-idle-food]'), eatText: !!(sheet && /Eat food/i.test(sheet.textContent)), hook: 'food' in IdleCombatSettings || 'tryEat' in IdleCombatSettings, defKeys: Object.keys(def).join() }; });
   console.log(JSON.stringify(C));
   ok(C.sheet && C.title && C.waitDef === true && C.restToDef === 0.8 && C.restBelow === 0.3, 'settings sheet opens; defaults are wait on, resume 80%, rest below 30%');
-  ok(Array.isArray(C.foods) && C.foods.length === 0, 'food hook has no items yet');
+  ok(!C.eatBox && !C.eatText && !C.hook && C.defKeys === 'waitHp,restBelow,restTo', 'the "Eat food from vault" setting, its food picker and hook are gone (' + C.defKeys + ')');
   // shoot the default sheet (wait on, 80%) before changing values for the reload check
-  await p.evaluate(() => { IdleCombatSettings.set({ waitHp: true, restTo: 0.8, eatFood: false }); IdleMenu.view('cset'); });
+  await p.evaluate(() => { IdleCombatSettings.set({ waitHp: true, restTo: 0.8 }); IdleMenu.view('cset'); });
   await shot('02_sheet_hp.jpg');
-  ok(C.changed && C.changed.waitHp === true && C.changed.restTo === 0.7 && C.changed.eatFood === true, 'set() persists in memory and fires hd:idlesettings');
-  await p.evaluate(() => IdleCombatSettings.set({ waitHp: true, restTo: 0.7, eatFood: true, foodId: null }));
+  ok(C.changed && C.changed.waitHp === true && C.changed.restTo === 0.7 && !('eatFood' in C.changed), 'set() persists in memory and fires hd:idlesettings');
+  await p.evaluate(() => IdleCombatSettings.set({ waitHp: true, restTo: 0.7 }));
+  // an old v1 save that had the vault-eat box on: migrate() drops eatFood / foodId and keeps the rest
+  const MG = await p.evaluate(() => { const old = { idle: { v: 1, main: null, last: null, settings: { v: 1, waitHp: false, restTo: 0.6, eatFood: true, foodId: 'food:common' } } }; IdleCombatSettings.migrate(old); return old.idle.settings; });
+  ok(MG.v === 2 && !('eatFood' in MG) && !('foodId' in MG) && MG.waitHp === false && MG.restTo === 0.6, 'v1 -> v2 migration removes the eat-from-vault keys and keeps the HP settings ' + JSON.stringify(MG));
 
   await p.evaluate(() => { IdleCombat.hold(true); save(); });
   await p.reload(); await boot();
-  const C2 = await p.evaluate(() => { const s = IdleCombatSettings.get(); return { s, saved: !!(S.idle && S.idle.settings), main: !!(IdleCombat.main() && IdleCombat.main().mode === 'combat') }; });
+  const C2 = await p.evaluate(() => { const s = IdleCombatSettings.get(), q = S.idle.settings; return { s, saved: !!(S.idle && S.idle.settings), old: ('eatFood' in q) || ('foodId' in q), v: q.v, main: !!(IdleCombat.main() && IdleCombat.main().mode === 'combat') }; });
   console.log(JSON.stringify(C2));
-  ok(C2.saved && C2.s.waitHp === true && C2.s.restTo === 0.7 && C2.s.eatFood === true && C2.s.foodId == null, 'settings persist across reload (S.idle.settings)');
+  ok(C2.saved && C2.s.waitHp === true && C2.s.restTo === 0.7 && !C2.old && C2.v === 2, 'settings persist across reload (S.idle.settings, v2, no eat keys)');
 
   // D. wait-for-HP: rest below the rest value, stay resting under the threshold, resume at the threshold (hd:idle)
   const D = await p.evaluate(async () => {
