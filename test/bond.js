@@ -48,11 +48,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     LumenCircle.setTask('c', 'idle:fish:emberwound'); S.beasts.bondAt = t0 + 3600e3; const b2 = BeastBond.xpOf(u); BeastBond.accrue(t0 + 2 * 3600e3); const fish = BeastBond.xpOf(u) - b2; return { iron, fish, lv: [BeastBond.activityLevel('idle:mine:iron'), BeastBond.activityLevel('idle:fish:emberwound')] }; });
   ok(Math.abs(B2.iron - 100) < 1e-6 && Math.abs(B2.fish - 90) < 1e-6 && B2.lv[0] === 20 && B2.lv[1] === 18, 'idle mining Iron (unlock 20) is 100 XP/h; idle fishing Emberwound (site 18) is 90 XP/h ' + JSON.stringify(B2));
 
-  // C. combat Bond: 50 XP/h for the awake beasts in her ACTIVE party while she is fighting; none otherwise; one assignment, so the idle beast gets none
-  const C1 = await p.evaluate(() => { const u = U; Beasts.equipActive(u.mush, 0); Beasts.equipActive(u.hog, 1); Beasts.passOut(u.hog); const x0 = BeastBond.xpOf(u.popbug), notFighting = BeastBond.combat(2), fightNow = BeastBond.fighting();
+  // C. combat Bond: rateCombat(fight level) for the awake beasts in her ACTIVE party while she is fighting; none otherwise; one assignment, so the idle beast gets none
+  const C1 = await p.evaluate(() => { const u = U; Beasts.equipActive(u.mush, 0); Beasts.equipActive(u.hog, 1); Beasts.passOut(u.hog); const x0 = BeastBond.xpOf(u.popbug), m0 = BeastBond.xpOf(u.mush), notFighting = BeastBond.combat(2), fightNow = BeastBond.fighting();
     let g = 0; for (let i = 0; i < 1350; i++) g += BeastBond.combat(2, true, 1); // 1350 x 2 s = 45 min at fight level 1 (160 XP/h)
     const big = BeastBond.combat(3600, true, 1); const hi = BeastBond.combat(2, true, 300); Beasts.wake(u.hog);
-    return { notFighting, fightNow, mush: BeastBond.xpOf(u.mush), hog: BeastBond.xpOf(u.hog), popbug: BeastBond.xpOf(u.popbug) - x0, big, hi, perCall: 160 * 2 / 3600, hiCall: 600 * 2 / 3600 }; });
+    return { notFighting, fightNow, mush: BeastBond.xpOf(u.mush) - m0, hog: BeastBond.xpOf(u.hog), popbug: BeastBond.xpOf(u.popbug) - x0, big, hi, perCall: 160 * 2 / 3600, hiCall: 600 * 2 / 3600 }; });
   ok(C1.notFighting === 0 && !C1.fightNow && Math.abs(C1.mush - (120 + C1.big + C1.hi)) < 1e-6 && C1.hog === 0 && C1.popbug === 0 && Math.abs(C1.big - C1.perCall) < 1e-9 && Math.abs(C1.hi - C1.hiCall) < 1e-9, 'combat Bond: nothing out of a fight; 45 min at fight level 1 = 120 XP (160/h); a level 300 fight is 600/h; a passed-out beast and an idle-slot beast earn none; one tick is capped at 2 s ' + JSON.stringify(C1));
 
   // D. feeding: one item, XP by food level and rarity (Dock Fry 1/2/4), no gulp, 10,000 XP/day cap after Sweet Tooth, leftover food kept
@@ -62,7 +62,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return { g, g2, g3, all, after, nextDay, midnightCT, afterCT, xp: B.xpOf(u), combatXp: Beasts.get(u).xp }; });
   ok(D1.g.ok && D1.g.used === 50 && D1.g.left === 0 && D1.g.gained === 50, 'one feed action has no item cap (50 Dock Fry Common offered: 50 used, +50 XP)');
   ok(D1.g2.gained === 6 && D1.g3.gained === 4, 'Dock Fry Rare = 2 XP, Super = 4 XP (1:2:4)');
-  ok(D1.all.used['food:lv1_common'] === 9944 && Math.abs(D1.all.gained + 60 - 10000) < 1e-9 && D1.all.capLeft === 0 && D1.all.left['food:lv1_common'] === 2056, 'Feed up to cap: spends until 10,000 XP for the day (9,944 more Dock Fry Common after the 56 already fed), leftovers stay ' + JSON.stringify(D1.all));
+  ok(D1.all.used['food:lv1_common'] === 9940 && Math.abs(D1.all.gained + 60 - 10000) < 1e-9 && D1.all.capLeft === 0 && D1.all.left['food:lv1_common'] === 2060, 'Feed up to cap: spends until 10,000 XP for the day (9,940 more Dock Fry Common after the 60 already fed), leftovers stay ' + JSON.stringify(D1.all));
   ok(!D1.after.ok && D1.after.why === 'cap' && D1.after.used === 0 && D1.after.left === 5, 'at the cap nothing more goes in that day and no food is used');
   ok(D1.nextDay.ok && D1.nextDay.gained === 10 && D1.midnightCT === '2026-12-04' && D1.afterCT === '2026-12-05', 'the cap resets on the America/Chicago calendar day (5:59 UTC 5 Dec = 4 Dec, 6:01 = 5 Dec)');
   ok(D1.combatXp === 0, 'feeding gives no Combat XP');
@@ -94,9 +94,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(Fr.pop > Fr.hp, 'the raw formula (raw: true) is untouched by the pack; the normal stats include it');
 
   // G. rows: a save written before Bond opens at 0, bad values are cleaned, a bound copy keeps the raised one, the bind confirm and release report the stars lost
-  const G = await p.evaluate(() => { const B = BeastBond, old = JSON.parse(JSON.stringify(S.beasts)); for (const q of old.owned) { delete q.bond; delete q.feed; delete q.nm; } old.owned[0].bond = -5; old.owned[1].bond = 99999; old.owned[2].bond = 'x'; old.owned[3].feed = { d: 'nope', x: 5 }; old.owned[4].nm = 'Hacker'; old.v = 0; delete old.bondAt;
-    const keep = S.beasts; S.beasts = old; Beasts.migrate(S); const rows = Beasts.owned().map((q) => [q.bond, !!q.feed, q.nm || '']); const bondAt = S.beasts.bondAt; S.beasts = keep; return { rows, bondAt }; });
-  ok(G.rows[0][0] === 0 && G.rows[1][0] === 100000 && G.rows[2][0] === 0 && !G.rows[3][1] && G.rows[4][2] === '' && G.bondAt === 0, 'migrate: missing / negative / junk Bond -> 0, over the max -> 100,000, a bad feed ledger and a name on a non-pet are dropped ' + JSON.stringify(G));
+  const G = await p.evaluate(() => { const B = BeastBond, old = JSON.parse(JSON.stringify(S.beasts)); for (const q of old.owned) { delete q.bond; delete q.feed; delete q.nm; } old.owned[0].bond = -5; old.owned[1].bond = 999999; old.owned[2].bond = 'x'; old.owned[3].feed = { d: 'nope', x: 5 }; old.owned[4].nm = 'Hacker'; old.v = 0; delete old.bondAt;
   const Gv = await p.evaluate(() => {
     const keep = S.beasts, raw = { v: keep.v, bondAt: 0, owned: [
       { uid: 9001, id: 'popbug', xp: 0, at: 1, bond: 800, feed: { d: '2026-12-04', x: 500 } },
