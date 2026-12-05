@@ -43,29 +43,29 @@ const TetherSlots = (() => {
   function untether(i) { const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
   const redraw = () => { const c = CR(); if (c && c.refresh) try { c.refresh(); } catch (e) { console.error(e); } };
 
-  // ---- idle combat: one cooked meal from the first tethered food slot (slot order) with any left in the vault; FishFood.eat does the heal, cap and cooldown
-  const foodOf = (id) => { const c = CR(), it = c && c.ITEMS[id]; return it && it.kind === 'food' && it.cooked && typeof FISH_FOOD !== 'undefined' && FISH_FOOD.RARITY[it.rarity] ? it.rarity : null; };
+  // ---- idle combat: one cooked meal from the first tethered food slot (slot order) with any left in the vault; FishFood.eat does the heal (the tier's flat HP) and cooldown
+  const foodOf = (id) => { const c = CR(), it = c && c.ITEMS[id]; return it && it.kind === 'food' && it.cooked && it.tier != null && typeof FISH_FOOD !== 'undefined' && FISH_FOOD.RARITY[it.rarity] ? { rarity: it.rarity, tier: it.tier } : null; };
   function combatEat(F, o) {
     if (!F || !(F.max > 0) || F.hp <= 0 || F.hp >= C.EAT_BELOW * F.max || typeof FishFood === 'undefined') return null;
     const s = slots(); for (let i = 0; i < N; i++) { const id = s[i], r = id && unlocked(i) && foodOf(id); if (!r || count(id) <= 0) continue;
       const pool = { have: () => count(id), take: () => !!CR().slotDraw(() => CR().add('vault', id, -1)) };
-      const res = FishFood.eat(F, r, Object.assign({}, o || {}, { pool }));
+      const res = FishFood.eat(F, r.rarity, Object.assign({}, o || {}, { pool, tier: r.tier }));
       if (res && res.ok) { res.slot = i; res.id = id; fire('hd:tethereat', res); redraw(); }
       return res; }
     return null;
   }
-  // ---- time away (Dominic 4 Dec: away idle combat eats tethered meals too, same rules and caps as a live fight). Deterministic, per paid away batch (IdleCombat.onBatch):
+  // ---- time away (Dominic 4 Dec: away idle combat eats tethered meals too, same rules as a live fight). Deterministic, per paid away batch (IdleCombat.onBatch):
   // every kill starts at her resume HP (Idle combat settings: the resume share with HP-wait on, full HP with it off) and takes the batch's expected damage per kill (rate().Dk).
-  // If that leaves her under EAT_BELOW she eats in that fight: enough meals to climb back to the line, at most the per-fight heal cap's worth and one per FishFood cooldown
+  // If that leaves her under EAT_BELOW she eats in that fight: enough meals (each the tier's flat HP) to climb back to the line, at most one per FishFood cooldown
   // over the fight's length (rate().tF). Meals come from the tethered food slots in slot order, straight from the vault; the kill rate itself is unchanged (it is the timer's).
   function awayEat(bt) {
     if (!bt || !bt.away || !(bt.kills > 0) || !bt.rate || !bt.rate.ok || typeof FISH_FOOD === 'undefined' || typeof Combat === 'undefined') return null;
     const P = Combat.playerStats(), max = P.hp || 10, set = typeof IdleCombatSettings !== 'undefined' ? IdleCombatSettings.get() : { waitHp: true, restTo: 0.8 };
     const start = (set.waitHp ? set.restTo : 1) * max, low = start - (bt.rate.Dk || 0), line = C.EAT_BELOW * max; if (!(low < line)) return null;
-    const cap = (Combat.HEAL_CAP || FISH_FOOD.FIGHT_HEAL_CAP) * max, cdMeals = Math.floor((bt.rate.tF || 0) / FISH_FOOD.EAT_CD_S) + 1;
+    const cdMeals = Math.floor((bt.rate.tF || 0) / FISH_FOOD.EAT_CD_S) + 1;
     let left = bt.kills, total = 0; const used = {}, s = slots();
     for (let i = 0; i < N && left > 0; i++) { const id = s[i], r = id && unlocked(i) && foodOf(id); if (!r) continue; let have = count(id); if (have <= 0) continue;
-      const h = FISH_FOOD.RARITY[r].heal * max, per = Math.max(1, Math.min(Math.ceil((line - low) / h), Math.ceil(cap / h), cdMeals));
+      const h = FishFood.mealHp ? FishFood.mealHp(r.tier, r.rarity) : FishFood.hpOf(r.tier, r.rarity); if (!(h > 0)) continue; const per = Math.max(1, Math.min(Math.ceil((line - low) / h), cdMeals));
       const fed = Math.min(left, Math.floor(have / per)); let n = fed * per; left -= fed; if (left > 0 && have - n > 0) { n = have; left--; } // the last few meals feed one more fight
       if (n > 0 && CR().slotDraw(() => CR().add('vault', id, -n))) { used[id] = n; total += n; } }
     if (!total) return null; const res = { away: true, meals: total, used, kills: bt.kills }; fire('hd:tethereat', res); redraw();

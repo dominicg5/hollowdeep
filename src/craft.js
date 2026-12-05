@@ -30,9 +30,9 @@ const Craft = (() => {
   // (Dominic 4 Dec: "Drill stands can be deleted completely") no drill stand item, id or save field exists any more; purgeStands() cleans old saves once.
   const BIT_T = [['bronze', 'Bronze', '#B07F45'], ['iron', 'Iron', '#80858D'], ['steel', 'Steel', '#6B7580'], ['gold', 'Gold', '#E6B640'], ['mithril', 'Mithril', '#6F97C6'], ['rune', 'Rune', '#3B424C'], ['lumen', 'Lumen', '#7FF4FF'], ['onyx', 'Ember Onyx', '#16131A']];
   for (const [k, n, c] of BIT_T) ITEMS['bit:' + k] = { name: n + ' Bit', short: n, emoji: '🔩', col: c, kind: 'bit', grade: k };
-  // (Dominic 4 Dec, Tether slots) cooked meals are items: Common / Rare / Super meal, one id per FISH_FOOD rarity. Only cooked food is an item (raw fish never is), so every food: id can be eaten.
-  // Food stacks to STACK_FOOD (10) per backpack slot; in the vault every kind is one slot as usual (S.ledgeVault.food). Icons: Art's painted meals (src/icons.js).
-  for (const [k, n, c] of [['common', 'Common meal', '#cfd8dc'], ['rare', 'Rare meal', '#79c7ff'], ['super', 'Super meal', '#ffd166']]) ITEMS['food:' + k] = { name: n, short: n, emoji: '🍲', col: c, kind: 'food', cooked: true, rarity: k };
+  // (Dominic 4 Dec, Tether slots + food tiers) cooked meals are items, one per food tier x rarity: food:lv<tier>_<rarity> (e.g. food:lv20_rare). FishFood registers them
+  // (src/fish_food.js, FishFood.foodItems) since FISH_FOOD loads after this file. Only cooked food is an item. Food stacks to STACK_FOOD (10) per backpack slot; in the vault every
+  // kind is one slot as usual (S.ledgeVault.food). Older food:common|rare|super ids become the lowest tier with a fish of that rarity (migrateFood; FishFood.legacyFoodId).
   ITEMS['drill:mithril'] = { name: 'Mithril Drill', short: 'Mithril Drill', emoji: '🛠️', col: '#9cc0e6', kind: 'drill', legacy: true };
   // ---- recipes (placeholders; cost climbs steeply per tier)
   const coal = (i) => Math.round(1.6 ** i);
@@ -90,7 +90,13 @@ const Craft = (() => {
     for (const key of ['bagOrder', 'vaultOrder']) { const O = S[key]; if (Array.isArray(O)) for (let i = 0; i < O.length; i++) if (isStand(O[i])) O[i] = null; }
     if (S.drills && S.drills.list) for (const d of S.drills.list) delete d.stand;
     return n; }
-  function bag() { if (!S.backpack) S.backpack = {}; if (!S.mdSeed) { S.mdSeed = 1; S.backpack['bit:bronze'] = (S.backpack['bit:bronze'] || 0) + 1; } migrateDrillSplit(); purgeStands(); migrateClimbGear(); migrateNoClimbPicks(); migrateWinch(); if (!S.tetherSeed) { S.tetherSeed = 1; if (TetherShelf.enabled()) S.backpack['tether:bronze'] = (S.backpack['tether:bronze'] || 0) + 1500; else TetherShelf.seed(); } TetherShelf.stash(); migrateWorn(); syncWorn(); notesFix(S.backpack); return S.backpack; } // first run: 1 Bronze bit (v4; was 20 Mithril). mdSeed already set: old saves keep their bits, no take/give. No drill stands (t860u). New saves also get a 1.5 km Bronze starter coil (the mill rolls the rest); older saves carry tetherSeed and keep what they have. migrateNoClimbPicks drops leftover climbing picks (Dominic 3 Dec).
+  // (food tiers) one-time: food:common|rare|super -> food:lv<T>_<rarity> in the vault, the backpack (and its order) and the tether slots; counts kept
+  function migrateFood(v) { if (typeof S === 'undefined' || !S || typeof FishFood === 'undefined' || !FishFood.legacyFoodId) return; const f = v && v.food;
+    if (f && ('common' in f || 'rare' in f || 'super' in f)) for (const k of ['common', 'rare', 'super']) if (k in f) { const key = FishFood.legacyFoodId('food:' + k).split(':')[1]; f[key] = (f[key] || 0) + (+f[k] || 0); delete f[k]; }
+    if (S.foodTiersV) return; S.foodTiersV = 1; const b = S.backpack; if (b) for (const id of Object.keys(b)) { const n = FishFood.legacyFoodId(id); if (n) { b[n] = (b[n] || 0) + (+b[id] || 0); delete b[id]; } }
+    if (Array.isArray(S.bagOrder)) S.bagOrder = S.bagOrder.map((id) => FishFood.legacyFoodId(id) || id).filter((id, i, a) => a.indexOf(id) === i);
+    if (typeof TETHER_CFG !== 'undefined') { const t = S[TETHER_CFG.SAVE]; if (t && Array.isArray(t.slots)) t.slots = t.slots.map((id) => (id && FishFood.legacyFoodId(id)) || id); } }
+  function bag() { if (!S.backpack) S.backpack = {}; migrateFood(S.ledgeVault && S.ledgeVault.food ? S.ledgeVault : null); if (!S.mdSeed) { S.mdSeed = 1; S.backpack['bit:bronze'] = (S.backpack['bit:bronze'] || 0) + 1; } migrateDrillSplit(); purgeStands(); migrateClimbGear(); migrateNoClimbPicks(); migrateWinch(); if (!S.tetherSeed) { S.tetherSeed = 1; if (TetherShelf.enabled()) S.backpack['tether:bronze'] = (S.backpack['tether:bronze'] || 0) + 1500; else TetherShelf.seed(); } TetherShelf.stash(); migrateWorn(); syncWorn(); notesFix(S.backpack); return S.backpack; } // first run: 1 Bronze bit (v4; was 20 Mithril). mdSeed already set: old saves keep their bits, no take/give. No drill stands (t860u). New saves also get a 1.5 km Bronze starter coil (the mill rolls the rest); older saves carry tetherSeed and keep what they have. migrateNoClimbPicks drops leftover climbing picks (Dominic 3 Dec).
   // ---- skins (cosmetic only, bought with Lumen Crystals at the Lumen Crystal): S.skins = { climb: {grade: 1}, tlink: {grade: 1} }; the look worn is S.climbGrade / S.tetherGrade
   const SKIN_LOOKS = { tlink: ['regular', 'bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'] }; /* climb-pick looks retired */
   const SKIN_BASE = { tlink: 'bronze' }, SKIN_KEY = { tlink: 'tetherGrade' }, SKIN_SET = { tlink: 'setTether' };
@@ -144,7 +150,7 @@ const Craft = (() => {
     const id = wornPickOf(), k = id && id.slice(5); if (id && b[id] > 0) { if (!--b[id]) delete b[id]; W.pick = id; out.pick = 'bag'; } else if (id && v.gear[k] > 0) { if (!--v.gear[k]) delete v.gear[k]; W.pick = id; out.pick = 'vault'; }
     S.wornMigrated = out; }
   const worn = () => (typeof S !== 'undefined' && S ? (S.worn || (S.worn = { pick: null })) : { pick: null });
-  function vault() { const v = S.ledgeVault || (S.ledgeVault = {}); for (const k of ['ores', 'ingots', 'gear', 'lines', 'coils', 'food']) v[k] = v[k] || {}; migrateDrillSplit(); purgeStands(); if (!S.coilSeed) S.coilSeed = 1; return v; } // the free 5000 m of every grade is gone now the mill rolls braid; saves seeded before keep their coils
+  function vault() { const v = S.ledgeVault || (S.ledgeVault = {}); for (const k of ['ores', 'ingots', 'gear', 'lines', 'coils', 'food']) v[k] = v[k] || {}; migrateFood(v); migrateDrillSplit(); purgeStands(); if (!S.coilSeed) S.coilSeed = 1; return v; } // the free 5000 m of every grade is gone now the mill rolls braid; saves seeded before keep their coils
   // ---- bank notes (t591u, Dominic): 'Withdraw as note' on the vault screen takes a stack out as one note (note:<item id>, its count = the items it stands for)
   // that sits in one backpack slot. A note can't be used or equipped; it trades at the Lumen Crystal and Theus takes pickaxe notes as payment; depositing it at
   // the vault turns it back into the items. Notes live in S.backpack like any item (hollowdeep.save.v1: an extra key, nothing renamed).

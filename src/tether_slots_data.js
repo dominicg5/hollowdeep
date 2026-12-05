@@ -7,7 +7,7 @@ const TETHER_CFG = {
   UNLOCK: [1, 50, 100, 150, 200], // Combat level that opens slot 1..5 (the slot count is this list's length)
   LOW_BELOW: 100,                 // under this many in the vault the slot turns amber ("Running low"); 0 is "Vault empty" (ember), and the tether stays set
   // PLACEHOLDERS (Dominic 4 Dec: "We don't know those numbers yet"). Kept here so they are easy to set later; neither is shown to the player.
-  EAT_BELOW: 0.5,                 // PLACEHOLDER: idle combat eats a tethered meal when her HP is under this share of max (live and away; FishFood keeps its cooldown and the 15% fight cap)
+  EAT_BELOW: 0.5,                 // PLACEHOLDER: idle combat eats a tethered meal when her HP is under this share of max (live and away; FishFood keeps its cooldown; a meal heals its food tier's flat HP, no fight cap)
   MEALS_PER_HOUR: 8,              // PLACEHOLDER: Art's sample rate for the "~N days of idle combat · est." stat, which stays hidden while SHOW_EST is false
   SHOW_EST: false,                // the estimate stat in the confirm card and the slot panel (hidden: no invented numbers)
   // which art each look uses (Art's @3x exports: 96 pt canvas, the slot is the middle 64 pt, so the glow has room)
