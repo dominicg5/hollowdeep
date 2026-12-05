@@ -17,7 +17,7 @@ const FishStringer = (() => {
     const L = F().foodList(), B = ownedBeasts().length;
     return `<div class="ffPouch" style="margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(60,40,10,.08)"><div style="font:700 12px system-ui;opacity:.7">🎒 ${T.pouch}</div>`
       + L.map((x) => `<div class="ffFood" data-tier="${x.tier}" data-r="${x.rarity}" style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="${x.icon}" width="40" height="40" alt="" style="flex:none"><div style="flex:1;font:700 13px system-ui">${esc(x.name || 'Lv ' + x.tier)} ${rchip(x.rarity)}<span style="opacity:.7;font-weight:600"> +${x.hp} HP</span></div><b style="font:700 14px system-ui">× ${x.n}</b><button class="btn sm alt" data-ffx="pouch" data-r="${x.rarity}" data-t="${x.tier}" ${B ? '' : 'disabled'} style="padding:5px 9px">${T.feed}</button></div>`).join('')
-      + (L.length ? '' : '<div style="font:12px system-ui;opacity:.6">Process fish to fill the pouch.</div>') + '</div>';
+      + '' + '</div>';
   }
   const ownedBeasts = () => (typeof Beasts !== 'undefined' && Beasts.owned ? Beasts.owned() : []);
   function groupHtml(g) {
@@ -37,8 +37,8 @@ const FishStringer = (() => {
   function html() {
     const G = F().groups(), n = F().count();
     return `<div class="ffSheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎣 ${T.title}</h2><button class="btn ghost sm" data-ffx="close" style="padding:4px 10px">Close</button></div>`
-      + `<div style="font:12px system-ui;opacity:.7;margin-top:2px">${n} fish hanging · no limit</div>` + pouchHtml() + feedHtml()
-      + (G.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 13px system-ui;opacity:.75">By species · tap for each fish</b><button class="btn sm deep" data-ffx="all" style="padding:5px 10px">${T.processAll}</button></div>${G.map(groupHtml).join('')}` : `<div style="padding:18px 6px;text-align:center;font:13px system-ui;opacity:.65">${T.empty}</div>`) + '</div>';
+      + `<div style="font:12px system-ui;opacity:.7;margin-top:2px">${n} fish hanging</div>` + pouchHtml() + feedHtml()
+      + (G.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 13px system-ui;opacity:.75">By species · tap for each fish</b><button class="btn sm deep" data-ffx="all" style="padding:5px 10px">${T.processAll}</button></div>${G.map(groupHtml).join('')}` : '') + '</div>';
   }
   function draw() { if (typeof ui === 'undefined' || ui.modal !== 'fish-stringer') return; const body = document.getElementById('modalBody'), y = (body.querySelector('.sheet') || body).scrollTop; body.innerHTML = html(); const sh = document.querySelector('#modal .sheet'); if (sh) sh.scrollTop = y; }
   function click(e) {
