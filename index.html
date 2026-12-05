@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='268580d0';
+<script>window.HD_BUILD='1bc0e581';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 268580d0</div>
-<script src="assets/vendor/three.min.js?v=268580d0"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1bc0e581</div>
+<script src="assets/vendor/three.min.js?v=1bc0e581"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -20017,7 +20017,8 @@ const Explore = (() => {
   // her spot, facing and follow camera, kept for the map's Character view (resumes there after a tab switch)
   function viewSave() { if (!EX.on || typeof CityMap === 'undefined' || !CityMap.mapViewSave) return; const h = here(), G = CharView.st.gnd; if (!h || !G) return; CityMap.mapViewSave({ char: { x: Math.round(h[0]), y: Math.round(h[1]), face: +G.face.toFixed(3), az: +EX.az.toFixed(3), d: +EX.d.toFixed(2), tilt: +EX.tilt.toFixed(3) } }); }
   function here() { const G = CharView.worldGnd !== undefined ? CharView.worldGnd : CharView.st.gnd; /* (t584u: her world spot while the Character tab is open) */ if (G && EX.ride) { const v = toMap(G); return [v.x, v.z]; } return G ? [EX.O.x + G.x * WS, EX.O.y + G.z * WS] : null; }
-  function goTo(x, y, done, opt) { const G = CharView.st.gnd; if (!EX.on || !G || EX.ride) return null; /* aboard Mosby: no ground walks */ const [hx, hy2] = here(), P = plan(hx, hy2, x, y); if (!P) return null; EX.trips++;
+  const fishView = () => { try { return !!(typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()); } catch (e) { return false; } };
+  function goTo(x, y, done, opt) { const G = CharView.st.gnd; if (!EX.on || !G || EX.ride || (fishView() && !(opt && opt.fish))) return null; /* aboard Mosby: no ground walks; the fish view pins her until Stop or a tap-away */ const [hx, hy2] = here(), P = plan(hx, hy2, x, y); if (!P) return null; EX.trips++;
     G.path = P.pts.slice(1).map(([px, py]) => ({ x: (px - EX.O.x) / WS, z: (py - EX.O.y) / WS })); G.pi = 0; G.goal = { x: G.path[G.path.length - 1].x, z: G.path[G.path.length - 1].z, fit: true, done: () => { EX.arrived = (EX.arrived || 0) + 1; if (done) done(); } }; G.gBest = 1e9; G.stall = 0; EX.route = P; if (opt && opt.noMark) markOff(); else { markAt(P.goal[0], P.goal[1]); EX.markGoal = G.goal; } return P; }
   function markAt(x, y) { if (!EX.mark) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xfff1c2, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }); g.add(new THREE.Mesh(new THREE.RingGeometry(2.6, 3.6, 32).rotateX(-Math.PI / 2), m), new THREE.Mesh(new THREE.CircleGeometry(0.9, 16).rotateX(-Math.PI / 2), m)); g.renderOrder = 6; EX.mark = g; }
     M3.scene.add(EX.mark); EX.mark.position.set(x, hAt(x, y) + 0.6, y); EX.mark.visible = true; }
@@ -20034,6 +20035,7 @@ const Explore = (() => {
     for (const o of ds) if (doorHit(sx, sy, o)) { const d = cam ? Math.hypot(cam.x - o.dx, cam.z - o.dy) : 0; if (d < bd) { bd = d; best = o; } } if (best) return best;
     const q = M3.unproject(sx, sy); if (q) for (const o of ds) if (Math.hypot(q[0] - o.x, q[1] - o.y) < WS * 1.2) return o; return null; }
   function tap(sx, sy) { if (!EX.on) return false; if (EX.ride) return EX.ride.tap(sx, sy); /* aboard Mosby: taps walk her about his shell top, never off it */
+    if (fishView()) { if (typeof FishingUI !== 'undefined' && FishingUI.hit && FishingUI.hit(sx, sy)) return 'fish-fx'; Fishing.stopActive('away'); return 'fish-away'; } /* a ground tap ends the fish view; she does not walk on this tap */
     // (no crevice descents: the Hollow can't be entered from the map for now)
     const dHit = drillHit(sx, sy); if (dHit) return tapDrill(dHit); const on = oreHit(sx, sy); if (on) return mineTap(on); mineStop();
     if (typeof Town !== 'undefined' && Town.tap) { const tn = Town.tap(sx, sy); if (tn) return tn; } // the town's people
@@ -20740,7 +20742,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const C = L.find((q) => q.key === 'camp'), m = H ? tetherDest('c', H) : null; if (C && m && m.pts && m.pts.length > 1) { const e = m.pts[m.pts.length - 1]; /* (checked) the main line's far end is the Hanging Camp: the rope runs over the ground to the Silverseam cliff top and down to the portaledge; teleportTo('camp') opens that camp (the Portaledges tab), so 'end' = Hanging Camp */ out.push({ key: 'camp', kind: 'main', name: 'Ledge Tether (main line)', pts: m.pts, a: door, b: { key: 'camp', name: nm.camp || 'Hanging Camp', sub: 'Silverseam portaledge \u00b7 opens Portaledges', x: e[0], y: e[1] } }); }
     for (const T of L) if ((T.kind === 'drill' || T.kind === 'drop') && T.pts && T.pts.length > 1) out.push({ key: T.key, kind: T.kind, name: T.name, pts: T.pts, a: door, b: { key: T.key, name: T.name, x: T.x, y: T.y } }); return out; }
   // teleport (the Tether Orb): out onto the map at that tether's end (the Hanging Camp end opens its portaledge)
-  function teleportTo(key) { if (EX.ride || (typeof S !== 'undefined' && S && S.mosbyRide && S.mosbyRide.on)) { if (typeof toast === 'function') toast('🐢 Hop off Mosby first (tap him)'); return false; } // she only gets off by asking him
+  function teleportTo(key) { if (fishView()) return false; if (EX.ride || (typeof S !== 'undefined' && S && S.mosbyRide && S.mosbyRide.on)) { if (typeof toast === 'function') toast('🐢 Hop off Mosby first (tap him)'); return false; } // she only gets off by asking him
     // the house door is always a valid start (drop / drill 'Teleport to start'), even if the main Hanging Camp line is unplugged
     if (key === 'door') { const F = ledgeFront(), k = reach(F.x, F.y); EX.ret = { x: k[0], y: k[1], az: EX.az }; EX.tp = (EX.tp || 0) + 1; if (typeof CityMap !== 'undefined' && CityMap.mapViewSave) CityMap.mapViewSave({ mode: 'char' }); if (EX.on) { const r = EX.ret; EX.ret = null; enter(r.x, r.y); return true; } if (typeof setTab === 'function') setTab('city'); return true; }
     const T = tetherList().find((q) => q.key === key); if (!T) return false; if (T.camp) { if (CharView.st) CharView.st.exRet = null; if (typeof setTab === 'function') setTab('ledge'); return true; }
@@ -20991,7 +20993,7 @@ const ExMap = (() => {
     for (let i = 0; i + 1 < P.pts.length; i++) { const [ax, ay] = P.pts[i], [bx, by] = P.pts[i + 1], L = Math.hypot(bx - ax, by - ay) / WS, c = Explore.clsAt((ax + bx) / 2, (ay + by) / 2); if (c === 2) { const dh = Math.abs(Explore.hAt(bx, by) - Explore.hAt(ax, ay)) / WS, l3 = Math.hypot(L, dh); Lc += l3; t += l3 / vC; } else { Lg += L; t += L / vG; } }
     return { s: t, ground: Lg, climb: Lc, gait, climbGrade: S.climbGrade }; }
   const TRAVEL = { dest: null, mode: 'walk' }; // dest: any world point {x, y, label}; mode 'walk' only for now ('teleport' reserved)
-  function travelTo(x, y, label) { if (!Explore.on) return null; const [rx, ry] = Explore.reach(x, y), snapped = Math.hypot(rx - x, ry - y) > Explore.C * 1.5; const done = () => { if (st.trip) st.trip.done = true; chip(); };
+  function travelTo(x, y, label) { if (!Explore.on) return null; if (typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()) return null; /* the fish view: the map can open, but a travel tap must not move her */ const [rx, ry] = Explore.reach(x, y), snapped = Math.hypot(rx - x, ry - y) > Explore.C * 1.5; const done = () => { if (st.trip) st.trip.done = true; chip(); };
     const P = Explore.goTo(rx, ry, done); if (!P) return null; TRAVEL.dest = { x: rx, y: ry, label: label || null }; const E = eta(P); let L = 0; for (let i = 0; i + 1 < P.pts.length; i++) L += Math.hypot(P.pts[i + 1][0] - P.pts[i][0], P.pts[i + 1][1] - P.pts[i][1]);
     st.trip = { dest: TRAVEL.dest, P, eta: E, len: L, t0: performance.now(), snapped, done: false, tap: [x, y] }; draw(); chip(); return st.trip; }
   function progress() { const T = st.trip; if (!T) return 0; if (T.done) return 1; const h = Explore.here(); if (!h) return 0; let best = 1e18, bi = 0; for (let i = 0; i < T.P.pts.length; i++) { const d = Math.hypot(T.P.pts[i][0] - h[0], T.P.pts[i][1] - h[1]); if (d < best) { best = d; bi = i; } }
@@ -25802,7 +25804,10 @@ const Fishing = (() => {
     if (!o.anywhere && (!w || w.site !== site)) { say(C.TEXT.far); return { ok: false, why: 'far' }; } const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
     if (typeof IdleCombat !== 'undefined' && IdleCombat.main()) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both) */
     stopActive('quiet'); Object.assign(A, { on: true, site, dock: w ? w.dock : null, t: 0, phase: null, last: Date.now(), casts: 0, xp: 0, landed: false, spot: !o.anywhere });
-    A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return { ok: true, site }; }
+    haltWalk(); A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return { ok: true, site }; }
+  // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)
+  function haltWalk() { try { const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G) { G.path = null; G.goal = null; }
+      if (typeof Explore !== 'undefined' && Explore.markOff) Explore.markOff(); if (typeof ExMap !== 'undefined' && ExMap.cancel) ExMap.cancel(); } catch (e) {} }
   function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
   function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
@@ -26015,6 +26020,9 @@ const FISHING_UI = {
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
+#fishPaint,#fishPaint *{pointer-events:none!important}
+#fishInput{position:absolute;left:0;top:0;width:100%;height:100%;z-index:6;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#fishInput.on{pointer-events:auto}
 #fishBar{position:absolute;left:8px;width:306px;max-width:calc(100% - 84px);bottom:62px;z-index:20;box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:9px 10px 10px;color:#2b1a10;font:13.5px Georgia,serif;font-variant-numeric:lining-nums;display:none;-webkit-user-select:none;user-select:none}
 #fishBar.on{display:block}
 #fishBar::before{content:'';position:absolute;inset:3px;border-radius:9px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
@@ -26127,7 +26135,8 @@ const FishingUI = (() => {
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
     if (!U.call || !U.call.isConnected) { const c = U.call = document.createElement('div'); c.id = 'fishCall'; h.appendChild(c); }
-    if (!U.paint || !U.paint.isConnected) { h.insertAdjacentHTML('beforeend', `<svg id="fishPaint" xmlns="http://www.w3.org/2000/svg"><defs><filter id="fpGl"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="fpRough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.15"/></filter><pattern id="fpGrain" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none"/><circle cx="1" cy="1" r=".55" fill="#1e4d48" opacity=".35"/><circle cx="3" cy="2.6" r=".45" fill="#bff7ef" opacity=".35"/></pattern><clipPath id="fpClip"><rect x="-14" y="-18" width="28" height="24"/></clipPath></defs><g id="fpG"></g></svg>`); U.paint = document.getElementById('fishPaint'); } }
+    if (!U.paint || !U.paint.isConnected) { h.insertAdjacentHTML('beforeend', `<svg id="fishPaint" xmlns="http://www.w3.org/2000/svg"><defs><filter id="fpGl"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="fpRough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.15"/></filter><pattern id="fpGrain" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none"/><circle cx="1" cy="1" r=".55" fill="#1e4d48" opacity=".35"/><circle cx="3" cy="2.6" r=".45" fill="#bff7ef" opacity=".35"/></pattern><clipPath id="fpClip"><rect x="-14" y="-18" width="28" height="24"/></clipPath></defs><g id="fpG"></g></svg>`); U.paint = document.getElementById('fishPaint'); }
+    ensureInput(); }
   function onBar(e) { const b = e.target.closest('[data-fa]'); if (!b) return; e.stopPropagation(); const a = b.dataset.fa, s = state();
     if (a === 'stop') { Fishing.stopActive('stop'); return tick(); }
     if (a === 'cast') { if (s) Fishing.startActive(s.site); return tick(); }
@@ -26138,16 +26147,38 @@ const FishingUI = (() => {
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
   const hudRefresh = () => { try { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); } catch (e) { console.error(e); } };
   function tick() { const s = playOk() ? state() : null; ensure();
-    if (!s) { if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } stopRaf(); return; }
+    if (!s) { setInput(false); if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } stopRaf(); return; }
     const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade, strN()].join('|');
     if (sig !== U.sig) { const ph0 = U.ph; U.sig = sig; U.ph = s.run ? s.a.phase : ''; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); if (ph0 !== U.ph) hudRefresh(); }
-    live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
+    setInput(!!s.run); live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
   function callout(s) { const ph = s.run ? s.a.phase : null; U.call.className = ''; if (ph === 'bite') { U.call.textContent = T.callBite; U.call.className = 'on hot'; } else if (ph === 'reel') { U.call.textContent = T.callReel; U.call.className = 'on'; } }
   function live(s) { const now = U.bar.querySelector('.now'); if (!s.run) { if (now) now.textContent = ''; return; } const B = Fishing.beats(Fishing.rod().speed || 1), b = B.find((q) => q.id === s.a.phase), i = U.bar.querySelector('.beats b.on i');
     if (b && i) i.style.width = Math.round(Math.max(0, Math.min(1, (s.a.t - b.at) / Math.max(0.001, b.s))) * 100) + '%'; if (now) now.textContent = nowTxt(s.a.phase, B, s.a.t); }
   const startRaf = () => { if (!U.raf) U.raf = requestAnimationFrame(frame); };
   const stopRaf = () => { if (U.raf) cancelAnimationFrame(U.raf); U.raf = 0; };
   function frame() { U.raf = 0; const s = playOk() ? state() : null; if (!s || !s.run) return tick(); live(s); try { paint(s); } catch (e) {} U.raf = requestAnimationFrame(frame); }
+
+  // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
+  // sat over #cityCanvas and swallowed pinch / drag / wheel on iPhone Safari, so the follow camera could not zoom or turn. A transparent HTML
+  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, a short tap on empty ground ends
+  // the view (Stop does the same). A camera drag is never a hook / reel or away tap. HUD chips, Idle and Stop sit above this layer. She does
+  // not walk or map-travel until the view has ended (Explore.goTo / ExMap.travelTo).
+  const FI = { el: null, pts: new Map(), g: null, TAP: 8, TAP_MS: 600 };
+  function ensureInput() { if (FI.el && FI.el.isConnected) return FI.el; const el = FI.el = document.createElement('div'); el.id = 'fishInput'; host().appendChild(el);
+    el.addEventListener('pointerdown', fiDown); el.addEventListener('pointermove', fiMove); el.addEventListener('pointerup', fiUp); el.addEventListener('pointercancel', fiUp);
+    el.addEventListener('wheel', fiWheel, { passive: false }); return el; }
+  function setInput(on) { ensureInput(); FI.el.classList.toggle('on', !!on); if (!on) { FI.pts.clear(); FI.g = null; } }
+  const fiPinch = () => { const p = [...FI.pts.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
+  function fiDown(e) { if (!FI.el.classList.contains('on')) return; e.stopPropagation(); try { FI.el.setPointerCapture(e.pointerId); } catch (x) {}
+    FI.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() }); FI.g = FI.pts.size === 1 ? { tap: true } : { tap: false, d: fiPinch() }; }
+  function fiMove(e) { const p = FI.pts.get(e.pointerId); if (!p) return; e.stopPropagation(); const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (FI.pts.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > FI.TAP && FI.g) FI.g.tap = false; if (FI.g && !FI.g.tap && typeof Explore !== 'undefined') Explore.orbit(dx, dy); }
+    else if (FI.g && FI.g.d) { FI.g.tap = false; const d = fiPinch(); if (typeof Explore !== 'undefined') Explore.zoom(d / Math.max(1, FI.g.d)); FI.g.d = d; } }
+  function fiUp(e) { const p = FI.pts.get(e.pointerId); FI.pts.delete(e.pointerId); e.stopPropagation();
+    if (p && FI.g && FI.g.tap && !FI.pts.size && e.type === 'pointerup' && performance.now() - p.t0 < FI.TAP_MS) { if (!hitFx(p.x, p.y)) Fishing.stopActive('away'); }
+    if (!FI.pts.size) FI.g = null; }
+  function fiWheel(e) { if (!FI.el.classList.contains('on')) return; e.preventDefault(); e.stopPropagation(); if (typeof Explore !== 'undefined') Explore.zoom(Math.exp(-e.deltaY * 0.0015)); }
+  function hitFx(/* cx, cy */) { return null; } /* hook / reel hits would be tested here; a drag never reaches this */
 
   // ---- the line + bobber (Art's v1.1 paint-over, drawn live): world points projected to the screen each frame
   const WS = () => (typeof FishSites !== 'undefined' ? FishSites.WS : 6.35);
@@ -26224,7 +26255,7 @@ const FishingUI = (() => {
     const t = e.target.closest('[data-lu]'); if (t) { U.pick = t.dataset.lu; U.sheet.innerHTML = pickerHTML(); } }
   function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; fire('hd:fishlure', { closed: true }); return true; }
   U.poll = setInterval(() => { try { tick(); } catch (e) {} }, 250);
-  return { picker, closePicker, hud: tick, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
+  return { picker, closePicker, hud: tick, hit: hitFx, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
 })();
 /* ---------- STRINGER_MENU: the Fishing Stringer menu's numbers, colours and words (Art's Fishing Stringer v2 sheet, /workspace/mia/concepts/fish_ui_v1/stringer_sheet_v2.jpg, built by
    build_fish_ui_v2.py; Dominic 4 Dec 2026 t1051u: "Yes without the food pouch and shift the views so it covers the empty space afterwards").

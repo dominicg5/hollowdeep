@@ -12,6 +12,9 @@
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
+#fishPaint,#fishPaint *{pointer-events:none!important}
+#fishInput{position:absolute;left:0;top:0;width:100%;height:100%;z-index:6;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#fishInput.on{pointer-events:auto}
 #fishBar{position:absolute;left:8px;width:306px;max-width:calc(100% - 84px);bottom:62px;z-index:20;box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:9px 10px 10px;color:#2b1a10;font:13.5px Georgia,serif;font-variant-numeric:lining-nums;display:none;-webkit-user-select:none;user-select:none}
 #fishBar.on{display:block}
 #fishBar::before{content:'';position:absolute;inset:3px;border-radius:9px;border:.8px solid rgba(120,80,30,.27);pointer-events:none}
@@ -124,7 +127,8 @@ const FishingUI = (() => {
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
     if (!U.call || !U.call.isConnected) { const c = U.call = document.createElement('div'); c.id = 'fishCall'; h.appendChild(c); }
-    if (!U.paint || !U.paint.isConnected) { h.insertAdjacentHTML('beforeend', `<svg id="fishPaint" xmlns="http://www.w3.org/2000/svg"><defs><filter id="fpGl"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="fpRough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.15"/></filter><pattern id="fpGrain" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none"/><circle cx="1" cy="1" r=".55" fill="#1e4d48" opacity=".35"/><circle cx="3" cy="2.6" r=".45" fill="#bff7ef" opacity=".35"/></pattern><clipPath id="fpClip"><rect x="-14" y="-18" width="28" height="24"/></clipPath></defs><g id="fpG"></g></svg>`); U.paint = document.getElementById('fishPaint'); } }
+    if (!U.paint || !U.paint.isConnected) { h.insertAdjacentHTML('beforeend', `<svg id="fishPaint" xmlns="http://www.w3.org/2000/svg"><defs><filter id="fpGl"><feGaussianBlur stdDeviation="1.6"/></filter><filter id="fpRough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.15"/></filter><pattern id="fpGrain" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none"/><circle cx="1" cy="1" r=".55" fill="#1e4d48" opacity=".35"/><circle cx="3" cy="2.6" r=".45" fill="#bff7ef" opacity=".35"/></pattern><clipPath id="fpClip"><rect x="-14" y="-18" width="28" height="24"/></clipPath></defs><g id="fpG"></g></svg>`); U.paint = document.getElementById('fishPaint'); }
+    ensureInput(); }
   function onBar(e) { const b = e.target.closest('[data-fa]'); if (!b) return; e.stopPropagation(); const a = b.dataset.fa, s = state();
     if (a === 'stop') { Fishing.stopActive('stop'); return tick(); }
     if (a === 'cast') { if (s) Fishing.startActive(s.site); return tick(); }
@@ -135,16 +139,38 @@ const FishingUI = (() => {
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
   const hudRefresh = () => { try { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); } catch (e) { console.error(e); } };
   function tick() { const s = playOk() ? state() : null; ensure();
-    if (!s) { if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } stopRaf(); return; }
+    if (!s) { setInput(false); if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } stopRaf(); return; }
     const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade, strN()].join('|');
     if (sig !== U.sig) { const ph0 = U.ph; U.sig = sig; U.ph = s.run ? s.a.phase : ''; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); if (ph0 !== U.ph) hudRefresh(); }
-    live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
+    setInput(!!s.run); live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
   function callout(s) { const ph = s.run ? s.a.phase : null; U.call.className = ''; if (ph === 'bite') { U.call.textContent = T.callBite; U.call.className = 'on hot'; } else if (ph === 'reel') { U.call.textContent = T.callReel; U.call.className = 'on'; } }
   function live(s) { const now = U.bar.querySelector('.now'); if (!s.run) { if (now) now.textContent = ''; return; } const B = Fishing.beats(Fishing.rod().speed || 1), b = B.find((q) => q.id === s.a.phase), i = U.bar.querySelector('.beats b.on i');
     if (b && i) i.style.width = Math.round(Math.max(0, Math.min(1, (s.a.t - b.at) / Math.max(0.001, b.s))) * 100) + '%'; if (now) now.textContent = nowTxt(s.a.phase, B, s.a.t); }
   const startRaf = () => { if (!U.raf) U.raf = requestAnimationFrame(frame); };
   const stopRaf = () => { if (U.raf) cancelAnimationFrame(U.raf); U.raf = 0; };
   function frame() { U.raf = 0; const s = playOk() ? state() : null; if (!s || !s.run) return tick(); live(s); try { paint(s); } catch (e) {} U.raf = requestAnimationFrame(frame); }
+
+  // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
+  // sat over #cityCanvas and swallowed pinch / drag / wheel on iPhone Safari, so the follow camera could not zoom or turn. A transparent HTML
+  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, a short tap on empty ground ends
+  // the view (Stop does the same). A camera drag is never a hook / reel or away tap. HUD chips, Idle and Stop sit above this layer. She does
+  // not walk or map-travel until the view has ended (Explore.goTo / ExMap.travelTo).
+  const FI = { el: null, pts: new Map(), g: null, TAP: 8, TAP_MS: 600 };
+  function ensureInput() { if (FI.el && FI.el.isConnected) return FI.el; const el = FI.el = document.createElement('div'); el.id = 'fishInput'; host().appendChild(el);
+    el.addEventListener('pointerdown', fiDown); el.addEventListener('pointermove', fiMove); el.addEventListener('pointerup', fiUp); el.addEventListener('pointercancel', fiUp);
+    el.addEventListener('wheel', fiWheel, { passive: false }); return el; }
+  function setInput(on) { ensureInput(); FI.el.classList.toggle('on', !!on); if (!on) { FI.pts.clear(); FI.g = null; } }
+  const fiPinch = () => { const p = [...FI.pts.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
+  function fiDown(e) { if (!FI.el.classList.contains('on')) return; e.stopPropagation(); try { FI.el.setPointerCapture(e.pointerId); } catch (x) {}
+    FI.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() }); FI.g = FI.pts.size === 1 ? { tap: true } : { tap: false, d: fiPinch() }; }
+  function fiMove(e) { const p = FI.pts.get(e.pointerId); if (!p) return; e.stopPropagation(); const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (FI.pts.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > FI.TAP && FI.g) FI.g.tap = false; if (FI.g && !FI.g.tap && typeof Explore !== 'undefined') Explore.orbit(dx, dy); }
+    else if (FI.g && FI.g.d) { FI.g.tap = false; const d = fiPinch(); if (typeof Explore !== 'undefined') Explore.zoom(d / Math.max(1, FI.g.d)); FI.g.d = d; } }
+  function fiUp(e) { const p = FI.pts.get(e.pointerId); FI.pts.delete(e.pointerId); e.stopPropagation();
+    if (p && FI.g && FI.g.tap && !FI.pts.size && e.type === 'pointerup' && performance.now() - p.t0 < FI.TAP_MS) { if (!hitFx(p.x, p.y)) Fishing.stopActive('away'); }
+    if (!FI.pts.size) FI.g = null; }
+  function fiWheel(e) { if (!FI.el.classList.contains('on')) return; e.preventDefault(); e.stopPropagation(); if (typeof Explore !== 'undefined') Explore.zoom(Math.exp(-e.deltaY * 0.0015)); }
+  function hitFx(/* cx, cy */) { return null; } /* hook / reel hits would be tested here; a drag never reaches this */
 
   // ---- the line + bobber (Art's v1.1 paint-over, drawn live): world points projected to the screen each frame
   const WS = () => (typeof FishSites !== 'undefined' ? FishSites.WS : 6.35);
@@ -221,5 +247,5 @@ const FishingUI = (() => {
     const t = e.target.closest('[data-lu]'); if (t) { U.pick = t.dataset.lu; U.sheet.innerHTML = pickerHTML(); } }
   function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; fire('hd:fishlure', { closed: true }); return true; }
   U.poll = setInterval(() => { try { tick(); } catch (e) {} }, 250);
-  return { picker, closePicker, hud: tick, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
+  return { picker, closePicker, hud: tick, hit: hitFx, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
 })();

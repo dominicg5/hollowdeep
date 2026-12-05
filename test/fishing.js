@@ -190,6 +190,38 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(/Bite/.test(Hd.bite.call) && Hd.bite.hot, 'bite: the amber beat and the "Bite!" call ' + JSON.stringify(Hd.bite));
   ok(/Fishing XP/.test(Hd.away) && /Hollow docks/.test(Hd.away) && /cast/i.test(Hd.away) && Hd.awaySw === false, 'away card: site + time, casts, Fishing XP, rarity; no swords / coins / kills ' + JSON.stringify(Hd.away.slice(0, 160)));
   ok(/^[A-Z][a-z]+ · [\d.]+ lb · [A-Za-z]+ → Stringer$/.test(Hd.toast.trim()) && Hd.xpf, 'catch: the XP float + the one-line toast "<Fish> · <wt> lb · <grade> → Stringer" ' + JSON.stringify(Hd.toast));
+  // ---- fish view: after a cast, pinch / drag / wheel still move the camera; map travel and goTo are blocked until Stop (or a tap-away)
+  const Fv = await p.evaluate(async () => {
+    const wait = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return f(); };
+    try { FirstGoal.dismiss(); } catch (e) {}
+    const d = FishDocks.list()[0], q = FishDocks.world(d, 25.0, 0.4, 0);
+    Explore.enter(q[0], q[2], { d: 15, tilt: 0.3, az: 1.57, face: Math.atan2(d.Ux, d.Uy) });
+    await wait(() => !!(Fishing.where && Fishing.where() && Fishing.where().site === 'hollow_docks'));
+    const evs = []; const h = (e) => evs.push(e.detail && e.detail.phase); window.addEventListener('hd:fishing', h);
+    const started = Fishing.startActive();
+    await wait(() => evs.includes('cast') || !!(Fishing.active() && Fishing.active().phase));
+    const phase = Fishing.active() && Fishing.active().phase;
+    const d0 = Explore.EX.d, az0 = Explore.EX.az;
+    await wait(() => { try { FishingUI.hud(); } catch (e) {} return !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on')); });
+    const el = document.getElementById('fishInput') || document.getElementById('cityCanvas');
+    const box = el.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -240, bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+    const PT = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', clientX: x, clientY: y }));
+    PT('pointerdown', 11, cx, cy); PT('pointermove', 11, cx + 80, cy + 10); PT('pointerup', 11, cx + 80, cy + 10);
+    const d1 = Explore.EX.d, az1 = Explore.EX.az;
+    const h0 = Explore.here(), trip = (typeof ExMap !== 'undefined' && ExMap.travelTo) ? ExMap.travelTo(h0[0] + 800, h0[1] + 800, 'test') : 'no-exmap';
+    const go = Explore.goTo(h0[0] + 800, h0[1] + 800), hereMid = Explore.here(), still = !!Fishing.active();
+    const stopBtn = document.querySelector('#fishBar [data-fa="stop"]'); if (stopBtn) stopBtn.click(); else Fishing.stopActive('stop');
+    await wait(() => !Fishing.active());
+    const inputOff = !document.querySelector('#fishInput.on'), g = document.querySelector('#fishPaint #fpG'), paintClear = !g || !g.innerHTML, stopped = !Fishing.active();
+    let go2 = null; for (const p of (Fishing.stand('hollow_docks', 8) || [])) { go2 = Explore.goTo(p.x, p.y); if (go2) break; } window.removeEventListener('hd:fishing', h);
+    return { started: !!(started && started.ok), evs, phase, zoomed: d1 < d0 - 0.05, rotated: Math.abs(az1 - az0) > 0.01, d0, d1, az0, az1, trip: trip == null, go: go == null, still, same: Math.hypot(hereMid[0] - h0[0], hereMid[1] - h0[1]) < 1, stopped, inputOff, paintClear, moved: !!(go2 && go2.pts) };
+  });
+  ok(Fv.started && (Fv.evs.includes('cast') || Fv.phase === 'cast' || Fv.phase), 'fish view: startActive fires a cast (hd:fishing) ' + JSON.stringify({ evs: Fv.evs, phase: Fv.phase }));
+  ok(Fv.zoomed && Fv.rotated, 'after a cast, wheel zoom and a drag rotate still change the follow camera ' + JSON.stringify({ d0: Fv.d0, d1: Fv.d1, az0: Fv.az0, az1: Fv.az1 }));
+  ok(Fv.trip && Fv.go && Fv.still && Fv.same, 'while the fish view is on, ExMap.travelTo and Explore.goTo do not move her ' + JSON.stringify({ trip: Fv.trip, go: Fv.go, still: Fv.still, same: Fv.same }));
+  ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved, 'tap Stop ends the fish view (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved }));
+
   // ---- food tiers (Art v2): what she fishes cooks into food of the fish's own tier (Fishing level floored to 5), healing the table's flat HP
   const Ft = await p.evaluate(() => { const F = FishFood, o = {}; S.fishFood = null; F.migrate();
     o.tiers = FISHING_CFG.FISH.map((r) => [r[0], r[3], F.tierOf(r[0])]).filter((x) => x[2] !== Math.max(1, Math.floor(x[1] / 5) * 5));
