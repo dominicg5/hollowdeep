@@ -73,6 +73,17 @@ const FISHING_CFG = {
   // idle: the one idle timer (IdleCombat.accrue: 5 s ticks online, one batch on return, the 72 h away cap). Same XP per hour as active (no idle throttle).
   // ROLL_MAX casts of a batch are rolled one by one; the rest are scaled from them. An away batch lands on the stringer as grouped stacks (species + rarity + grade).
   IDLE: { SLOT: 'c', TASK: 'idle:fish:', EFF: 1, AWAY_EFF: 1, ROLL_MAX: 2000, REPATH_S: 3 },
+  // (Dominic 4 Dec) the cast, from the cast beat's start on the real clock (seconds; ~1 s in all): wind-up (rod tilted back over her shoulder), pause, forward whip, follow-through (overshoot), settle into the resting hold
+  // (ROD_CFG.HOLD.two). POSE = the rod's target in her own frame (m; her right is -x, forward +z): at = where the grip's middle is held, aim = the butt-to-tip line. The line leaves the TIP at RELEASE_S (into the whip)
+  // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
+  CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, DANGLE_PX: 16, LAG: 0.22,
+    POSE: { wind: { at: [-0.10, 0.95, 0.10], aim: [-0.10, 0.92, -0.38] }, whip: { at: [-0.06, 0.92, 0.40], aim: [-0.15, 0.38, 0.91] }, follow: { at: [-0.06, 0.80, 0.50], aim: [-0.18, -0.05, 1.0] } } },
+  // (Dominic 4 Dec, rod hold) the rig she fishes with: the line starts at the rod's TIP every frame (TIP_U = where on the rod, a fraction of its length: 1 = the very end, projected from the live rod in her hands),
+  // and the bobber is drawn at BOB_K x Art's paint size (its ripple ring and splash at RIPPLE_K). The rod's own hold (angle, handle on the thigh) is ROD_CFG.HOLD.two in src/rods.js
+  RIG: { TIP_U: 1, BOB_K: 0.42, RIPPLE_K: 0.6 },
+  // (Dominic 4 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (centred, aspect kept, the rays and card scale with it; the game shows around it, dimmed by DIM),
+  // and it closes itself AUTO_S seconds after the clip is on screen if she does not tap (a tap still closes it early)
+  REVEAL: { SIZE: 0.5, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
   TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };

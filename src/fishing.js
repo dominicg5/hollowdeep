@@ -109,7 +109,9 @@ const Fishing = (() => {
     const B = beats(c.rod.speed), T = B[B.length - 1].at + B[B.length - 1].s; A.t += Math.max(0, dt);
     while (A.on) { const reveal = B.find((b) => b.id === 'reveal').at; if (!A.landed && A.t >= reveal) { A.landed = true; const r = castOne(A.site, { mode: 'active' }); if (r) { A.casts++; A.xp += r.xp; } }
       if (A.t < T) break; A.t -= T; A.landed = false; }
-    const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
+    const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; if (ph === 'cast') A.castAt = performance.now(); fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
+  // seconds since this cycle's cast beat began on the real clock (the beat clock ticks every TICK_MS, too coarse to animate by); -1 outside the cast beat. Drives the rod's cast (char3d rodTwo) and the line's flight (fishing_ui)
+  const castT = () => (A.on && A.phase === 'cast' && A.castAt ? Math.max(0, (performance.now() - A.castAt) / 1000) : -1);
   const active = () => (A.on ? { site: A.site, dock: A.dock, phase: A.phase, t: A.t, casts: A.casts, xp: A.xp } : null);
 
   // ---- IDLE / OFFLINE: an IdleCombat timer mode
@@ -154,6 +156,6 @@ const Fishing = (() => {
   function stop(m, why) { return why === 'quiet'; }
   if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
 
-  return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, stand, dist, castOne,
+  return { CFG: C, castT, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, stand, dist, castOne,
     startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
 })();
