@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(table.off === 5 && table.lv.join() === table.wantLv.join() && table.smith.join() === '1,20,25,40,55,70,100,125',
     `level gate is bar + 5 (${table.lv.join()} = ${table.smith.join()} + ${table.off})`);
   ok(table.xp.join() === table.wantXp.join(), `XP is bars × ANVIL_XP (${table.xp.join()})`);
-  ok(table.cats === 'pick,sword,bit,soon', `anvil cats are Pickaxe, Sword, Bit, Coming soon (${table.cats})`);
+  ok(table.cats === 'pick,sword,bit,rod', `anvil cats are Pickaxe, Sword, Bit, Rod (${table.cats})`);
   ok(table.icon, 'per-grade bit icons exist in the item atlas (itemIco bit:bronze)');
 
   const gate = await p.evaluate(() => {

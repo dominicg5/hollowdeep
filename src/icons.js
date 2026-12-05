@@ -74,6 +74,7 @@ function itemIco(id, n) {
   // swords (Art's sword tier icons): one 11-cell sheet per grade, T0..T10, loaded only when a sword icon is drawn
   if (/^tool:sword_stick(?:@t\d+)?$/.test(id)) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/icons/item_sword_stick.webp)" aria-hidden="true"></i>'; // (Art's starter stick sword icon, no tiers)
   const fd = /^food:(common|rare|super)$/.exec(id); if (fd) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/items/food__meal_' + fd[1] + '.png)" aria-hidden="true"></i>'; // (Art's painted meals, Fish UI v2: Common / Rare / Super meal)
+  const rd = /^tool:rod_(\w+)$/.exec(id); if (rd && typeof Rods !== 'undefined' && Rods.ico(rd[1])) return '<i class="cxsv cxico cxs1" style="background-image:url(' + Rods.ico(rd[1]) + ')" aria-hidden="true"></i>'; // (Art's rod icons v5, one webp each, no tiers yet)
   const sw = /^tool:sword_(bronze|iron|steel|gold|mithril|rune|lumen|onyx)(?:@t(\d+))?$/.exec(id);
   if (sw) { const t = Math.max(0, Math.min(10, +(sw[2] || 0))); return '<i class="cxsv cxico cxst" style="--ix:' + t + ';--iy:0;background-image:url(assets/ui/icons/items_' + sw[1] + '_sword_tiers.webp)" aria-hidden="true"></i>'; }
   const pt = /^tool:pick_(\w+)@t(\d+)$/.exec(id);

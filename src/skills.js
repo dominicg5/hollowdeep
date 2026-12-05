@@ -37,7 +37,7 @@ const Skills = (() => {
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
   const SKILL_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing'];
-  const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
+  const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5, rod: 0 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
 
