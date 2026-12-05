@@ -24,6 +24,8 @@ const Craft = (() => {
   TIERS.forEach(([k, n, c], i) => { ITEMS['tool:tpick_' + k] = { name: n + ' Pickaxe (tiered)', short: n, emoji: '⛏️', col: c, kind: 'tool', tool: 'pick', tier: i, grade: k, tiered: true }; });
   // swords (Dominic via Art): one per grade, its tier lives on the item (S.tswords[grade], T0..T10). Held in either hand from the Character screen.
   TIERS.forEach(([k, n, c], i) => { ITEMS['tool:sword_' + k] = { name: n + ' Sword', short: n, emoji: '🗡️', col: c, kind: 'tool', tool: 'sword', tier: i, grade: k, sword: true }; });
+  // fishing rods (Dominic via Art): nine, Twig + the eight metals, from ROD_CFG (src/rods.js). Items only (no Fly Fishing yet): one per grade, held in Tool 1 like a sword (it stays in the backpack).
+  ROD_CFG.ORDER.forEach((k) => { const G = ROD_CFG.GRADES[k]; ITEMS['tool:rod_' + k] = { name: G.name + ' Fishing Rod', short: G.name, emoji: '\ud83c\udfa3', col: G.col, kind: 'tool', tool: 'rod', tier: G.tier, grade: k, rod: true }; });
   // (the stat plan stub is replaced by the combat engine: src/combat.js holds the grade / tier tables, Combat.SWORD_PAIR / TIER_STEP / SWORD_UNLOCK)
   const SWORD_STAT_PLAN = { get pair() { return typeof Combat !== 'undefined' ? Combat.SWORD_PAIR : null; }, get tierStep() { return typeof Combat !== 'undefined' ? Combat.TIER_STEP : null; }, get unlock() { return typeof Combat !== 'undefined' ? Combat.SWORD_UNLOCK : null; } };
   for (const [k, n, c] of TIERS) { const d = TetherShelf.item(k, n, c); if (d) ITEMS['tether:' + k] = d; } // (Dominic 4 Dec: meters of tether are on the shelf: src/tether_shelf.js defines them only while TETHER_SHELF.ENABLED)
@@ -54,6 +56,8 @@ const Craft = (() => {
   // (GD-14, Dominic) swords at the anvil: bars = round(0.75 x the pickaxe's), one sword per job item, one backpack slot each (kind 'tool': no stacking)
   const SWORD_BARS = { bronze: 2, iron: 4, steel: 5, gold: 8, mithril: 13, rune: 20, lumen: 32, onyx: 48 };
   TIERS.forEach(([k]) => SMITH.push({ out: 'tool:sword_' + k, in: { ['ingot:' + k]: SWORD_BARS[k] }, tool: 'sword' }));
+  // fishing rods at the anvil: each rod costs its own tier's bars (ROD_CFG.GRADES[g].bars, 0.75 x the pickaxe like the swords), made at the grade's bar level (Skills.SMITH_LEVELS, no offset like the pickaxe); Twig is not smithed (the shop sells it)
+  TIERS.forEach(([k]) => { const G = ROD_CFG.GRADES[k]; if (G && G.bars) SMITH.push({ out: 'tool:rod_' + k, in: { ['ingot:' + k]: G.bars }, tool: 'rod' }); });
   // Drill bits at the anvil (v4, Dominic via Art): each bit costs only its own tier's bars (12h idle mining + drills).
   // Unlock = Skills.SMITH_LEVELS[grade] + Skills.TOOL_OFFSETS.bit (bar + 5). Forge time 1 s. Smithing XP = bars × Skills.ANVIL_XP[grade].
   const BIT_FORGE = {
@@ -68,11 +72,11 @@ const Craft = (() => {
   };
   BIT_T.forEach(([k]) => SMITH.push({ out: 'bit:' + k, in: { ['ingot:' + k]: BIT_FORGE[k].bars }, tool: 'bit' }));
   // the anvil's first screen: category tiles (Pickaxe, Sword, Bit, 1 'Coming soon'); a tile opens that category's tier list
-  const ANVIL_CATS = [{ id: 'pick', name: 'Pickaxe', title: 'Pickaxes', icon: 'tool:pick_bronze' }, { id: 'sword', name: 'Sword', title: 'Swords', icon: 'tool:sword_bronze' }, { id: 'bit', name: 'Bit', title: 'Bits', icon: 'bit:bronze' }, { id: null }];
+  const ANVIL_CATS = [{ id: 'pick', name: 'Pickaxe', title: 'Pickaxes', icon: 'tool:pick_bronze' }, { id: 'sword', name: 'Sword', title: 'Swords', icon: 'tool:sword_bronze' }, { id: 'bit', name: 'Bit', title: 'Bits', icon: 'bit:bronze' }, { id: 'rod', name: 'Rod', title: 'Fishing rods', icon: 'tool:rod_bronze' }];
   // (Dominic: "Prices are all determined by what the players list them at. There will be no set prices except the most basic tools like stickaxe")
   // no shop prices: ores, bars and pickaxes are never sold to or bought from the shop (the Stickaxe is her bare-hand tool, always free, not an item)
   // the one fixed-price item (Dominic: "Sell the Bronze pickaxe at a fixed price"): bought only, the shop never buys it back
-  const SHOP = { 'tool:pick_bronze': 345 };
+  const SHOP = { 'tool:pick_bronze': 345, 'tool:rod_twig': ROD_CFG.GRADES.twig.price }; // (the Twig rod is the one fixed-price rod: the first one, like the Bronze pickaxe)
   // ---- storage: backpack = S.backpack {id:n}; vault = S.ledgeVault (ores/ingots/gear) with iron, coal, steel living in S.res
   const RES = { 'ore:iron': 'iron', 'ore:coal': 'coal', 'ingot:steel': 'steel' };
   function migrateDrillSplit() { if (typeof S === 'undefined' || !S || S.drillSplit) return;
@@ -265,7 +269,7 @@ const Craft = (() => {
   const tb = (id) => { const it = ITEMS[id]; return it && it.tiered ? `<b class="cxtb">T${pickTier(it.grade)}</b>` : ''; }; // the brass tier badge on a tiered pickaxe's icon
   const badge = (id, c) => { const it = ITEMS[id], m = it && it.unit === 'm'; return `<b class="cxct${m ? ' m' : ''}">${m ? fmtN(c) + ' m' : '×' + fmtN(c)}</b>`; };
   const fmtN = (n) => (n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.floor(n / 1000) + 'k' : String(n));
-  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
+  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'], rod: ['rod', null, 'Tool 1'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
   const equipped = (id) => !!id && (isBase(id) || worn().pick === id);
   const setPickLook = (g) => { if (typeof CharView !== 'undefined' && CharView.setPick) try { CharView.setPick(g); } catch (e) {} };
   // equip a pickaxe: it leaves the backpack (or the vault) for her hand; the one she held goes back to the backpack, or the swap is blocked when there is no room
@@ -326,6 +330,7 @@ const Craft = (() => {
     if (it.tiered && typeof Skills !== 'undefined' && Skills.multLabel) { const t = pickTier(it.grade); o.push(['Upgrade', 'T' + t + ' \u00b7 ' + Skills.multLabel(Skills.tierMult(t)) + ' mining']); }
     if (it.sword && typeof Combat !== 'undefined') { const t = it.grade === 'stick' ? 0 : swordTier(it.grade), a = Combat.fmt(Combat.swordStats(it.grade, t)), p = Combat.fmt(Combat.pairStats(it.grade, t)); // (combat design) per sword + the L + R pair
       o.push(['Sword T' + t, 'Str ' + a.str + ' \u00b7 Acc ' + a.acc + ' \u00b7 HP ' + a.hp]); o.push(['Pair (L+R)', 'Str ' + p.str + ' \u00b7 Acc ' + p.acc + ' \u00b7 HP ' + p.hp]); o.push(['Equip', 'Combat Lv ' + Combat.swordUnlock(it.grade) + (Combat.canEquip(it.grade) ? '' : ' (\ud83d\udd12 locked)')]); }
+    if (it.rod) o.push(['Needs', 'Fly Fishing Lv ' + (ROD_CFG.GRADES[it.grade].need || 1) + (ROD_CFG.ENFORCE ? '' : ' (coming soon)')]);
     if (it.kind && KIND_N[it.kind]) o.push(['Kind', KIND_N[it.kind]]);
     if (it.kind === 'tool' && EQUIP[it.tool]) o.push(['Slot', EQUIP[it.tool][2]]);
     if (it.kind === 'bit' && typeof Explore !== 'undefined' && Explore.BITS) { const b = Explore.BITS.find((q) => q.k === it.grade); if (b) { o.push(['Rate', '1/3 of your ore/h on that ore']); o.push(['Burn', b.burn + ' coal/h']); const need = Explore.bitPushNeed && Explore.bitPushNeed(it.grade); if (need) o.push(['Push strand', 'Needs ' + need.name + ' Ledge Tether (' + need.burn + ' coal/h)']); } }
@@ -334,6 +339,7 @@ const Craft = (() => {
   function itemBlurb(id, w) {
     const it = ITEMS[id] || {}; const req = it.kind === 'tool' && it.tool === 'pick' ? ` Mining Lv ${pickNeed(id)} to equip${pickLocked(id) && !equipped(id) ? ` (🔒 Unlock Lv ${pickNeed(id)})` : ''}.` : '';
     if (req) return (it.tiered ? 'Its tier lives on this pickaxe. Equip it to mine; trade it with players at the Colossus Exchange (the shop will not buy it).' : 'Equip it to mine ore out on the map.') + req;
+    if (it.rod) return 'A magic fishing rod with the shared lumen reel on its seat. Equip it in Tool 1 (Character tab, or Equip here; not with the two-handed pickaxe): she holds it in her right hand. Fly Fishing is still to come.';
     if (it.sword) return 'Equip it in Tool 1 / Tool 2 (Character tab, or Equip here; not with the two-handed pickaxe): each sword carries half its grade\u2019s Strength / Accuracy / HP, the pair sums them. Combat Lv ' + (typeof Combat !== 'undefined' ? Combat.swordUnlock(it.grade) : 1) + ' to equip.';
     if (it.kind === 'bit') return 'Set the bit up on a nearby ore. The drill draws coal from the vault and teleports ore back to the vault.';
     if (it.kind === 'teth') return 'The same braid as the door tethers. Lay a drop tether from the backpack on the map, or use the coil to upgrade a strand.';
@@ -360,7 +366,7 @@ const Craft = (() => {
       + Q.map((q) => `<button class="btn sm ${q === c ? 'alt' : 'ghost'}" data-cx="delok" data-id="${id}" data-n="${q}">🗑 Drop ${q === c && c > 1 ? 'all ' + q : q}${u}</button>`).join('')
       + `<button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
   function drop(id, n) { const c = get('bag', id); n = Math.min(Math.floor(n) || 0, c); if (n <= 0) return 0; add('bag', id, -n); if (typeof save === 'function') save(); return n; }
-  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && ITEMS[id].sword ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
+  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && (ITEMS[id].sword || ITEMS[id].rod) ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
   function menuHTML0() { const { w, id } = st.menu, c = get(w, id), to = w === 'bag' ? 'Vault' : 'Backpack', it = ITEMS[id], E = it && it.kind === 'tool' && EQUIP[it.tool];
     if (it && it.kind === 'bit' && !(st.menu && st.menu.x)) return drillMenuHTML(id, c);
     if (it && it.kind === 'teth' && !st.menu.x) return dropMenuHTML(id, c); // drop-tether confirm only in the backpack; the vault transfer screen needs Move (length / all)
@@ -413,7 +419,7 @@ const Craft = (() => {
   // window and the progress lives only in the HUD pill). The window is the station: the painted furnace / anvil fills the top, a leather tray below holds the 4x2
   // recipe grid, the backpack ingredients, the quantity and Start. Backpack only (from and into the backpack, as before); locked recipes say "Unlock Lv N".
   const SMA = 'assets/ui/smithing/';
-  const recG = (r) => String(r.out).replace(/^ingot:|^bit:|^tool:(pick|sword)_/, '');
+  const recG = (r) => String(r.out).replace(/^ingot:|^bit:|^tool:(pick|sword|rod)_/, '');
   const recOff = (r) => (r && r.tool && typeof Skills !== 'undefined' && Skills.TOOL_OFFSETS && Skills.TOOL_OFFSETS[r.tool]) || 0; // (pick 0, bit +5; swords have no offset)
   const recLv = (r) => ((typeof Skills !== 'undefined' && Skills.smithLevel ? Skills.smithLevel(recG(r)) : 1) + recOff(r)); // (t624u: Skills.SMITH_LEVELS for a grade's bar and its pickaxe; a bit is bar + TOOL_OFFSETS.bit)
   const recXp = (r) => { let xp = 0; if (r && r.in && typeof Skills !== 'undefined' && Skills.ANVIL_XP) for (const k in r.in) if (k.indexOf('ingot:') === 0) { const b = k.slice(6); if (Skills.ANVIL_XP[b] != null) xp += Skills.ANVIL_XP[b] * r.in[k]; } return xp; };
@@ -543,5 +549,7 @@ const Craft = (() => {
     refresh(); });
   function swordTier(g) { return typeof S !== 'undefined' && S && S.tswords ? Math.max(0, Math.min(10, Math.floor(S.tswords[g] || 0))) : 0; }
   const swordOwned = (g) => have('tool:sword_' + g) > 0;
-  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands, refresh, slotDraw, noRoute, STACK_FOOD };
+  const rodOwned = (g) => have('tool:rod_' + g) > 0; // (a rod is equipped while it is in her hand; it stays in the backpack, like a sword)
+  const rodNeed = (g) => (ROD_CFG.GRADES[g] || {}).need || 1, rodLocked = (g) => !!ROD_CFG.ENFORCE && typeof Skills !== 'undefined' && Skills.level && Skills.level(ROD_CFG.SKILL) < rodNeed(g); // (the Fly Fishing level; not enforced until the skill exists: ROD_CFG.ENFORCE)
+  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, rodOwned, rodNeed, rodLocked, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands, refresh, slotDraw, noRoute, STACK_FOOD };
 })();
