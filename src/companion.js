@@ -19,7 +19,7 @@ const COMPANION_CFG = {
   // metres: it starts to follow past leashM, settles at gapM (+ the slot's extra), keeps sepM from the others and personalM from her; slot k fans out slotDeg[k] degrees round her
   TRAIL: { leashM: 3.2, gapM: 2.2, slotDeg: [0, 40, -40, 0], slotExtraM: [0, 0.3, 0.3, 1.6], sepM: 1.1, personalM: 1.2, restM: 0.5, bodyR: 0.22 },
   // speeds as a share of her run speed (Explore.runSpeed): never slower than walkMin, never faster than runMax; the catch-up adds gain per second of distance past settle
-  SPEED: { walkMin: 0.55, runMax: 1.25, gain: 1.4, runClipAt: 0.9, rateMin: 0.6, rateMax: 3.2, turnK: 9, lookK: 3.5, lookR: 14 },
+  SPEED: { walkMin: 0.55, runMax: 1.25, gain: 1.4, runClipAt: 0.9, rateMin: 0.6, rateMax: 3.2, leadS: 0.5, turnK: 9, lookK: 3.5, lookR: 14 },
   // pops up beside her: she jumped more than jumpM in one frame, it is farther than farM, or could not close in for stuckS seconds (it spawns spawnM behind her)
   TELEPORT: { jumpM: 14, farM: 45, stuckS: 4, spawnM: 2.4, tries: 8 },
   PLAN: { everyS: 0.6, staggerS: 0.17 },
@@ -30,7 +30,7 @@ const COMPANION_CFG = {
 };
 const Companion = (() => {
   const C = COMPANION_CFG, R = {}, TPL = {}, LOADING = {}, TAU = Math.PI * 2;
-  let LIST = [], sig = '', syncT = 0, fetching = 0, lastHer = null, herV = 0, frame = 0;
+  let LIST = [], sig = '', syncT = 0, fetching = 0, lastHer = null, herV = 0, herVx = 0, herVy = 0, frame = 0;
   const ST = { stepped: 0, hidden: 0 };
   const W = () => Explore.WS, U = () => Explore.WS * ((typeof CharView !== 'undefined' && CharView.EXK) || 1);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,7 +53,7 @@ const Companion = (() => {
     return LIST; }
   function rec(e) { return { key: e.key, uid: e.uid, id: e.id, name: e.name, boss: e.boss, slot: 0, x: null, y: null, face: 0, mode: 'idle', path: null, pi: 0, goal: null, replan: 0, stuck: 0, chase: false, away: false, I: null, sc: 1, h: 1, clip: '', acc: 0, cn: 0, shown: false, spd: 0, hop: 0 }; }
   function drop(key) { const r = R[key]; if (!r) return; if (r.I) { if (r.I.root.parent) r.I.root.parent.remove(r.I.root); try { r.I.mixer.stopAllAction(); } catch (e) {} } delete R[key]; }
-  function park() { for (const r of Object.values(R)) { if (r.I && r.I.root.parent) r.I.root.parent.remove(r.I.root); r.x = r.y = null; r.path = null; r.chase = false; r.stuck = 0; } lastHer = null; herV = 0; }
+  function park() { for (const r of Object.values(R)) { if (r.I && r.I.root.parent) r.I.root.parent.remove(r.I.root); r.x = r.y = null; r.path = null; r.chase = false; r.stuck = 0; } lastHer = null; herV = herVx = herVy = 0; }
   // ---- models (lazy): the species is fetched when its beast is first wanted on the map; a clone is built a frame later
   function template(id) { if (TPL[id]) return TPL[id]; if (!Creatures.ready(id)) return null; const T = (TPL[id] = Creatures.make(id, { screenEnc: true }));
     const dpr = Math.min((typeof QUALITY !== 'undefined' && QUALITY.dpr) || 2, window.devicePixelRatio || 1); for (const m of T.mats || []) if (m.userData.uniforms && m.userData.uniforms.uRes) m.userData.uniforms.uRes.value.set(innerWidth * dpr, innerHeight * dpr); return T; }
@@ -64,7 +64,7 @@ const Companion = (() => {
     I.root.scale.setScalar(U() * r.sc); I.root.visible = false; M3.scene.add(I.root); r.I = I; r.clip = ''; return true; }
   // ---- placing
   const here = () => Explore.here();
-  function standable(x, y) { const c = Explore.clsAt(x, y); return c === 1 || c === 3; }
+  function standable(x, y) { return Explore.clsAt(x, y) > 0; } /* (1 run, 2 climb, 3 bridge: anywhere she can be; 0 is blocked) */
   function teleportNear(r, h, face) { const w = W(), T = C.TELEPORT, T2 = C.TRAIL, sl = (T2.slotDeg[r.slot % T2.slotDeg.length] || 0) * Math.PI / 180, extra = (T2.slotExtraM[r.slot % T2.slotExtraM.length] || 0);
     let best = null;
     for (let k = 0; k < T.tries && !best; k++) { const a = face + Math.PI + sl + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.5, d = (T.spawnM + extra + k * 0.3) * w, x = h[0] + Math.sin(a) * d, y = h[1] + Math.cos(a) * d;
@@ -86,7 +86,7 @@ const Companion = (() => {
     const sl = (T.slotDeg[i % T.slotDeg.length] || 0) * Math.PI / 180, extra = T.slotExtraM[i % T.slotExtraM.length] || 0, settle = T.gapM + extra, run = Explore.runSpeed();
     if (!r.chase && d > T.leashM + extra) { r.chase = true; r.replan = 0; } else if (r.chase && d <= settle + T.restM) { r.chase = false; r.path = null; }
     r.replan -= dt; let moved = 0, want = 0;
-    if (r.chase) { if (r.replan <= 0 || !r.path) { const a = Math.atan2(r.y - h[1], r.x - h[0]) + sl; goTo(r, h[0] + Math.cos(a) * settle * w, h[1] + Math.sin(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
+    if (r.chase) { if (r.replan <= 0 || !r.path || r.pi >= r.path.length) { const lx = h[0] + herVx * S2.leadS, ly = h[1] + herVy * S2.leadS, a = Math.atan2(r.y - ly, r.x - lx) + sl; goTo(r, lx + Math.cos(a) * settle * w, ly + Math.sin(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
       want = clamp(herV / w + Math.max(0, d - settle) * S2.gain, run * S2.walkMin, run * S2.runMax); moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle';
       r.stuck = moved < want * w * dt * 0.15 ? r.stuck + dt : 0; if (r.stuck > TP.stuckS) { teleportNear(r, h, face); return; } }
     else if (d < T.personalM) { const a = Math.atan2(r.y - h[1], r.x - h[0]); want = run * S2.walkMin; r.path = [[r.x + Math.cos(a) * w * 0.8, r.y + Math.sin(a) * w * 0.8]]; r.pi = 0; moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle'; }
@@ -108,7 +108,7 @@ const Companion = (() => {
     syncT -= dt; if (syncT <= 0 || !LIST.length && frame % 30 === 0) sync();
     const rs = LIST.filter((e) => !e.mole).map((e) => R[e.key]).filter(Boolean); if (!rs.length) return;
     const h = here(); if (!h) return; const G = CharView.st && CharView.st.gnd, face = G && isFinite(G.face) ? G.face : 0, w = W();
-    const jump = lastHer ? Math.hypot(h[0] - lastHer[0], h[1] - lastHer[1]) : 0, jumped = jump > C.TELEPORT.jumpM * w; herV += ((dt > 0 ? jump / dt : 0) - herV) * Math.min(1, dt * 8); if (jumped) herV = 0; lastHer = [h[0], h[1]];
+    const jump = lastHer ? Math.hypot(h[0] - lastHer[0], h[1] - lastHer[1]) : 0, jumped = jump > C.TELEPORT.jumpM * w; { const k = Math.min(1, dt * 8); herV += ((dt > 0 ? jump / dt : 0) - herV) * k; herVx += ((lastHer && dt > 0 ? (h[0] - lastHer[0]) / dt : 0) - herVx) * k; herVy += ((lastHer && dt > 0 ? (h[1] - lastHer[1]) / dt : 0) - herVy) * k; if (jumped) herV = herVx = herVy = 0; } lastHer = [h[0], h[1]];
     const EX = Explore.EX, hold = !!(EX.ride || EX.climbing || (G && G.exC));
     ST.stepped = 0; for (const r of rs) simOne(r, h, face, dt, hold, jumped); apart(rs);
     const cam = M3.camera; if (cam && _F) { cam.updateMatrixWorld(); _M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _F.setFromProjectionMatrix(_M); }
