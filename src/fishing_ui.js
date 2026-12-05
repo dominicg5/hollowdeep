@@ -8,7 +8,7 @@
      otherwise (and after a reveal) the XP float and the one-line toast "<fish> · <lb> · <grade> → Stringer"; the next cast starts by itself (the beat clock never stops).
    - Lure picker v1.2: 5 x 2 grid in unlock order (in use / open / picked / level-locked), the detail (icon, name, Favours line, Rare / Super 1 in N from the lure's active odds), Close
      and In use / Use <lure> / Fishing Lv N.
-   The Stringer chip is not shown: the Stringer UI is hidden and spec.md leaves the chip open (question 2).
+   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer, count only, nothing to open), Spot.
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
@@ -111,13 +111,15 @@ const FishingUI = (() => {
   const nowTxt = (ph, B, t) => { const b = B.find((q) => q.id === ph); if (!b) return ''; const left = Math.max(0, b.at + b.s - t).toFixed(1); return (T.now[ph] || '').replace('{s}', left); };
   function cycleTxt() { const r = Fishing.rod(), c = Fishing.cycle(r.speed || 1), cs = Math.abs(c - Math.round(c)) < 0.05 ? String(Math.round(c)) : c.toFixed(1);
     const g = r.grade ? r.grade[0].toUpperCase() + r.grade.slice(1) : '—'; return T.cycle.replace('{c}', cs).replace('{rod}', g).replace('{x}', (r.speed || 0).toFixed(2)); }
+  const strN = () => (typeof FishFood !== 'undefined' ? FishFood.count() : 0);
+  const strImg = () => { const L = typeof FishFood !== 'undefined' ? FishFood.st() : null, q = L && L.stringer.length ? L.stringer[L.stringer.length - 1] : null; return q ? `<img src="${fishSrc(q.sp)}" alt="">` : G(Q.G_FISH); };
   function barHTML(s) { const L = Fishing.level(), ph = s.run ? s.a.phase : null, B = Fishing.beats(Fishing.rod().speed || 1), i = ph ? B.findIndex((b) => b.id === ph) : -1, hot = ph === 'bite';
     const seg = B.map((b, k) => `<b class="${k < i ? 'done' : k === i ? 'on' + (hot ? ' hot' : '') : ''}" style="width:${Q.BEAT_W[b.id]}px" data-beat="${b.id}">${k === i ? '<i></i>' : ''}</b>`).join('');
     const labs = B.map((b, k) => `<span class="${k === i ? 'on' + (hot ? ' hot' : '') : ''}" style="width:${Q.BEAT_W[b.id]}px">${b.id === 'wait' || k === i ? Q.BEAT_LAB[b.id] : ''}</span>`).join('');
     const lu = Fishing.lure(), lname = (Fishing.LURE[lu] || {}).name || lu;
     return `<div class="hd"><div class="t">${G(Q.G_FISH)}${esc(T.title.replace('{site}', siteName(s.site)))}</div><span class="lvp">${T.lv.replace('{n}', L)}</span></div>`
       + `<div class="beats">${seg}</div><div class="blabs">${labs}</div><div class="brow"><span class="now${hot ? ' hot' : ''}"></span><span class="cyc">${esc(cycleTxt())}</span></div>`
-      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
+      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
       + `<div class="act"><button class="imB ${s.run ? 'stop' : 'cast'}" data-fa="${s.run ? 'stop' : 'cast'}">${s.run ? T.stop : T.cast}</button></div>`; }
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
@@ -129,10 +131,12 @@ const FishingUI = (() => {
     if (a === 'lure') return picker();
     if (a === 'spot' && typeof IdleMenu !== 'undefined') { IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('flist'); } }
   // ---- per tick: show / hide, rebuild on a state change, then live numbers
+  // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
+  const hudRefresh = () => { try { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); } catch (e) { console.error(e); } };
   function tick() { const s = playOk() ? state() : null; ensure();
     if (!s) { if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } stopRaf(); return; }
-    const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade].join('|');
-    if (sig !== U.sig) { U.sig = sig; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); }
+    const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade, strN()].join('|');
+    if (sig !== U.sig) { const ph0 = U.ph; U.sig = sig; U.ph = s.run ? s.a.phase : ''; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); if (ph0 !== U.ph) hudRefresh(); }
     live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
   function callout(s) { const ph = s.run ? s.a.phase : null; U.call.className = ''; if (ph === 'bite') { U.call.textContent = T.callBite; U.call.className = 'on hot'; } else if (ph === 'reel') { U.call.textContent = T.callReel; U.call.className = 'on'; } }
   function live(s) { const now = U.bar.querySelector('.now'); if (!s.run) { if (now) now.textContent = ''; return; } const B = Fishing.beats(Fishing.rod().speed || 1), b = B.find((q) => q.id === s.a.phase), i = U.bar.querySelector('.beats b.on i');

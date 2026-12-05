@@ -38,7 +38,7 @@ const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIR
 html:has(#skillTree.on) #idleHud{display:none!important}
 #idleHud .ih{position:relative;display:block;width:64px;height:64px;border:0;padding:0;margin:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #idleHud .ih::before{content:'';position:absolute;left:0;top:0;width:64px;height:64px;background:url(${A}hud_idle.webp) center/contain no-repeat;pointer-events:none}/* (Dominic 4 Dec) the same 64 px box + contain as the other round HUD buttons (was a 78 px overhang) */
-#idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
+#idleHud .ih.lit::before{background-image:url(${A}hud_lit.webp)}#idleHud .ih.act::before{background-image:url(${A}hud_idling.webp)}#idleHud .ih.act.fish::before{background-image:url(${A}hud_idling_fishing.webp)}/* (Art fishing_idle_sprite_v1: the idling button with a rod badge while idle fishing) */#idleHud .ih:active::before{background-image:url(${A}hud_pressed.webp)}
 #idleHud .ih .n{position:absolute;top:-1px;right:-1px;width:21px;height:21px;border-radius:50%;background:#f3e6c4;border:1px solid #2b1a10;box-sizing:border-box;color:#2b1a10;font:13px/19px ${BREE};text-align:center;font-variant-numeric:lining-nums}
 #idleMenu{position:fixed;inset:0;z-index:70;display:none;background:rgba(4,8,12,.78);-webkit-backdrop-filter:blur(1.6px);backdrop-filter:blur(1.6px)}#idleMenu.on{display:block}
 #idleMenu .imStage{position:absolute;left:calc(50% + (var(--sa-l, 0px) - var(--sa-r, 0px)) / 2);top:var(--sa-t, 0px);width:${Q.STAGE.w}px;height:${Q.STAGE.h}px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
@@ -147,7 +147,7 @@ const IdleMenu = (() => {
       for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button.ih')) open(); }); }
     M.hud = h; h.classList.toggle('on', !!show); const m = IdleCombat.main(), nRun = typeof TetherPorts !== 'undefined' ? TetherPorts.running().length : drills().filter((d) => d.on).length, /* the badge = idle tasks really running on open ports (TetherPorts.running) */ sig = (show ? 1 : 0) + '|' + (m ? m.kind + m.state : '') + '|' + nRun;
     if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) return;
-    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? (m.mode === 'fishing' ? ' lit' : ' act') : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
+    const title = m ? `Idle: ${m.name}` : 'Idle'; h.innerHTML = `<button class="ih${m ? (m.mode === 'fishing' ? ' act fish' : ' act') : nRun ? ' lit' : ''}" title="${esc(title)}" aria-label="${esc(title)}">${nRun ? `<span class="n">${nRun}</span>` : ''}</button>`; }
   // ---- the overlay ----
   function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = 'idleMenu'; document.body.appendChild(d);
     for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true });
