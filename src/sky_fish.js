@@ -18,7 +18,7 @@ const SKYFISH_CFG = {
   POOL: 4,                 // fish cards (the hard cap on fish in the air at once)
   PUFFS: 12,               // cloud-puff cards (shared by all fish)
   SIGHT_N: 10, SIGHT_CLEAR: 60, // a leap is only started where its apex clears the cloud hills in front of it (samples along the sight line, margin in world units)
-  PATH_CLEAR: 200,          // along its own path the arc may not sit more than this far under a mid-path cloud top (world units)
+  PATH_CLEAR: 60,           // along its own path the arc may not sit more than this far under a mid-path cloud top (world units; leaves room for the clouds to drift during the leap)
   GAP_S: [3.5, 9.0],       // each slot's random wait between its leaps (seconds)
   FIRST_S: [0.6, 5.0],     // first wait after the view comes back
   DUR_S: [1.9, 2.8],       // time in the air (seconds; the part above the cloud top)
