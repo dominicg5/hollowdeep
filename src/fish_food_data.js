@@ -1,28 +1,31 @@
 /* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md; size odds, Colossal tail and weight display from Art's fish_weight_grades_v2.md, 4 Dec 2026, approved by Dominic).
-   Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species; rarity sets Bond XP per portion; HEAL is a flat HP number from FOOD_TIERS (Art's fish_food_tiers v2, approved by Dominic 4 Dec), by food tier and rarity;
+   Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species (Cooking still uses this); HEAL is a flat HP number from FOOD_TIERS (Art's fish_food_tiers v2), by food tier and rarity.
+   Bond XP when fed to a beast is TIERS[].bond (pet_food_v2.md): one cooked food item (food:lvN_rarity) pays that row, size does not matter. The 1:2:4 rarity ratio holds at the Lv 60 values from 65 up.
    Fishing level alone sets the size odds (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here. A Colossal re-rolls its spot in the band on a steep tail.
    Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
-   Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
+   Raw fish on the stringer stays raw. Only cooked food can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
    The Fishing skill (src/fishing.js) calls FishFood.roll() + FishFood.catchFish() per catch, and FishFood.catchStack() for an away batch (grouped stacks).
    SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow docks carry the 15 old Hollow rim fish (design lists A and B, one table). ---------- */
 const FISH_FOOD = {
   SAVE: 'fishFood', V: 2, // v2: raw and cooked portions are kept per food tier, then rarity (v1 kept them by rarity alone)
-  RARITY: { // Bond XP when fed to a beast, per PORTION (the heal is FOOD_TIERS, flat HP)
-    common: { id: 'common', name: 'Common', short: 'Common', bond: 2, col: '#cfd8dc' },
-    rare: { id: 'rare', name: 'Rare', short: 'Rare', bond: 6, col: '#79c7ff' },
-    super: { id: 'super', name: 'Super Rare', short: 'Super', bond: 15, col: '#ffd166' },
+  RARITY: { // colours and labels; Bond XP is TIERS[].bond (by food level and rarity), not a flat per-rarity number
+    common: { id: 'common', name: 'Common', short: 'Common', col: '#cfd8dc' },
+    rare: { id: 'rare', name: 'Rare', short: 'Rare', col: '#79c7ff' },
+    super: { id: 'super', name: 'Super Rare', short: 'Super', col: '#ffd166' },
   },
   // FOOD TIERS (Art fish_food_tiers v2, /workspace/mia/concepts/fish_food_tiers_v1/food_tiers_v2.md; Dominic 4 Dec: "level specific food based on the level requirements of the fish that's caught ... increments of 5 levels").
   // A food item's tier is its fish's Fishing level (FISHING_CFG.FISH) floored to the 5-level step (Lv 1-4 are tier 1); FishFood.tierOf(species). It heals a FLAT HP number by tier and rarity: no percentage, no cap, size grade never changes it.
   // Every number is a PLACEHOLDER until Dominic or Dev changes it. hp = [Common, Rare, Super]. name = the short backpack label (tiers past Lv 35 have no name and no icon yet; they show the Lv 35 art).
+  // bond = Bond XP per item [Common, Rare, Super] (pet_food_v2). From Lv 65 up Bond XP stays 20/40/80; HP can keep rising.
   TIERS: [
-    { lv: 1, name: 'Dock Fry', hp: [2, 3, 4], icon: 1 }, { lv: 5, name: 'Skewer Grill', hp: [3, 5, 6], icon: 5 }, { lv: 10, name: 'Tin Cut', hp: [3, 5, 6], icon: 10 },
-    { lv: 15, name: 'Copper Cut', hp: [4, 6, 8], icon: 15 }, { lv: 20, name: 'Lumen Cut', hp: [5, 8, 10], icon: 20 }, { lv: 25, name: 'Gleam Steak', hp: [6, 9, 12], icon: 25 },
-    { lv: 30, name: 'Brass Roast', hp: [7, 11, 14], icon: 30 }, { lv: 35, name: 'Calder Feast', hp: [8, 12, 16], icon: 35 },
-    { lv: 40, name: null, hp: [8, 12, 16], icon: null }, { lv: 45, name: null, hp: [9, 14, 18], icon: null }, { lv: 50, name: null, hp: [10, 15, 20], icon: null },
-    { lv: 65, name: null, hp: [12, 18, 24], icon: null }, { lv: 70, name: null, hp: [14, 21, 28], icon: null }, { lv: 95, name: null, hp: [17, 26, 34], icon: null },
-    { lv: 100, name: null, hp: [19, 29, 38], icon: null }, { lv: 120, name: null, hp: [22, 33, 44], icon: null }, { lv: 160, name: null, hp: [28, 42, 56], icon: null },
-    { lv: 220, name: null, hp: [38, 57, 76], icon: null }, { lv: 300, name: null, hp: [50, 75, 100], icon: null },
+    { lv: 1, name: 'Dock Fry', hp: [2, 3, 4], bond: [1, 2, 4], icon: 1 }, { lv: 5, name: 'Skewer Grill', hp: [3, 5, 6], bond: [2, 3, 6], icon: 5 }, { lv: 10, name: 'Tin Cut', hp: [3, 5, 6], bond: [2, 4, 8], icon: 10 },
+    { lv: 15, name: 'Copper Cut', hp: [4, 6, 8], bond: [3, 6, 12], icon: 15 }, { lv: 20, name: 'Lumen Cut', hp: [5, 8, 10], bond: [4, 8, 16], icon: 20 }, { lv: 25, name: 'Gleam Steak', hp: [6, 9, 12], bond: [5, 10, 20], icon: 25 },
+    { lv: 30, name: 'Brass Roast', hp: [7, 11, 14], bond: [6, 12, 24], icon: 30 }, { lv: 35, name: 'Calder Feast', hp: [8, 12, 16], bond: [8, 16, 32], icon: 35 },
+    { lv: 40, name: null, hp: [8, 12, 16], bond: [10, 20, 40], icon: null }, { lv: 45, name: null, hp: [9, 14, 18], bond: [12, 24, 48], icon: null }, { lv: 50, name: null, hp: [10, 15, 20], bond: [15, 30, 60], icon: null },
+    { lv: 55, name: null, hp: [11, 16, 22], bond: [18, 36, 72], icon: null }, { lv: 60, name: null, hp: [12, 18, 24], bond: [20, 40, 80], icon: null },
+    { lv: 65, name: null, hp: [12, 18, 24], bond: [20, 40, 80], icon: null }, { lv: 70, name: null, hp: [14, 21, 28], bond: [20, 40, 80], icon: null }, { lv: 95, name: null, hp: [17, 26, 34], bond: [20, 40, 80], icon: null },
+    { lv: 100, name: null, hp: [19, 29, 38], bond: [20, 40, 80], icon: null }, { lv: 120, name: null, hp: [22, 33, 44], bond: [20, 40, 80], icon: null }, { lv: 160, name: null, hp: [28, 42, 56], bond: [20, 40, 80], icon: null },
+    { lv: 220, name: null, hp: [38, 57, 76], bond: [20, 40, 80], icon: null }, { lv: 300, name: null, hp: [50, 75, 100], bond: [20, 40, 80], icon: null },
   ],
   STEP: 5,                                          // a fish's level is floored to this step (Lv 1-4 floor to tier 1) before the tier lookup
   ICON: 'assets/ui/items/food__lv{n}.png',          // 128 px item icon (itemSrc('food:lv<n>')), Art's export as-is
@@ -44,9 +47,8 @@ const FISH_FOOD = {
     { id: 'trophy', name: 'Trophy', below: 0.99, portions: 7 },
     { id: 'colossal', name: 'Colossal', below: 1.01, portions: 10 },
   ],
-  GULP: 10,                // portions per feed action (a Colossal is exactly one gulp); leftovers are never lost
-  FEED_CAP_XP: 500,        // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth)
-  DAY_TZ: 'America/Chicago', // the daily cap's calendar day (open question 5 in the doc; same clock as the Bond v3 doc)
+  FEED_CAP_XP: 10000,      // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth); no item-count cap (pet_food_v2)
+  DAY_TZ: 'America/Chicago', // the daily cap's calendar day (same clock as BOND_CFG.FEED.tz)
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
   FULL_BELLY: { id: 'full_belly', hp: 1 },      // Beast tree: +hp flat HP per meal per rank (dormant: rank 0); src/beasts/branch_data.js full_belly.per shows the same number
