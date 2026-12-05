@@ -184,6 +184,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(/Bite/.test(Hd.bite.call) && Hd.bite.hot, 'bite: the amber beat and the "Bite!" call ' + JSON.stringify(Hd.bite));
   ok(/Fishing XP/.test(Hd.away) && /Hollow docks/.test(Hd.away) && /cast/i.test(Hd.away) && Hd.awaySw === false, 'away card: site + time, casts, Fishing XP, rarity; no swords / coins / kills ' + JSON.stringify(Hd.away.slice(0, 160)));
   ok(/^[A-Z][a-z]+ · [\d.]+ lb · [A-Za-z]+ → Stringer$/.test(Hd.toast.trim()) && Hd.xpf, 'catch: the XP float + the one-line toast "<Fish> · <wt> lb · <grade> → Stringer" ' + JSON.stringify(Hd.toast));
+  // ---- food tiers (Art v2): what she fishes cooks into food of the fish's own tier (Fishing level floored to 5), healing the table's flat HP
+  const Ft = await p.evaluate(() => { const F = FishFood, o = {}; S.fishFood = null; F.migrate();
+    o.tiers = FISHING_CFG.FISH.map((r) => [r[0], r[3], F.tierOf(r[0])]).filter((x) => x[2] !== Math.max(1, Math.floor(x[1] / 5) * 5));
+    F.catchFish({ sp: 'shardmaw', r: 'rare', w: 60, g: 'large', t: 0.5, L: 30, m: 'active', at: 1 }); F.catchFish({ sp: 'tinlance', r: 'common', w: 9, g: 'medium', t: 0.5, L: 12, m: 'idle', at: 2 });
+    const r = F.cook('all'); const f = Combat.newFight({ hp: 100 }); f.hp = 10; F.resetEat(); const e = F.eat(f, 'rare', { now: 5 });
+    o.cooked = JSON.parse(JSON.stringify(F.cooked())); o.list = F.foodList().map((x) => [x.tier, x.rarity, x.n, x.name, x.hp, x.icon]); o.eat = [e.ok, e.tier, e.healed, f.hp]; return o; });
+  ok(Ft.tiers.length === 0 && Ft.cooked[25].rare === 4 && Ft.cooked[10].common === 2 && JSON.stringify(Ft.list) === JSON.stringify([[10, 'common', 2, 'Tin Cut', 3, 'assets/ui/items/food__lv10.png'], [25, 'rare', 4, 'Gleam Steak', 9, 'assets/ui/items/food__lv25.png']]) && Ft.eat[0] && Ft.eat[1] === 25 && Ft.eat[2] === 9 && Ft.eat[3] === 19,
+    'food tiers: every fish of the skill sits in its level\'s 5-step tier; a cooked Lv 28 Shardmaw (Rare) is Gleam Steak and heals 9 flat HP, a Lv 12 Tinlance is Tin Cut ' + JSON.stringify(Ft));
+
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })();
