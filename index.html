@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='218315e8';
+<script>window.HD_BUILD='22583099';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 218315e8</div>
-<script src="assets/vendor/three.min.js?v=218315e8"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 22583099</div>
+<script src="assets/vendor/three.min.js?v=22583099"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -20281,10 +20281,14 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
    crevices, the footpath network, every bridge marked), labelled places and Wren's marker; tap anywhere -> A* travel (snapped to the nearest reachable spot)
    with the route drawn and an ETA (walk / run pace; climb pitches at the equipped Climbing Pick grade); a progress chip with cancel stays on the Explore view.
    Travel destinations are plain world points {x, y, label} (TRAVEL.dest), so a later teleport - e.g. to a Ledge Tether end dropped anywhere - can reuse them. ---------- */
+/* every marker on the Explore map shares one size (Dominic 4 Dec: "everything should be smaller ... zoomable map like the basement map"): z = v.s / v.s0 (1 = whole land);
+   size = clamp(min, max, min + (z - 1) * perZoom); below labelAt the name chips hide and every icon drops to min (Basement map's labelAt / smallPin). Player is a bit larger; taps never under hitMin. */
+const MAP_MARK = { min: 16, max: 26, perZoom: 2, labelAt: 3, player: 1.5, playerMin: 26, hitMin: 28, pinR: 0.42, pinFont: 0.48, chipGap: 4, chipH: 18, textGap: 9 };
 const ExMap = (() => {
   const st = { open: false, base: null, bw: 0, bh: 0, view: null, trip: null, ptr: new Map(), lastTap: null, marks: {} };
   function markImg(name) { if (!name) return null; let im = st.marks[name]; if (im) return im.complete && im.naturalWidth ? im : null; im = new Image(); im.src = 'assets/ui/icons/' + name + '.webp'; im.onload = () => { if (st.open) draw(); }; st.marks[name] = im; return null; }
-  function pin(g, x, y, emo, col) { g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 1, y + 2, 15, 0, 6.3); g.fill(); g.fillStyle = col; g.strokeStyle = '#fff1d0'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 14, 0, 6.3); g.fill(); g.stroke(); g.strokeStyle = '#3a2a18'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 15.8, 0, 6.3); g.stroke(); g.font = '16px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emo, x, y + 1); g.restore(); return true; } // a drawn marker disc (no image) in the markers' size and frame
+  function mark() { const M = MAP_MARK, v = st.view, z = v && v.s0 ? v.s / v.s0 : 1, lab = z >= M.labelAt; return { z, lab, s: lab ? Math.max(M.min, Math.min(M.max, M.min + (z - 1) * M.perZoom)) : M.min }; } // the shared marker size now + whether names show
+  function pin(g, x, y, emo, col, s) { s = s || mark().s; const r = s * MAP_MARK.pinR; g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 1, y + 2, r * 1.07, 0, 6.3); g.fill(); g.fillStyle = col; g.strokeStyle = '#fff1d0'; g.lineWidth = Math.max(1.5, r * 0.2); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.stroke(); g.strokeStyle = '#3a2a18'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * 1.13, 0, 6.3); g.stroke(); g.font = Math.round(s * MAP_MARK.pinFont) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emo, x, y + 1); g.restore(); return true; } // a drawn marker disc (no image) in the markers' size and frame
   function blit(g, name, x, y, s) { const im = markImg(name); if (!im) return false; const w = s || 36; g.drawImage(im, x - w / 2, y - w / 2, w, w); return true; }
   const PAL = [[0, [78, 128, 64]], [0.25, [112, 156, 76]], [0.45, [164, 176, 96]], [0.62, [176, 150, 104]], [0.78, [150, 136, 124]], [0.9, [206, 202, 198]], [1, [246, 246, 250]]];
   const palAt = (t) => { for (let i = 1; i < PAL.length; i++) if (t <= PAL[i][0]) { const [a, A] = PAL[i - 1], [b, B] = PAL[i], u = (t - a) / (b - a); return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; } return PAL[PAL.length - 1][1]; };
@@ -20318,6 +20322,7 @@ const ExMap = (() => {
     if (typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.at) L.push({ x: Mosby.GM.at.x, y: Mosby.GM.at.y, t: '🐢 Mosby', k: 'mosby' }); // the giant tortoise, where he is now (tap: walk to him)
     if (typeof MILL !== 'undefined' && MILL.F) { const [x, y] = MILL.wld(10, 6); L.push({ x, y, t: '⚙️ Tether Mill', k: 'mill' }); }
     if (typeof FORGE !== 'undefined' && FORGE.M && FORGE.M.ape) { const q = FORGE.M.ape.position; L.push({ x: q.x, y: q.z, t: '🌋 Theus', k: 'theus' }); } // (Dominic t565u) Theus at his forge on the volcano // the water-powered Tether Mill at the stream bend
+    if (typeof MapFish !== 'undefined') for (const sp of MapFish.spots()) L.push({ x: sp.x, y: sp.y, t: sp.name, k: 'fish', sp }); // the three Hollow docks and the fishing crevices (src/map_fish.js)
     return L; } // labels only for the key places; bridges are drawn as part of the path network
   function draw() { const cv = st.cv; if (!cv) return; const g = cv.getContext('2d'), v = st.view, B = baseImage(), dpr = v.dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#18202e'; g.fillRect(0, 0, v.W, v.H);
     const R = Explore.REG, C = Explore.C, [ox, oy] = W2S(R.X0, R.Y0), sc = v.s * C * B.K; g.imageSmoothingEnabled = true; g.drawImage(B.cv, ox, oy, B.bw * sc, B.bh * sc);
@@ -20345,11 +20350,11 @@ const ExMap = (() => {
     if (typeof S !== 'undefined' && S.mosbyTrip && S.mosbyTrip.pts) { line(S.mosbyTrip.pts, 5, 'rgba(0,0,0,.35)'); line(S.mosbyTrip.pts, 3, '#6fbf5a', [10, 6]); } // the transport tortoise's route with her house
     const T = st.trip; if (T && T.P) { line(T.P.pts, 5, 'rgba(0,0,0,.35)'); line(T.P.pts, 3, '#ff6a3d', [8, 6]); const [dx, dy] = W2S(T.dest.x, T.dest.y); g.fillStyle = '#ff6a3d'; g.beginPath(); g.arc(dx, dy, 6, 0, 6.3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
     // ore spots: a small crystal per cluster (copper orange, tin silver-blue, coal black); cliff veins get a dashed ring (seen, not yet minable)
-    if (Explore.oreSpots) { const r = Math.max(16, Math.min(28, v.s * 90)); for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
+    if (Explore.oreSpots) { const r = mark().s; for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
     }
     const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus' };
-    g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, 36)) ; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? 40 : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? 40 : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? 27 : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
-    const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, 40)) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
+    const MK0 = mark(), M = MAP_MARK, top = MK0.s / 2 + M.chipGap + M.chipH, base = MK0.s / 2 + M.chipGap + M.textGap; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; if (L.k === 'fish') { MapFish.draw(g, L.sp, x, y, markImg, MK0.s, MK0.lab); continue; } const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, MK0.s)) ; if (!MK0.lab && shown) continue; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? top : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? top : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? base : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
+    const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, Math.max(MAP_MARK.playerMin, mark().s * MAP_MARK.player))) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
     chip(); }
   // ---- ETA: walk / run pace on the ground, the Climbing Pick grade's pace on climb pitches (3D length), deck = ground
   const CLIMB_MPS = { stone: 1.1, bronze: 1.4, iron: 1.5, steel: 1.6, gold: 1.7, mithril: 1.85, rune: 2.0, lumen: 2.15, onyx: 2.3 };
@@ -20388,9 +20393,46 @@ const ExMap = (() => {
   function zoomAt(sx, sy, k, quiet) { const v = st.view, [wx, wy] = S2W(sx, sy); v.s = Math.max(v.s0 * 0.8, Math.min(v.s0 * 60, v.s * k)); v.cx = wx - (sx - v.W / 2) / v.s; v.cy = wy - (sy - v.H / 2) / v.s; if (!quiet) draw(); }
   // pick mode (Mosby's move): the next tap picks a spot instead of travelling there
   function pick(cb, onCancel) { st.pick = { cb, onCancel }; const ok = open(); const el = document.getElementById('exMap'); if (el) { el.classList.add('pick'); const d = el.querySelector('.exmTop .dim'); if (d) d.textContent = 'Tap where your home should go'; } return ok; }
-  function tapAt(x, y) { if (st.pick) { const P = st.pick; st.pick = null; close(); P.cb(x, y); return { picked: [x, y] }; } const L = labels().find((q) => { const a = W2S(q.x, q.y), b = W2S(x, y); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 22; }); if (L && L.k === 'mosby' && typeof Mosby !== 'undefined') { close(); return Mosby.meet(); } return travelTo(L ? L.x : x, L ? L.y : y, L ? L.t.replace(/^\S+\s/, '') : null); }
+  function tapAt(x, y) { if (st.pick) { const P = st.pick; st.pick = null; close(); P.cb(x, y); return { picked: [x, y] }; } const L = labels().find((q) => { const a = W2S(q.x, q.y), b = W2S(x, y); return Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(MAP_MARK.hitMin, mark().s) / 2 + 8; }); if (L && L.k === 'mosby' && typeof Mosby !== 'undefined') { close(); return Mosby.meet(); } return travelTo(L ? L.x : x, L ? L.y : y, L ? (L.k === 'fish' ? L.t : L.t.replace(/^\S+\s/, '')) : null); }
   function close() { const el = document.getElementById('exMap'); if (el) { el.classList.remove('on'); el.classList.remove('pick'); const d = el.querySelector('.exmTop .dim'); if (d) d.textContent = 'Tap to travel there'; } st.open = false; if (st.pick) { const P = st.pick; st.pick = null; if (P.onCancel) P.onCancel(); } }
-  return { st, TRAVEL, labels, open, close, draw, travelTo, tapAt, pick, cancel, eta, progress, baseImage, W2S, S2W, CLIMB_MPS };
+  return { st, MARK: MAP_MARK, mark, TRAVEL, labels, open, close, draw, travelTo, tapAt, pick, cancel, eta, progress, baseImage, W2S, S2W, CLIMB_MPS };
+})();
+/* ---------- MAP FISH MARKERS (Dominic 4 Dec, via Art: fishing_map_marker_v1, approved). One marker on the pull-out map (ExMap) at each of the three Hollow docks (the middle of
+   each dock's main deck, where she casts) and at each fishing crevice (FishSites: the centre of the opening). A spot is locked while the Fishing level is below its gate: grey
+   badge with the padlock, a "Lv N" chip under it and the quieter label. Sizes, offsets, fonts and colours are Art's spec.md and sit in MAPFISH_CFG; the draw goes through ExMap's own
+   icon loader (markImg), 72 px webp drawn at 36 px, centre anchor, like every other map icon. Public API: spots(), level(), need(key), draw(g, sp, x, y, img), CFG.
+   ON MERGE with the fishing-skill branch nothing else is needed: need() reads FISHING_CFG.SITES[id].need and FISHING_CFG.DOCKS.need, level() reads Skills.level(FISHING_CFG.SKILL);
+   without FISHING_CFG the player counts as Fishing Lv 1 and NEED below is used. ---------- */
+const MAPFISH_CFG = {
+  ON: true,
+  ICON: { open: 'map_fish_spot', locked: 'map_fish_spot_locked', chip: 'map_fish_lvchip_backing', label: 'map_fish_label_backing', labelLocked: 'map_fish_label_backing_locked' }, // assets/ui/icons/<name>.webp (72 px basis; @3x.webp are Art's 108 px)
+  FILL: 0.65,                                // badge drawn at MAP_MARK size x FILL: Art's badge fills 62/72 of its canvas, the other map icons ~40/72, so this reads the same size
+  CHIP: { w: 30, h: 16, dy: 2,   /* below the badge edge */ font: '700 10px system-ui,sans-serif', ink: '#ffe9a8' }, // the Lv chip: top-centre at marker y + dy, text centred
+  LABEL: { h: 18, top: 22, base: 9, /* above the shared marker's top edge, as ExMap's own pills */ cap: 9, pad: 12, font: '600 12px system-ui,sans-serif', ink: '#3a2a18', inkLocked: '#6e6252', pill: 'rgba(246,236,212,.94)', pillLocked: 'rgba(214,206,190,.88)' }, // the existing pill, locked spots quieter
+  DOCK_DECK: 'main',                          // DOCKS_CFG.PARTS id the dock marker sits on
+  DOCK_NAMES: ['Hollow Dock A', 'Hollow Dock B', 'Hollow Dock C'], // Art's mockup names; the code has none for docks
+  SKIP: ['hollow_rim'],                      // crevices with no map marker (Dominic 4 Dec: rim marker removed; the crevice itself stays)
+  NEED: { dock: 1, mirrorlake_docks: 1, hushwood: 8, emberwound: 18 }, // fallback gates (= FISHING_CFG.DOCKS.need / SITES[id].need on the fishing-skill branch)
+};
+const MapFish = (() => {
+  const C = MAPFISH_CFG, F = () => (typeof FISHING_CFG !== 'undefined' ? FISHING_CFG : null);
+  function level() { try { const f = F(); if (f && typeof Skills !== 'undefined' && Skills.level) return Math.max(1, Skills.level(f.SKILL || 'fishing')); } catch (e) {} return 1; }
+  function need(key) { const f = F(); if (f) { const s = key === 'dock' ? f.DOCKS : f.SITES && f.SITES[key]; if (s && s.need != null) return s.need; } return C.NEED[key] != null ? C.NEED[key] : 1; }
+  // every marker: { id, kind: 'dock' | 'site', x, y (world), name, need, locked }
+  function spots() { const out = [], lv = level(); if (!C.ON) return out;
+    if (typeof FishDocks !== 'undefined' && FishDocks.CFG && FishDocks.CFG.ON) { const P = FishDocks.CFG.PARTS.find((p) => p.id === C.DOCK_DECK); if (P) for (const d of FishDocks.list()) { const [x, , y] = FishDocks.world(d, (P.u[0] + P.u[1]) / 2, (P.v[0] + P.v[1]) / 2, 0), n = need('dock'); out.push({ id: d.id, kind: 'dock', x, y, name: C.DOCK_NAMES[d.k] || 'Hollow Dock ' + (d.k + 1), need: n, locked: lv < n }); } }
+    if (typeof FishSites !== 'undefined') for (const s of FishSites.list()) { if (C.SKIP.includes(s.id)) continue; const n = need(s.id); out.push({ id: s.id, kind: 'site', x: s.x, y: s.y, name: s.name, need: n, locked: lv < n }); }
+    return out; }
+  // one marker at screen (x, y): badge, then (locked) the Lv chip, then the label pill above; img(name) is ExMap's loader (null until loaded)
+  function draw(g, sp, x, y, img, size, lab) { if (lab == null) lab = true; const I = C.ICON, sz = size || 24, S = sz * C.FILL, L = C.LABEL, K = C.CHIP; g.save(); g.textAlign = 'center';
+    const badge = img(sp.locked ? I.locked : I.open); if (badge) g.drawImage(badge, x - S / 2, y - S / 2, S, S); else { g.fillStyle = sp.locked ? '#76706a' : '#56968f'; g.strokeStyle = '#3a2a18'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, S / 2 - 2, 0, 6.3); g.fill(); g.stroke(); }
+    if (!lab) { g.restore(); return true; } // zoomed out: badge only, like every other map icon
+    if (sp.locked) { const chip = img(I.chip), cy = y + S / 2 + K.dy; if (chip) g.drawImage(chip, x - K.w / 2, cy, K.w, K.h); g.font = K.font; g.textBaseline = 'middle'; g.fillStyle = K.ink; g.fillText('Lv ' + sp.need, x, cy + K.h / 2 + 0.5); g.textBaseline = 'alphabetic'; }
+    g.font = L.font; const w = g.measureText(sp.name).width + L.pad, bx = x - w / 2, by = y - sz / 2 - L.top, back = img(sp.locked ? I.labelLocked : I.label);
+    if (back) { const c = L.cap, sw = back.width, sh = back.height, k = sh / L.h; g.drawImage(back, 0, 0, c * k, sh, bx, by, c, L.h); g.drawImage(back, c * k, 0, sw - 2 * c * k, sh, bx + c, by, w - 2 * c, L.h); g.drawImage(back, sw - c * k, 0, c * k, sh, bx + w - c, by, c, L.h); } // 9 px caps kept, the middle stretched
+    else { g.fillStyle = sp.locked ? L.pillLocked : L.pill; g.beginPath(); g.roundRect ? g.roundRect(bx, by, w, L.h, L.h / 2) : g.rect(bx, by, w, L.h); g.fill(); }
+    g.fillStyle = sp.locked ? L.inkLocked : L.ink; g.fillText(sp.name, x, y - sz / 2 - L.base); g.restore(); return true; }
+  return { CFG: C, level, need, spots, draw };
 })();
 /* ---------- Mole pet (Mia's mole_turnaround / mole_details / pet_mole): a chubby dark-furred mole with a pink star nose, closed happy eyes, rosy cheeks,
    pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore it trots after her; whenever her
