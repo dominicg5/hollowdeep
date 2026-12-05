@@ -95,6 +95,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // G. rows: a save written before Bond opens at 0, bad values are cleaned, a bound copy keeps the raised one, the bind confirm and release report the stars lost
   const G = await p.evaluate(() => { const B = BeastBond, old = JSON.parse(JSON.stringify(S.beasts)); for (const q of old.owned) { delete q.bond; delete q.feed; delete q.nm; } old.owned[0].bond = -5; old.owned[1].bond = 999999; old.owned[2].bond = 'x'; old.owned[3].feed = { d: 'nope', x: 5 }; old.owned[4].nm = 'Hacker'; old.v = 0; delete old.bondAt;
+    const keep = S.beasts; S.beasts = old; Beasts.migrate(S); const rows = Beasts.owned().map((q) => [q.bond, !!q.feed, q.nm || '']); const bondAt = S.beasts.bondAt; S.beasts = keep; return { rows, bondAt }; });
+  ok(G.rows[0][0] === 0 && G.rows[1][0] === 100000 && G.rows[2][0] === 0 && !G.rows[3][1] && G.rows[4][2] === '' && G.bondAt === 0, 'migrate: missing / negative / junk Bond -> 0, over the max -> 100,000, a bad feed ledger and a name on a non-pet are dropped ' + JSON.stringify(G));
   const Gv = await p.evaluate(() => {
     const keep = S.beasts, raw = { v: keep.v, bondAt: 0, owned: [
       { uid: 9001, id: 'popbug', xp: 0, at: 1, bond: 800, feed: { d: '2026-12-04', x: 500 } },
