@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='3fc74200';
+<script>window.HD_BUILD='268580d0';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 3fc74200</div>
-<script src="assets/vendor/three.min.js?v=3fc74200"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 268580d0</div>
+<script src="assets/vendor/three.min.js?v=268580d0"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1768,7 +1768,7 @@ function clearRaids(s) { if (CONFIG.raidsEnabled) return s; s.pendingReveal = nu
 function load() {
   try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(out); /* (Dominic 4 Dec) Tether slots: S.tetherSlots */ return out; } catch (e) { return null; }
 }
-function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }
+function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(S); if (typeof FishGear !== 'undefined') FishGear.ensure(); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }
 /* ---------- Meters of tether, on the shelf (Dominic 4 Dec: "I forgot all of the meters of tether still exist. Remove all of that and put it away for possible future use.
    I have a ton of it in my vault"). The Ledge Tether coils (items tether:<grade>, counted in metres: Craft 'teth' items, S.backpack / S.ledgeVault.coils, the
    Tether Mill's braid spools) are out of play while TETHER_SHELF.ENABLED is false:
@@ -3091,7 +3091,7 @@ function closeModalQuiet() { ui.modal = null; $('#modal').classList.add('hidden'
 
 function init() {
   const loaded = load();
-  S = loaded || newState(); if (!loaded) { if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); } /* (fresh player) kit + first goal only on a new save; load() must not inherit them from newState() */ if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */
+  S = loaded || newState(); if (!loaded) { if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); } /* (fresh player) kit + first goal only on a new save; load() must not inherit them from newState() */ if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */ if (typeof FishGear !== 'undefined') FishGear.ensure(); /* (Dominic 4 Dec) the Stringer for everyone, one Reel for anyone who owns a rod: once */
   ensureRivals();
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
@@ -3200,6 +3200,7 @@ function itemIco(id, n) {
   // swords (Art's sword tier icons): one 11-cell sheet per grade, T0..T10, loaded only when a sword icon is drawn
   if (/^tool:sword_stick(?:@t\d+)?$/.test(id)) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/icons/item_sword_stick.webp)" aria-hidden="true"></i>'; // (Art's starter stick sword icon, no tiers)
   const fd = typeof FishFood !== 'undefined' && FishFood.foodOfId ? FishFood.foodOfId(id) : null; if (fd) return '<i class="cxsv cxico cxs1" style="background-image:url(' + FishFood.iconOf(fd.tier) + ')" aria-hidden="true"></i>'; // (Art's food tier icons; the rarity is the slot's trim)
+  const fg = typeof FISH_GEAR !== 'undefined' && (id === FISH_GEAR.STRINGER.id ? 'stringer' : id === FISH_GEAR.REEL.id ? 'reel' : null); if (fg) return '<i class="cxsv cxico cxs1" style="background-image:url(' + FISH_GEAR.ICON.replace('{k}', fg) + ')" aria-hidden="true"></i>'; // (Art's Stringer and Reel item icons, 128 px)
   const rd = /^tool:rod_(\w+)$/.exec(id); if (rd && typeof Rods !== 'undefined' && Rods.ico(rd[1])) return '<i class="cxsv cxico cxs1" style="background-image:url(' + Rods.ico(rd[1]) + ')" aria-hidden="true"></i>'; // (Art's rod icons v5, one webp each, no tiers yet)
   const sw = /^tool:sword_(bronze|iron|steel|gold|mithril|rune|lumen|onyx)(?:@t(\d+))?$/.exec(id);
   if (sw) { const t = Math.max(0, Math.min(10, +(sw[2] || 0))); return '<i class="cxsv cxico cxst" style="--ix:' + t + ';--iy:0;background-image:url(assets/ui/icons/items_' + sw[1] + '_sword_tiers.webp)" aria-hidden="true"></i>'; }
@@ -3403,7 +3404,8 @@ const Rods = (() => {
     if (M.gem && (j === 0 || j === 2)) H.part(G, new THREE.SphereGeometry(E.gem * W, 12, 10), M.gem, [0, 0, z0 + 2 * eb + E.gemZ * W], null, null, { ink: false }); return G; }
   // a small group on the blank's centre line at u, tilted to the tangent (the bow), for things that ride on it
   function onBlank(rod, g, u) { const G = new THREE.Group(); G.position.set(0, yAt(u), zAt(u, g)); G.rotation.x = slopeAt(u, g); rod.add(G); return G; }
-  function make(g) { g = key(g) || 'twig'; const G = C.GRADES[g], M = mats(g), L = C.L, rod = new THREE.Group(); rod.name = 'rod'; rod.userData = { rod: g, L, fx: [] };
+  // o.reel === false: the rod without its reel (the Reel is a separate item, equipped into Tool 2: FishGear); the default is the rod with the shared reel on its seat (the icons, the sheets, the dev previews)
+  function make(g, o) { g = key(g) || 'twig'; const G = C.GRADES[g], M = mats(g), L = C.L, rod = new THREE.Group(); rod.name = 'rod'; rod.userData = { rod: g, L, fx: [] };
     const Y = yAt, y0 = Y(0), y1 = Y(1), gTop = Y(C.GRIP[1]), tw = G.look === 'twig', W = C.WIDTH, RW = C.R_WRAP * W, T = C.TWIG, S = C.STRIPS, uvPart = (geo, tile, a, b) => (G.stone ? stoneUV(geo, a, b) : atlas(geo, tile, a, b));
     // the butt cap: an open tube (a rounded rim, a groove, the dark inside), then the band with a raised lip at each end
     const cA = Y(C.CAP[0]), cB = Y(C.CAP[1]), R1 = C.R_CAP * W;
@@ -3440,11 +3442,26 @@ const Rods = (() => {
       if (G.look === 'rune') { const [a, b] = C.TIP.rune, tr = onBlank(rod, g, a), rr = rAt(a, g) * 1.06, h = (b - a) * L, gt = glyphTex(g); H.part(tr, H.cyl(rr, rr, h, 18, true), new THREE.MeshBasicMaterial({ map: gt }), [0, h / 2, 0], null, null, { ink: false }); }
     }
     if (G.stone) embers(rod, g, Y(C.CAP[0]));
-    rod.userData.grip = { y0, y1, top: gTop }; if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
+    rod.userData.grip = { y0, y1, top: gTop }; if (o && o.reel === false) rod.userData.noReel = true; else if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
     return rod; }
   const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
   return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace };
 })();
+/* ---------- FISH_GEAR: the Fishing Stringer and the Reel as items (Dominic 4 Dec, t1051u: "the stringer should be an item and so should the reel ... The rod will be equipped
+   separately and the reel will be equipped for the 2nd hand slot to complete the rod and reel set up"). Data only: ids, names, icons, slot rules and the one fishing rule.
+   Logic: src/fish_gear.js (FishGear) + Craft (items, backpack menu) + Equip (the Tool 2 slot) + char3d (the reel model on the rod). Art's icons: concept stringer_reel_icons_v1. ---------- */
+const FISH_GEAR = {
+  SAVE: { v: 'fishGearV', reel: 'reel' },   // S.fishGearV = the one-time grant ran; S.reel = true while the Reel sits in Tool 2 (only ever with a rod in Tool 1)
+  V: 1,
+  STRINGER: { id: 'fish:stringer', name: 'Fishing Stringer', short: 'Stringer', emoji: '\ud83d\udc1f', col: '#2f9c8e', opens: true },  // everyone carries one; tap it in the backpack -> Open
+  REEL: { id: 'tool:reel', name: 'Reel', short: 'Reel', emoji: '\ud83c\udfa3', col: '#2a6f86', slot: 't2' },                         // ONE shared reel for every rod (equips into Tool 2, the 2nd hand, while a rod is in Tool 1)
+  ICON: 'assets/ui/items/item__{k}.png',                         // 128 px item icon, Art's export as-is (k = stringer | reel)
+  ICON_PT: 'assets/ui/items/item__{k}_48pt@{n}x.png',            // 48 pt tile, @1x / @2x / @3x
+  // The one fishing rule. A rod only works as a set: rod in Tool 1 + the Reel in Tool 2. With NO reel she still fishes (nothing blocks fishing silently), but at the bare Twig x1.00 speed,
+  // exactly as with no rod at all: the rod's own speed needs the reel on it. (A reel with no rod is not possible: it only equips while a rod is held.)
+  NO_REEL_SPEED: 'twig',                                         // the ROD_SPEED key used while a rod is held without the reel
+  TEXT: { needRod: '\ud83c\udfa3 Equip a rod first', reelOn: '\u2705 Reel on the rod', reelOff: '\ud83c\udf92 Reel back in the backpack', open: 'Open' },
+};
 /* ---------- Backpack, Vault transfer, Furnace, Anvil, Lumen exchange (data-driven placeholders) ---------- */
 const Craft = (() => {
   // ---- item catalogue: id -> {name, emoji, col}; ids are kind:key
@@ -3473,6 +3490,11 @@ const Craft = (() => {
   TIERS.forEach(([k, n, c], i) => { ITEMS['tool:sword_' + k] = { name: n + ' Sword', short: n, emoji: '🗡️', col: c, kind: 'tool', tool: 'sword', tier: i, grade: k, sword: true }; });
   // fishing rods (Dominic via Art): nine, Twig + the eight metals, from ROD_CFG (src/rods.js). Items only (no Fly Fishing yet): one per grade, held in Tool 1 like a sword (it stays in the backpack).
   ROD_CFG.ORDER.forEach((k) => { const G = ROD_CFG.GRADES[k]; ITEMS['tool:rod_' + k] = { name: G.name + ' Fishing Rod', short: G.name, emoji: '\ud83c\udfa3', col: G.col, kind: 'tool', tool: 'rod', tier: G.tier, grade: k, rod: true }; });
+  // (Dominic 4 Dec, t1051u) the Fishing Stringer and the Reel are items (FISH_GEAR, src/fish_gear_data.js; FishGear.ensure gives them): the Stringer opens its menu from the backpack,
+  // the one shared Reel equips into Tool 2 once a rod is in Tool 1. Neither can be dropped (keep): there is exactly one of each and a rod needs its reel.
+  { const S_ = FISH_GEAR.STRINGER, R_ = FISH_GEAR.REEL;
+    ITEMS[S_.id] = { name: S_.name, short: S_.short, emoji: S_.emoji, col: S_.col, kind: 'tool', tool: 'stringer', fishGear: true, open: true, keep: true };
+    ITEMS[R_.id] = { name: R_.name, short: R_.short, emoji: R_.emoji, col: R_.col, kind: 'tool', tool: 'reel', fishGear: true, reel: true, keep: true }; }
   // (the stat plan stub is replaced by the combat engine: src/combat.js holds the grade / tier tables, Combat.SWORD_PAIR / TIER_STEP / SWORD_UNLOCK)
   const SWORD_STAT_PLAN = { get pair() { return typeof Combat !== 'undefined' ? Combat.SWORD_PAIR : null; }, get tierStep() { return typeof Combat !== 'undefined' ? Combat.TIER_STEP : null; }, get unlock() { return typeof Combat !== 'undefined' ? Combat.SWORD_UNLOCK : null; } };
   for (const [k, n, c] of TIERS) { const d = TetherShelf.item(k, n, c); if (d) ITEMS['tether:' + k] = d; } // (Dominic 4 Dec: meters of tether are on the shelf: src/tether_shelf.js defines them only while TETHER_SHELF.ENABLED)
@@ -3660,7 +3682,9 @@ const Craft = (() => {
     if (where !== 'bag') return O.includes(id) || free ? Math.max(0, STACK_MAX - c) : 0; const p = perSlot(id); if (p >= STACK_MAX) return O.includes(id) || free ? Math.max(0, STACK_MAX - c) : 0;
     return Math.max(0, slotsFor('bag', id, c) * p - c) + free * p; }
   function fits(where, id, n) { return room(where, id) >= Math.max(1, n || 1); }
-  function add(where, id, n) { if (where === 'bag' && n > 0 && routed(id) && fits('vault', id, n)) return add('vault', id, n); /* (Tether slots: a gain of a tethered item goes to the vault) */ if (isStand(id) || (TetherShelf.isId(id) && !TetherShelf.enabled())) return 0; /* (stands are gone; meters of tether shelved) */ if (where !== 'bag' && n < 0 && !vaultOK(id)) { VBLOCK.push([id, n, new Error().stack.split('\n')[2] || '']); if (VBLOCK.length > 20) VBLOCK.shift(); return 0; } /* (the vault rule) */ if (where !== 'bag' && isNote(id)) { if (n <= 0) return 0; return add('vault', noteOf(id), n); } /* (a note deposited = its items) */ if (n > 0 && (isBase(id) || isClimbPick(id) || !fits(where, id, n))) return 0; /* (base gear is always worn: never carried or stored; climbing picks retired) */ if (where === 'bag') { const b = bag(); b[id] = (b[id] || 0) + n; if (b[id] <= 0) delete b[id]; order('bag'); return n; } if (RES[id]) { S.res[RES[id]] = Math.max(0, (S.res[RES[id]] || 0) + n); order('vault'); return n; } const [o, k] = vSlot(id); o[k] = Math.max(0, (o[k] || 0) + n); if (!o[k]) delete o[k]; order('vault'); return n; }
+  // (Dominic 4 Dec) gaining a rod (shop, anvil, grant) makes sure she has the shared Reel too: FishGear.ensure runs right after, once
+  function add(where, id, n) { const r = add0(where, id, n); if (r && n > 0 && typeof FishGear !== 'undefined' && /^tool:rod_/.test(id)) queueMicrotask(FishGear.ensure); return r; }
+  function add0(where, id, n) { if (where === 'bag' && n > 0 && routed(id) && fits('vault', id, n)) return add('vault', id, n); /* (Tether slots: a gain of a tethered item goes to the vault) */ if (isStand(id) || (TetherShelf.isId(id) && !TetherShelf.enabled())) return 0; /* (stands are gone; meters of tether shelved) */ if (where !== 'bag' && n < 0 && !vaultOK(id)) { VBLOCK.push([id, n, new Error().stack.split('\n')[2] || '']); if (VBLOCK.length > 20) VBLOCK.shift(); return 0; } /* (the vault rule) */ if (where !== 'bag' && isNote(id)) { if (n <= 0) return 0; return add('vault', noteOf(id), n); } /* (a note deposited = its items) */ if (n > 0 && (isBase(id) || isClimbPick(id) || !fits(where, id, n))) return 0; /* (base gear is always worn: never carried or stored; climbing picks retired) */ if (where === 'bag') { const b = bag(); b[id] = (b[id] || 0) + n; if (b[id] <= 0) delete b[id]; order('bag'); return n; } if (RES[id]) { S.res[RES[id]] = Math.max(0, (S.res[RES[id]] || 0) + n); order('vault'); return n; } const [o, k] = vSlot(id); o[k] = Math.max(0, (o[k] || 0) + n); if (!o[k]) delete o[k]; order('vault'); return n; }
   // all or nothing (several kinds into one container): any that does not fit undoes the rest
   function addAll(where, list) { const done = []; for (const [id, n] of list) { if (!(n > 0)) continue; if (!add(where, id, n)) { UNDO++; try { for (const [i2, n2] of done) add(where, i2, -n2); } finally { UNDO--; } return false; } done.push([id, n]); } return true; }
   function addUpTo(where, id, n) { const r = Math.min(Math.floor(n), room(where, id)); return r > 0 ? add(where, id, r) : 0; } // as many as fit (mining: the rest of that strike is left in the rock)
@@ -3716,7 +3740,7 @@ const Craft = (() => {
   const tb = (id) => { const it = ITEMS[id]; return it && it.tiered ? `<b class="cxtb">T${pickTier(it.grade)}</b>` : ''; }; // the brass tier badge on a tiered pickaxe's icon
   const badge = (id, c) => { const it = ITEMS[id], m = it && it.unit === 'm'; return `<b class="cxct${m ? ' m' : ''}">${m ? fmtN(c) + ' m' : '×' + fmtN(c)}</b>`; };
   const fmtN = (n) => (n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.floor(n / 1000) + 'k' : String(n));
-  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'], rod: ['rod', null, 'Tool 1'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
+  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'], rod: ['rod', null, 'Tool 1'], reel: ['reel', null, 'Tool 2'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
   const equipped = (id) => !!id && (isBase(id) || worn().pick === id);
   const setPickLook = (g) => { if (typeof CharView !== 'undefined' && CharView.setPick) try { CharView.setPick(g); } catch (e) {} };
   // equip a pickaxe: it leaves the backpack (or the vault) for her hand; the one she held goes back to the backpack, or the swap is blocked when there is no room
@@ -3786,7 +3810,7 @@ const Craft = (() => {
   function itemBlurb(id, w) {
     const it = ITEMS[id] || {}; const req = it.kind === 'tool' && it.tool === 'pick' ? ` Mining Lv ${pickNeed(id)} to equip${pickLocked(id) && !equipped(id) ? ` (🔒 Unlock Lv ${pickNeed(id)})` : ''}.` : '';
     if (req) return (it.tiered ? 'Its tier lives on this pickaxe. Equip it to mine; trade it with players at the Colossus Exchange (the shop will not buy it).' : 'Equip it to mine ore out on the map.') + req;
-    if (it.rod) return 'A magic fishing rod with the shared lumen reel on its seat. Equip it in Tool 1 (Character tab, or Equip here; not with the two-handed pickaxe): she holds it in her right hand. Fly Fishing is still to come.';
+    if (it.rod || it.fishGear) return ''; // (Dominic 4 Dec: no descriptions in the backpack: the rods and the fishing gear show only their stats)
     if (it.sword) return 'Equip it in Tool 1 / Tool 2 (Character tab, or Equip here; not with the two-handed pickaxe): each sword carries half its grade\u2019s Strength / Accuracy / HP, the pair sums them. Combat Lv ' + (typeof Combat !== 'undefined' ? Combat.swordUnlock(it.grade) : 1) + ' to equip.';
     if (it.kind === 'bit') return 'Set the bit up on a nearby ore. The drill draws coal from the vault and teleports ore back to the vault.';
     if (it.kind === 'teth') return 'The same braid as the door tethers. Lay a drop tether from the backpack on the map, or use the coil to upgrade a strand.';
@@ -3806,20 +3830,21 @@ const Craft = (() => {
   }
   // (Dominic) Drop: any backpack item can be thrown away for good from its tap menu, after a confirm (how many, for a stack); what she has equipped is not in the
   // backpack, so it can't be dropped until it is unequipped
-  function menuHTML() { const m = st.menu; if (m.del && m.w === 'bag' && !m.x) return delHTML(m.id); const h = menuHTML0(); if (m.w !== 'bag' || m.x || get('bag', m.id) <= 0) return h;
+  function menuHTML() { const m = st.menu; if (m.del && m.w === 'bag' && !m.x) return delHTML(m.id); const h = menuHTML0(); if (m.w !== 'bag' || m.x || get('bag', m.id) <= 0 || (ITEMS[m.id] && ITEMS[m.id].keep)) return h;
     const i = h.lastIndexOf('<button class="btn sm ghost" data-cx="mclose">Cancel</button>'); return i < 0 ? h : h.slice(0, i) + `<button class="btn sm ghost kDrop" data-cx="del" data-id="${m.id}">🗑 Drop</button>` + h.slice(i); }
   function delHTML(id) { const c = get('bag', id), u = ITEMS[id] && ITEMS[id].unit === 'm' ? ' m' : '', Q = c > 1 ? [...new Set([1, 10, c].filter((q) => q <= c))] : [1];
     return `<div class="cxmenu cxdel" data-w="bag" data-id="${id}">${infoHead(id, c, 'Drop it for good? It is gone forever: it does not go to the vault or the map.')}<div class="cxacts">`
       + Q.map((q) => `<button class="btn sm ${q === c ? 'alt' : 'ghost'}" data-cx="delok" data-id="${id}" data-n="${q}">🗑 Drop ${q === c && c > 1 ? 'all ' + q : q}${u}</button>`).join('')
       + `<button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
   function drop(id, n) { const c = get('bag', id); n = Math.min(Math.floor(n) || 0, c); if (n <= 0) return 0; add('bag', id, -n); if (typeof save === 'function') save(); return n; }
-  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && (ITEMS[id].sword || ITEMS[id].rod) ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
+  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && (ITEMS[id].sword || ITEMS[id].rod || ITEMS[id].reel) ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
   function menuHTML0() { const { w, id } = st.menu, c = get(w, id), to = w === 'bag' ? 'Vault' : 'Backpack', it = ITEMS[id], E = it && it.kind === 'tool' && EQUIP[it.tool];
     if (it && it.kind === 'bit' && !(st.menu && st.menu.x)) return drillMenuHTML(id, c);
     if (it && it.kind === 'teth' && !st.menu.x) return dropMenuHTML(id, c); // drop-tether confirm only in the backpack; the vault transfer screen needs Move (length / all)
     const u = it && it.unit === 'm' ? ' m' : '';
     return `<div class="cxmenu" data-w="${w}" data-id="${id}">${infoHead(id, c, st.menu.x ? '' : itemBlurb(id, w))}` +
       `<div class="cxacts">` +
+      (it && it.open ? `<button class="btn sm alt" data-cx="open" data-id="${id}">${FISH_GEAR.TEXT.open}</button>` : '') +
       (E ? (it.tool === 'pick' && !equipped(id) && pickLocked(id) ? `<button class="btn sm ghost kLock" data-cx="equip" data-id="${id}" disabled>🔒 Unlock Lv ${pickNeed(id)}</button>` : `<button class="btn sm ${eqd(id) ? 'ghost' : 'alt'}" data-cx="equip" data-id="${id}" ${eqd(id) ? 'disabled' : ''}>${eqd(id) ? 'Equipped' : 'Equip'} (${E[2]})</button>`) : '') +
       (st.menu.x ? `${[1, 10].map((q) => `<button class="btn sm ghost" data-cx="mv" data-n="${q}" ${c >= q ? '' : 'disabled'}>Move ${q}${u} → ${to}</button>`).join('')}` +
       `<input class="cxin" type="number" min="1" max="${c}" value="${Math.min(c, 5)}" inputmode="numeric"><button class="btn sm ghost" data-cx="mvc">Move</button><button class="btn sm alt" data-cx="mv" data-n="all">All → ${to}</button>` : '') +
@@ -3981,6 +4006,7 @@ const Craft = (() => {
     else if (a === 'del') { if (st.menu) st.menu.del = true; }
     else if (a === 'delok') { const n = drop(id, +t.dataset.n); st.menu = null; if (n && typeof toast === 'function') toast(`🗑 Dropped ${n}× ${nm(id)}`); }
     else if (a === 'equip') { if ((typeof Equip !== 'undefined' ? Equip.equipItem(id) : equip(id)) && typeof toast === 'function') toast(`✅ Equipped ${nm(id)}`); st.menu = null; }
+    else if (a === 'open') { st.menu = null; if (ITEMS[id] && ITEMS[id].open && typeof StringerMenu !== 'undefined') { if (st.sheet) sheet(false); else if (typeof ui !== 'undefined' && ui.modal && typeof closeModalQuiet === 'function') closeModalQuiet(); StringerMenu.open(); } }
     else if (a === 'unequip') { if (unequip(id) && typeof toast === 'function') toast(`🎒 ${nm(id)} back in the backpack`); st.menu = null; }
     else if (a === 'mv' || a === 'mvc') { const M = st.menu; if (M) { const c = get(M.w, M.id), q = a === 'mvc' ? Math.max(0, Math.floor(+(t.closest('.cxmenu').querySelector('.cxin') || {}).value || 0)) : t.dataset.n === 'all' ? c : +t.dataset.n, to = M.w === 'bag' ? 'vault' : 'bag'; const n = move(M.w, to, M.id, Math.min(q, c)); if (!n && q > 0 && typeof toast === 'function') toast(to === 'bag' ? FULL : '🔒 Vault is full'); } st.menu = null; }
     else if (a === 'dep') move('bag', 'vault', id, nOf(get('bag', id))); else if (a === 'wd') { if (get('vault', id) > 0 && !move('vault', 'bag', id, nOf(get('vault', id)))) fullMsg(); }
@@ -4036,10 +4062,13 @@ const Equip = (() => {
   const W = () => (has() ? (S.worn || (S.worn = { pick: null })) : { pick: null });
   const swords = () => (has() ? [S.swordR || null, S.swordL || null] : [null, null]);
   // a fishing rod (src/rods.js): one, in Tool 1 (her right hand on the grip, the reel's handle on her left), S.rod = its grade. It stays in the backpack like a sword. (v5, Dominic: rods are two-handed,
-  // ROD_CFG.TWO_HAND) it fills both tool slots like the pickaxe: equipping it puts away both swords, and nothing goes into Tool 2 while it is held (a sword into Tool 1 replaces it).
+  // ROD_CFG.TWO_HAND: she holds it with both hands). (Dominic 4 Dec, t1051u) Tool 2 is the Reel's slot: while a rod is held, Tool 2 takes only the one shared Reel (S.reel, FishGear), never a sword;
+  // equipping a rod puts both swords away; a sword into Tool 1 replaces the rod (and the Reel goes back with it).
   // It is cleared here when the rod is no longer in the backpack (sold, dropped). The pickaxe is two-handed: rod and pickaxe are never equipped together.
   const rod2H = () => typeof ROD_CFG === 'undefined' || ROD_CFG.TWO_HAND !== false;
   const rodNow = () => { if (!has() || !S.rod) return null; const c = Cr(); if (typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[S.rod] || (c && c.rodOwned && !c.rodOwned(S.rod))) { S.rod = null; return null; } return S.rod; };
+  // the Reel (src/fish_gear.js, FISH_GEAR): S.reel = it sits in Tool 2. Only ever with a rod in Tool 1, and only while she still owns it; anything else clears the flag.
+  const reelNow = () => { if (!has() || !S.reel) return false; const c = Cr(); if (!rodNow() || !c || !(c.have(FISH_GEAR.REEL.id) > 0)) { S.reel = false; return false; } return true; };
   function fresh(pick) { return { v: C.V, pick: !!pick, pets: Array.from({ length: C.PET_SLOTS }, () => null), tether: null, companion: C.DEFAULT_COMPANION || null }; }
   // old saves (once): she always had a pickaxe in hand (a real one in S.worn.pick, or the Stickaxe) unless swords filled her hands. Lossless: a real pickaxe
   // stays equipped (its swords come off - swords never leave the backpack, so nothing moves); a Stickaxe-only save with swords keeps the swords. Her back gear is gone.
@@ -4071,11 +4100,11 @@ const Equip = (() => {
   function state() { const E = eq(), sw = swords(), p = pickOn(), cb = typeof Combat !== 'undefined' ? Combat : null, lock = (i) => !(cb && cb.beastSlots ? i < cb.beastSlots() : i < 1);
     const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
     const rd = !p && rodNow(), rdS = rd ? { kind: 'rod', g: rd, id: 'tool:rod_' + rd, hand: 'R' } : null;
-    return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : rdS || swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : rdS && rod2H() ? { kind: 'taken', by: 'rod' } : swS(sw[1], 'L'), tether: null,
+    return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : rdS || swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : rdS && rod2H() ? (reelNow() ? { kind: 'reel', id: FISH_GEAR.REEL.id } : null) : swS(sw[1], 'L'), tether: null,
       companion: compInfo(E.companion),
       pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
-  const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); if (/^tool:rod_/.test(id)) return rodNow() === id.slice(9); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
-  function clearRod() { if (!has() || !S.rod) return false; S.rod = null; return true; }
+  const isEquipped = (id) => { if (!id || !has()) return false; if (typeof FISH_GEAR !== 'undefined' && id === FISH_GEAR.REEL.id) return reelNow(); if (id === W().pick) return pickOn(); if (/^tool:rod_/.test(id)) return rodNow() === id.slice(9); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
+  function clearRod() { if (!has() || !S.rod) return false; S.rod = null; S.reel = false; return true; } // (the Reel goes with the rod)
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
   // equip a pickaxe (an item id, or null / 'stick' for the Stickaxe): both tool slots; any swords come off (they stay in the backpack)
   function equipPick(id) { if (!has()) return false; const c = Cr(), E = eq(); let ok = true;
@@ -4093,18 +4122,22 @@ const Equip = (() => {
   function equipRod(g) { if (!has() || !g || typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[g]) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
     if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 Fly Fishing Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
     const off = !!(S.swordR || (rod2H() && S.swordL)); S.swordR = null; S.swordTR = null; if (rod2H()) { S.swordL = null; S.swordTL = null; } S.rod = g; S.rodH = 'R'; eq().pick = false; save_(); if (off && rod2H()) toast_(C.MSG.rodOff); notify('rod'); return true; }
-  function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; save_(); notify('unrod'); return true; }
+  function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; S.reel = false; save_(); notify('unrod'); return true; }
+  // the Reel into Tool 2: needs a rod in Tool 1 and the Reel in the backpack / vault (it stays in the backpack, like the rod)
+  function equipReel() { if (!has()) return false; const c = Cr(); if (!rodNow()) { toast_(FISH_GEAR.TEXT.needRod); return false; } if (!c || !(c.have(FISH_GEAR.REEL.id) > 0)) return false; S.reel = true; save_(); notify('reel'); return true; }
+  function unequipReel() { if (!has() || !reelNow()) return false; S.reel = false; save_(); notify('unreel'); return true; }
   function unequipSword(k) { if (!has() || !S['sword' + k]) return false; S['sword' + k] = null; S['swordT' + k] = null; save_(); notify('unsword'); return true; }
   // (the dev Character view's Try gear: a sword needs both hands free of the pickaxe - a real one goes back to the backpack first)
   function freeHandsForSwords() { if (!pickOn()) return true; if (W().pick) { const c = Cr(); if (!(c && c.unequip(W().pick))) return false; } eq().pick = false; save_(); return true; }
-  function unequipSlot(s) { const st = state(); if (s === 't1' || s === 't2') { if (st.t1 && st.t1.kind === 'pick') return unequipPick(); if (st.t1 && st.t1.kind === 'rod' && (s === 't1' || rod2H())) return unequipRod(); return unequipSword(s === 't1' ? 'R' : 'L'); } return false; }
-  function unequipAll() { let r = false; if (pickOn()) r = unequipPick(); if (rodNow() && unequipRod()) r = true; if (clearSwords()) { save_(); notify('unsword'); r = true; } return r; }
+  function unequipSlot(s) { const st = state(); if (s === 't1' || s === 't2') { if (st.t1 && st.t1.kind === 'pick') return unequipPick(); if (st.t1 && st.t1.kind === 'rod') return s === 't1' ? unequipRod() : unequipReel(); return unequipSword(s === 't1' ? 'R' : 'L'); } return false; }
+  function unequipAll() { let r = false; if (pickOn()) r = unequipPick(); if (rodNow() && unequipRod()) r = true; /* (the Reel goes with it) */ if (clearSwords()) { save_(); notify('unsword'); r = true; } return r; }
   // equip any backpack item (the backpack's Equip button): pickaxes and swords
-  function equipItem(id) { const c = Cr(), it = c && c.ITEMS[id]; if (!it || it.kind !== 'tool') return false; if (it.tool === 'pick') return equipPick(id); if (it.sword) return equipSword(it.grade); if (it.rod) return equipRod(it.grade); return false; }
+  function equipItem(id) { const c = Cr(), it = c && c.ITEMS[id]; if (!it || it.kind !== 'tool') return false; if (it.tool === 'pick') return equipPick(id); if (it.sword) return equipSword(it.grade); if (it.rod) return equipRod(it.grade); if (it.reel) return equipReel(); return false; }
   // what can go into a slot now (the slot chooser): pickaxes in the backpack + the Stickaxe, swords she owns
   function options(slot) { const c = Cr(); if (!c || !has()) return []; const O = [], b = S.backpack || {}, p = pickOn();
     if (slot === 't1' || slot === 't2') { if (slot === 't1') { O.push({ id: 'stick', kind: 'pick', name: 'Stickaxe', on: p && !W().pick }); for (const id of Object.keys(b)) { const it = c.ITEMS[id]; if (b[id] > 0 && it && it.kind === 'tool' && it.tool === 'pick') O.push({ id, kind: 'pick', name: c.nm(id), lock: c.pickLocked && c.pickLocked(id) ? c.pickNeed(id) : 0 }); } }
       if (slot === 't1') for (const g of ROD_CFG.ORDER) if (c.rodOwned(g)) O.push({ id: 'tool:rod_' + g, kind: 'rod', g, name: c.nm('tool:rod_' + g), on: rodNow() === g, block: p ? 'twoHand' : '' });
+      if (slot === 't2' && rodNow() && rod2H()) { if (c.have(FISH_GEAR.REEL.id) > 0) O.push({ id: FISH_GEAR.REEL.id, kind: 'reel', name: c.nm(FISH_GEAR.REEL.id), on: reelNow(), block: '' }); return O; } // (with a rod in hand Tool 2 takes only the Reel)
       for (const [g] of c.TIERS) if (c.swordOwned(g)) O.push({ id: 'tool:sword_' + g, kind: 'sword', g, name: c.nm('tool:sword_' + g), on: S.swordR === g || S.swordL === g, block: p || (slot === 't2' && rodNow() && rod2H()) ? 'twoHand' : '' }); }
     return O; }
   // ---------- the Pet slot (companion: the Mole). Source of truth is S.eq.companion; Mole.start / stop keep the follower in sync.
@@ -4135,16 +4168,16 @@ const Equip = (() => {
     if (!c) return `<button class="meSlot mePet meCmp" data-mecmp="1" aria-label="Pet: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
     const ico = c.icon ? `<img class="bkIc" src="${c.icon}" alt="" draggable="false">` : `<span class="meIco">\ud83d\udc3e</span>`;
     return `<button class="meSlot mePet meCmp full" data-mecmp="1" data-id="${c.id}" aria-label="Pet: ${c.name} (equipped)">${img('slot_empty', 'meArt')}${ico}${lab}</button>`; }
-  function html() { const st = state(), L = C.LABEL, two = st.t1 && (st.t1.kind === 'pick' || (st.t1.kind === 'rod' && st.t2 && st.t2.kind === 'taken'));
+  function html() { const st = state(), L = C.LABEL, two = st.t1 && st.t1.kind === 'pick';
     const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Beast slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : p.id != null && typeof Beasts !== 'undefined' && Beasts.get(p.id) ? petFull(p.id, i) : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
     return `<div class="meCol meL">${slotHTML('t1', st.t1)}${two ? '<i class="me2h" aria-hidden="true"><b>2H</b></i>' : ''}${slotHTML('t2', st.t2)}${slotHTML('tether')}</div>`
       + `<div class="meCol meR">${cmpHTML(st.companion)}${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
   function render() { if (typeof document === 'undefined') return; const el = document.getElementById('meEq'), w = document.getElementById('charWrap'); if (!el || !w || !w.classList.contains('me')) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
   // a slot's chooser (a small sheet): what can go in, and Unequip for what is there
   function chooser(s) { if (typeof openModal !== 'function') return; const st = state(), x = st[s], c = Cr(), O = options(s), L = C.LABEL, nm = (o) => o.name;
-    const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' || (x.kind === 'rod' && rod2H()) ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? (x.by === 'rod' ? `<div class="meCur">Taken by the two-handed ${c.nm(st.t1.id)}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the rod</button>` : `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>`) : '<div class="meCur dim">Empty</div>';
-    const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' || (o.kind === 'rod' && rod2H()) ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
-    openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
+    const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>` : '<div class="meCur dim">Empty</div>';
+    const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
+    openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || `<span class="dim">${s === 't2' && st.t1 && st.t1.kind === 'rod' ? 'No reel to equip' : 'Nothing to equip: craft or buy a pickaxe or a sword'}</span>`}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
   // (Dominic 4 Dec: "a full selection of beasts/pets to equip ... with the icons rather than a button") an icon tile per pet / tamed beast; the equipped one is highlighted; Unequip is a tile too
   const tileIcon = (c) => c.icon ? `<img src="${c.icon}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cpPh',textContent:'${C.PICKER.paw}'}))">` : `<span class="cpPh">${C.PICKER.paw}</span>`;
   function chooserCompanion() { if (typeof openModal !== 'function') return; const st = state(), x = st.companion, P = C.PICKER, T = P.T, list = pickerList();
@@ -4159,9 +4192,9 @@ const Equip = (() => {
     if (t.dataset.meslot) { const s = t.dataset.meslot; if (s === 'tether') return toast_(C.MSG.tether); return chooser(s); }
     const a = t.dataset.mex, s = t.dataset.s, id = t.dataset.id; let ok = false;
     if (a === 'uncmp') ok = unequipCompanion(); else if (a === 'eqcmp') ok = equipCompanion(id);
-    else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else if (/^tool:rod_/.test(id)) ok = equipRod(id.slice(9)); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
+    else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else if (/^tool:rod_/.test(id)) ok = equipRod(id.slice(9)); else if (typeof FISH_GEAR !== 'undefined' && id === FISH_GEAR.REEL.id) ok = equipReel(); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
     if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
-  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
 /* ---------- (Dominic, t575s2576 / Art's chat 2574: 'Gold coins should be separate as an inventory item and nothing in game should be outside that') gold = the
    'Gold coins' backpack item (Craft ITEMS 'coin:gold', one slot, no stack limit) and nothing else: no purse / balance anywhere. Every price (the Lumen Crystal shop,
@@ -17335,10 +17368,12 @@ const CharView = (() => {
   // (t686u) she fights: sheathed swords come out (a creature tapped / attacked, or a provoked one turning on her). Attack draws them too (swAttack).
   function swDrawFight() { if (!SW_POSE.SHEATHS || !rig || !(SWG.R || SWG.L) || !SWG.sh) return false; SWG.sh = false; swSaveSh(); swHolster(); pvDraw(); return true; }
   function swSheathe(on) { if (!SW_POSE.SHEATHS || !SOLO.on || !rig || !(SWG.R || SWG.L)) return; /* (t791u: no sheaths) */ SWG.sh = !!on; swSaveSh(); if (on) { SWG.at = null; SWG.q = 0; } swHolster(); pvDraw(); }
+  // what is in a hand: grade:tier, plus ':noreel' for a rod held without its Reel (so taking the Reel off or putting it on rebuilds the rod)
+  const swSig = (w) => w ? w.g + ':' + w.t + (w.rod && w.reel === false ? ':noreel' : '') : '';
   function swAttach() { if (!rig) return; if ((SWG.R || SWG.L) && typeof Sfx !== 'undefined') Sfx.warm(); const b = rig.built; b.swords = b.swords || { R: null, L: null };
-    for (const k of ['R', 'L']) { const want = SWG[k], cur = b.swords[k], sig = want ? want.g + ':' + want.t : ''; if (cur && cur.userData.sig === sig) continue;
+    for (const k of ['R', 'L']) { const want = SWG[k], cur = b.swords[k], sig = swSig(want); if (cur && cur.userData.sig === sig) continue;
       if (cur) { if (cur.parent) cur.parent.remove(cur); dropObj(cur); b.swords[k] = null; }
-      if (want) { const sw = want.rod ? Rods.make(want.rod) : makeSword(want.g, want.t), s = k === 'R' ? 1 : -1; sw.userData.sig = sig; sw.position.copy(PALM); sw.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(s, 0, 0), V(0, 0, s))); if (want.rod) { sw.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Rods.CFG.HOLD.roll)); sw.scale.setScalar((rig.pm && rig.pm.toolK) || 1); } /* (rods v2: in the pickaxe's units, at the pickaxe's scale on her) */ sw.userData.hp = [sw.position.clone(), sw.quaternion.clone()]; sw.visible = false; rig.B['hd' + k].add(sw); b.swords[k] = sw; } }
+      if (want) { const sw = want.rod ? Rods.make(want.rod, { reel: want.reel !== false }) : makeSword(want.g, want.t), s = k === 'R' ? 1 : -1; sw.userData.sig = sig; sw.position.copy(PALM); sw.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(s, 0, 0), V(0, 0, s))); if (want.rod) { sw.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Rods.CFG.HOLD.roll)); sw.scale.setScalar((rig.pm && rig.pm.toolK) || 1); } /* (rods v2: in the pickaxe's units, at the pickaxe's scale on her) */ sw.userData.hp = [sw.position.clone(), sw.quaternion.clone()]; sw.visible = false; rig.B['hd' + k].add(sw); b.swords[k] = sw; } }
     swHolster();
     swTools(); }
   // (t651u/t652u) the hands: drawn swords fill them (the pickaxe and climbing picks hang on her back / hips); in the Character view any sword does (its own panel
@@ -17388,13 +17423,13 @@ const CharView = (() => {
   function swSaveSh() { if (typeof S !== 'undefined' && S) { S.swSh = !!SWG.sh; if (typeof save === 'function') save(); } }
   // the equipped sword in hand k from the save: a Try gear sword at its tried tier (t629u), else a real one she owns and may equip, at its own tier
   // (fishing rods) a rod in hand k is held in the sword's slot: S.rod = the grade, S.rodH = its hand ('R' = Tool 1, 'L' = Tool 2; Equip owns both). It is not a weapon: no swing, no sword stats.
-  function rodFromSave(k) { if (typeof S === 'undefined' || !S || !S.rod || (S.rodH || 'R') !== k || typeof Rods === 'undefined' || !Rods.CFG.GRADES[S.rod]) return null; if (typeof Craft !== 'undefined' && Craft.rodOwned && !Craft.rodOwned(S.rod)) return null; return { g: 'rod_' + S.rod, t: 0, rod: S.rod, real: true }; }
+  function rodFromSave(k) { if (typeof S === 'undefined' || !S || !S.rod || (S.rodH || 'R') !== k || typeof Rods === 'undefined' || !Rods.CFG.GRADES[S.rod]) return null; if (typeof Craft !== 'undefined' && Craft.rodOwned && !Craft.rodOwned(S.rod)) return null; return { g: 'rod_' + S.rod, t: 0, rod: S.rod, real: true, reel: typeof Equip !== 'undefined' && Equip.reelNow ? !!Equip.reelNow() : true }; } // (Dominic 4 Dec: the reel model shows on the rod only while the Reel is equipped in Tool 2)
   function swFromSave(k) { if (typeof S === 'undefined' || !S) return null; const rd = rodFromSave(k); if (rd) return rd; const g = S['sword' + k]; if (!g || !SW_G.includes(g)) return null; const dt = S['swordT' + k];
     if (dt != null) return { g, t: g === 'stick' ? 0 : dt, real: true, dev: true }; return swOwned(g) && !swLock(g) ? { g, t: Craft.swordTier(g), real: true } : null; }
   // (t651u, Dominic: "swords equipped in the character view do not show on her on the main map") her world self wears the save's swords: built on her world rig,
   // sheathed or drawn per the Sheathe / Draw state, rebuilt whenever the save's swords change (any order: pickaxe <-> sword, sword <-> sword, Try gear <-> normal)
   function swWorld() { if (!rig || typeof S === 'undefined' || !S) return; SWG.sh = SW_POSE.SHEATHS && !!S.swSh; SWG.act = !!(st.tool === 'climb' || WK.tl || (st.play && !st.me) || an.tv || (st.gnd && (st.gnd.mine || st.gnd.exC)) || st.anim === 'climb' || st.anim === 'mine' || st.ledge); /* (t791u: in the Ledge and the Lumen Tree her swords stay in her hands - equipped is seen) */
-    const bs = rig.built.swords || {}; let ch = false; for (const k of ['R', 'L']) { const w = swFromSave(k), cur = SWG[k], sig = w ? w.g + ':' + w.t : '', cs = cur ? cur.g + ':' + cur.t : ''; if (sig !== cs) { SWG[k] = w; ch = true; } if (sig ? !(bs[k] && bs[k].userData.sig === sig) : !!bs[k]) ch = true; }
+    const bs = rig.built.swords || {}; let ch = false; for (const k of ['R', 'L']) { const w = swFromSave(k), cur = SWG[k], sig = swSig(w), cs = swSig(cur); if (sig !== cs) { SWG[k] = w; ch = true; } if (sig ? !(bs[k] && bs[k].userData.sig === sig) : !!bs[k]) ch = true; }
     if (ch) { SWG.at = null; SWG.q = 0; swAttach(); } }
   function swTick() { if (!SOLO.on || (st.me && !PV.g)) swWorld(); /* (t793u: the player Character view shows exactly what is equipped) */ if (SWG.run !== SWG.run0) { const r0 = SWG.run0; SWG.run0 = SWG.run; if (r0 !== undefined) gearSync(); } const e = swEff(); if (e !== SWG.eff0) { SWG.eff0 = e; if (e) { SWG.at = null; SWG.q = 0; } if (rig && rig.built.swords) { swHolster(); swTools(); } } }
   // (t793u, Dominic) the player Character tab: the Character view without its options - her, what is equipped (Equip) and the slots overlay (#meEq, Equip.render)
@@ -17402,7 +17437,7 @@ const CharView = (() => {
       if (on && rig) { if (PV.g) pvBack(); if (PGA.on) pgaClose(); if (st.play || st.anim !== 'idle') setAnim('idle'); if (st.tool === 'climb') setTool('pick', true); if (wrap) wrap.classList.remove('pv'); gearRefresh(); } }
     if (on && typeof Equip !== 'undefined') Equip.render(); }
   // re-read the equipment after Equip changed it: the Character view's swords (unless Try gear is previewing) and the pickaxe's look
-  function gearRefresh() { if (!rig || typeof S === 'undefined' || !S) return; if (SOLO.on && !PV.g) { let ch = false; for (const k of ['R', 'L']) { const w = swFromSave(k), cur = SWG[k]; if ((w ? w.g + ':' + w.t : '') !== (cur ? cur.g + ':' + cur.t : '')) { SWG[k] = w; ch = true; } } if (ch) { SWG.at = null; SWG.q = 0; swAttach(); } }
+  function gearRefresh() { if (!rig || typeof S === 'undefined' || !S) return; if (SOLO.on && !PV.g) { let ch = false; for (const k of ['R', 'L']) { const w = swFromSave(k), cur = SWG[k]; if (swSig(w) !== swSig(cur)) { SWG[k] = w; ch = true; } } if (ch) { SWG.at = null; SWG.q = 0; swAttach(); } }
     if (!PV.g && rig.built.pick && pickSig(rig.built.pick) !== pickSig({ userData: { grade: GRADES[S.pickGrade] ? S.pickGrade : 'stick', tier: S.pickGrade === 'stick' ? 0 : pickTierNow(S.pickGrade) } })) setPick(S.pickGrade); pvDraw(); }
   const swOwned = (g) => g !== 'stick' && typeof Craft !== 'undefined' && Craft.swordOwned && Craft.swordOwned(g);
   const swLock = (g) => typeof Combat !== 'undefined' && !Combat.canEquip(g) ? Combat.swordUnlock(g) : 0; // the Combat level still needed to equip grade g (0 = unlocked)
@@ -20716,7 +20751,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // needs at least one field drill placed.
   const drillStat = (d) => (d.on ? 'run' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'coal' : 'idle');
   function overlayOpen() { const r = document.documentElement, m = document.getElementById('modal');
-    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
+    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#strMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
   function onCityMap() { return (typeof ui === 'undefined' || ui.tab === 'city') && (typeof CityMap === 'undefined' || !CityMap.mapView || CityMap.mapView().mode !== 'dev'); }
   function hudBooted() { return typeof M3 !== 'undefined' && M3.st && !!M3.st.ok; }
   function hudLoading() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
@@ -25640,6 +25675,33 @@ const TetherSlots = (() => {
 
   return { CFG: C, migrate, st, slots, idOf, level, unlocked, openCount, stateOf, count, isTethered, tether, untether, combatEat, awayEat, estimate, slotHTML, rowHTML, tap, pick, close, view: () => V.view, CSS };
 })();
+/* ---------- FishGear: the Fishing Stringer and the Reel as items (numbers / ids / words: FISH_GEAR, src/fish_gear_data.js; Dominic 4 Dec, t1051u).
+   - Stringer: one per save, a backpack item (Craft.ITEMS['fish:stringer']); tapping it in the backpack offers Open, which opens the Stringer menu (src/stringer_menu.js).
+   - Reel: ONE shared reel for every rod (Craft.ITEMS['tool:reel']). The rod stays in Tool 1; the Reel equips into Tool 2 (Equip.equipReel) while a rod is held, completing the set.
+     S.reel = true while it is equipped. The rod model on her shows its reel only then (char3d). With a rod and no reel she fishes at the bare Twig x1.00 (Fishing.rod()).
+   - ensure(): the one-time grant (S.fishGearV): everyone gets a Stringer; anyone who owns a rod (backpack, vault or in hand) gets one Reel, and a rod already in hand keeps its set up
+     (the Reel goes into Tool 2) so nothing changes for a save that was fishing. It also runs whenever a rod is gained (a purchase, the anvil, a grant), so a new rod owner has a Reel.
+   API: ensure(), reelOwned(), stringerOwned(), id.stringer / id.reel. ---------- */
+const FishGear = (() => {
+  const G = FISH_GEAR, has = () => typeof S !== 'undefined' && !!S, Cr = () => (typeof Craft !== 'undefined' ? Craft : null);
+  const id = { stringer: G.STRINGER.id, reel: G.REEL.id };
+  const owned = (i) => { const c = Cr(); return !!c && c.have(i) > 0; };
+  const reelOwned = () => owned(id.reel), stringerOwned = () => owned(id.stringer);
+  const ownsRod = () => { const c = Cr(); return !!c && typeof ROD_CFG !== 'undefined' && (ROD_CFG.ORDER.some((g) => c.rodOwned(g)) || (has() && !!S.rod)); };
+  const give = (i) => { const c = Cr(); return !!c && !!(c.add('bag', i, 1) || c.add('vault', i, 1)); }; // the backpack first, the vault when it is full: nothing is lost
+  let busy = false;
+  function ensure() {
+    if (!has() || busy || !Cr()) return false; busy = true; let changed = false;
+    try {
+      if (!stringerOwned() && give(id.stringer)) changed = true;
+      if (ownsRod() && !reelOwned() && give(id.reel)) changed = true;
+      if (S[G.SAVE.v] !== G.V) { S[G.SAVE.v] = G.V; if (S.rod && typeof Equip !== 'undefined' && Equip.rodNow() && reelOwned()) S[G.SAVE.reel] = true; changed = true; } // a rod in hand when this first runs keeps its reel on it
+      if (changed && typeof save === 'function') try { save(); } catch (e) {}
+    } finally { busy = false; }
+    return changed;
+  }
+  return { CFG: G, id, ensure, reelOwned, stringerOwned, ownsRod };
+})();
 /* ---------- FISHING: the skill's logic (numbers: FISHING_CFG in src/fishing_data.js; weight / grade / stringer: FishFood; XP: Skills.awardFish).
    A cast rolls a rarity tier (the lure's odds; idle and offline Rare / Super at FISHING_CFG.IDLE_RS of active), then a species from the site's fish the player's Fishing level has
    unlocked (below a fish's level it can never bite; past its prime band a Common or Rare weighs ABOVE_BAND_W), then FishFood.roll (Fishing level alone sets size) and
@@ -25666,10 +25728,12 @@ const Fishing = (() => {
     f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; f.skins = obj(f.skins); f.wr = obj(f.wr); if (f.last && !ROW[f.last]) f.last = null; if (f.last === undefined) f.last = null; return f; }
 
   // ---- the rod hook: speed only, rods never gate a cast. Without ROD_CFG every cast is a Twig x1.00. With it (src/rods.js on main): the rod in her hand (S.rod), its speed;
-  // with no rod in hand she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
+  // with no rod in hand (or a rod with no Reel: noReel) she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
   function rod() {
     if (typeof ROD_CFG === 'undefined' || !ROD_CFG || !ROD_CFG.GRADES) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, stub: true };
     const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, bare: true };
+    // (Dominic 4 Dec, t1051u) a rod only works as a set: with no Reel in Tool 2 she still fishes, at the bare Twig x1.00 like with no rod (FISH_GEAR.NO_REEL_SPEED); the rod's own speed needs the Reel
+    if (typeof Equip !== 'undefined' && Equip.reelNow && typeof FISH_GEAR !== 'undefined' && !Equip.reelNow()) return { ok: true, grade: FISH_GEAR.NO_REEL_SPEED, speed: C.ROD_SPEED[FISH_GEAR.NO_REEL_SPEED], bare: true, noReel: true, held: g };
     const G = ROD_CFG.GRADES[g]; return { ok: true, grade: g, speed: +(G.speed || C.ROD_SPEED[g] || 1) };
   }
   const FIXED = C.BEATS.reduce((a, b) => a + b[1], 0);
@@ -25947,7 +26011,7 @@ const FISHING_UI = {
      otherwise (and after a reveal) the XP float and the one-line toast "<fish> · <lb> · <grade> → Stringer"; the next cast starts by itself (the beat clock never stops).
    - Lure picker v1.2: 5 x 2 grid in unlock order (in use / open / picked / level-locked), the detail (icon, name, Favours line, Rare / Super 1 in N from the lure's active odds), Close
      and In use / Use <lure> / Fishing Lv N.
-   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer, count only, nothing to open), Spot.
+   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer; tapping it opens the Stringer menu, src/stringer_menu.js), Spot.
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
@@ -26058,7 +26122,7 @@ const FishingUI = (() => {
     const lu = Fishing.lure(), lname = (Fishing.LURE[lu] || {}).name || lu;
     return `<div class="hd"><div class="t">${G(Q.G_FISH)}${esc(T.title.replace('{site}', siteName(s.site)))}</div><span class="lvp">${T.lv.replace('{n}', L)}</span></div>`
       + `<div class="beats">${seg}</div><div class="blabs">${labs}</div><div class="brow"><span class="now${hot ? ' hot' : ''}"></span><span class="cyc">${esc(cycleTxt())}</span></div>`
-      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
+      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str" data-fa="stringer">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
       + `<div class="act"><button class="imB ${s.run ? 'stop' : 'cast'}" data-fa="${s.run ? 'stop' : 'cast'}">${s.run ? T.stop : T.cast}</button></div>`; }
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
@@ -26068,6 +26132,7 @@ const FishingUI = (() => {
     if (a === 'stop') { Fishing.stopActive('stop'); return tick(); }
     if (a === 'cast') { if (s) Fishing.startActive(s.site); return tick(); }
     if (a === 'lure') return picker();
+    if (a === 'stringer' && typeof StringerMenu !== 'undefined') return StringerMenu.open(); // (Dominic 4 Dec) the Stringer chip opens the Stringer menu
     if (a === 'spot' && typeof IdleMenu !== 'undefined') { IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('flist'); } }
   // ---- per tick: show / hide, rebuild on a state change, then live numbers
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
@@ -26160,6 +26225,159 @@ const FishingUI = (() => {
   function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; fire('hd:fishlure', { closed: true }); return true; }
   U.poll = setInterval(() => { try { tick(); } catch (e) {} }, 250);
   return { picker, closePicker, hud: tick, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
+})();
+/* ---------- STRINGER_MENU: the Fishing Stringer menu's numbers, colours and words (Art's Fishing Stringer v2 sheet, /workspace/mia/concepts/fish_ui_v1/stringer_sheet_v2.jpg, built by
+   build_fish_ui_v2.py; Dominic 4 Dec 2026 t1051u: "Yes without the food pouch and shift the views so it covers the empty space afterwards").
+   Logic + markup + CSS: src/stringer_menu.js. Every size is CSS px: the sheet is iPhone 390 x 844 at 2x, so each sheet number is halved. NO Food Pouch, no SAMPLE tags. ---------- */
+const STRINGER_MENU = {
+  ART: 'assets/ui/fish_ui/',                       // fish_<sp>@Nx.png (row icon), fish_<sp>_big@Nx.png (hero), fishgrade_<sp>_<grade>@2x|3x.webp (Art's composed fish x grade tile, 66 x 70)
+  TOP_GAP: 6,                                      // the leather panel starts this far under the game's top bar
+  PANEL: { side: 12, max: 366, pad: 13, under: 40 }, // side margin, max width, inner padding; the panel runs `under` px off the bottom edge (Art: no bottom border)
+  CARD_W: 340,
+  HEAD_H: 48,
+  PLAQUE: { h: 20, padX: 8, gap: 10 },             // "On the stringer · N fish": height, side padding, gap under the header
+  ROW: { h: 112, gap: 5, icon: 30, iconX: 8, iconY: 3, nameX: 45, nameY: 13, siteY: 25, countR: 10, tileX: 5, tileY: 36, tileW: 66, tileH: 70, medX: 48, chipH: 12, chipGap: 6 },
+  MED: { d: 17, pad: 2, font: 13, font2: 11.5 },   // the count medallion (drawn live: brass rim, cream face), its diameter, padding, digit size (one / two digits)
+  DIM: 'grayscale(.85) brightness(.68) opacity(.8)', // a grade with none on the stringer (Art: 15% saturation, 68% value, 80% alpha)
+  HERO: { h: 170, gap: 11, art: 150, artTop: 10, chipX: 9, chipY: 8, chipH: 16 },
+  SIZE: { h: 165, gap: 11, tileY: 38, barX: 12, barY: 122, barW: 316, barH: 13, noteY: 141 },
+  REC: { h: 75, gap: 15, btnX: 10, btnY: 39, btnW: 125, btnH: 28 },
+  OTHER: { gap: 10, cols: 5, topPad: 27, rowStep: 72, endPad: 66, x: 13, colStep: 63, well: 44, icon: 40, med: 14, labelY: 60 },
+  // species rarity chips (Art's RARITY: fill, ring, ink)
+  RARITY: {
+    common: { fill: '#ece0c8', fill2: '#d4c8b0', ring: '#8a6e48', ink: '#3b2f1e' },
+    rare: { fill: '#bae2f0', fill2: '#a2cad8', ring: '#2882aa', ink: '#0a4a73' },
+    super: { fill: '#ffe696', fill2: '#e7ce7e', ring: '#c49428', ink: '#6a4a00' },
+  },
+  // the proportion bar and the grade names use the Fish Book's colours: JOURNAL.GRADE_STYLE
+  SITE_NAMES: {},                                  // overrides of FISH_FOOD.SITES names (none: the species' site name as the Fish Book shows it)
+  TEXT: {
+    title: 'Fishing Stringer', sub: '{s} species\u00a0 ·\u00a0 {n} fish hanging\u00a0 ·\u00a0 no limit', plaque: 'On the stringer\u00a0 ·\u00a0 {n} fish', fish: '{n} fish',
+    bySize: 'By size', bySizeSub: 'How many of each size are hanging', rarer: 'Bigger fish are rarer. Colossal is very hard to get.',
+    records: 'Records and world rank', recordsSub: 'Weight lives in the Fish Book and on the catch card.', openBook: 'Open in Fish Book',
+    other: 'Other fish on the stringer', detailSub: '{site}\u00a0 ·\u00a0 {n} on the stringer', close: 'Close', back: 'Back',
+  },
+};
+/* ---------- THE STRINGER MENU (Art's Fishing Stringer v2 sheet, Dominic 4 Dec 2026 t1051u; no Food Pouch, the views start right under the header).
+   A leather overlay under the game's top bar. The LIST: header card (species, fish hanging, close), the "On the stringer" plaque, one cream card per species on the stringer (its art, rarity chip,
+   site, fish count, and the five grade tiles Small / Medium / Large / Trophy / Colossal with a count medallion; a grade with none is dimmed). Tap a species -> the SELECTED FISH view: back button,
+   hero art + rarity chip, "By size" tiles + the proportion bar, "Open in Fish Book" (the Journal's entry for it), and the other species on the stringer (tap one to switch).
+   Data: FishFood (src/fish_food.js): the stringer = raw catches, a grouped away-batch stack counts its n. Numbers + words: STRINGER_MENU (src/stringer_menu_data.js).
+   Opened from the backpack's Stringer item (FishGear) and the fishing HUD's Stringer chip. API: StringerMenu.open(sp?), close(), draw(), pick(sp), get state. ---------- */
+const STRINGER_CSS = (() => { const M = STRINGER_MENU, P = M.PANEL, R = M.ROW, MD = M.MED, H = M.HERO, SZ = M.SIZE, RC = M.REC, O = M.OTHER, SER = 'Georgia,Gelasio,"Iowan Old Style",serif', SAN = '"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
+  const rar = Object.entries(M.RARITY).map(([k, r]) => `#strMenu .rc.r-${k}{background:linear-gradient(${r.fill},${r.fill2});color:${r.ink};box-shadow:0 .5px 1px rgba(0,0,0,.27),0 0 0 .5px ${r.ring}}`).join('\n');
+  const gp = Object.entries(JOURNAL.GRADE_STYLE).map(([g, s]) => `#strMenu .gb i.g-${g}{background:linear-gradient(${s.fill},${s.fill2});color:${s.ink}}`).join('\n');
+  return `
+#strMenu{position:fixed;left:0;right:0;bottom:0;z-index:76;display:none;-webkit-user-select:none;user-select:none;color:#33200f;font:13px ${SAN};font-variant-numeric:lining-nums}
+#strMenu.on{display:block}
+#strMenu .dim{position:absolute;inset:0;background:rgba(8,12,20,.66)}
+#strMenu .pn{position:absolute;left:${P.side}px;right:${P.side}px;max-width:${P.max}px;margin:0 auto;bottom:-${P.under}px;top:${M.TOP_GAP}px;border-radius:14px 14px 0 0;overflow:hidden}
+#strMenu .pn::before{content:'';position:absolute;inset:0;background:#844e24}
+#strMenu .pn::after{content:'';position:absolute;inset:0;border:24px solid transparent;border-image:url(assets/ui/kit_leather.webp) 62 fill / 24px stretch;pointer-events:none}
+#strMenu .sc{position:absolute;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:${P.pad}px ${P.pad}px ${P.under + 24}px;box-sizing:border-box}
+#strMenu button{font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;touch-action:manipulation}
+#strMenu .card{position:relative;border-radius:8px;background:linear-gradient(#fcf4e2,#f4e8ce);box-shadow:0 1.5px 3px rgba(0,0,0,.31),0 0 0 .5px #b49664,inset 0 1px 0 rgba(255,255,255,.31)}
+#strMenu .hd{position:relative;height:${M.HEAD_H}px;border-radius:9px;background:linear-gradient(#faf0da,#ecdcbe)}
+#strMenu .hd h2{position:absolute;left:12px;top:5px;margin:0;font:700 18px/24px ${SER};color:#33200f;white-space:nowrap}
+#strMenu .hd .sub{position:absolute;left:12px;top:25px;font:400 11.5px/16px ${SAN};color:#5a3c20;white-space:nowrap}
+#strMenu .hd.bk h2,#strMenu .hd.bk .sub{left:44px}
+#strMenu .hd .x{min-width:0;min-height:0;position:absolute;top:15px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 46%,#f7ead0 0 37%,#6e4a1c 40%,#f0cd82 48%,#c99a46 70%,#8a5c22 90%,#5e3c14 100%);box-shadow:0 3px 0 #2a1808,0 5px 6px rgba(0,0,0,.4);color:#3a2412;font:700 20px/24px ${SER};text-align:center}
+#strMenu .hd .x.cl{right:10px;top:11px}#strMenu .hd .x.bk{left:10px}
+#strMenu .hd .x.cl::before,#strMenu .hd .x.cl::after{content:'';position:absolute;left:50%;top:50%;width:11px;height:1.6px;margin:-.8px 0 0 -5.5px;border-radius:1px;background:#3a2412;transform:rotate(45deg)}#strMenu .hd .x.cl::after{transform:rotate(-45deg)}
+#strMenu .pl{display:block;width:max-content;height:${M.PLAQUE.h}px;margin-top:${M.PLAQUE.gap}px;padding:0 ${M.PLAQUE.padX}px;border-radius:${M.PLAQUE.h / 2}px;background:linear-gradient(#fbf1d8,#ecd9ae);box-shadow:0 1px 2px rgba(0,0,0,.3),0 0 0 .75px #966e3c;font:700 12px/${M.PLAQUE.h}px ${SER};color:#33200f;white-space:nowrap}
+#strMenu .rw{position:relative;display:block;width:100%;height:${R.h}px;margin-top:${R.gap}px;border-radius:8px;background:linear-gradient(#faf2de,#f0e2c8);box-shadow:0 1.5px 3px rgba(0,0,0,.31),0 0 0 .5px #beA06e,inset 0 1px 0 rgba(255,255,255,.31)}
+#strMenu .pl+.rw{margin-top:7px}
+#strMenu .rw .ic{position:absolute;left:${R.iconX}px;top:${R.iconY}px;width:${R.icon}px;height:${R.icon}px;object-fit:contain}
+#strMenu .rw .nr{position:absolute;left:${R.nameX}px;top:${R.nameY}px;transform:translateY(-50%);display:flex;align-items:center;gap:${R.chipGap}px;white-space:nowrap}
+#strMenu .rw .nm{font:700 15px/18px ${SER};color:#33200f}
+#strMenu .rw .st{position:absolute;left:${R.nameX}px;top:${R.siteY}px;transform:translateY(-50%);font:400 11px/14px ${SAN};color:#5a3c20;white-space:nowrap}
+#strMenu .rw .ct{position:absolute;right:${R.countR}px;top:${R.nameY}px;transform:translateY(-50%);font:700 13px/16px ${SER};color:#33200f;white-space:nowrap}
+#strMenu .rc{display:inline-block;font-style:normal;height:${R.chipH}px;padding:0 4.5px;border-radius:${R.chipH / 2}px;font:700 10px/${R.chipH}px ${SAN};white-space:nowrap}
+${rar}
+#strMenu .rw .tg{top:${R.tileY}px}
+#strMenu .tg{position:absolute;width:${R.tileW}px;height:${R.tileH}px}
+#strMenu .tg img{display:block;width:${R.tileW}px;height:${R.tileH}px}
+#strMenu .tg.z img{filter:${M.DIM}}
+#strMenu .md{position:absolute;box-sizing:border-box;width:${MD.d}px;height:${MD.d}px;margin:${MD.pad}px;border-radius:50%;background:#deaa54;box-shadow:0 1px 1.5px rgba(0,0,0,.4),0 0 0 .5px #3a220c;font:700 ${MD.font}px/${MD.d}px ${SER};color:#34200c;text-align:center;white-space:nowrap}
+#strMenu .md::before{content:'';position:absolute;inset:1.5px;border-radius:50%;background:#fcf4e0;z-index:-1}
+#strMenu .md{z-index:1}
+#strMenu .md.n2{font-size:${MD.font2}px}
+#strMenu .tg.z .md{background:#96826a;color:#786f64}#strMenu .tg.z .md::before{background:#cec8bc}
+#strMenu .tg .md{left:${R.medX}px;top:0}
+/* the selected fish */
+#strMenu .hero{position:relative;height:${H.h}px;margin-top:${H.gap}px;border-radius:7px;background:radial-gradient(374px 161px at 50% 40%,#382412,#140c08);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2.5px #c8963c,0 0 0 3.5px #4e2d12,0 1px 0 3.5px rgba(255,222,170,.28),0 0 11px 2px rgba(200,150,50,.59)}
+#strMenu .hero .art{position:absolute;left:50%;top:${H.artTop}px;width:${H.art}px;height:${H.art}px;margin-left:-${H.art / 2}px;object-fit:contain}
+#strMenu .hero .rc{position:absolute;left:${H.chipX}px;top:${H.chipY}px;height:${H.chipH}px;line-height:${H.chipH}px}
+#strMenu .bs{height:${SZ.h}px;margin-top:${SZ.gap}px}
+#strMenu .sec h3{position:absolute;left:12px;top:5px;margin:0;font:700 14px/20px ${SER};color:#33200f;white-space:nowrap}
+#strMenu .sec .s{position:absolute;left:12px;top:21px;font:400 11px/14px ${SAN};color:#5a3c20;white-space:nowrap}
+#strMenu .bs .tg{top:${SZ.tileY}px}
+#strMenu .gb{position:absolute;left:${SZ.barX}px;top:${SZ.barY}px;width:${SZ.barW}px;height:${SZ.barH}px;border-radius:${SZ.barH / 2}px;overflow:hidden;background:rgba(60,40,16,.24);display:flex}
+#strMenu .gb i{display:block;flex:none;height:100%;font:700 11.5px/${SZ.barH}px ${SAN};text-align:center;font-style:normal;box-shadow:inset 1px 0 0 rgba(255,255,255,.47)}#strMenu .gb i:first-child{box-shadow:none}
+${gp}
+#strMenu .bs .nt{position:absolute;left:12px;top:${SZ.noteY}px;font:500 11px/14px ${SAN};color:#33200f;white-space:nowrap}
+#strMenu .rec{height:${RC.h}px;margin-top:${RC.gap}px}
+#strMenu .rec h3{top:0}
+#strMenu .rec .s{top:22px}
+#strMenu .gh{position:absolute;left:${RC.btnX}px;top:${RC.btnY}px;width:${RC.btnW}px;height:${RC.btnH}px;border-radius:7px;background:linear-gradient(#fcf4e2,#ecdcbe);box-shadow:0 1px 1.5px rgba(0,0,0,.31),0 0 0 1px #8a6234;font:700 13px/${RC.btnH}px ${SER};color:#33200f;text-align:center;white-space:nowrap}
+#strMenu .ot{margin-top:${O.gap}px}
+#strMenu .ot h3{top:0;font-size:13px}
+#strMenu .og{position:absolute;width:${O.colStep}px;height:70px;text-align:center}
+#strMenu .og .wl{position:absolute;left:${(O.colStep - O.well) / 2 - 9}px;top:0;box-sizing:border-box;width:${O.well}px;height:${O.well}px;border-radius:7px;background:radial-gradient(60px 60px at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 2px 4px rgba(0,0,0,.65),0 0 0 1.5px #a76d33,0 0 0 2.5px #4e2d12}
+#strMenu .og .wl img{position:absolute;left:2px;top:2px;width:${O.icon}px;height:${O.icon}px;object-fit:contain}
+#strMenu .og .md{width:${O.med}px;height:${O.med}px;margin:0;left:${O.well - O.med + 6 - (O.colStep - O.well) / 2 + (O.colStep - O.well) / 2}px;top:-5px;font-size:11px;line-height:${O.med}px}
+#strMenu .og .lb{position:absolute;left:-12px;right:-12px;top:${O.labelY - 5}px;transform:translateY(-50%);font:600 10.5px/13px ${SAN};color:#33200f;white-space:nowrap;text-align:center}
+`; })();
+const StringerMenu = (() => {
+  const M = STRINGER_MENU, X = M.TEXT, R = M.ROW, O = M.OTHER, FF = () => (typeof FishFood !== 'undefined' ? FishFood : null);
+  const P = { on: false, sp: null }; let el = null;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = (t, o) => String(t).replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
+  const fire = (why) => { try { window.dispatchEvent(new CustomEvent('hd:stringer', { detail: { why, sp: P.sp } })); } catch (e) {} };
+  function css() { if (typeof document === 'undefined' || document.getElementById('strCss')) return; const s = document.createElement('style'); s.id = 'strCss'; s.textContent = STRINGER_CSS; document.head.appendChild(s); }
+  const art = (stem, cls) => `<img class="${cls || ''}" src="${M.ART}${stem}@3x.png" srcset="${M.ART}${stem}@1x.png 1x, ${M.ART}${stem}@2x.png 2x, ${M.ART}${stem}@3x.png 3x" alt="" draggable="false" decoding="async">`;
+  const tileImg = (sp, g) => `<img src="${M.ART}fishgrade_${sp}_${g}@3x.webp" srcset="${M.ART}fishgrade_${sp}_${g}@2x.webp 2x, ${M.ART}fishgrade_${sp}_${g}@3x.webp 3x" alt="" draggable="false" decoding="async">`;
+  const nOf = (q) => Math.max(1, Math.floor(+q.n || 1));
+  // ---- data: the species on the stringer (FishFood.groups order = the species table), and one species' count per grade
+  const gradeIds = () => FISH_FOOD.GRADES.map((g) => g.id), gradeName = (g) => (FISH_FOOD.GRADES.find((x) => x.id === g) || {}).name || g;
+  function groups() { const F = FF(); return F ? F.groups() : []; }
+  function counts(sp) { const F = FF(), c = {}; for (const g of gradeIds()) c[g] = 0; if (F) for (const q of F.list(sp)) if (c[q.g] != null) c[q.g] += nOf(q); return gradeIds().map((g) => c[g]); }
+  const siteName = (sp) => { const F = FF(), d = F && F.SP[sp], s = d && FISH_FOOD.SITES[d.site]; return s ? (M.SITE_NAMES[s.site] || (typeof JOURNAL !== 'undefined' && JOURNAL.SITE_NAMES[s.site]) || s.name) : ''; };
+  const rarityOf = (sp) => { const F = FF(), d = F && F.SP[sp]; return d && FISH_FOOD.RARITY[d.rarity] ? d.rarity : 'common'; };
+  const rarName = (sp) => FISH_FOOD.RARITY[rarityOf(sp)].short;
+  // ---- parts
+  const med = (n, cls) => `<b class="md${n >= 10 ? ' n2' : ''}${cls ? ' ' + cls : ''}">${n}</b>`;
+  const tiles = (sp, cn) => gradeIds().map((g, i) => `<span class="tg${cn[i] ? '' : ' z'}" style="left:${R.tileX + i * R.tileW}px">${tileImg(sp, g)}${med(cn[i])}</span>`).join('');
+  const header = (title, sub, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button class="x bk" data-st="back" aria-label="${X.back}">‹</button>` : `<button class="x cl" data-st="close" aria-label="${X.close}"></button>`}<h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>`;
+  function listHTML() { const G = groups(), n = G.reduce((a, g) => a + g.n, 0);
+    const rows = G.map((g) => { const cn = counts(g.sp), nm = g.name;
+      return `<button class="rw" data-st="sp" data-sp="${g.sp}">${art(`fish_${g.sp}`, 'ic')}<span class="nr"><b class="nm">${esc(nm)}</b><i class="rc r-${rarityOf(g.sp)}">${esc(rarName(g.sp))}</i></span><span class="st">${esc(siteName(g.sp))}</span><span class="ct">${fmt(X.fish, { n: g.n })}</span>${tiles(g.sp, cn)}</button>`; }).join('');
+    return `${header(X.title, fmt(X.sub, { s: G.length, n }))}<div class="pl">${fmt(X.plaque, { n })}</div>${rows}`; }
+  function barHTML(cn) { const tot = Math.max(1, cn.reduce((a, v) => a + v, 0)), W = M.SIZE.barW; let used = 0; const segs = gradeIds().map((g, i) => ({ g, c: cn[i] })).filter((s) => s.c);
+    return segs.map((s, i) => { const w = i === segs.length - 1 ? W - used : Math.round(W * s.c / tot); used += w; return `<i class="g-${s.g}" style="width:${w}px">${s.c}</i>`; }).join(''); }
+  function detailHTML(sp) { const F = FF(), d = F.SP[sp], cn = counts(sp), n = cn.reduce((a, v) => a + v, 0), others = groups().filter((g) => g.sp !== sp);
+    const rows = Math.ceil(others.length / O.cols), oh = O.topPad + (rows - 1) * O.rowStep + O.endPad;
+    const og = others.map((g, k) => { const r = Math.floor(k / O.cols), c = k % O.cols; return `<button class="og" data-st="sp" data-sp="${g.sp}" style="left:${O.x + c * O.colStep}px;top:${O.topPad + r * O.rowStep}px"><span class="wl">${art(`fish_${g.sp}`)}</span>${med(g.n)}<span class="lb">${esc(g.name)}</span></button>`; }).join('');
+    return `${header(d.name, fmt(X.detailSub, { site: siteName(sp), n }), true)}`
+      + `<div class="hero">${art(`fish_${sp}_big`, 'art')}<i class="rc r-${rarityOf(sp)}">${esc(rarName(sp))}</i></div>`
+      + `<div class="card sec bs"><h3>${X.bySize}</h3><div class="s">${X.bySizeSub}</div>${tiles(sp, cn)}<div class="gb">${barHTML(cn)}</div><div class="nt">${X.rarer}</div></div>`
+      + `<div class="card sec rec"><h3>${X.records}</h3><div class="s">${X.recordsSub}</div><button class="gh" data-st="book" data-sp="${sp}">${X.openBook}</button></div>`
+      + (others.length ? `<div class="card sec ot" style="height:${oh}px"><h3>${X.other}</h3>${og}</div>` : ''); }
+  function html() { const F = FF(); if (!F) return ''; if (P.sp && F.SP[P.sp] && counts(P.sp).some((c) => c)) return detailHTML(P.sp); P.sp = null; return listHTML(); }
+  // ---- the overlay
+  function build() { css(); if (el && el.isConnected) return el; el = document.createElement('div'); el.id = 'strMenu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', X.title);
+    el.innerHTML = '<div class="dim" data-st="close"></div><div class="pn"><div class="sc"></div></div>'; document.body.appendChild(el);
+    el.addEventListener('click', onClick); return el; }
+  function place() { const t = document.getElementById('top'), top = t ? Math.round(t.getBoundingClientRect().bottom) : 53; el.style.top = top + 'px'; }
+  function draw() { if (!P.on || !el) return; const sc = el.querySelector('.sc'), y = sc.scrollTop; sc.innerHTML = html(); sc.scrollTop = y; }
+  function open(sp) { if (typeof document === 'undefined') return false; build(); P.on = true; P.sp = sp && FF() && FF().SP[sp] ? sp : null; place(); el.classList.add('on'); el.querySelector('.sc').scrollTop = 0; draw(); fire('open'); return true; }
+  function close() { if (!P.on) return false; P.on = false; P.sp = null; if (el) { el.classList.remove('on'); el.querySelector('.sc').innerHTML = ''; } fire('close'); return true; }
+  function pick(sp) { P.sp = sp || null; draw(); if (el) el.querySelector('.sc').scrollTop = 0; fire('page'); }
+  function onClick(e) { const t = e.target.closest('[data-st]'); if (!t) return; e.stopPropagation(); const a = t.dataset.st;
+    if (a === 'close') return close(); if (a === 'back') return pick(null); if (a === 'sp') return pick(t.dataset.sp);
+    if (a === 'book') { const sp = t.dataset.sp; close(); if (typeof Journal !== 'undefined' && typeof setTab === 'function') { Journal.entry(sp); setTab('beasts'); } } }
+  if (FF() && FF().on) FF().on((ev) => { if (ev === 'catch' || ev === 'process' || ev === 'cook') draw(); });
+  return { open, close, draw, pick, html, counts, get state() { return P; }, get el() { return el; } };
 })();
 /* ---------- DOCK_SPOTS_CFG (GD-118, Dominic 4 Dec t1047u: "When in a designated fishing area (on the docks for hollow) have pulsing areas off the edge of the dock appear
    once you're on the dock that you can tap on to walk to and engage in fishing"). Data only; src/dock_spots.js draws them. Generic per fishing site: a site with a
