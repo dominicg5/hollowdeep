@@ -30,6 +30,7 @@ const Beasts = (() => {
   const bondRow = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.clean(q) : { bond: 0 }); // Tether Bond fields of a row (src/beasts/bond.js): bond XP, today's feed ledger, a pet's name
   const bondFlush = () => { try { if (typeof BeastBond !== 'undefined' && has()) BeastBond.accrue(Date.now()); } catch (e) {} }; // pay the idle Bond earned so far before an assignment changes
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
+    if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(s); // scale v1 Bond XP (10x) before bondRow clamps to the new max
     const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
     const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push(Object.assign({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }, bondRow(q))); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
@@ -45,7 +46,7 @@ const Beasts = (() => {
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
     return s; }
-  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
+  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); else if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(S); return S.beasts; };
 
   // ---- the roster ----
   const owned = () => st().owned.slice();
