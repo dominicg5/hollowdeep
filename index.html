@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='7429beea';
+<script>window.HD_BUILD='2eceac36';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 7429beea</div>
-<script src="assets/vendor/three.min.js?v=7429beea"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2eceac36</div>
+<script src="assets/vendor/three.min.js?v=2eceac36"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -24480,11 +24480,14 @@ const FishFood = (() => {
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
-    const have = Object.keys(f.cooked).map(Number).filter((k) => int(f.cooked[k][rarity]) > 0).sort((a, c) => c - a), tier = o.tier != null ? o.tier : have[0];
-    if (tier == null || bookHave(f.cooked, rarity, tier) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    const pool = o.pool && typeof o.pool.have === 'function' && typeof o.pool.take === 'function' ? o.pool : null; // another cooked pool (the Tether slots' vault meals): o.tier names the meal's tier
+    const have = Object.keys(f.cooked).map(Number).filter((k) => int(f.cooked[k][rarity]) > 0).sort((a, c) => c - a), tier = o.tier != null ? o.tier : (pool ? null : have[0]);
+    if (pool && tier == null) return { ok: false, why: 'bad' };
+    if (tier == null || (pool ? int(pool.have()) : bookHave(f.cooked, rarity, tier)) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
+    if (pool && !pool.take()) return { ok: false, why: 'empty' };
     const amt = Math.round(hpOf(tier, rarity) * (1 + C.FULL_BELLY.per * belly())), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got }; fire('eat', res); return res;
+    if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };

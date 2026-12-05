@@ -206,11 +206,14 @@ const FishFood = (() => {
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
-    const have = Object.keys(f.cooked).map(Number).filter((k) => int(f.cooked[k][rarity]) > 0).sort((a, c) => c - a), tier = o.tier != null ? o.tier : have[0];
-    if (tier == null || bookHave(f.cooked, rarity, tier) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    const pool = o.pool && typeof o.pool.have === 'function' && typeof o.pool.take === 'function' ? o.pool : null; // another cooked pool (the Tether slots' vault meals): o.tier names the meal's tier
+    const have = Object.keys(f.cooked).map(Number).filter((k) => int(f.cooked[k][rarity]) > 0).sort((a, c) => c - a), tier = o.tier != null ? o.tier : (pool ? null : have[0]);
+    if (pool && tier == null) return { ok: false, why: 'bad' };
+    if (tier == null || (pool ? int(pool.have()) : bookHave(f.cooked, rarity, tier)) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
+    if (pool && !pool.take()) return { ok: false, why: 'empty' };
     const amt = Math.round(hpOf(tier, rarity) * (1 + C.FULL_BELLY.per * belly())), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got }; fire('eat', res); return res;
+    if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
