@@ -14,6 +14,9 @@ const OWNER_GRANT = {
     // legacy (5 Dec, Dominic: "where the hell is my level 20 and 2 beasts"): his phone was never marked as the owner device, so the owner-only grant never ran. An auto row with `legacy`
     // is also given, on a normal load with no link, to an EXISTING save: one made before `legacy.before` (S.created; a save with no stamp is older still). A save made after that gets nothing.
     'combat20,tetherbeasts': { id: 'combat20,tetherbeasts', beasts: ['pebblepuff', 'galehare'], combatLevel: 20, raiseOnly: true, auto: true, legacy: { before: Date.parse('2026-12-04T11:00:00-06:00') } },
+    // (4 Dec, Dominic t1049u: "give my account the first 3 rods starting with bronze, along with the same for swords (2 of each), and the pickaxes in my vault")
+    // Bronze + the next two tiers (ROD_CFG.ORDER, Craft's TIERS for swords and pickaxes), 2 of each, ADDED to the Ledge Vault (nothing replaced). Same one-time legacy pattern as above.
+    'vaulttools': { id: 'vaulttools', vault: { tiers: 3, from: 'bronze', n: 2, kinds: ['rod', 'sword', 'pick'] }, auto: true, legacy: { before: Date.parse('2026-12-04T18:00:00-06:00') } },
   },
   TEXT: { owner: 'Owner grant: ', legacy: 'Your promised grant: ' },
 };
@@ -24,6 +27,11 @@ const OwnerGrant = (() => {
   const lookup = (raw) => G.TABLE[keyOf(raw)] || G.TABLE[raw] || null;
   // an existing save, for a row with `legacy`: made before the cutoff (no S.created at all = an old save)
   const legacyOk = (s, row) => !!(row && row.legacy && s && (s.created == null || s.created < row.legacy.before));
+  // a row's vault items: [[id, n], ...] (rods from ROD_CFG.ORDER, swords and pickaxes from Craft's TIERS, starting at `from`)
+  function vaultList(row) { const V = row && row.vault; if (!V || typeof Craft === 'undefined') return []; const out = [];
+    const tiersOf = (k) => (k === 'rod' ? (typeof ROD_CFG !== 'undefined' ? ROD_CFG.ORDER : []) : Craft.TIERS.map((q) => q[0])), pre = { rod: 'tool:rod_', sword: 'tool:sword_', pick: 'tool:pick_' };
+    for (const k of V.kinds) { const T = tiersOf(k), i = T.indexOf(V.from); if (i < 0) continue; for (const g of T.slice(i, i + V.tiers)) if (Craft.ITEMS[pre[k] + g]) out.push([pre[k] + g, V.n]); }
+    return out; }
   // opts.auto: the automatic pass at load (owner devices, and existing saves for `legacy` rows). A ?grant= link still needs the owner flag.
   function apply(raw, opts) {
     const row = lookup(raw); if (!row) return { ok: false, why: 'unknown' };
@@ -33,7 +41,8 @@ const OwnerGrant = (() => {
     if (typeof Combat !== 'undefined' && Combat.migrate) Combat.migrate(s);
     if (typeof Beasts !== 'undefined' && Beasts.migrate) Beasts.migrate(s);
     const f = flags(s); if (!f) return { ok: false, why: 'no-save' }; if (f[row.id]) return { ok: false, why: 'done', id: row.id };
-    if (row.combatLevel != null && typeof Combat === 'undefined') return { ok: false, why: 'no-combat' }; /* check first: nothing is added unless the whole row can apply, so a retry cannot stack beasts */
+    if (row.combatLevel != null && typeof Combat === 'undefined') return { ok: false, why: 'no-combat' };
+    const vl = vaultList(row); if (row.vault && (!vl.length || !Craft.addAll('vault', vl))) return { ok: false, why: 'vault' }; /* all or nothing: a full vault adds nothing and leaves the flag unset (it retries next load) */ /* check first: nothing is added unless the whole row can apply, so a retry cannot stack beasts */
     let beast = null; const ids = (row.beasts || []).concat(row.beast ? [row.beast] : []), got = [];
     if (ids.length) { if (typeof Beasts === 'undefined') return { ok: false, why: 'no-beasts' }; for (const id of ids) { const b = Beasts.add(id, { source: 'owner-grant' }); if (!b) return { ok: false, why: 'beast' }; got.push(b); } beast = got[0]; }
     if (row.combatLevel != null) { if (typeof Combat === 'undefined') return { ok: false, why: 'no-combat' }; if (!row.raiseOnly || Combat.level(s) < row.combatLevel) Combat.setLevel(row.combatLevel, s); }
@@ -43,9 +52,10 @@ const OwnerGrant = (() => {
       const bits = [];
       if (typeof Beasts !== 'undefined') ids.forEach((id) => bits.push(Beasts.name(id) || id));
       if (row.combatLevel != null) bits.push('Combat level ' + row.combatLevel);
+      for (const [id, n] of vl) bits.push(n + ' ' + ((Craft.ITEMS[id] || {}).name || id));
       if (bits.length) toast((legacy ? G.TEXT.legacy : G.TEXT.owner) + bits.join(' + '));
     }
-    return { ok: true, id: row.id, uid: beast && beast.uid, uids: got.map((b) => b.uid), beast: row.beast || ids[0], beasts: ids, combatLevel: row.combatLevel };
+    return { ok: true, id: row.id, uid: beast && beast.uid, uids: got.map((b) => b.uid), beast: row.beast || ids[0], beasts: ids, combatLevel: row.combatLevel, vault: vl };
   }
   function strip() {
     try {
@@ -76,5 +86,5 @@ const OwnerGrant = (() => {
     return pending;
   }
   boot();
-  return { CFG: G, apply, lookup, pending };
+  return { CFG: G, apply, lookup, pending, vaultList };
 })();
