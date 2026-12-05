@@ -115,27 +115,33 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     try { const D = FishDocks.list(); if (D && D.length) { const q = FishDocks.world(D[0], 22, 0); dock = FishDocks.deckAt(q[0], q[2]) != null ? Fishing.where(q[0], q[2]) : 'nodeck'; } } catch (e) { dock = 'err ' + e.message; } return { w, far, dock }; });
   ok(W.w && W.w.site === 'hushwood' && !W.far && (W.dock === 'skip' || (W.dock && W.dock.site === 'hollow_docks' && W.dock.dock === 0)), 'where(): a Hushwood lip spot is Hushwood; open ground is none; a Hollow dock deck fishes hollow_docks ' + JSON.stringify(W.dock));
 
-  // ---- catch reveal (Art's clips, FISH_REVEAL_CFG): active catches only; never a wrong baked number; muted + playsinline; only the shown fish loads; intro then loop until tapped
-  const Rv = await p.evaluate(async () => { const C = FISH_REVEAL_CFG, ff = {}; for (const r of FISH_FOOD.FISH) ff[r[0]] = r[3];
-    const rows = C.SAMPLE.length === 24 && FishFood.ids.every((k) => !!FishReveal.sample(k)) && C.SAMPLE.every((r) => ff[r[0]] === r[1]);
-    const heads = await Promise.all(C.SAMPLE.flatMap((r) => { const u = FishReveal.src(r[0]); return [u.intro, u.loop].map((x) => fetch(x, { method: 'HEAD' }).then((q) => q.ok && /mp4/.test(q.headers.get('content-type') || '')).catch(() => false)); }));
+  // ---- catch reveal (Art's clean clips v1.3 + card layers + live text, FISH_REVEAL_CFG): every active catch reveals with its own name / grade / rarity / weight; idle never; muted + playsinline; only the shown fish loads; intro then loop until tapped
+  const Rv = await p.evaluate(async () => { const C = FISH_REVEAL_CFG;
+    const rows = C.FISH.length === 24 && FishFood.ids.length === 24 && FishFood.ids.every((k) => C.FISH.includes(k));
+    const heads = await Promise.all(C.FISH.flatMap((sp) => { const u = FishReveal.src(sp); return [u.intro, u.loop].map((x) => fetch(x, { method: 'HEAD' }).then((q) => q.ok && /mp4/.test(q.headers.get('content-type') || '')).catch(() => false)); }));
+    const lay = Object.keys(C.POS), imgs = await Promise.all(lay.flatMap((n) => [2, 3].map((k) => fetch(C.LAYER.replace('{n}', n).replace('{k}', k)).then((q) => q.ok).catch(() => false))));
+    const fonts = await Promise.all(C.FONTS.map(([, u]) => fetch(u).then((q) => q.ok).catch(() => false)));
     const H = { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 };
-    const can = [FishReveal.canShow(H).ok, FishReveal.canShow(Object.assign({}, H, { w: 89.3 })).why, FishReveal.canShow(Object.assign({}, H, { g: 'trophy' })).why, FishReveal.canShow({ sp: 'nope' }).why];
+    const can = [FishReveal.canShow(H).ok, FishReveal.canShow(Object.assign({}, H, { w: 12.345, g: 'trophy', r: 'common' })).ok, FishReveal.canShow({ sp: 'nope' }).why];
+    const cd = [FishReveal.card(H), FishReveal.card({ sp: 'pipwing', r: 'common', g: 'small', w: 1.2345, max: true })];
     window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: H, mode: 'idle' } })); const idleOpen = !!document.getElementById('fishReveal');
-    S.skills.fishing = Skills.xpToReach(5); const real = Fishing.castOne('hollow_docks', { mode: 'active', noXp: true }), realWhy = FishReveal.canShow(real.fish).why, realOpen = !!FishReveal.open();
-    return { rows, files: heads.filter(Boolean).length, can, idleOpen, realWhy, realOpen }; });
-  ok(Rv.rows && Rv.files === 48, 'reveal data: 24 fish, rarity as FISH_FOOD, all 48 clips served as video/mp4 (' + Rv.files + ')');
-  ok(Rv.can[0] === true && Rv.can[1] === 'baked' && Rv.can[2] === 'baked' && Rv.can[3] === 'noclip' && !Rv.idleOpen && !Rv.realOpen && (Rv.realWhy === 'baked' || Rv.realWhy === undefined),
-    "the baked card text guard: only Art's exact card catch reveals (89.2 lb Colossal Super Heartfin); 89.3 lb or another grade lands silently; idle catches never reveal " + JSON.stringify(Rv));
+    S.skills.fishing = Skills.xpToReach(5); const real = Fishing.castOne('hollow_docks', { mode: 'active', noXp: true }), realOpen = FishReveal.open(), realSp = real.fish.sp; FishReveal.close('test');
+    return { rows, files: heads.filter(Boolean).length, imgs: imgs.filter(Boolean).length, nimg: lay.length * 2, fonts: fonts.every(Boolean), can, cd, idleOpen, realOk: !!realOpen && realOpen.sp === realSp }; });
+  ok(Rv.rows && Rv.files === 48 && Rv.imgs === Rv.nimg && Rv.fonts, 'reveal data: 24 fish = FishFood.ids, all 48 clips served as video/mp4, every card layer @2x/@3x and both fonts served (' + Rv.files + ', ' + Rv.imgs + '/' + Rv.nimg + ')');
+  const c0 = Rv.cd[0], c1 = Rv.cd[1];
+  ok(Rv.can[0] === true && Rv.can[1] === true && Rv.can[2] === 'noclip' && !Rv.idleOpen && Rv.realOk && c0.name === 'Heartfin' && c0.weight === '89.2' && c0.dec === 1 && c0.layers.join() === 'colossal_rays,new_catch,badge_colossal,plate_super,pill_super,divider,tap_to_continue' && !c0.max
+    && c1.weight === '1.23' && c1.dec === 2 && c1.layers.join() === 'new_catch,badge_small,plate_common,pill_common,divider,tap_to_continue,max_flag',
+    "live card: any grade / rarity / weight reveals (no baked guard); the card picks Art's layers by grade + rarity (rays on Colossal only, MAX flag on a species-max catch) and shows the real name and weight; idle catches never reveal; a real active catch reveals " + JSON.stringify(Rv.cd));
   await p.evaluate(() => { window.REV = []; window.addEventListener('hd:fishreveal', (e) => REV.push(e.detail.phase + ':' + (e.detail.why || ''))); window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 }, mode: 'active' } }));
     const el = document.getElementById('fishReveal'); el && el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
   const V0 = await p.evaluate(() => { const vs = [...document.querySelectorAll('video')]; return { open: !!document.getElementById('fishReveal'), n: vs.length, src: vs.map((v) => v.getAttribute('src')), attrs: vs.every((v) => v.muted && v.playsInline && v.hasAttribute('playsinline') && v.hasAttribute('webkit-playsinline') && v.hasAttribute('muted')), loop: vs.map((v) => v.loop) }; });
   ok(V0.open && V0.n === 2 && V0.src.every((u) => /fish_reveal\/heartfin\/reveal(_loop)?\.mp4/.test(u)) && V0.attrs && JSON.stringify(V0.loop) === '[true,false]', 'an active catch opens the reveal: 2 muted playsinline videos, both Heartfin (nothing else loads); a tap during the intro is ignored ' + JSON.stringify(V0.src));
   let looped = true; try { await p.waitForFunction(() => REV.includes('loop:'), null, { timeout: 60000 }); } catch (e) { looped = false; }
   await p.waitForTimeout(1200); // mid-loop (Art's still: a Colossal Heartfin mid-loop)
-  const V1 = await p.evaluate(() => { const [b, a] = [...document.querySelectorAll('#fishReveal video')]; return { a: { ended: a.ended, vis: a.style.visibility }, b: { paused: b.paused, t: b.currentTime, vis: b.style.visibility, w: b.videoWidth, h: b.videoHeight }, ev: REV.slice() }; });
+  const V1 = await p.evaluate(() => { const [b, a] = [...document.querySelectorAll('#fishReveal video')], cv = document.querySelector('#fishReveal canvas.frCard'), x = cv && cv.getContext('2d'), k = cv ? cv.width / 540 : 1,
+      px = (X, Y) => x.getImageData(Math.round(X * k), Math.round(Y * k), 1, 1).data[3], card = cv ? { ui: FishReveal.ui(), plate: px(90, 900), name: [...Array(40)].some((_, i) => px(150 + i * 6, 880) > 0), off: px(10, 400), tf: cv.style.transform === a.style.transform } : null; return { card, a: { ended: a.ended, vis: a.style.visibility }, b: { paused: b.paused, t: b.currentTime, vis: b.style.visibility, w: b.videoWidth, h: b.videoHeight }, ev: REV.slice() }; });
   if (process.env.SHOT && looped) await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 90 });
-  ok(looped && V1.a.ended && V1.a.vis === 'hidden' && !V1.b.paused && V1.b.t > 0 && V1.b.vis === 'visible' && V1.b.w === 540 && V1.b.h === 1120 && !V1.ev.some((x) => /fail/.test(x)), 'reveal.mp4 plays to its end, then reveal_loop.mp4 loops (540x1120, no autoplay failure) ' + JSON.stringify(V1));
+  ok(looped && V1.a.ended && V1.a.vis === 'hidden' && !V1.b.paused && V1.b.t > 0 && V1.b.vis === 'visible' && V1.b.w === 540 && V1.b.h === 1120 && !V1.ev.some((x) => /fail/.test(x)) && V1.card && V1.card.ui === 1 && V1.card.plate > 0 && V1.card.name && V1.card.off === 0 && V1.card.tf, 'reveal.mp4 plays to its end, then reveal_loop.mp4 loops (540x1120, no autoplay failure); the card canvas sits on the clip (same transform) with the plate and live name drawn ' + JSON.stringify(V1));
   const V2 = await p.evaluate(() => { document.getElementById('fishReveal').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); return { open: !!document.getElementById('fishReveal'), vids: document.querySelectorAll('video').length, ev: REV.slice() }; });
   ok(!V2.open && V2.vids === 0 && V2.ev.join(',') === 'intro:,loop:,close:tap', 'a tap after the intro closes it and drops both videos ' + V2.ev.join(','));
 
