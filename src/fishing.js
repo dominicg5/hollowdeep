@@ -23,10 +23,11 @@ const Fishing = (() => {
   function st() { if (!has()) return { v: C.V, lure: C.LURE_DEFAULT, last: null, skins: {}, wr: {} }; let f = S.fishing; if (!f || typeof f !== 'object' || Array.isArray(f)) f = S.fishing = { v: C.V, lure: C.LURE_DEFAULT };
     f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; f.skins = obj(f.skins); f.wr = obj(f.wr); if (f.last && !ROW[f.last]) f.last = null; if (f.last === undefined) f.last = null; return f; }
 
-  // ---- the rod hook: speed only. Without ROD_CFG (rods are not merged yet) every cast is a Twig x1.00. With it: the rod in her hand (S.rod), its speed
+  // ---- the rod hook: speed only, rods never gate a cast. Without ROD_CFG every cast is a Twig x1.00. With it (src/rods.js on main): the rod in her hand (S.rod), its speed;
+  // with no rod in hand she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
   function rod() {
     if (typeof ROD_CFG === 'undefined' || !ROD_CFG || !ROD_CFG.GRADES) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, stub: true };
-    const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: false, why: 'norod', grade: null, speed: 0 };
+    const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, bare: true };
     const G = ROD_CFG.GRADES[g]; return { ok: true, grade: g, speed: +(G.speed || C.ROD_SPEED[g] || 1) };
   }
   const FIXED = C.BEATS.reduce((a, b) => a + b[1], 0);
