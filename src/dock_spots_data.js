@@ -9,12 +9,13 @@ const DOCK_SPOTS_CFG = {
       dock: true, // spots belong to the dock she is on (FishDocks.list()[where().dock]); only that dock's spots show
       // height: DROP_M below the deck she stands on beside the spot (its plank height, FishDocks.localH at `stand`): the ring reads as just past the deck edge
       // (the cloud layer the casts land on is far below the decks; drawn there, a spot would show under the planks)
-      DROP_M: 0.8,
-      SPOTS: [
-        { id: 'end',     at: [30.5, 0],      stand: [26.2, 0] },     // off the main deck's far end
-        { id: 'left',    at: [23, -7.2],     stand: [23, -3.3] },    // off the main deck's left side
-        { id: 'lowend',  at: [30.8, 12.3], stand: [26.8, 12.3] },  // off the lower side deck's far end
-        { id: 'lowside', at: [24, 17.6],   stand: [24, 13.8] },    // off the lower side deck's outer side
+      DROP_M: 0.8, RING_LIFT: 0.08, // (the ring now lies RING_LIFT m above the plank at `stand`, so the follow camera sees it and the dock depth test only hides it behind a higher deck)
+      SPOTS: [ // `at` is ~1.8 m off a deck edge (near enough to be on screen from the normal follow camera); `stand` the plank beside it
+        { id: 'end',     at: [30, 0],     stand: [26.2, 0] },     // off the main deck's far end
+        { id: 'left',    at: [23, -6.4],  stand: [23, -3.3] },    // off the main deck's left side
+        { id: 'right',   at: [19.5, 6.6], stand: [19.5, 3.3] },   // off the main deck's right side (the stair side)
+        { id: 'lowend',  at: [30, 12.3],  stand: [26.8, 12.3] },  // off the lower side deck's far end
+        { id: 'lowside', at: [24, 17],    stand: [24, 13.8] },    // off the lower side deck's outer side
       ],
     },
   },
@@ -29,4 +30,18 @@ const DOCK_SPOTS_CFG = {
   Z: 5,                  // over the map canvas, under the fishing panel (#fishPaint is 6, #fishBar 20)
   EDGE_PX: 8,            // a spot this close to (or past) the screen edge is not drawn
   HIDE_WHEN: ['fishing'], // hidden while she is fishing there (Fishing.active().on) and while idle fishing
+  // fishing vantage (Art's fishing_vantage_v4_3_hushwood, approved by Dominic 4 Dec): while she fishes (Fishing.active(), any designated site) the follow camera eases into a high
+  // over-the-shoulder view from behind and above her, looking out and down over the cloud sea, her low on the left; Explore.vantage (src/explore.js) blends it over the follow camera and
+  // back out when fishing stops. Per site: `aim` 'dock' = look out along her dock's axis, 'face' = the way she faces when she starts. back / up (m from her feet), pitch (deg, down is
+  // negative), yawOff (deg, turns the view toward her right), side (m, the camera slides to her right so she sits left), fov (deg, vertical), ease (s). bobber: where the line lands, m out from her (fwd, right: the cloud sea
+  // is ~47 m under the decks, so it is far out, as FISHING_UI_CFG.DOCK_U) and `layer` = the CreviceMist layer whose top it sits on (or `drop` m below her feet).
+  // Matched from the painting: she is ~50% of the frame height, hat at 40% and boots at 88% of it, centre x 22%: a 40 deg lens ~3.5 m back and ~3.3 m up, pitched ~28 deg down.
+  VANTAGE: {
+    ease: 0.9,
+    default: { aim: 'face', back: 3.5, up: 3.3, pitch: -28, yawOff: -6, side: 0.9, fov: 40, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    sites: {
+      hollow_docks: { aim: 'face', back: 3.5, up: 3.3, pitch: -28, yawOff: -6, side: 0.9, fov: 40, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    },
+  },
+  HIDE_BEHIND: true, // a ring the dock's planks would cover (the camera's ray to it hits the dock first) is hidden, so rings never show through the planks
 };

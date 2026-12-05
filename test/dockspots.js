@@ -6,11 +6,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.SHOT ? 2 : 1 })).newPage();
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.SHOT || process.env.VSHOT ? 2 : 1 })).newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!window.HD_READY && typeof S !== 'undefined' && S && typeof Fishing !== 'undefined' && typeof DockSpots !== 'undefined' && typeof IdleCombat !== 'undefined', null, { timeout: 180000 });
-    await p.evaluate(() => { IdleCombat.hold(true); try { closeModalQuiet(); } catch (e) {} setTab('city'); });
+    await p.evaluate(() => { Equip.unequipPick(); Craft.add('bag', 'tool:rod_bronze', 1); Equip.equipRod('bronze'); FishReveal.show = () => ({ ok: false, why: 'test' }); /* (a catch card would cover the still) */ IdleCombat.hold(true); try { closeModalQuiet(); } catch (e) {} setTab('city'); });
     await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && typeof FishDocks !== 'undefined' && FishDocks.ensure(), null, { timeout: 400000 });
     const wait = (f, ms) => p.waitForFunction(f, null, { timeout: ms || 30000 }).then(() => true, () => false);
     // off the dock (the bank behind dock 0): no spots
@@ -32,13 +32,29 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(B.size.every((s) => s >= 44) && B.inside && B.text === '' && B.an.every((a) => /^dsRing:2\.6s$/.test(a)) && B.pe === 'none', 'spots: round tap targets >= 44 px (' + B.size + '), on screen, no text, a slow ring pulse (' + B.an[0] + '); the layer passes other taps through');
     if (process.env.SHOT) { await p.waitForTimeout(700); await p.screenshot({ path: process.env.SHOT, type: 'jpeg', quality: 88, timeout: 180000 }); }
     // a tap on one spot: she walks to the plank beside it, then fishing starts there (the existing flow); the spots hide while she fishes
-    const T = await p.evaluate(() => { const s = DockSpots.list()[0], el = document.querySelector(`#dockSpots .ds[data-id="${s.id}"]`), r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const T = await p.evaluate(() => { const s = DockSpots.list().find((q) => /:end$/.test(q.id)) || DockSpots.list()[0], el = document.querySelector(`#dockSpots .ds[data-id="${s.id}"]`), r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       const S0 = { mapTap: 0 }; const ev = []; window.addEventListener('hd:dockspot', (e) => ev.push(e.detail.id), { once: true }); hit.closest('.ds').click(); return { id: s.id, hitOk: !!(hit && hit.closest('.ds')), ev, pend: DockSpots.pending(), stand: [s.sx, s.sy] }; });
     const fished = await wait(() => !!Fishing.active(), 150000);
     const F = await p.evaluate((T) => { const h = Explore.here(), a = Fishing.active(); return { a, pend: DockSpots.pending(), last: DockSpots.last(), where: Fishing.where(), goal: !!(CharView.st.gnd && CharView.st.gnd.goal), d: Math.hypot(h[0] - T.stand[0], h[1] - T.stand[1]) / Explore.WS, n: DockSpots.list().length, dom: document.querySelectorAll('#dockSpots .ds').length, bar: !!document.querySelector('#fishBar.on') }; }, T);
     ok(T.hitOk && T.ev[0] === T.id && T.pend && T.pend.id === T.id, 'a tap on a spot targets it (hd:dockspot ' + T.id + ')');
     ok(fished && F.a && F.a.site === 'hollow_docks' && F.a.dock === 0 && F.d < 2.5, 'she walks to the plank beside it (' + F.d.toFixed(2) + ' m from the stand point) and fishing starts there with the existing flow ' + JSON.stringify([F.a, F.pend, F.last, F.where, F.goal]));
     ok(F.n === 0 && F.dom === 0, 'spots hide while she fishes');
+    // the fishing vantage: the camera eases into Art's high over-the-shoulder view (behind and above her, looking out and down), the rod tip and the bobber on screen, and eases back out when she stops
+    await p.evaluate(() => { window.__tk = setInterval(() => { try { Explore.tick(0.08); } catch (e) {} }, 40); });
+    const vt = await wait(() => Explore.vantageOn() > 0.97, 90000), phw = await wait(() => Fishing.active() && Fishing.active().phase === 'wait', 120000);
+    const V = await p.evaluate(() => { const o = M3.st.camOv, h = Explore.here(), cfg = DOCK_SPOTS_CFG.VANTAGE.sites.hollow_docks, W = Explore.WS, t = Explore.rodTip(), a = Explore.vantageAim(), pr = (v) => v && M3.project(v.x, v.z, v.y, true), vw = innerWidth, vh = innerHeight, on = (q) => !!q && q[0] > 0 && q[1] > 0 && q[0] < vw && q[1] < vh;
+      const dy = o.L.y - o.P.y, dh = Math.hypot(o.L.x - o.P.x, o.L.z - o.P.z), pitch = Math.atan2(dy, dh) * 180 / Math.PI, deck = FishDocks.deckAt(h[0], h[1]);
+      return { k: Explore.vantageOn(), fov: o.fov, pitch, upM: (o.P.y - deck) / W, cfg: [cfg.up, cfg.pitch, cfg.fov], tip: pr(t), aim: pr(a), tipOn: on(pr(t)), aimOn: on(pr(a)), behind: Math.hypot(o.P.x - h[0], o.P.z - h[1]) / W, cfgBack: cfg.back, vw, vh }; });
+    ok(vt && phw && V.fov === 40 && Math.abs(V.pitch - V.cfg[1]) < 1.5 && Math.abs(V.upM - V.cfg[0]) < 0.35 && Math.abs(V.behind - V.cfgBack) < 0.9, 'fishing: the camera eased into the vantage from the table (high over her shoulder: ' + V.upM.toFixed(2) + ' m up, ' + V.behind.toFixed(2) + ' m back, pitch ' + V.pitch.toFixed(1) + ', fov ' + V.fov + ')');
+    ok(V.tipOn && V.aimOn && V.aim[1] < V.tip[1], 'the rod tip and the bobber (far out in the cloud sea, above the tip on screen) are both on screen ' + JSON.stringify([V.tip, V.aim]));
+    if (process.env.VSHOT) { await p.screenshot({ path: process.env.VSHOT, type: 'jpeg', quality: 90, timeout: 180000 }); }
+    await p.evaluate(() => Fishing.stopActive('stop')); const out = await wait(() => Explore.vantageOn() < 0.02, 60000); const O = await p.evaluate(() => ({ fov: M3.st.camOv ? M3.st.camOv.fov : 0, k: Explore.vantageOn() }));
+    ok(out && O.fov === 0, 'when fishing stops the camera eases back to the normal follow camera (blend ' + O.k.toFixed(3) + ')');
+    await p.evaluate(() => clearInterval(window.__tk));
+    // the dock depth test, with a synthetic camera 6 m straight above the deck: a point under the planks is covered, the plank-level ring beside it is not
+    const CV = await p.evaluate(() => { const d = FishDocks.list()[0], W = Explore.WS, pt = (u, v, y) => { const q = FishDocks.world(d, u, v, y); return { wx: q[0], wh: q[1], wy: q[2] }; }, c = FishDocks.world(d, 24, 0, 7), keep = M3.st.camOv; M3.st.camOv = { P: { x: c[0], y: c[1], z: c[2] } };
+      const r = { under: DockSpots.covered(pt(24, 0, 1.5)), plank: DockSpots.covered(pt(24, 0, 2.68)), beside: DockSpots.covered(pt(24.5, 1, 2.68)) }; M3.st.camOv = keep; return r; });
+    ok(CV.under === true && CV.plank === false && CV.beside === false, 'rings are depth-tested against the dock: a point under the planks is covered, a ring lying on a plank is not ' + JSON.stringify(CV));
     await p.evaluate(() => Fishing.stopActive('stop')); const back = await wait(() => DockSpots.list().length > 0);
     ok(back, 'they come back when she stops');
     ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));

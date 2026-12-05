@@ -24,13 +24,25 @@ const DockSpots = (() => {
   function here() { if (!C.ON || typeof Explore === 'undefined' || !Explore.on || typeof Fishing === 'undefined' || typeof M3 === 'undefined' || !M3.project) return null;
     const w = Fishing.where(); if (!w) return null; const R = C.SITES[w.site]; if (!R) return null; if (C.HIDE_WHEN.includes('fishing') && fishing()) return null;
     if (R.dock) { if (typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[w.dock]; if (!d) return null;
-      return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const hy = (FishDocks.localH(s.stand[0], s.stand[1]) || 0) - (R.DROP_M || 0), p = FishDocks.world(d, s.at[0], s.at[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2] }; }) }; }
+      return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const hy = (FishDocks.localH(s.stand[0], s.stand[1]) || 0) + (R.RING_LIFT || 0.08), p = FishDocks.world(d, s.stand[0], s.stand[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); /* the ring lies on the plank she will stand on (it was 47 m down at the water, so it showed through the deck and fell off screen) */ const at = FishDocks.world(d, s.at[0], s.at[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2], ax: at[0], ay: at[2] }; }) }; }
     return null; }
   function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); }
-  function frame() { requestAnimationFrame(frame); let H = null; try { H = here(); } catch (e) { H = null; }
+  // ---- the fishing vantage: while Fishing.active(), Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site]; off again when it stops
+  let VK = '', VC = null;
+  function drive() { if (typeof Explore === 'undefined' || !Explore.vantage || !C.VANTAGE) return; let a = null; try { a = Explore.on && typeof Fishing !== 'undefined' ? Fishing.active() : null; } catch (e) { a = null; }
+    if (!a) { if (VC) { Explore.vantage(null); VC = null; VK = ''; } return; }
+    const R = C.VANTAGE.sites[a.site] || C.VANTAGE.default, k = a.site + '|' + a.dock;
+    if (k !== VK || !VC) { VK = k; let yaw = null; if (R.aim === 'dock' && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[a.dock]; if (d) yaw = Math.atan2(d.Ux, d.Uy); }
+      if (yaw == null) { const G = typeof CharView !== 'undefined' && CharView.st ? CharView.st.gnd : null; yaw = G ? G.face : 0; }
+      VC = Object.assign({ ease: C.VANTAGE.ease }, R, { yaw }); if (R.bobber && R.bobber.layer) { let top = null; try { const bd = CreviceMist.band(), ly = bd && bd.layers.find((q) => q.id === R.bobber.layer); top = ly ? ly.top : bd ? bd.cloudTop : null; } catch (e) { top = null; } VC.bobber = Object.assign({}, R.bobber, top != null ? { y: top } : { drop: 47 }); } }
+    Explore.vantage(VC); }
+  // a ring hidden when the dock's own planks stand between the camera and it
+  function covered(s) { if (!C.HIDE_BEHIND || typeof FishDocks === 'undefined' || !FishDocks.ray || typeof M3 === 'undefined' || !M3.st || !M3.st.camOv) return false; const P = M3.st.camOv.P, dx = s.wx - P.x, dy = s.wh - P.y, dz = s.wy - P.z, L = Math.hypot(dx, dy, dz) || 1;
+    try { return !!FishDocks.ray(P.x, P.y, P.z, dx / L, dy / L, dz / L, L - 4); } catch (e) { return false; } }
+  function frame() { requestAnimationFrame(frame); try { drive(); } catch (e) {} let H = null; try { H = here(); } catch (e) { H = null; }
     const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); } return; }
     const vw = el.clientWidth, vh = el.clientHeight, on = [];
-    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
+    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || covered(s) || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
     const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { d.style.left = s.x.toFixed(1) + 'px'; d.style.top = s.y.toFixed(1) + 'px'; d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
@@ -38,9 +50,9 @@ const DockSpots = (() => {
     const site = (here() || {}).site; want = { id, site };
     // arrival (or the walk ends short of it): on that site, she turns to the spot and fishing starts (Fishing.startActive: the existing flow, its own checks and messages)
     const go = () => { if (!want || want.id !== id) return; want = null; const w = Fishing.where(); if (!w || w.site !== site) return;
-      try { const G = CharView.st.gnd, h = Explore.here(); if (G && h) G.face = Math.atan2(s.wx - h[0], s.wy - h[1]); } catch (e) {} want = null; last = Fishing.startActive(site); if (last && last.ok) clear(); };
+      try { const G = CharView.st.gnd, h = Explore.here(); if (G && h) G.face = Math.atan2(s.ax - h[0], s.ay - h[1]); } catch (e) {} want = null; last = Fishing.startActive(site); if (last && last.ok) clear(); };
     const P = Explore.goTo(s.sx, s.sy, go, { noMark: true }); if (!P) { want = null; return { ok: false, why: 'path' }; }
     window.dispatchEvent(new CustomEvent('hd:dockspot', { detail: { id, site } })); return { ok: true, id, site }; }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
-  return { CFG: C, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
+  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
 })();
