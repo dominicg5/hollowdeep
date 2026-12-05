@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='89d9036d';
+<script>window.HD_BUILD='f970a3e2';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 89d9036d</div>
-<script src="assets/vendor/three.min.js?v=89d9036d"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f970a3e2</div>
+<script src="assets/vendor/three.min.js?v=f970a3e2"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1894,7 +1894,7 @@ const Skills = (() => {
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
   const SKILL_KEYS = MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing'];
-  const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
+  const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5, rod: 0 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
 
@@ -3096,6 +3096,7 @@ function itemIco(id, n) {
   // swords (Art's sword tier icons): one 11-cell sheet per grade, T0..T10, loaded only when a sword icon is drawn
   if (/^tool:sword_stick(?:@t\d+)?$/.test(id)) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/icons/item_sword_stick.webp)" aria-hidden="true"></i>'; // (Art's starter stick sword icon, no tiers)
   const fd = /^food:(common|rare|super)$/.exec(id); if (fd) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/items/food__meal_' + fd[1] + '.png)" aria-hidden="true"></i>'; // (Art's painted meals, Fish UI v2: Common / Rare / Super meal)
+  const rd = /^tool:rod_(\w+)$/.exec(id); if (rd && typeof Rods !== 'undefined' && Rods.ico(rd[1])) return '<i class="cxsv cxico cxs1" style="background-image:url(' + Rods.ico(rd[1]) + ')" aria-hidden="true"></i>'; // (Art's rod icons v5, one webp each, no tiers yet)
   const sw = /^tool:sword_(bronze|iron|steel|gold|mithril|rune|lumen|onyx)(?:@t(\d+))?$/.exec(id);
   if (sw) { const t = Math.max(0, Math.min(10, +(sw[2] || 0))); return '<i class="cxsv cxico cxst" style="--ix:' + t + ';--iy:0;background-image:url(assets/ui/icons/items_' + sw[1] + '_sword_tiers.webp)" aria-hidden="true"></i>'; }
   const pt = /^tool:pick_(\w+)@t(\d+)$/.exec(id);
@@ -3105,6 +3106,241 @@ function itemIco(id, n) {
   const ix = i % ICONS.cols, iy = (i / ICONS.cols) | 0;
   return '<i class="cxsv cxico" style="--ix:' + ix + ';--iy:' + iy + '" aria-hidden="true"></i>';
 }
+/* ---------- Fishing rods + the shared magic reel (Dominic via Art, 4 Dec 2026) ----------
+   Nine rods (Twig, Bronze, Iron, Steel, Gold, Mithril, Rune, Lumen, Ember Onyx), items only: no Fly Fishing gameplay yet.
+   Every number lives in ROD_CFG below (items, levels, costs, shop price, hold, reel placement, shapes, bends, colours, texture files); Craft, Equip, icons and char3d only read it.
+   The model of each rod is built from Art's v5 build sheets (concepts/fishing_rods_v5_sheets): the blank is swept along the sheet's slight bow with the sheet's own surface painted on it
+   (assets/textures/rods/*.webp, small shared maps unrolled from the sheets: dents, brushed streaks, frost, glyphs, veins, cracks, bark), the grip is real geometry (a spiral of
+   overlapping irregular strips, cord X-lash, banded open-tube butt cap); the reel is Fal's raw GLB (assets/models/fishing_reel.glb, used as-is: no remesh, no texture or colour
+   change), loaded ONCE on the first rod that is built, shared by every rod.
+   Rod frame (metres, her scale): origin at the middle of the grip, +y butt -> tip, +z the side the eyes and the reel are on, +x her right hand's side. */
+const ROD_CFG = {
+  // the shape in the pickaxe's units (the rod gets the pickaxe's scale on her, PLAYER_MODELS toolK): L = 1.25 x the pickaxe (1.143 = the pickaxe's handle + head)
+  L: 1.43,
+  GRIP: [0, 0.345], LASH: [0.35, 0.43], EYES: [0.51, 0.71, 0.92], // fractions of L from the butt: the grip, the bare reel seat above the collar, the three eyes
+  CAP: [0, 0.059], BAND: [0.059, 0.110], WRAP: [0.110, 0.315], XLASH: [0.217, 0.267], COLLAR: [0.315, 0.345], // the grip's parts, measured on the sheets' side views (fractions of L); v5 (Art): no gap between the cap and the band
+  R_CAP: 0.0610, R_BAND: 0.0640, R_WRAP: 0.0580, R_COLLAR: 0.0610, R_GRIP: 0.0250, // R_GRIP: the grip wrap's radius in her hands (Dominic: 'much smaller in hand'); every thickness below is the sheet's x WIDTH = R_GRIP / R_WRAP
+  // radii (m): butt cap, band, the wrap, the collar (v5: Art's cutouts less their ink line, the grip ~0.09 L across)
+  STRIPS: { n: 10, jit: 0.4, over: 1.5, amp: 0.0042, join: 0.9, across: 7, per: 26, wob: 0.55, wid: 0.25 }, // the wrap: strips (turns), how uneven the pitch is, strip width / pitch (the overlap), the lip height (m), how often a strip ends, mesh density, how much a strip's angle wanders (rad), how much its width wanders (v5, Art: hand-lapped, uneven)
+  XL: { r: 0.0068, turns: 2.5, end: 0.0030 }, // the cord X-lash: cord radius, half turns each way, the end rings' radius
+  TAPER_U: [0.345, 0.5, 0.8, 1], // where the blank's radius is given (fractions of L); the radii per grade are in GRADES[].taper (fractions of L, measured on the sheets' side views)
+  get WIDTH() { return this.R_GRIP / this.R_WRAP; }, // (v6) the one width scale: radii, fittings, wrap, cords, eyes, the blank's taper (lengths, the bow and colours stay the sheet's)
+  BEND_POW: 2, // the blank rises toward the tip as t^BEND_POW (t = 0 at the collar, 1 at the tip); GRADES[].bend is the rise at the tip (fraction of L); the grip stays straight
+  TIP: { band: [0.958, 0.968], k: 1.12, rune: [0.975, 0.99] }, // v5 (Art): no tip bulb: the sheet's thin band (GRADES[].tip 'band' / 'brass') or the bare end ('bare'); Rune: a glyph ring at rune
+  // an eye (Dominic, v4: "the eyes are turned 90 degrees the wrong way"): a loop standing on a brass foot block, its plane ACROSS the rod (the line threads through along the rod) and turned
+  // 24 degrees off edge-on (Art's eyes.py PHI: 'slightly open' in the side view); a / b (the loop's radii: a circle, Art's D = 0.047 L), tube (wire radius, 0.15 D), lift (the loop's foot
+  // above the blank: it sinks 0.1 D into the foot block), whip (turns, length), twigK (the Twig's smaller loops, Art's D 25 vs 31)
+  EYE: { a: 0.0335, b: 0.0335, tube: 0.0050, foot: [0.0280, 0.0160, 0.0120], lift: -0.0040, whip: 3, whipW: 0.026, wire: 0.0065, tilt: 0.16, gem: 0.0135, gemZ: -0.002, yaw: 0.47, self: 0.45, twigK: 0.8 },
+  TWIG: { knot: 0.6, stubs: [[0.5, 0.085, 0.9], [0.71, 0.085, 0.9]], nubs: [[0.455, 0.062, 1.25], [0.665, 0.056, 1.25]], rough: 0.09, knobs: [[0.40, 0.18], [0.47, 0.12], [0.6, 0.22], [0.78, 0.14], [0.86, 0.1]], ridges: 0.035, stubR: 0.72, nubR: 0.7, twine: 3 }, // the branch: a knot, two cut stubs carrying eyes 1 + 2 [u, length, angle up from the blank (rad)], two short nubs below, bark roughness, knobs [u, swell], bark ridges (radius share), twine turns crossing the cloth
+  SELF: 0.8, // how much of each painted map shows regardless of the scene's light (the sheets' light is painted in; the toon ramp alone would darken the shaded side)
+  LIT: 1, // one knob over every grade's lit (the game scenes' light): the sheets' own light is painted into the maps, the scene adds its own
+  BRASS: 0xe0b753, // the sheets' brass (the Twig sheet's eye swatch): the saddle blocks on every grade, the eyes and whips where Art asks for brass
+  TEX: 'assets/textures/rods/', // <key>_shaft.webp (1024 x 128: along the blank 0.36..0.985 L, round the blank, 0 = the top), <key>_glow.webp, <key>_fit.webp (cap | band | collar, 64 px each)
+  TWO_HAND: true, // (v5, Dominic: 'rods are 2H items') a rod fills both tool slots (Equip): both swords come off, no off-hand while it is held; she holds it with both hands (char3d, PLAYER_MODELS rodHold)
+  SKILL: 'flyfishing', ENFORCE: false, // the level column is data for the Fly Fishing skill; it gates nothing until that skill exists
+  ORDER: ['twig', 'bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'],
+  // per grade: name, item colour, tier (the pickaxe's: Bronze 0 ... Ember Onyx 7; Twig -1), need (the pickaxe tier's use level: Skills.PICK_USE_LEVELS), bars (anvil bars, 0.75 x the pickaxe like
+  // the swords), price (a fixed shop price, Twig only: the first rod), look = the shaft look, pal = the sheet's swatches (Shaft, shade, light, wrap, fittings, eye ring, twine; wh = the whip),
+  // strap = the wrap's colours painted on the sheet [dark, mid, light, highlight], taper = the blank's radius at TAPER_U (fractions of L; v5: Art's cutouts, half the width less the ink line), bend = the rise of the tip (fraction of L),
+  // lit = how much of the baked-in sheet light the stage keeps (the stage's light lifts albedo), tex = the file key, glow = the emissive colour of the veins / glyphs / cracks,
+  // cal / fcal / sk = the shaft's / the fittings' / the wrap's colour correction (measured: the compare render against the sheet, same regions, v5/cal.py), tip = 'bare' / 'brass' / (default) a thin band, noBand = the wrap runs to the cap, brass = brass eyes and whips, stone = cap / band / collar / tip in the blank's stone
+  GRADES: {
+    twig:    { name: 'Twig', col: '#8a5a30', tier: -1, need: 1, bars: 0, price: 120, look: 'twig', tex: 'twig', taper: [0.0265, 0.0230, 0.0195, 0.0170], bend: 0.032, lit: 0.62, cal: [0.78, 0.66, 0.6], fcal: [0.43, 0.47, 0.62], sk: 1.31, strap: [0x604227, 0x8c6a46, 0xb69167, 0xe0bb8c], brass: true, pal: { sh: 0x543520, shd: 0x3e2816, shl: 0x976c49, gr: 0x563b22, fit: 0xa77638, eye: 0xe0b753, tw: 0xbf976a, bd: 0xc08a40, cloth: 0x7a6544 } },
+    bronze:  { name: 'Bronze', col: '#c07a3c', tier: 0, need: 1, bars: 2, look: 'metal', tex: 'bronze', taper: [0.0382, 0.0314, 0.0236, 0.0227], bend: 0.025, lit: 0.62, tip: 'bare', cal: [0.77, 0.80, 0.84], fcal: [0.41, 0.40, 0.40], sk: 0.81, strap: [0x58331d, 0x6f4427, 0x8e5d3c, 0xb37d57], pal: { sh: 0x8d5c2c, shd: 0x663c15, shl: 0xc89b66, gr: 0x432719, fit: 0x946330, eye: 0x82572c, tw: 0xc09161, bd: 0xb0603a } },
+    iron:    { name: 'Iron', col: '#7d8288', tier: 1, need: 10, bars: 4, look: 'metal', tex: 'iron', taper: [0.0351, 0.0303, 0.0229, 0.0221], bend: 0.0176, lit: 0.34, noBand: true, cal: [0.82, 0.82, 0.82], fcal: [0.70, 0.70, 0.70], sk: 1.00, strap: [0x563924, 0x644836, 0x7d5c46, 0x99755d], pal: { sh: 0x55504c, shd: 0x46423e, shl: 0x8b837e, gr: 0x38271d, fit: 0x55514d, eye: 0x605b56, tw: 0xba936e, bd: 0x6c6864 } },
+    steel:   { name: 'Steel', col: '#9aa4ae', tier: 2, need: 20, bars: 5, look: 'metal', tex: 'steel', taper: [0.0356, 0.0321, 0.0236, 0.0222], bend: 0.0157, lit: 0.28, fk: 1.15, cal: [0.77, 0.77, 0.77], fcal: [0.48, 0.45, 0.43], sk: 1.23, strap: [0x59524b, 0x847c73, 0xbcb4ab, 0xe2dad2], pal: { sh: 0x837f7d, shd: 0x676463, shl: 0xd2cdc8, gr: 0x6d655e, fit: 0x7c7977, eye: 0x83807e, tw: 0xcdaa73, bd: 0xa8a39e } },
+    gold:    { name: 'Gold', col: '#e6b640', tier: 3, need: 35, bars: 8, look: 'metal', tex: 'gold', taper: [0.0369, 0.0302, 0.0229, 0.0214], bend: 0.0267, lit: 0.46, tip: 'brass', cal: [0.69, 0.66, 0.60], fcal: [0.49, 0.49, 0.51], sk: 1.00, strap: [0x662318, 0x813125, 0xab4d3a, 0xe38069], pal: { sh: 0x9d621d, shd: 0x7b4810, shl: 0xe9bb68, gr: 0x55261a, fit: 0xae7125, eye: 0x9f6c2b, tw: 0xe4bd7c, bd: 0xc98a32 } },
+    mithril: { name: 'Mithril', col: '#9cc0e6', tier: 4, need: 50, bars: 13, look: 'metal', tex: 'mithril', taper: [0.0356, 0.0321, 0.0236, 0.0222], bend: 0.021, lit: 0.42, fk: 0.95, gem: 0x1e50be, cal: [0.84, 0.84, 0.84], fcal: [0.36, 0.36, 0.38], sk: 1.00, strap: [0x253657, 0x374d77, 0x4b6493, 0x7a99cf], pal: { sh: 0x6b798d, shd: 0x4f5863, shl: 0xc5d2e0, gr: 0x2c394d, fit: 0x7b7b7f, eye: 0x656d7b, tw: 0xcdaa73, bd: 0xa4acb8 } },
+    rune:    { name: 'Rune', col: '#7a56c8', tier: 5, need: 65, bars: 20, look: 'rune', tex: 'rune', taper: [0.0321, 0.0290, 0.0238, 0.0212], bend: 0.0176, lit: 0.6, gem: 0xa66cff, glow: 0x9a5be0, cal: [0.69, 0.72, 0.69], fcal: [0.23, 0.23, 0.23], sk: 0.81, strap: [0x432956, 0x5c3c73, 0x744d8e, 0xad80cb], pal: { sh: 0x5b327c, shd: 0x40265b, shl: 0xae7ad1, gr: 0x39273d, fit: 0x704f83, eye: 0x64555c, tw: 0xb9a0c8, bd: 0x8c7c9c, wh: 0xd8c38e } },
+    lumen:   { name: 'Lumen', col: '#2f6fe0', tier: 6, need: 95, bars: 32, look: 'lumen', tex: 'lumen', taper: [0.0325, 0.0303, 0.0240, 0.0213], bend: 0.0193, lit: 0.6, glow: 0x48e8dc, tip: 'brass', brass: true, cal: [0.76, 0.72, 0.74], fcal: [0.28, 0.25, 0.24], sk: 0.66, strap: [0x245151, 0x326765, 0x478180, 0x86c5c0], pal: { sh: 0x206360, shd: 0x174746, shl: 0x55b8b5, gr: 0x253732, fit: 0x916335, eye: 0x815f3f, tw: 0xc4a574, bd: 0xa47838 } },
+    onyx:    { name: 'Ember Onyx', col: '#ff5a28', tier: 7, need: 120, bars: 48, look: 'ember', tex: 'onyx', taper: [0.0340, 0.0312, 0.0284, 0.0235], bend: 0.0185, lit: 0.62, gem: 0xff7a2e, glow: 0xff6a2a, glowK: 0.5, brass: true, stone: true, strap: [0x1d1b1a, 0x2f2c2a, 0x4a4542, 0x6e6662], pal: { sh: 0x4b2c24, shd: 0x34211d, shl: 0xac5844, gr: 0x39231e, fit: 0x433431, eye: 0x734a30, tw: 0xb89870, bd: 0x5c504c, wh: 0x9a6a3a } },
+  },
+  // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
+  // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
+  // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.06, 0.74, 0.24], aim: [-0.2, 0.55, 0.81], u: 0.05 }, rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
+  // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
+  // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
+  REEL: { url: 'assets/models/fishing_reel.glb', tris: 56300, foot: [-0.194, -0.306, -0.195], plate: 0.6, plateL: 0.072, roll: 0, seat: 0.39, mirror: true },
+};
+const Rods = (() => {
+  const C = ROD_CFG, H = {}; // H: the char3d helpers (bind), used while building
+  const key = (g) => (C.GRADES[g] ? g : null), name = (g) => (C.GRADES[g] ? C.GRADES[g].name : String(g));
+  const id = (g) => 'tool:rod_' + g, gradeOf = (i) => { const m = /^tool:rod_(\w+)$/.exec(i || ''); return m && C.GRADES[m[1]] ? m[1] : null; };
+  const ico = (g) => (C.GRADES[g] ? 'assets/ui/icons/rod_' + g + '.webp' : null);
+  const yAt = (u) => (u - C.GRIP[1] / 2) * C.L; // rod y at u (the grip's middle is the origin)
+  const tt = (u) => Math.max(0, (u - C.GRIP[1]) / (1 - C.GRIP[1])); // 0 at the collar -> 1 at the tip
+  const rAt = (u, g = 'twig') => { const us = C.TAPER_U, t = C.GRADES[g].taper; if (u <= us[0]) return t[0] * C.L * C.WIDTH; for (let i = 1; i < us.length; i++) if (u <= us[i]) return (t[i - 1] + (t[i] - t[i - 1]) * (u - us[i - 1]) / (us[i] - us[i - 1])) * C.L * C.WIDTH; return t[t.length - 1] * C.L * C.WIDTH; }; // the blank's radius at u
+  const zAt = (u, g = 'twig') => C.GRADES[g].bend * C.L * Math.pow(tt(u), C.BEND_POW); // the blank's rise toward +z (the eyes' side) at u: the sheet's slight bow
+  const slopeAt = (u, g = 'twig') => Math.atan(C.GRADES[g].bend * C.BEND_POW * Math.pow(tt(u), C.BEND_POW - 1) / (1 - C.GRIP[1])); // the blank's angle up from the +y axis
+  /* ---- the reel: one GLB, parsed once, shared ---- */
+  const RL = { state: 'idle', geo: null, mat: null, tris: 0, bytes: 0, ms: 0, err: null, loads: 0, waiting: [] }; let reelP = null;
+  function parseGlb(ab) { const dv = new DataView(ab); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb'); let o = 12, js = null, bin = null;
+    while (o < ab.byteLength) { const len = dv.getUint32(o, true), ty = dv.getUint32(o + 4, true); if (ty === 0x4e4f534a) js = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, o + 8, len))); else if (ty === 0x004e4942) bin = new Uint8Array(ab, o + 8, len); o += 8 + len; }
+    const T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3 };
+    const acc = (i) => { const a = js.accessors[i], bv = js.bufferViews[a.bufferView], n = N[a.type], off = (bv.byteOffset || 0) + (a.byteOffset || 0); return { arr: new T[a.componentType](bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + a.count * n * T[a.componentType].BYTES_PER_ELEMENT)), n }; };
+    const pr = js.meshes[0].primitives[0], geo = new THREE.BufferGeometry(), P = acc(pr.attributes.POSITION), Nn = acc(pr.attributes.NORMAL), U = acc(pr.attributes.TEXCOORD_0), I = acc(pr.indices);
+    geo.setAttribute('position', new THREE.BufferAttribute(P.arr, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Nn.arr, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U.arr, 2)); geo.setIndex(new THREE.BufferAttribute(I.arr, 1)); geo.computeBoundingSphere();
+    const im = js.images[js.textures[js.materials[pr.material || 0].pbrMetallicRoughness.baseColorTexture.index].source], bv = js.bufferViews[im.bufferView];
+    return { geo, tris: I.arr.length / 3, blob: new Blob([new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength)], { type: im.mimeType || 'image/jpeg' }) }; }
+  function reelLoad() { if (reelP) return reelP; RL.state = 'loading'; const t0 = performance.now(); RL.loads++;
+    reelP = fetch(C.REEL.url).then((r) => { if (!r.ok) throw new Error('reel ' + r.status); return r.arrayBuffer(); }).then(async (ab) => { RL.bytes = ab.byteLength; const q = parseGlb(ab);
+      const img = typeof createImageBitmap === 'function' ? await createImageBitmap(q.blob) : await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(q.blob); });
+      const t = new THREE.Texture(img); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+      RL.geo = q.geo; RL.tris = q.tris; RL.mat = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); RL.mat.name = 'fishing_reel'; RL.ms = Math.round(performance.now() - t0); RL.state = 'ready';
+      for (const g of RL.waiting.splice(0)) addReel(g); try { window.dispatchEvent(new CustomEvent('hd:reel', { detail: { ms: RL.ms } })); } catch (e) {} return RL; }).catch((e) => { RL.state = 'error'; RL.err = e; console.warn('fishing reel:', e); reelP = null; return RL; });
+    return reelP; }
+  // the reel on a rod: model axes -> rod axes (front +x -> the tip +y, up +y -> +z, its right +z -> +x); the foot's underside rests on the bare shaft, the foot's centre at REEL.seat
+  const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
+  // (v2, Dominic: "mirror the reel so the mechanism is on the other side ... for her left hand") the reel is mirrored across its own spool axis (model z -> -z): the crank
+  // and the drag star sit on the rod's -x, her LEFT, while her right hand holds the grip. Only the mesh's scale is negative (three.js flips the winding for a mirrored
+  // matrix and the material is double-sided, so faces and normals stay right); the GLB itself is untouched.
+  function reelPlace(m, g) { const R = C.REEL, s = R.plateL * C.L / R.plate, u = R.seat, mz = R.mirror ? -1 : 1; _m.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); _q.setFromRotationMatrix(_m);
+    const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll || 0); _q.premultiply(roll); // (a small roll about the rod so the reel shows beside the blank in the front view, pivoting on its foot)
+    const foot = _v.set(mz * R.foot[2], R.foot[0], R.foot[1]).multiplyScalar(s).applyQuaternion(roll); // (rod coords of the foot: x = +-z_m, y = x_m, z = y_m, scaled, then rolled)
+    m.scale.set(s, s, mz * s); m.quaternion.copy(_q); m.position.set(-foot.x, yAt(u) - foot.y, rAt(u, g) + zAt(u, g) - foot.z); m.updateMatrix(); }
+  function addReel(g) { if (!RL.geo || g.userData.reel) return; const m = new THREE.Mesh(RL.geo, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m; }
+
+  /* ---- the rod ---- */
+  const lin = (c) => new THREE.Color(c).convertSRGBToLinear(), srgb = (t) => { if (t) t.encoding = THREE.sRGBEncoding; return t; };
+  // the sheets' painted maps: small webp files, fetched once each and shared by every rod of that grade (flipY off: image row 0 = v 0). A material gets its map the moment the file arrives
+  const TX = {}; function texLoad(file, cb, color = true) { let e = TX[file]; if (!e) { const t = new THREE.Texture(); t.flipY = false; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; if (color) srgb(t);
+      e = TX[file] = { t, ready: false, cbs: [] }; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; e.ready = true; for (const f of e.cbs.splice(0)) f(t); }; im.onerror = () => { e.err = true; }; im.src = C.TEX + file; }
+    if (e.ready) cb(e.t); else e.cbs.push(cb); return e.t; }
+  // a canvas map (the wrap's strap, the cord)
+  const cvTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return srgb(t); };
+  const hexs = (c) => '#' + c.toString(16).padStart(6, '0'), CT = {};
+  // one strip of the wrap, across (u = 0 the lapped lower edge ... 1 the tucked upper edge, the lip's dark edge line, the rounded sheen, the stitch line, fibres) x along (v)
+  function strapTex(g) { const k = 'st_' + g; if (CT[k]) return CT[k]; const G = C.GRADES[g], S = G.strap, tw = G.look === 'twig', r = H.prng(61 + C.ORDER.indexOf(g)), W = 64, Hh = 64, vis = 1 / C.STRIPS.over;
+    return (CT[k] = cvTex(W, Hh, (c) => { const rgb = (h, a = 1) => 'rgba(' + [(h >> 16) & 255, (h >> 8) & 255, h & 255, a].join(',') + ')';
+      const gr = c.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, rgb(S[0])); gr.addColorStop(0.07, rgb(S[1])); gr.addColorStop(vis * 0.14, rgb(S[2])); gr.addColorStop(vis * 0.26, rgb(S[3])); gr.addColorStop(vis * 0.40, rgb(S[2])); gr.addColorStop(vis * 0.58, rgb(S[1])); gr.addColorStop(vis * 0.9, rgb(S[0], 1)); gr.addColorStop(1, rgb(S[0])); c.fillStyle = gr; c.fillRect(0, 0, W, Hh);
+      for (let i = 0; i < 110; i++) { c.fillStyle = r() < 0.5 ? rgb(S[3], 0.10 + 0.12 * r()) : rgb(S[0], 0.2 + 0.2 * r()); c.fillRect(r() * W, r() * Hh, 1 + r() * 1.5, 2 + r() * 14); } // the cloth's fibres
+      for (let i = 0; i < 7; i++) { c.strokeStyle = rgb(S[0], 0.08 + 0.1 * r()); c.lineWidth = 1 + r() * 2; c.beginPath(); const y = r() * Hh; c.moveTo(W * 0.05, y); c.lineTo(W * vis * 0.85, y + (r() - 0.5) * 18); c.stroke(); } // creases across the strip
+      c.fillStyle = rgb(0x1a0c06, 0.95); c.fillRect(0, 0, 6, Hh); c.fillStyle = rgb(S[3], 0.28); c.fillRect(6, 0, 1.5, Hh); const sg = c.createLinearGradient(6, 0, 20, 0); sg.addColorStop(0, 'rgba(10,4,2,.55)'); sg.addColorStop(1, 'rgba(10,4,2,0)'); c.fillStyle = sg; c.fillRect(6, 0, 14, Hh); // the lapped edge: a dark line and a lit rim
+      c.fillStyle = rgb(S[0], 0.55); c.fillRect(W * vis * 0.86, 0, W, Hh); // the tucked part is in shade
+      c.fillStyle = rgb(S[3], 0.2); for (let y = 0; y < Hh; y += 8) c.fillRect(W * vis * 0.66, y + 1, 1.6, 4); c.fillStyle = rgb(S[0], 0.25); for (let y = 0; y < Hh; y += 8) c.fillRect(W * vis * 0.66 + 1.6, y + 1, 1, 4); // the stitch line
+      if (tw) { for (let i = 0; i < 14; i++) { c.fillStyle = rgb(S[0], 0.18); c.fillRect(0, r() * Hh, W, 1); } } })); }
+  // the cord: slanted strands, so a cord tube repeating it reads as twisted
+  function cordTex(g) { const k = 'cd_' + g; if (CT[k]) return CT[k]; const P = C.GRADES[g].pal, t = cvTex(32, 16, (c, w, h) => { c.fillStyle = hexs(P.tw); c.fillRect(0, 0, w, h); for (let i = -2; i < 6; i++) { c.strokeStyle = 'rgba(40,24,10,.62)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(i * 8, 0); c.lineTo(i * 8 + 16, h); c.stroke(); c.strokeStyle = 'rgba(255,245,225,.45)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(i * 8 + 4, 0); c.lineTo(i * 8 + 20, h); c.stroke(); } }); t.repeat.set(1, 1); return (CT[k] = t); }
+
+  // Ember Onyx: orange cracks glowing through the wrap (the sheet's grip): the same strip map, cracks only, on the emissive channel
+  function crackTex(g) { const k = 'ck_' + g; if (CT[k]) return CT[k]; const r = H.prng(91); return (CT[k] = cvTex(64, 64, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.lineJoin = 'round';
+      for (let i = 0; i < 9; i++) { let x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (r() - 0.5) * 22; y += (r() - 0.5) * 20; c.lineTo(x, y); if (r() < 0.3) { c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 16, y + (r() - 0.5) * 16); c.moveTo(x, y); } } c.stroke(); } })); }
+  // a cut end (the Twig's): pale wood, growth rings, the dark bark rim (v5, Art: a pale ringed cut end)
+  function cutTex() { if (CT.cut) return CT.cut; const r = H.prng(17); return (CT.cut = cvTex(64, 64, (c, w, h) => { c.fillStyle = '#d8b98a'; c.fillRect(0, 0, w, h);
+      for (let i = 1; i < 9; i++) { c.strokeStyle = 'rgba(120,80,40,' + (0.25 + 0.25 * r()) + ')'; c.lineWidth = 0.8 + r(); c.beginPath(); c.ellipse(32 + (r() - 0.5) * 2, 32 + (r() - 0.5) * 2, i * 3.4, i * 3.2, 0, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = '#6b4a2a'; c.beginPath(); c.arc(32, 32, 2, 0, 7); c.fill(); c.strokeStyle = '#3a2414'; c.lineWidth = 4; c.beginPath(); c.arc(32, 32, 30, 0, 7); c.stroke(); })); }
+  // Rune's tip ring: glyphs round a dark band (glows)
+  function glyphTex(g) { const k = 'gl_' + g; if (CT[k]) return CT[k]; const G = C.GRADES[g], r = H.prng(23); return (CT[k] = cvTex(128, 16, (c, w, h) => { c.fillStyle = '#1a0f26'; c.fillRect(0, 0, w, h); c.strokeStyle = hexs(G.glow); c.lineWidth = 1.4; c.fillStyle = hexs(G.glow); c.fillRect(0, 0, w, 1.2); c.fillRect(0, h - 1.2, w, 1.2);
+      for (let i = 0; i < 8; i++) { const x = i * 16 + 4; c.beginPath(); c.moveTo(x, 3); for (let j = 0; j < 3; j++) c.lineTo(x + r() * 8, 3 + r() * 10); c.stroke(); } })); }
+  function mats(g) { const G = C.GRADES[g], P = G.pal, lit = G.lit * C.LIT, tw = G.look === 'twig', tone = (v) => new THREE.Color(v, v, v), glowy = !!G.glow, k = G.tex;
+    const fk = G.fk || 1.35, toon = (c, o) => H.toon(lin(c), null, o), metal = (c, o = {}) => (tw ? toon(c) : new THREE.MeshPhongMaterial(Object.assign({ color: lin(c), specular: 0x4a4a48, shininess: 36 }, o)));
+    // the blank: the sheet's own paint, the stage's light already in it (lit scales it back); the glow map goes on the emissive channel (glyphs / veins / cracks)
+    const sh = toon(P.sh, glowy ? { emissive: lin(G.glow), emissiveIntensity: G.look === 'ember' ? 1.5 : G.look === 'lumen' ? 0.8 : 1.25 } : {});
+    const sf = G.stone ? toon(P.sh, { emissive: lin(G.glow), emissiveIntensity: 0.15 }) : null, sfc = () => { if (sf) { sf.map = sh.map; sf.color.copy(sh.color); sf.emissiveMap = sh.emissiveMap; sf.emissive.copy(sh.emissive); sf.needsUpdate = true; } }; // (the stone fittings: the blank's map, the cracks dimmer)
+    texLoad(k + '_shaft.webp', (t) => { if (tw) { t.wrapS = THREE.RepeatWrapping; t.repeat.set(5.85, 1); } sh.map = t; sh.color.copy(tone(lit)); if (!glowy) { sh.emissiveMap = t; sh.emissive.copy(tone(C.SELF * lit / G.lit)); } if (G.cal) { const k3 = new THREE.Color(...G.cal); sh.color.multiply(k3); if (!glowy) sh.emissive.multiply(k3); } sh.needsUpdate = true; sfc(); }); if (glowy) texLoad(k + '_glow.webp', (t) => { sh.emissiveMap = t; sh.emissive.copy(lin(G.glow)).multiplyScalar(G.glowK || 1); sh.needsUpdate = true; sfc(); }, false);
+    // the fittings (cap | band | collar) share one 192 x 64 atlas
+    const fit = toon(P.fit); texLoad(k + '_fit.webp', (t) => { fit.map = t; fit.color.copy(tone(Math.min(1, lit * fk))); fit.emissiveMap = t; fit.emissive.copy(tone(C.SELF)); if (G.fcal) { const k3 = new THREE.Color(...G.fcal); fit.color.multiply(k3); fit.emissive.multiply(k3); } fit.needsUpdate = true; });
+    const strap = H.toon(0xffffff, strapTex(g), { vertexColors: true, emissiveMap: strapTex(g), emissive: tone(C.SELF * 0.8 * (G.sk || 1)) }); strap.color.copy(tone(Math.min(1, lit * (tw ? 0.75 : 1.9) * (G.sk || 1)))); strap.side = THREE.DoubleSide;
+    if (G.look === 'ember') { strap.emissive.copy(lin(G.glow)); strap.emissiveMap = crackTex(g); strap.emissiveIntensity = 0.7; }
+    const cord = H.toon(0xffffff, cordTex(g)); cord.color.copy(tone(0.85));
+    const brass = () => { const m = new THREE.MeshPhongMaterial({ color: lin(C.BRASS), specular: 0x6a5a3a, shininess: 48 }); m.emissive = lin(C.BRASS).multiplyScalar(C.EYE.self); return m; }; // (v5, Art: bright brass)
+    const core = toon(G.strap[0]); core.color.multiplyScalar(lit * 0.6); fit.color.copy(tone(Math.min(1, lit * fk)));
+    const glint = (m, c) => { if (!tw) m.emissive = lin(c).multiplyScalar(C.EYE.self); return m; }; // the sheets paint the brass loops and whips bright: a share of their swatch shows in any light
+    const band = G.stone ? sf : G.tip === 'brass' ? brass() : glint(metal(P.bd), P.bd);
+    return { sh, fit: G.stone ? sf : fit, strap, core, cord, band, eye: G.brass ? brass() : glint(metal(P.eye), P.eye), foot: brass(), whip: G.brass ? brass() : glint(toon(P.wh || P.eye), P.wh || P.eye), gem: G.gem ? new THREE.MeshBasicMaterial({ color: lin(G.gem) }) : null, cut: H.toon(0xffffff, cutTex()), dark: toon(0x1c1410, { side: THREE.DoubleSide }) }; }
+
+  const TPH = [1.3, 4.1, 2.7], twOff = (u) => { const tn = tt(u); return [0.009 * Math.sin(u * 17 + TPH[2]) * tn, 0.006 * Math.sin(u * 29 + TPH[1]) * tn]; }; // the Twig's sideways wander (the branch is not straight)
+  // the blank: a tube swept along the bow (centre line = zAt), the tapering radius (rAt), the painted map (u along, v round); the Twig's is lumpy (bark, a knot)
+  function sweep(g, u0, u1, n, seg, tw) { const T = C.TWIG, pos = [], uv = [], idx = [], ph = TPH;
+    for (let k = 0; k <= n; k++) { const u = u0 + (u1 - u0) * k / n, y = yAt(u), zc = zAt(u, g), tn = tt(u); let rr = rAt(u, g), cx = 0, cz = 0;
+      if (tw) { rr *= 1 + T.rough * Math.sin(u * 61 + ph[0]) * 0.5 + 0.22 * Math.exp(-Math.pow((u - T.knot) / 0.035, 2)) + 0.05 * Math.sin(u * 23 + ph[1]) + T.knobs.reduce((a, [ku, kk]) => a + kk * Math.exp(-Math.pow((u - ku) / 0.02, 2)), 0); [cx, cz] = twOff(u); }
+      for (let i = 0; i <= seg; i++) { const th = (i / seg) * Math.PI * 2, rg = tw ? rr * (1 + 0.05 * Math.sin(th * 3 + u * 40 + ph[0]) + T.ridges * Math.pow(Math.abs(Math.sin(th * 7 + 0.6 * Math.sin(u * 31))), 3)) : rr; pos.push(cx + Math.sin(th) * rg, y, zc + cz + Math.cos(th) * rg); uv.push(tw ? (u - C.GRIP[1]) / (1 - C.GRIP[1]) : Math.min(1, Math.max(0, (u - 0.36) / 0.625)), i / seg); }
+    }
+    for (let k = 0; k < n; k++) for (let i = 0; i < seg; i++) { const a = k * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const N = geo.attributes.normal; for (let k = 0; k <= n; k++) { const a = k * (seg + 1), b = a + seg; const x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
+    geo.computeBoundingSphere(); return geo; }
+  // retarget a lathe's uv to one tile of the fittings atlas (3 tiles side by side; v along y0..y1)
+  function atlas(geo, tile, y0, y1) { const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const v = Math.min(1, Math.max(0, (P.getY(i) - y0) / (y1 - y0))); U.setXY(i, (tile + 0.03 + 0.94 * U.getX(i)) / 3, 0.03 + 0.94 * v); } return geo; }
+  // the stone grades' fittings: the blank's own map (u along: its first stretch, where the cracks glow most; v round)
+  function stoneUV(geo, y0, y1) { const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const v = Math.min(1, Math.max(0, (P.getY(i) - y0) / (y1 - y0))); U.setXY(i, 0.01 + 0.1 * v, U.getX(i)); } return geo; }
+  // Ember Onyx: sparks drifting off the butt and a faint heat haze (additive, no light)
+  function embers(rod, g, yb) { const G = C.GRADES[g], n = 22, r = H.prng(77), sd = [], pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) sd.push([r() * 6.283, r(), 0.5 + r() * 0.7, 0.02 + r() * 0.05]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pm = new THREE.PointsMaterial({ color: lin(G.glow), size: 0.007, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), pts = new THREE.Points(geo, pm); pts.name = 'embers'; pts.frustumCulled = false;
+    pts.onBeforeRender = () => { const t = performance.now() / 1000; for (let i = 0; i < n; i++) { const [a, o, sp, rr] = sd[i], f = (t * 0.25 * sp + o) % 1, ang = a + f * 1.5; pos[i * 3] = Math.sin(ang) * (C.R_CAP * C.WIDTH + rr * f); pos[i * 3 + 1] = yb + 0.02 + f * 0.14; pos[i * 3 + 2] = Math.cos(ang) * (C.R_CAP * C.WIDTH + rr * f); } geo.attributes.position.needsUpdate = true; };
+    rod.add(pts); const hz = cvTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,120,50,.55)'); gr.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hz, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); sp.name = 'haze'; sp.scale.set(0.2, 0.2, 1); sp.position.set(0, yb + 0.05, 0); rod.add(sp); }
+  // the grip wrap: ONE strap wound in a spiral over the core, strips of uneven pitch, each lapping the one below (a lip standing off the one under it), a join (a different strip, a seam) now and then.
+  // dir +1 / -1; the strips' colours come from the sheet's wrap ramp (per strip a little lighter / darker, warmer / cooler)
+  function ribbon(g, y0, y1, o) { const S = C.STRIPS, N = o.n, per = o.per || S.per, ac = S.across, r = H.prng(o.seed), pit = [], rs = o.R, A = o.amp ?? S.amp, ramp = C.GRADES[g].strap, base = new THREE.Color(), col = [], pos = [], uvs = [], idx = [];
+    let tot = 0; for (let k = 0; k < N + 1; k++) { pit.push(1 + (r() - 0.5) * 2 * (o.jit ?? S.jit)); } for (let k = 0; k < N; k++) tot += pit[k]; const P0 = (y1 - y0 - (o.over ?? S.over) * 0 ) / tot;
+    const cum = (tau) => { const k = Math.min(N - 1, Math.floor(tau)); let a = 0; for (let j = 0; j < k; j++) a += pit[j]; return (a + pit[k] * (tau - k)) * P0; }, pt = (tau) => pit[Math.min(N, Math.floor(tau))] * P0;
+    const joins = new Set(); for (let tk = 0; tk < N * per; tk++) if (r() < (o.join ?? S.join) / per) joins.add(tk);
+    let f = 1, tint = [0, 0]; const fs = []; for (let i = 0; i <= N * per; i++) { if (joins.has(i)) { f = 0.82 + r() * 0.36; tint = [(r() - 0.5) * 0.14, (r() - 0.5) * 0.12]; } fs.push([f * (joins.has(i) ? 0.55 : 1), tint[0], tint[1]]); }
+    for (let i = 0; i <= N * per; i++) { const tau = i / per, th = o.dir * tau * Math.PI * 2 + (o.wob ?? S.wob) * (Math.sin(tau * 3.1 + o.seed) + 0.5 * Math.sin(tau * 7.3 + o.seed * 2)), yl = y0 + cum(Math.min(tau, N - 1e-6)) + (tau >= N ? pt(N - 1e-6) * (tau - N) : 0), p = pt(Math.min(tau, N - 1e-6)), w = p * (o.over ?? S.over) * (1 + (o.wid ?? S.wid) * Math.sin(tau * 2.3 + o.seed * 1.7)), endK = Math.min(1, tau * 4, (N - tau) * 4);
+      const F = fs[i]; for (let j = 0; j <= ac; j++) { const c = j / ac, x = c * w / p, vis = Math.min(x, 1); let h;
+        if (x < 0.07) { const q = x / 0.07; h = -0.12 + 0.57 * q * q * (3 - 2 * q); } else if (x <= 1) { const q = (x - 0.07) / 0.93; h = 0.45 * (1 - q) + 0.55 * Math.pow(Math.sin(Math.PI * q), 0.8); } else h = -0.3 * (x - 1) / (o.over ?? S.over - 1);
+        const rad = rs + A * h * (0.25 + 0.75 * endK) - (1 - endK) * 0.0015, yy = Math.min(y1 + 0.002, Math.max(y0 - 0.002, yl + c * w)); pos.push(Math.sin(th) * rad, yy, Math.cos(th) * rad); uvs.push(c, tau * 3);
+        base.setRGB(1, 1, 1); const bright = F[0] * (1 + 0.1 * Math.sin(tau * 5.3 + o.seed)); col.push(Math.min(1.5, bright * (1 + F[1])), Math.min(1.5, bright), Math.min(1.5, bright * (1 - F[1] * 0.8 + F[2]))); } }
+    for (let i = 0; i < N * per; i++) for (let j = 0; j < ac; j++) { const a = i * (ac + 1) + j, b = a + 1, c = a + ac + 1, d = c + 1; if (o.dir > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere(); return geo; }
+  // a cord (or wire) helix round the blank: dir +1 / -1 = which way it winds (two opposite ones make the X-lash)
+  function wind(par, y0, y1, turns, r, tr, mat, ph = 0, dir = 1, rep = 0) { const pts = [], n = Math.max(8, Math.ceil(turns * 16)); for (let i = 0; i <= n; i++) { const t = i / n, a = ph + dir * t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(a) * r, y0 + (y1 - y0) * t, Math.cos(a) * r)); }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, tr, 6, false); if (rep) { const U = geo.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, U.getX(i) * rep); } return H.part(par, geo, mat, null, null, null, { ink: false }); }
+  // an eye: a brass foot block on the blank, bound by a slanted whip, the loop standing on it with its plane ACROSS the rod (x across, z up), yawed a little; the bead on its crown on the gem grades.
+  // It sits on the bow: par gets a group at the blank's centre line, tilted to its tangent (o.z / o.slope), unless the caller already is on the right axis.
+  function eyeAt(par, M, y, rr, j, g, o = {}) { const E = C.EYE, sc = (C.GRADES[g].look === 'twig' ? E.twigK : 1) * C.WIDTH, W = C.WIDTH, ea = E.a * sc, eb = E.b * sc, z0 = rr + E.lift * sc, G = new THREE.Group(); G.position.set(0, y, o.z || 0); G.rotation.x = o.slope || 0; par.add(G);
+    H.part(G, new THREE.BoxGeometry(E.foot[0] * W, E.foot[1] * W, E.foot[2] * W), M.foot, [0, 0, rr + E.foot[2] * W / 2 - 0.0008 * W], null, null, { ink: false });
+    if (!o.noWhip) for (let i = 0; i < E.whip; i++) H.part(G, new THREE.TorusGeometry(rr + E.wire * W * 0.25, E.wire * W * 0.9, 6, 24), M.whip, [0, (i - (E.whip - 1) / 2) * (E.whipW * W / (E.whip - 1)), 0], [Math.PI / 2 + E.tilt, 0, 0], null, { ink: false });
+    const pts = []; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(a) * ea, 0, eb - Math.cos(a) * eb)); }
+    const ring = new THREE.Group(); ring.position.set(0, 0, z0); ring.rotation.z = E.yaw; G.add(ring); H.part(ring, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 44, E.tube * sc, 6, true), M.eye, null, null, null, { ink: false });
+    if (M.gem && (j === 0 || j === 2)) H.part(G, new THREE.SphereGeometry(E.gem * W, 12, 10), M.gem, [0, 0, z0 + 2 * eb + E.gemZ * W], null, null, { ink: false }); return G; }
+  // a small group on the blank's centre line at u, tilted to the tangent (the bow), for things that ride on it
+  function onBlank(rod, g, u) { const G = new THREE.Group(); G.position.set(0, yAt(u), zAt(u, g)); G.rotation.x = slopeAt(u, g); rod.add(G); return G; }
+  function make(g) { g = key(g) || 'twig'; const G = C.GRADES[g], M = mats(g), L = C.L, rod = new THREE.Group(); rod.name = 'rod'; rod.userData = { rod: g, L, fx: [] };
+    const Y = yAt, y0 = Y(0), y1 = Y(1), gTop = Y(C.GRIP[1]), tw = G.look === 'twig', W = C.WIDTH, RW = C.R_WRAP * W, T = C.TWIG, S = C.STRIPS, uvPart = (geo, tile, a, b) => (G.stone ? stoneUV(geo, a, b) : atlas(geo, tile, a, b));
+    // the butt cap: an open tube (a rounded rim, a groove, the dark inside), then the band with a raised lip at each end
+    const cA = Y(C.CAP[0]), cB = Y(C.CAP[1]), R1 = C.R_CAP * W;
+    H.part(rod, uvPart(H.lathe([[R1 * 0.84, cA], [R1 * 0.96, cA], [R1 * 1.0, cA + 0.003], [R1 * 1.0, cA + 0.022], [R1 * 0.95, cA + 0.0245], [R1 * 0.95, cA + 0.0285], [R1 * 1.0, cA + 0.031], [R1 * 1.0, cB - 0.004], [R1 * 0.96, cB]], 28), 0, cA, cB), M.fit);
+    H.part(rod, H.lathe([[R1 * 0.84, cA + 0.0004], [R1 * 0.82, cA + 0.002], [R1 * 0.82, cA + 0.04], [0.0001, cA + 0.04]], 20), M.dark, null, null, null, { ink: false });
+    const bA = Y(C.BAND[0]), bB = tw ? Y(C.CAP[1] + 0.012) : Y(C.BAND[1]), R2 = C.R_BAND * W;
+    if (tw) H.part(rod, H.lathe([[R2 * 0.80, bA - 0.002], [R2 * 0.86, bA + 0.003], [R2 * 0.86, bB - 0.002], [R2 * 0.80, bB + 0.003]], 18), M.core); // (the Twig: a short dark gap of bare bark between the brass cap and the cloth)
+    else if (!G.noBand) H.part(rod, uvPart(H.lathe([[R2 * 0.96, bA], [R2 * 1.04, bA + 0.002], [R2 * 1.04, bA + 0.0065], [R2 * 0.99, bA + 0.0095], [R2 * 1.0, (bA + bB) / 2], [R2 * 0.99, bB - 0.0095], [R2 * 1.04, bB - 0.0065], [R2 * 1.04, bB - 0.002], [R2 * 0.96, bB]], 28), 1, bA, bB), M.fit);
+    // the wrap: a dark core, the strap spiralling over it in uneven overlapping strips (the Twig: coarse cloth strips, a second layer criss-crossing them)
+    const wA = tw ? bB : G.noBand ? Y(C.CAP[1]) : Y(C.WRAP[0]), wB = Y(C.WRAP[1]), nK = (wB - wA) / ((C.WRAP[1] - C.WRAP[0]) * L); H.part(rod, H.lathe([[RW * 0.84, wA], [RW * 0.89, wA + 0.004], [RW * 0.89, wB - 0.004], [RW * 0.84, wB]], 24), M.core, null, null, null, { ink: false });
+    const rib = (o) => H.part(rod, ribbon(g, wA - 0.003, wB + 0.003, o), M.strap);
+    if (tw) { rib({ n: 6, dir: 1, seed: 11, R: RW - 0.0026 * W, amp: 0.0044 * W, jit: 0.5, over: 1.7, join: 0.8, wob: 0.7, wid: 0.3 }); // coarse cloth strips, criss-crossed with twine, one real knot
+      for (const d of [1, -1]) wind(rod, wA + 0.004, wB - 0.004, T.twine, RW + 0.0042 * W, 0.0021 * W, M.cord, d > 0 ? 0 : 1.1, d, 14);
+      H.part(rod, new THREE.SphereGeometry(0.0065 * W, 8, 6), M.cord, [0.004 * W, wB - 0.012, RW + 0.004 * W], null, [1.3, 0.8, 1], { ink: false }); }
+    else rib({ n: Math.max(3, Math.round(S.n * nK)), dir: 1, seed: 5 + C.ORDER.indexOf(g), R: RW - 0.0016 * W, amp: S.amp * W });
+    // the cord X-lash: half turns crossing over the wrap (an X on either side, twisted cord), a ring of cord at each end
+    const xA = Y(C.XLASH[0]), xB = Y(C.XLASH[1]), XL = C.XL, xr = RW + XL.r * W * 1.05 + 0.0006 * W; if (!tw) for (const [ph, dr] of [[Math.PI, -1], [0, 1], [0, -1], [Math.PI, 1]]) wind(rod, xA, xB, 0.5, xr, XL.r * W, M.cord, ph, dr, 7); // each cord runs bottom-to-top over one side face, so both side faces show the sheets' X
+    // the collar (a lip at each end), where the bare blank starts
+    const kA = Y(C.COLLAR[0]), kB = Y(C.COLLAR[1]), RC = C.R_COLLAR * W; H.part(rod, uvPart(H.lathe([[RC * 0.95, kA], [RC * 1.03, kA + 0.002], [RC * 1.03, kA + 0.005], [RC, kA + 0.008], [RC, kB - 0.009], [RC * 1.05, kB - 0.0055], [RC * 1.05, kB - 0.0015], [rAt(C.GRIP[1], g) * 1.03, kB]], 28), 2, kA, kB), M.fit);
+    // the blank, swept along the bow
+    H.part(rod, sweep(g, C.GRIP[1] - 0.006, 1, 48, 16, tw), M.sh);
+    if (tw) { // the Twig: a knot, two cut stubs leaning toward the tip with an eye on each cut end, two short nubs below, the tip eye on a twine whip
+      T.stubs.forEach(([u, len, lean], k) => { const rr = rAt(u, g) * T.stubR, [ox, oz] = twOff(u), st = new THREE.Group(); st.position.set(ox, Y(u), zAt(u, g) + oz + rAt(u, g) * 0.45); st.rotation.set(lean, 0, 0); rod.add(st);
+        H.part(st, H.lathe([[rr * 1.45, -0.006], [rr * 1.12, 0.006], [rr * 0.92, len * 0.45], [rr * 0.74, len]], 10), M.sh); H.part(st, H.cyl(rr * 0.69, rr * 0.69, 0.0025, 10), M.cut, [0, len + 0.0012, 0], null, null, { ink: false });
+        const tip = new THREE.Group(); tip.position.set(0, len + 0.002, 0); tip.rotation.set(-lean, 0, 0); st.add(tip); wind(st, len - 0.014, len - 0.003, 2.5, rr * 0.72 + 0.0012 * C.WIDTH, 0.0016 * C.WIDTH, M.cord, 0, 1, 5); eyeAt(tip, M, 0, -C.EYE.lift + 0.0008, k, g, { noWhip: true }); });
+      for (const [u, len, ang] of T.nubs) { const rr = rAt(u, g) * T.nubR, [ox, oz] = twOff(u), nb = new THREE.Group(); nb.position.set(ox + 0.002, Y(u), zAt(u, g) + oz - rAt(u, g) * 0.4); nb.rotation.set(-ang, 0, 0); rod.add(nb); H.part(nb, H.cyl(rr, rr * 0.7, len, 8), M.sh, [0, len / 2, 0]); H.part(nb, H.cyl(rr * 0.68, rr * 0.68, 0.003, 8), M.cut, [0, len + 0.0012, 0], null, null, { ink: false }); }
+      const u2 = C.EYES[2], r2 = rAt(u2, g), tg = onBlank(rod, g, u2), [tx, tz] = twOff(u2); tg.position.x += tx; tg.position.z += tz; eyeAt(tg, M, 0, r2, 2, g, {}); wind(tg, 0.028, 0.040, 1, r2 + 0.0012 * C.WIDTH, 0.0032 * C.WIDTH, M.cord, 1.2, 1, 3);
+      const [ex, ez] = twOff(1); H.part(rod, H.cyl(rAt(1, g) * 0.98, rAt(1, g) * 0.98, 0.003, 10), M.cut, [ex, y1 + 0.0012, zAt(1, g) + ez], null, null, { ink: false });
+    } else { // three eyes on the bow, two ferrule rings and the tip cap
+      C.EYES.forEach((u, j) => eyeAt(rod, M, Y(u), rAt(u, g), j, g, { z: zAt(u, g), slope: slopeAt(u, g) }));
+      // (v5, Art) the tip: the sheet's thin band (or the bare end), the blank's end closed flush; Rune: a glyph ring
+      const te = onBlank(rod, g, 1), rt = rAt(1, g); H.part(te, H.lathe([[rt * 0.999, -0.0004], [rt * 0.82, 0.0012], [0.0001, 0.0016]], 16), M.sh, null, null, null, { ink: false });
+      if (G.tip !== 'bare') { const [a, b] = C.TIP.band, tb = onBlank(rod, g, a), rb = rAt(a, g), h = (b - a) * L; H.part(tb, H.lathe([[rb * 0.99, 0], [rb * C.TIP.k, 0.0015], [rb * C.TIP.k, h - 0.0015], [rb * 0.99, h]], 18), M.band); }
+      if (G.look === 'rune') { const [a, b] = C.TIP.rune, tr = onBlank(rod, g, a), rr = rAt(a, g) * 1.06, h = (b - a) * L, gt = glyphTex(g); H.part(tr, H.cyl(rr, rr, h, 18, true), new THREE.MeshBasicMaterial({ map: gt }), [0, h / 2, 0], null, null, { ink: false }); }
+    }
+    if (G.stone) embers(rod, g, Y(C.CAP[0]));
+    rod.userData.grip = { y0, y1, top: gTop }; if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
+    return rod; }
+  const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
+  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace };
+})();
 /* ---------- Backpack, Vault transfer, Furnace, Anvil, Lumen exchange (data-driven placeholders) ---------- */
 const Craft = (() => {
   // ---- item catalogue: id -> {name, emoji, col}; ids are kind:key
@@ -3131,6 +3367,8 @@ const Craft = (() => {
   TIERS.forEach(([k, n, c], i) => { ITEMS['tool:tpick_' + k] = { name: n + ' Pickaxe (tiered)', short: n, emoji: '⛏️', col: c, kind: 'tool', tool: 'pick', tier: i, grade: k, tiered: true }; });
   // swords (Dominic via Art): one per grade, its tier lives on the item (S.tswords[grade], T0..T10). Held in either hand from the Character screen.
   TIERS.forEach(([k, n, c], i) => { ITEMS['tool:sword_' + k] = { name: n + ' Sword', short: n, emoji: '🗡️', col: c, kind: 'tool', tool: 'sword', tier: i, grade: k, sword: true }; });
+  // fishing rods (Dominic via Art): nine, Twig + the eight metals, from ROD_CFG (src/rods.js). Items only (no Fly Fishing yet): one per grade, held in Tool 1 like a sword (it stays in the backpack).
+  ROD_CFG.ORDER.forEach((k) => { const G = ROD_CFG.GRADES[k]; ITEMS['tool:rod_' + k] = { name: G.name + ' Fishing Rod', short: G.name, emoji: '\ud83c\udfa3', col: G.col, kind: 'tool', tool: 'rod', tier: G.tier, grade: k, rod: true }; });
   // (the stat plan stub is replaced by the combat engine: src/combat.js holds the grade / tier tables, Combat.SWORD_PAIR / TIER_STEP / SWORD_UNLOCK)
   const SWORD_STAT_PLAN = { get pair() { return typeof Combat !== 'undefined' ? Combat.SWORD_PAIR : null; }, get tierStep() { return typeof Combat !== 'undefined' ? Combat.TIER_STEP : null; }, get unlock() { return typeof Combat !== 'undefined' ? Combat.SWORD_UNLOCK : null; } };
   for (const [k, n, c] of TIERS) { const d = TetherShelf.item(k, n, c); if (d) ITEMS['tether:' + k] = d; } // (Dominic 4 Dec: meters of tether are on the shelf: src/tether_shelf.js defines them only while TETHER_SHELF.ENABLED)
@@ -3161,6 +3399,8 @@ const Craft = (() => {
   // (GD-14, Dominic) swords at the anvil: bars = round(0.75 x the pickaxe's), one sword per job item, one backpack slot each (kind 'tool': no stacking)
   const SWORD_BARS = { bronze: 2, iron: 4, steel: 5, gold: 8, mithril: 13, rune: 20, lumen: 32, onyx: 48 };
   TIERS.forEach(([k]) => SMITH.push({ out: 'tool:sword_' + k, in: { ['ingot:' + k]: SWORD_BARS[k] }, tool: 'sword' }));
+  // fishing rods at the anvil: each rod costs its own tier's bars (ROD_CFG.GRADES[g].bars, 0.75 x the pickaxe like the swords), made at the grade's bar level (Skills.SMITH_LEVELS, no offset like the pickaxe); Twig is not smithed (the shop sells it)
+  TIERS.forEach(([k]) => { const G = ROD_CFG.GRADES[k]; if (G && G.bars) SMITH.push({ out: 'tool:rod_' + k, in: { ['ingot:' + k]: G.bars }, tool: 'rod' }); });
   // Drill bits at the anvil (v4, Dominic via Art): each bit costs only its own tier's bars (12h idle mining + drills).
   // Unlock = Skills.SMITH_LEVELS[grade] + Skills.TOOL_OFFSETS.bit (bar + 5). Forge time 1 s. Smithing XP = bars × Skills.ANVIL_XP[grade].
   const BIT_FORGE = {
@@ -3175,11 +3415,11 @@ const Craft = (() => {
   };
   BIT_T.forEach(([k]) => SMITH.push({ out: 'bit:' + k, in: { ['ingot:' + k]: BIT_FORGE[k].bars }, tool: 'bit' }));
   // the anvil's first screen: category tiles (Pickaxe, Sword, Bit, 1 'Coming soon'); a tile opens that category's tier list
-  const ANVIL_CATS = [{ id: 'pick', name: 'Pickaxe', title: 'Pickaxes', icon: 'tool:pick_bronze' }, { id: 'sword', name: 'Sword', title: 'Swords', icon: 'tool:sword_bronze' }, { id: 'bit', name: 'Bit', title: 'Bits', icon: 'bit:bronze' }, { id: null }];
+  const ANVIL_CATS = [{ id: 'pick', name: 'Pickaxe', title: 'Pickaxes', icon: 'tool:pick_bronze' }, { id: 'sword', name: 'Sword', title: 'Swords', icon: 'tool:sword_bronze' }, { id: 'bit', name: 'Bit', title: 'Bits', icon: 'bit:bronze' }, { id: 'rod', name: 'Rod', title: 'Fishing rods', icon: 'tool:rod_bronze' }];
   // (Dominic: "Prices are all determined by what the players list them at. There will be no set prices except the most basic tools like stickaxe")
   // no shop prices: ores, bars and pickaxes are never sold to or bought from the shop (the Stickaxe is her bare-hand tool, always free, not an item)
   // the one fixed-price item (Dominic: "Sell the Bronze pickaxe at a fixed price"): bought only, the shop never buys it back
-  const SHOP = { 'tool:pick_bronze': 345 };
+  const SHOP = { 'tool:pick_bronze': 345, 'tool:rod_twig': ROD_CFG.GRADES.twig.price }; // (the Twig rod is the one fixed-price rod: the first one, like the Bronze pickaxe)
   // ---- storage: backpack = S.backpack {id:n}; vault = S.ledgeVault (ores/ingots/gear) with iron, coal, steel living in S.res
   const RES = { 'ore:iron': 'iron', 'ore:coal': 'coal', 'ingot:steel': 'steel' };
   function migrateDrillSplit() { if (typeof S === 'undefined' || !S || S.drillSplit) return;
@@ -3366,7 +3606,7 @@ const Craft = (() => {
   const tb = (id) => { const it = ITEMS[id]; return it && it.tiered ? `<b class="cxtb">T${pickTier(it.grade)}</b>` : ''; }; // the brass tier badge on a tiered pickaxe's icon
   const badge = (id, c) => { const it = ITEMS[id], m = it && it.unit === 'm'; return `<b class="cxct${m ? ' m' : ''}">${m ? fmtN(c) + ' m' : '×' + fmtN(c)}</b>`; };
   const fmtN = (n) => (n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.floor(n / 1000) + 'k' : String(n));
-  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
+  const EQUIP = { pick: ['pickGrade', 'setPick', 'Pickaxe'], tlink: ['tetherGrade', 'setTether', 'Tether'], sword: ['swordR', null, 'Tool 1 / Tool 2'], rod: ['rod', null, 'Tool 1'] }; // (t791u: swords equip from the backpack too - Equip puts them in the first free hand)
   const equipped = (id) => !!id && (isBase(id) || worn().pick === id);
   const setPickLook = (g) => { if (typeof CharView !== 'undefined' && CharView.setPick) try { CharView.setPick(g); } catch (e) {} };
   // equip a pickaxe: it leaves the backpack (or the vault) for her hand; the one she held goes back to the backpack, or the swap is blocked when there is no room
@@ -3427,6 +3667,7 @@ const Craft = (() => {
     if (it.tiered && typeof Skills !== 'undefined' && Skills.multLabel) { const t = pickTier(it.grade); o.push(['Upgrade', 'T' + t + ' \u00b7 ' + Skills.multLabel(Skills.tierMult(t)) + ' mining']); }
     if (it.sword && typeof Combat !== 'undefined') { const t = it.grade === 'stick' ? 0 : swordTier(it.grade), a = Combat.fmt(Combat.swordStats(it.grade, t)), p = Combat.fmt(Combat.pairStats(it.grade, t)); // (combat design) per sword + the L + R pair
       o.push(['Sword T' + t, 'Str ' + a.str + ' \u00b7 Acc ' + a.acc + ' \u00b7 HP ' + a.hp]); o.push(['Pair (L+R)', 'Str ' + p.str + ' \u00b7 Acc ' + p.acc + ' \u00b7 HP ' + p.hp]); o.push(['Equip', 'Combat Lv ' + Combat.swordUnlock(it.grade) + (Combat.canEquip(it.grade) ? '' : ' (\ud83d\udd12 locked)')]); }
+    if (it.rod) o.push(['Needs', 'Fly Fishing Lv ' + (ROD_CFG.GRADES[it.grade].need || 1) + (ROD_CFG.ENFORCE ? '' : ' (coming soon)')]);
     if (it.kind && KIND_N[it.kind]) o.push(['Kind', KIND_N[it.kind]]);
     if (it.kind === 'tool' && EQUIP[it.tool]) o.push(['Slot', EQUIP[it.tool][2]]);
     if (it.kind === 'bit' && typeof Explore !== 'undefined' && Explore.BITS) { const b = Explore.BITS.find((q) => q.k === it.grade); if (b) { o.push(['Rate', '1/3 of your ore/h on that ore']); o.push(['Burn', b.burn + ' coal/h']); const need = Explore.bitPushNeed && Explore.bitPushNeed(it.grade); if (need) o.push(['Push strand', 'Needs ' + need.name + ' Ledge Tether (' + need.burn + ' coal/h)']); } }
@@ -3435,6 +3676,7 @@ const Craft = (() => {
   function itemBlurb(id, w) {
     const it = ITEMS[id] || {}; const req = it.kind === 'tool' && it.tool === 'pick' ? ` Mining Lv ${pickNeed(id)} to equip${pickLocked(id) && !equipped(id) ? ` (🔒 Unlock Lv ${pickNeed(id)})` : ''}.` : '';
     if (req) return (it.tiered ? 'Its tier lives on this pickaxe. Equip it to mine; trade it with players at the Colossus Exchange (the shop will not buy it).' : 'Equip it to mine ore out on the map.') + req;
+    if (it.rod) return 'A magic fishing rod with the shared lumen reel on its seat. Equip it in Tool 1 (Character tab, or Equip here; not with the two-handed pickaxe): she holds it in her right hand. Fly Fishing is still to come.';
     if (it.sword) return 'Equip it in Tool 1 / Tool 2 (Character tab, or Equip here; not with the two-handed pickaxe): each sword carries half its grade\u2019s Strength / Accuracy / HP, the pair sums them. Combat Lv ' + (typeof Combat !== 'undefined' ? Combat.swordUnlock(it.grade) : 1) + ' to equip.';
     if (it.kind === 'bit') return 'Set the bit up on a nearby ore. The drill draws coal from the vault and teleports ore back to the vault.';
     if (it.kind === 'teth') return 'The same braid as the door tethers. Lay a drop tether from the backpack on the map, or use the coil to upgrade a strand.';
@@ -3461,7 +3703,7 @@ const Craft = (() => {
       + Q.map((q) => `<button class="btn sm ${q === c ? 'alt' : 'ghost'}" data-cx="delok" data-id="${id}" data-n="${q}">🗑 Drop ${q === c && c > 1 ? 'all ' + q : q}${u}</button>`).join('')
       + `<button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
   function drop(id, n) { const c = get('bag', id); n = Math.min(Math.floor(n) || 0, c); if (n <= 0) return 0; add('bag', id, -n); if (typeof save === 'function') save(); return n; }
-  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && ITEMS[id].sword ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
+  const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && (ITEMS[id].sword || ITEMS[id].rod) ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
   function menuHTML0() { const { w, id } = st.menu, c = get(w, id), to = w === 'bag' ? 'Vault' : 'Backpack', it = ITEMS[id], E = it && it.kind === 'tool' && EQUIP[it.tool];
     if (it && it.kind === 'bit' && !(st.menu && st.menu.x)) return drillMenuHTML(id, c);
     if (it && it.kind === 'teth' && !st.menu.x) return dropMenuHTML(id, c); // drop-tether confirm only in the backpack; the vault transfer screen needs Move (length / all)
@@ -3514,7 +3756,7 @@ const Craft = (() => {
   // window and the progress lives only in the HUD pill). The window is the station: the painted furnace / anvil fills the top, a leather tray below holds the 4x2
   // recipe grid, the backpack ingredients, the quantity and Start. Backpack only (from and into the backpack, as before); locked recipes say "Unlock Lv N".
   const SMA = 'assets/ui/smithing/';
-  const recG = (r) => String(r.out).replace(/^ingot:|^bit:|^tool:(pick|sword)_/, '');
+  const recG = (r) => String(r.out).replace(/^ingot:|^bit:|^tool:(pick|sword|rod)_/, '');
   const recOff = (r) => (r && r.tool && typeof Skills !== 'undefined' && Skills.TOOL_OFFSETS && Skills.TOOL_OFFSETS[r.tool]) || 0; // (pick 0, bit +5; swords have no offset)
   const recLv = (r) => ((typeof Skills !== 'undefined' && Skills.smithLevel ? Skills.smithLevel(recG(r)) : 1) + recOff(r)); // (t624u: Skills.SMITH_LEVELS for a grade's bar and its pickaxe; a bit is bar + TOOL_OFFSETS.bit)
   const recXp = (r) => { let xp = 0; if (r && r.in && typeof Skills !== 'undefined' && Skills.ANVIL_XP) for (const k in r.in) if (k.indexOf('ingot:') === 0) { const b = k.slice(6); if (Skills.ANVIL_XP[b] != null) xp += Skills.ANVIL_XP[b] * r.in[k]; } return xp; };
@@ -3644,7 +3886,9 @@ const Craft = (() => {
     refresh(); });
   function swordTier(g) { return typeof S !== 'undefined' && S && S.tswords ? Math.max(0, Math.min(10, Math.floor(S.tswords[g] || 0))) : 0; }
   const swordOwned = (g) => have('tool:sword_' + g) > 0;
-  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands, refresh, slotDraw, noRoute, STACK_FOOD };
+  const rodOwned = (g) => have('tool:rod_' + g) > 0; // (a rod is equipped while it is in her hand; it stays in the backpack, like a sword)
+  const rodNeed = (g) => (ROD_CFG.GRADES[g] || {}).need || 1, rodLocked = (g) => !!ROD_CFG.ENFORCE && typeof Skills !== 'undefined' && Skills.level && Skills.level(ROD_CFG.SKILL) < rodNeed(g); // (the Fly Fishing level; not enforced until the skill exists: ROD_CFG.ENFORCE)
+  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, rodOwned, rodNeed, rodLocked, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands, refresh, slotDraw, noRoute, STACK_FOOD };
 })();
 /* ---------- Equipment (t791u / t793u, Dominic): what she has equipped, in its own slots ----------
    Nothing is on her unless it is equipped here: no pickaxe on her back, no sword sheaths. The slots (the Character tab):
@@ -3673,7 +3917,7 @@ const EQUIP_CFG = {
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
   LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Beast', companion: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
-  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e {name} is coming with you', companionOff: '\ud83d\udc3e {name} is staying home', companionBasement: '\ud83d\udc3e {name} is waiting in the Basement' },
+  MSG: { twoHand: '\u26cf\ufe0f The pickaxe takes both hands: unequip it first', bothFull: 'Both tool slots are full: unequip one first', swordsOff: 'Swords put away: the pickaxe takes both hands', rodTwoHand: '\ud83c\udfa3 The rod takes both hands: unequip it first', rodOff: 'Swords put away: the rod takes both hands', noPick: '\u26cf\ufe0f Equip a pickaxe first (Character \u2192 Tool 1)', locked: 'Locked: unlocks at Combat Lv {n}', tether: 'The Tether slot is coming soon', companionOn: '\ud83d\udc3e {name} is coming with you', companionOff: '\ud83d\udc3e {name} is staying home', companionBasement: '\ud83d\udc3e {name} is waiting in the Basement' },
 };
 const Equip = (() => {
   const C = EQUIP_CFG, has = () => typeof S !== 'undefined' && !!S, toast_ = (m) => { if (typeof toast === 'function') toast(m); };
@@ -3681,6 +3925,11 @@ const Equip = (() => {
   const Cr = () => (typeof Craft !== 'undefined' ? Craft : null);
   const W = () => (has() ? (S.worn || (S.worn = { pick: null })) : { pick: null });
   const swords = () => (has() ? [S.swordR || null, S.swordL || null] : [null, null]);
+  // a fishing rod (src/rods.js): one, in Tool 1 (her right hand on the grip, the reel's handle on her left), S.rod = its grade. It stays in the backpack like a sword. (v5, Dominic: rods are two-handed,
+  // ROD_CFG.TWO_HAND) it fills both tool slots like the pickaxe: equipping it puts away both swords, and nothing goes into Tool 2 while it is held (a sword into Tool 1 replaces it).
+  // It is cleared here when the rod is no longer in the backpack (sold, dropped). The pickaxe is two-handed: rod and pickaxe are never equipped together.
+  const rod2H = () => typeof ROD_CFG === 'undefined' || ROD_CFG.TWO_HAND !== false;
+  const rodNow = () => { if (!has() || !S.rod) return null; const c = Cr(); if (typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[S.rod] || (c && c.rodOwned && !c.rodOwned(S.rod))) { S.rod = null; return null; } return S.rod; };
   function fresh(pick) { return { v: C.V, pick: !!pick, pets: Array.from({ length: C.PET_SLOTS }, () => null), tether: null, companion: C.DEFAULT_COMPANION || null }; }
   // old saves (once): she always had a pickaxe in hand (a real one in S.worn.pick, or the Stickaxe) unless swords filled her hands. Lossless: a real pickaxe
   // stays equipped (its swords come off - swords never leave the backpack, so nothing moves); a Stickaxe-only save with swords keeps the swords. Her back gear is gone.
@@ -3700,7 +3949,7 @@ const Equip = (() => {
     if (E.companion === undefined) { E.companion = (S.mole && S.mole.out === false) ? null : (C.DEFAULT_COMPANION || null); S.mole = Object.assign(S.mole || {}, { out: E.companion === 'mole' }); }
     if (E.companion && !compInfo(E.companion)) E.companion = null; // (a beast she released is no longer her pet)
     return E; }
-  const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL));
+  const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL || rodNow()));
   const canMine = () => pickOn();
   function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
   const pickName = () => { const id = W().pick, c = Cr(); return id && c ? c.nm(id) : 'Stickaxe'; };
@@ -3711,33 +3960,42 @@ const Equip = (() => {
     return { id, uid, name: Beasts.name(q.id), icon: C.PICKER.beastIcon.replace('{id}', q.id), kind: 'beast', species: q.id, lv: Beasts.level(q) }; }
   function state() { const E = eq(), sw = swords(), p = pickOn(), cb = typeof Combat !== 'undefined' ? Combat : null, lock = (i) => !(cb && cb.beastSlots ? i < cb.beastSlots() : i < 1);
     const swS = (g, k) => (g ? { kind: 'sword', g, id: 'tool:sword_' + g, hand: k, t: has() && S['swordT' + k] != null ? S['swordT' + k] : (Cr() && Cr().swordTier ? Cr().swordTier(g) : 0) } : null);
-    return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : swS(sw[1], 'L'), tether: null,
+    const rd = !p && rodNow(), rdS = rd ? { kind: 'rod', g: rd, id: 'tool:rod_' + rd, hand: 'R' } : null;
+    return { t1: p ? { kind: 'pick', id: W().pick || null, grade: (has() && S.pickGrade) || 'stick', name: pickName(), twoHand: true } : rdS || swS(sw[0], 'R'), t2: p ? { kind: 'taken', by: 'pick' } : rdS && rod2H() ? { kind: 'taken', by: 'rod' } : swS(sw[1], 'L'), tether: null,
       companion: compInfo(E.companion),
       pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
-  const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
+  const isEquipped = (id) => { if (!id || !has()) return false; if (id === W().pick) return pickOn(); if (/^tool:rod_/.test(id)) return rodNow() === id.slice(9); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
+  function clearRod() { if (!has() || !S.rod) return false; S.rod = null; return true; }
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
   // equip a pickaxe (an item id, or null / 'stick' for the Stickaxe): both tool slots; any swords come off (they stay in the backpack)
   function equipPick(id) { if (!has()) return false; const c = Cr(), E = eq(); let ok = true;
     if (id && id !== 'stick') ok = !!(c && c.equip(id)); else if (W().pick) ok = !!(c && c.unequip(W().pick)); // (the Stickaxe: a real pickaxe in hand goes back to the backpack first)
-    if (!ok) return false; const off = clearSwords(); E.pick = true; save_(); if (off) toast_(C.MSG.swordsOff); notify('pick'); return true; }
+    if (!ok) return false; const off = clearSwords() || clearRod(); E.pick = true; save_(); if (off) toast_(C.MSG.swordsOff); notify('pick'); return true; }
   // take the pickaxe off: a real one goes back into the backpack (blocked, with the backpack's message, when it is full)
   function unequipPick() { if (!has()) return false; const c = Cr(), E = eq(); if (W().pick && !(c && c.unequip(W().pick))) return false; E.pick = false; save_(); notify('unpick'); return true; }
   // a sword in hand k ('R' = Tool 1, 'L' = Tool 2; none given = the first free one). Blocked while the two-handed pickaxe is equipped.
   function equipSword(g, k) { if (!has() || !g) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
     if (c && c.swordOwned && !c.swordOwned(g)) return false; if (typeof Combat !== 'undefined' && Combat.canEquip && !Combat.canEquip(g)) { toast_('\ud83d\udd12 Combat Lv ' + (Combat.swordUnlock ? Combat.swordUnlock(g) : '?') + ' to hold this sword'); return false; }
-    if (!k) k = !S.swordR ? 'R' : !S.swordL ? 'L' : null; if (!k) { toast_(C.MSG.bothFull); return false; }
+    if (rodNow()) { if (k === 'R') clearRod(); /* (a sword into Tool 1 takes the rod's place) */ else if (rod2H()) { toast_(C.MSG.rodTwoHand); return false; } } /* (the two-handed rod: no off-hand while it is held) */
+    if (!k) k = !S.swordR && !rodNow() ? 'R' : !S.swordL ? 'L' : null; if (!k) { toast_(C.MSG.bothFull); return false; }
     S['sword' + k] = g; S['swordT' + k] = null; eq().pick = false; save_(); notify('sword'); return true; }
+  // a rod into Tool 1 (blocked while the two-handed pickaxe is equipped; a sword in Tool 1 goes back to the backpack's side)
+  function equipRod(g) { if (!has() || !g || typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[g]) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
+    if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 Fly Fishing Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
+    const off = !!(S.swordR || (rod2H() && S.swordL)); S.swordR = null; S.swordTR = null; if (rod2H()) { S.swordL = null; S.swordTL = null; } S.rod = g; S.rodH = 'R'; eq().pick = false; save_(); if (off && rod2H()) toast_(C.MSG.rodOff); notify('rod'); return true; }
+  function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; save_(); notify('unrod'); return true; }
   function unequipSword(k) { if (!has() || !S['sword' + k]) return false; S['sword' + k] = null; S['swordT' + k] = null; save_(); notify('unsword'); return true; }
   // (the dev Character view's Try gear: a sword needs both hands free of the pickaxe - a real one goes back to the backpack first)
   function freeHandsForSwords() { if (!pickOn()) return true; if (W().pick) { const c = Cr(); if (!(c && c.unequip(W().pick))) return false; } eq().pick = false; save_(); return true; }
-  function unequipSlot(s) { const st = state(); if (s === 't1' || s === 't2') { if (st.t1 && st.t1.kind === 'pick') return unequipPick(); return unequipSword(s === 't1' ? 'R' : 'L'); } return false; }
-  function unequipAll() { let r = false; if (pickOn()) r = unequipPick(); if (clearSwords()) { save_(); notify('unsword'); r = true; } return r; }
+  function unequipSlot(s) { const st = state(); if (s === 't1' || s === 't2') { if (st.t1 && st.t1.kind === 'pick') return unequipPick(); if (st.t1 && st.t1.kind === 'rod' && (s === 't1' || rod2H())) return unequipRod(); return unequipSword(s === 't1' ? 'R' : 'L'); } return false; }
+  function unequipAll() { let r = false; if (pickOn()) r = unequipPick(); if (rodNow() && unequipRod()) r = true; if (clearSwords()) { save_(); notify('unsword'); r = true; } return r; }
   // equip any backpack item (the backpack's Equip button): pickaxes and swords
-  function equipItem(id) { const c = Cr(), it = c && c.ITEMS[id]; if (!it || it.kind !== 'tool') return false; if (it.tool === 'pick') return equipPick(id); if (it.sword) return equipSword(it.grade); return false; }
+  function equipItem(id) { const c = Cr(), it = c && c.ITEMS[id]; if (!it || it.kind !== 'tool') return false; if (it.tool === 'pick') return equipPick(id); if (it.sword) return equipSword(it.grade); if (it.rod) return equipRod(it.grade); return false; }
   // what can go into a slot now (the slot chooser): pickaxes in the backpack + the Stickaxe, swords she owns
   function options(slot) { const c = Cr(); if (!c || !has()) return []; const O = [], b = S.backpack || {}, p = pickOn();
     if (slot === 't1' || slot === 't2') { if (slot === 't1') { O.push({ id: 'stick', kind: 'pick', name: 'Stickaxe', on: p && !W().pick }); for (const id of Object.keys(b)) { const it = c.ITEMS[id]; if (b[id] > 0 && it && it.kind === 'tool' && it.tool === 'pick') O.push({ id, kind: 'pick', name: c.nm(id), lock: c.pickLocked && c.pickLocked(id) ? c.pickNeed(id) : 0 }); } }
-      for (const [g] of c.TIERS) if (c.swordOwned(g)) O.push({ id: 'tool:sword_' + g, kind: 'sword', g, name: c.nm('tool:sword_' + g), on: S.swordR === g || S.swordL === g, block: p ? 'twoHand' : '' }); }
+      if (slot === 't1') for (const g of ROD_CFG.ORDER) if (c.rodOwned(g)) O.push({ id: 'tool:rod_' + g, kind: 'rod', g, name: c.nm('tool:rod_' + g), on: rodNow() === g, block: p ? 'twoHand' : '' });
+      for (const [g] of c.TIERS) if (c.swordOwned(g)) O.push({ id: 'tool:sword_' + g, kind: 'sword', g, name: c.nm('tool:sword_' + g), on: S.swordR === g || S.swordL === g, block: p || (slot === 't2' && rodNow() && rod2H()) ? 'twoHand' : '' }); }
     return O; }
   // ---------- the Pet slot (companion: the Mole). Source of truth is S.eq.companion; Mole.start / stop keep the follower in sync.
   const companionOn = (id) => { const c = eq().companion || null; return id ? c === id : !!c; };
@@ -3755,7 +4013,7 @@ const Equip = (() => {
   function slotHTML(s, x) { const L = C.LABEL;
     if (s === 't1' || s === 't2') { const lab = `<b class="meLab">${s === 't1' ? L.t1 : L.t2}</b>`;
       if (!x) return `<button class="meSlot meTool" data-meslot="${s}" aria-label="${s === 't1' ? L.t1 : L.t2}: empty">${img('slot_weapon_empty', 'meArt')}${lab}</button>`;
-      if (x.kind === 'taken') return `<button class="meSlot meTool taken" data-meslot="${s}" aria-label="${L.t2}: taken by the two-handed pickaxe">${img('slot_weapon_2h_taken', 'meArt')}${lab}</button>`;
+      if (x.kind === 'taken') return `<button class="meSlot meTool taken" data-meslot="${s}" aria-label="${L.t2}: taken by the two-handed ${x.by === 'rod' ? 'rod' : 'pickaxe'}">${img('slot_weapon_2h_taken', 'meArt')}${lab}</button>`;
       const bronze = x.kind === 'pick' && x.grade === 'bronze' && !(x.id || '').startsWith('tool:tpick_'); // (Art's filled slot is the Bronze Pickaxe; any other item sits in the bare frame with its own icon)
       return `<button class="meSlot meTool full" data-meslot="${s}" data-id="${x.id || 'stick'}" aria-label="${s === 't1' ? L.t1 : L.t2}: ${x.kind === 'pick' ? x.name : (Cr() ? Cr().nm(x.id) : x.g)}">${bronze ? img('slot_weapon_filled', 'meArt') : img('slot_empty', 'meArt') + `<span class="meIco">${x.id ? ico(x.id) : '\u26cf\ufe0f'}</span>`}${lab}</button>`; }
     if (s === 'tether') return `<div class="meSlot meTeth" data-meslot="tether" aria-label="${L.tether}: coming soon">${img('slot_tether_empty', 'meArt')}<b class="meLab">${L.tether}</b></div>`;
@@ -3767,15 +4025,15 @@ const Equip = (() => {
     if (!c) return `<button class="meSlot mePet meCmp" data-mecmp="1" aria-label="Pet: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
     const ico = c.icon ? `<img class="bkIc" src="${c.icon}" alt="" draggable="false">` : `<span class="meIco">\ud83d\udc3e</span>`;
     return `<button class="meSlot mePet meCmp full" data-mecmp="1" data-id="${c.id}" aria-label="Pet: ${c.name} (equipped)">${img('slot_empty', 'meArt')}${ico}${lab}</button>`; }
-  function html() { const st = state(), L = C.LABEL, two = st.t1 && st.t1.kind === 'pick';
+  function html() { const st = state(), L = C.LABEL, two = st.t1 && (st.t1.kind === 'pick' || (st.t1.kind === 'rod' && st.t2 && st.t2.kind === 'taken'));
     const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Beast slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : p.id != null && typeof Beasts !== 'undefined' && Beasts.get(p.id) ? petFull(p.id, i) : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
     return `<div class="meCol meL">${slotHTML('t1', st.t1)}${two ? '<i class="me2h" aria-hidden="true"><b>2H</b></i>' : ''}${slotHTML('t2', st.t2)}${slotHTML('tether')}</div>`
       + `<div class="meCol meR">${cmpHTML(st.companion)}${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
   function render() { if (typeof document === 'undefined') return; const el = document.getElementById('meEq'), w = document.getElementById('charWrap'); if (!el || !w || !w.classList.contains('me')) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
   // a slot's chooser (a small sheet): what can go in, and Unequip for what is there
   function chooser(s) { if (typeof openModal !== 'function') return; const st = state(), x = st[s], c = Cr(), O = options(s), L = C.LABEL, nm = (o) => o.name;
-    const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>` : '<div class="meCur dim">Empty</div>';
-    const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
+    const cur = x && x.kind !== 'taken' ? `<div class="meCur">${x.kind === 'pick' ? x.name : c.nm(x.id)} ${x.kind === 'pick' || (x.kind === 'rod' && rod2H()) ? '<i class="tag2h">2H</i>' : ''}</div><button class="btn sm ghost" data-mex="un" data-s="${s}">Unequip</button>` : x && x.kind === 'taken' ? (x.by === 'rod' ? `<div class="meCur">Taken by the two-handed ${c.nm(st.t1.id)}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the rod</button>` : `<div class="meCur">Taken by the two-handed ${st.t1.name}</div><button class="btn sm ghost" data-mex="un" data-s="t1">Unequip the pickaxe</button>`) : '<div class="meCur dim">Empty</div>';
+    const list = O.filter((o) => !o.on).map((o) => `<button class="btn sm ${o.block || o.lock ? 'ghost' : 'alt'}" data-mex="eq" data-s="${s}" data-id="${o.id}" ${o.lock ? 'disabled' : ''}>${o.lock ? '\ud83d\udd12 ' : ''}${nm(o)}${o.kind === 'pick' || (o.kind === 'rod' && rod2H()) ? ' \u00b7 2H' : ''}${o.lock ? ' (Mining Lv ' + o.lock + ')' : ''}</button>`).join('');
     openModal(`<h2>${s === 't1' ? L.t1 : L.t2}</h2>${cur}<div class="wrapgap meOpts">${list || '<span class="dim">Nothing to equip: craft or buy a pickaxe or a sword</span>'}</div><button class="btn sm alt" data-mebag="1" style="margin-top:10px">\ud83c\udf92 Open the backpack</button><button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'equip'); }
   // (Dominic 4 Dec: "a full selection of beasts/pets to equip ... with the icons rather than a button") an icon tile per pet / tamed beast; the equipped one is highlighted; Unequip is a tile too
   const tileIcon = (c) => c.icon ? `<img src="${c.icon}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cpPh',textContent:'${C.PICKER.paw}'}))">` : `<span class="cpPh">${C.PICKER.paw}</span>`;
@@ -3791,9 +4049,9 @@ const Equip = (() => {
     if (t.dataset.meslot) { const s = t.dataset.meslot; if (s === 'tether') return toast_(C.MSG.tether); return chooser(s); }
     const a = t.dataset.mex, s = t.dataset.s, id = t.dataset.id; let ok = false;
     if (a === 'uncmp') ok = unequipCompanion(); else if (a === 'eqcmp') ok = equipCompanion(id);
-    else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
+    else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else if (/^tool:rod_/.test(id)) ok = equipRod(id.slice(9)); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
     if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
-  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
 /* ---------- (Dominic, t575s2576 / Art's chat 2574: 'Gold coins should be separate as an inventory item and nothing in game should be outside that') gold = the
    'Gold coins' backpack item (Craft ITEMS 'coin:gold', one slot, no stack limit) and nothing else: no purse / balance anywhere. Every price (the Lumen Crystal shop,
@@ -10816,7 +11074,7 @@ const PLAYER_MODELS = {
     // way a fist holds a hammer. items: per-item grip point on the item's own +y axis (item units, before its scale) and a roll about the handle (deg).
     // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
     handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
-      items: { pick: { y: -0.06, roll: 0, dAt: { R: [0.0041, -0.0042, -0.0153], L: [-0.0072, -0.0062, -0.0174] }, tilt: { R: [7.9, -7.6], L: [7.0, -11.8] } } /* (t789u) her right fist on the grip wrap; the left one lower, pickHold.L; (pickgrip) the shaft runs through her fist where the steel sword's hilt does (its fitted at / tilt, 27 mm shaft diameter x toolK) so the same finger curl (fingerGrip.pick) closes round it without a finger into it; was t817u's dAt R [0.002, 0, -0.008], no left offset: the shaft lay across the palm roots with her fingers straight */, climb: { y: 0, roll: 0 }, sword: { y: -0.03, roll: 0, dAt: { R: [-0.0014, 0.0043, -0.0208], L: [0.0038, 0.0028, -0.0174] }, tilt: { R: [-1.1, -12.6], L: [0, -11.8] }, hilt: { fit: {stick: { R: { at: [0.0128, -0.005, -0.0125], tilt: [8.9, -12.6] }, L: { at: [-0.0051, -0.0063, -0.0142], tilt: [9.0, -11.8]} }, bronze: { R: { at: [0.0023, -0.006, -0.0171], tilt: [5.9, -3.6] }, L: { at: [-0.0092, -0.0093, -0.0233], tilt: [2.0, -17.8]} }, iron: { R: { at: [0.0023, -0.0065, -0.0176], tilt: [5.9, -2.6] }, L: { at: [-0.0092, -0.0108, -0.0238], tilt: [2.0, -18.8]} }, steel: { R: { at: [0.0041, -0.0042, -0.0153], tilt: [7.9, -7.6] }, L: { at: [-0.0072, -0.0062, -0.0174], tilt: [7.0, -11.8]} }, gold: { R: { at: [0.0043, -0.01, -0.0101], tilt: [4.9, -5.6] }, L: { at: [-0.0032, -0.0128, -0.0203], tilt: [4.0, -19.8]} }, mithril: { R: { at: [0.0056, -0.0057, -0.0119], tilt: [6.9, -12.6] }, L: { at: [-0.0043, -0.0042, -0.017], tilt: [7.0, -11.8]} }, rune: { R: { at: [0.0036, 0.0008, -0.0099], tilt: [8.9, -13.6] }, L: { at: [-0.0048, 0.0013, -0.008], tilt: [9.0, -11.8]} }, lumen: { R: { at: [0.0039, -0.0094, -0.0199], tilt: [6.9, -6.6] }, L: { at: [-0.0098, -0.0129, -0.0159], tilt: [0.0, -14.8]} }, onyx: { R: { at: [-0.0026, -0.0131, -0.0128], tilt: [1.9, -4.6] }, L: { at: [-0.0047, -0.0119, -0.0227], tilt: [5.0, -21.8]}}} /* (t852u, Dominic: 'her grip on the swords is making her fingers go through the sword hilt') per grade and hand, fitted offline on her skinned fingers (hd-notes/legs/grip_fit.py): at = where the hilt runs through her fist (replaces dAt + push), tilt = its line; with close below, no finger face > 0.4 mm into the hilt and index-pinky touching it */, ref: 0.013, k: 1.1, push: { R: [0.491, -0.87, 0.051], L: [-0.343, -0.93, 0.136] }, r: { stick: 0.018, bronze: 0.017, iron: 0.017, steel: 0.013, gold: 0.017, mithril: 0.012, rune: 0.012, lumen: 0.02, onyx: 0.021 } } /* (t829u, Dominic: 'swords inside her hands instead of actually bending her fingers around them') her file has no finger bones (26 joints: handL / handR are rigid, the glove's fingers are modelled nearly straight) and no morphs, so nothing can bend them; t817u's dAt / tilt had sunk the hilt 14-20 mm INSIDE her hand (its 'surface 0-5 mm on 11/12 sides' was the inside of the glove). Now the hilt lies against her palm in the corner under her finger roots, outside the glove: hand surface within 2.5 mm of the hilt on 3 of 12 sides (palm + finger roots), nothing of the hilt inside her hand, the blade's idle tilt as before t817u (tip level / a little up). hilt: each grade's grip radius (hand-bone metres, measured off the built swords) - a thicker grip than ref slides out of the palm corner along push (hand frame) by k x the extra radius, so no grade sinks into her palm. hd-notes/grip (fit.py / refine3.py / handgeo.py) */ }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
+      items: { pick: { y: -0.06, roll: 0, dAt: { R: [0.0041, -0.0042, -0.0153], L: [-0.0072, -0.0062, -0.0174] }, tilt: { R: [7.9, -7.6], L: [7.0, -11.8] } } /* (t789u) her right fist on the grip wrap; the left one lower, pickHold.L; (pickgrip) the shaft runs through her fist where the steel sword's hilt does (its fitted at / tilt, 27 mm shaft diameter x toolK) so the same finger curl (fingerGrip.pick) closes round it without a finger into it; was t817u's dAt R [0.002, 0, -0.008], no left offset: the shaft lay across the palm roots with her fingers straight */, climb: { y: 0, roll: 0 }, rod: { y: 0, roll: 0, dAt: { R: [0.0012, -0.0072, -0.0204], L: [-0.0062, -0.0030, -0.0174] }, tilt: { R: [6.9, -6.6], L: [0.0, -14.8] } } /* (fishing rods v2, Dominic: 'her hand needs to actually wrap around the rod handle') the rod's grip wrap runs through her fist where the Lumen hilt's fitted grip puts it (hilt.fit.lumen), the grip's middle in the palm; (v6, Dominic: 'much smaller in hand') the wrap is ROD_CFG.R_GRIP (25 mm on the rod, inside her closed fist), dAt moved in along the hilt's push line from v4's 35.5 mm fit, and the rod is two-handed (char3d rodTwo: this is her right fist; her left one sits lower, toward the butt) */, sword: { y: -0.03, roll: 0, dAt: { R: [-0.0014, 0.0043, -0.0208], L: [0.0038, 0.0028, -0.0174] }, tilt: { R: [-1.1, -12.6], L: [0, -11.8] }, hilt: { fit: {stick: { R: { at: [0.0128, -0.005, -0.0125], tilt: [8.9, -12.6] }, L: { at: [-0.0051, -0.0063, -0.0142], tilt: [9.0, -11.8]} }, bronze: { R: { at: [0.0023, -0.006, -0.0171], tilt: [5.9, -3.6] }, L: { at: [-0.0092, -0.0093, -0.0233], tilt: [2.0, -17.8]} }, iron: { R: { at: [0.0023, -0.0065, -0.0176], tilt: [5.9, -2.6] }, L: { at: [-0.0092, -0.0108, -0.0238], tilt: [2.0, -18.8]} }, steel: { R: { at: [0.0041, -0.0042, -0.0153], tilt: [7.9, -7.6] }, L: { at: [-0.0072, -0.0062, -0.0174], tilt: [7.0, -11.8]} }, gold: { R: { at: [0.0043, -0.01, -0.0101], tilt: [4.9, -5.6] }, L: { at: [-0.0032, -0.0128, -0.0203], tilt: [4.0, -19.8]} }, mithril: { R: { at: [0.0056, -0.0057, -0.0119], tilt: [6.9, -12.6] }, L: { at: [-0.0043, -0.0042, -0.017], tilt: [7.0, -11.8]} }, rune: { R: { at: [0.0036, 0.0008, -0.0099], tilt: [8.9, -13.6] }, L: { at: [-0.0048, 0.0013, -0.008], tilt: [9.0, -11.8]} }, lumen: { R: { at: [0.0039, -0.0094, -0.0199], tilt: [6.9, -6.6] }, L: { at: [-0.0098, -0.0129, -0.0159], tilt: [0.0, -14.8]} }, onyx: { R: { at: [-0.0026, -0.0131, -0.0128], tilt: [1.9, -4.6] }, L: { at: [-0.0047, -0.0119, -0.0227], tilt: [5.0, -21.8]}}} /* (t852u, Dominic: 'her grip on the swords is making her fingers go through the sword hilt') per grade and hand, fitted offline on her skinned fingers (hd-notes/legs/grip_fit.py): at = where the hilt runs through her fist (replaces dAt + push), tilt = its line; with close below, no finger face > 0.4 mm into the hilt and index-pinky touching it */, ref: 0.013, k: 1.1, push: { R: [0.491, -0.87, 0.051], L: [-0.343, -0.93, 0.136] }, r: { stick: 0.018, bronze: 0.017, iron: 0.017, steel: 0.013, gold: 0.017, mithril: 0.012, rune: 0.012, lumen: 0.02, onyx: 0.021 } } /* (t829u, Dominic: 'swords inside her hands instead of actually bending her fingers around them') her file has no finger bones (26 joints: handL / handR are rigid, the glove's fingers are modelled nearly straight) and no morphs, so nothing can bend them; t817u's dAt / tilt had sunk the hilt 14-20 mm INSIDE her hand (its 'surface 0-5 mm on 11/12 sides' was the inside of the glove). Now the hilt lies against her palm in the corner under her finger roots, outside the glove: hand surface within 2.5 mm of the hilt on 3 of 12 sides (palm + finger roots), nothing of the hilt inside her hand, the blade's idle tilt as before t817u (tip level / a little up). hilt: each grade's grip radius (hand-bone metres, measured off the built swords) - a thicker grip than ref slides out of the palm corner along push (hand frame) by k x the extra radius, so no grade sinks into her palm. hd-notes/grip (fit.py / refine3.py / handgeo.py) */ }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
     // (t789u, Dominic: 'the same stance we had before where she is grabbing the pickaxe with both hands staggered') two-handed pickaxe hold: left fist at L
     // (pick units, the right one at handGrip.items.pick.y), ready hold at idle / walking (character space: left grip point, shaft pitch from up toward +z,
     // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
@@ -10829,6 +11087,7 @@ const PLAYER_MODELS = {
     fingerGrip: { fade: 0.16,
       // (pickgrip) the pickaxe in a fist (char3d pickHandW): the sword's curl angles below, each finger closed this far (x the table; steel-hilt fit, her skin 1.8-4 mm off the shaft, none inside) - right hand with the ready carry and the Mine swing, left with the two-hand hold
       pick: { close: { R: [1.0, 0.3, 0.58, 0.51, 0.4], L: [1.0, 0.65, 0.75, 0.6, 1.1] } },
+      rod: { close: { R: [1.0, 1.3, 1.3, 1.3, 1.3], L: [1.0, 1.3, 1.3, 1.3, 1.3] } }, // (v6) closed further round the slim 25 mm grip (ROD_CFG.R_GRIP) so the fingers wrap it; // (fishing rods v2) her fist closed round the rod's grip wrap: the sword's curl angles x the Lumen hilt's closure (re-fitted for the 24 mm grip wrap: per-finger scan of the skinned fingers' distance to the wrap)
       sword: {
         close: {stick: {R: [1.0, 0.3, 0.8, 0.71, 0.545], L: [1.0, 0.41, 0.54, 0.6, 0.365]}, bronze: {R: [1.0, 0.0, 0.4, 0.39, 0.28], L: [1.0, 0.075, 0.66, 0.56, 0.42]}, iron: {R: [1.0, 0.035, 0.39, 0.37, 0.26], L: [1.0, 0.2, 0.57, 0.55, 0.42]}, steel: {R: [1.0, 0.3, 0.58, 0.51, 0.4], L: [1.0, 0.65, 0.75, 0.6, 1.1]}, gold: {R: [1.0, 0.29, 0.41, 0.4, 0.31], L: [1.0, 0.29, 0.43, 0.38, 0.3]}, mithril: {R: [1.0, 0.48, 0.65, 0.57, 0.455], L: [1.0, 0.44, 0.71, 0.56, 0.425]}, rune: {R: [1.0, 0.29, 0.58, 0.59, 0.505], L: [1.0, 0.365, 0.77, 0.65, 0.56]}, lumen: {R: [1.0, 0.15, 0.32, 0.32, 0.2], L: [1.0, 0.12, 0.55, 0.47, 0.375]}, onyx: {R: [1.0, 0.0, 0.0, 0.0, 0.0], L: [1.0, 0.0, 0.38, 0.36, 0.22]}}, // (t852u) per grade: each finger's closure x the table below [thumb, index, middle, ring, pinky] - curled until it touches that grade's hilt, never into it (hd-notes/legs/grip_fit.py)
         R: { thumb: [[40, 10, 6], [44, 0, 0], [36, 0, 0]], index: [[38, 0, 0], [40, 0, 0], [14, 0, 0]], middle: [[44, 0, 0], [42, 0, 0], [18, 0, 0]], ring: [[46, 0, 0], [42, 0, 0], [18, 0, 0]], pinky: [[48, 0, 0], [42, 0, 0], [18, 0, 0]] },
@@ -15694,11 +15953,36 @@ const CharView = (() => {
   function pickHandW(c, k) { const o = c.built && c.built.pick; if (!o || !o.visible || o.parent !== c.B.hdR || c._pkQ == null) return 0; return clamp(k === 'R' ? Math.max(c._carry || 0, c.artTH || 0) : c.artTH || 0, 0, 1); }
   function fingerPose(c, dt) { const FG = c.pm && c.pm.fingerGrip, fing = c.artFing, rest = c.art && c.art.rest; if (!FG || !fing || !Object.keys(fing).length) return;
     const pose = FG.sword, tau = FG.fade || 0.16, PKC = FG.pick && FG.pick.close; c._fgW = c._fgW || { R: 0, L: 0 };
-    for (const k of ['R', 'L']) { const want = Math.max(swordHandW(c, k), PKC ? pickHandW(c, k) : 0); let w = c._fgW[k]; if (dt >= 1e-3) w += (want - w) * (1 - Math.exp(-dt / tau)); else if (want > 0.99) w = 1; c._fgW[k] = w; w = ss(0, 1, w);
-      const P = pose && pose[k], so = c.built && c.built.swords && c.built.swords[k], pkW = PKC && swordHandW(c, k) < 0.001 && pickHandW(c, k) > 0.001, CL = pkW ? PKC : pose && pose.close && so && so.userData && pose.close[so.userData.grade], cl = CL && CL[k]; /* (t852u) per grade: how far each finger closes (x the table) to wrap that grade's hilt without going into it */
+    for (const k of ['R', 'L']) { const rL = k === 'L' ? c._rodL || 0 : 0, want = Math.max(swordHandW(c, k), PKC ? pickHandW(c, k) : 0, rL); let w = c._fgW[k]; if (dt >= 1e-3) w += (want - w) * (1 - Math.exp(-dt / tau)); else if (want > 0.99) w = 1; c._fgW[k] = w; w = ss(0, 1, w);
+      const P = pose && pose[k], so = c.built && c.built.swords && c.built.swords[k], pkW = PKC && swordHandW(c, k) < 0.001 && pickHandW(c, k) > 0.001, CL = pkW ? PKC : rL > 0.001 && FG.rod ? FG.rod.close : so && so.userData && so.userData.rod && FG.rod ? FG.rod.close : pose && pose.close && so && so.userData && pose.close[so.userData.grade], cl = CL && CL[k]; /* (t852u) per grade: how far each finger closes (x the table) to wrap that grade's hilt without going into it */
       for (const f of FINGER_F) { const ang = P && P[f], sF = cl ? cl[FINGER_F.indexOf(f)] : 1, sY = Math.min(1, sF); for (let j = 0; j < 3; j++) { const nm = f + FINGER_J[j] + k, b = fing[nm], r0 = rest && rest[nm]; if (!b) continue;
         b.quaternion.copy(r0 || b.quaternion); if (w > 0.001 && ang && ang[j]) { const d = ang[j], D2 = Math.PI / 180; _fgE.set((d[0] || 0) * sF * w * D2, (d[1] || 0) * sY * w * D2, (d[2] || 0) * sY * w * D2); b.quaternion.multiply(_fgQ.setFromEuler(_fgE)); } } } } }
 
+  // (fishing rods) her right fist holds the rod like a sword hilt (handGrip + the sword finger curl), then the WRIST turns it to ROD_CFG.HOLD.aim (a direction in her own frame: forward, up, a little in towards her),
+  // and the rod rolls about its own axis in the fist so the eyes and the reel (its +z) face up (ROD_CFG.HOLD.roll turns that, PI hangs them below). Rotations only, on the hand's own bones.
+  const _rh = { a: new THREE.Quaternion(), b: new THREE.Quaternion(), c: new THREE.Quaternion(), d: new THREE.Quaternion() };
+  function rodHold(c) { const o = c.built && c.built.swords && c.built.swords.R; if (!o || !o.userData.rod || !o.visible || o.parent !== c.B.hdR || typeof Rods === 'undefined') return; const w = ss(0, 1, SWG.w); if (w < 0.001) return;
+    const HD = Rods.CFG.HOLD, RQ = c.root.getWorldQuaternion(_rh.a), up = V(0, 1, 0), Dw = V(HD.aim[0], HD.aim[1], HD.aim[2]).normalize().applyQuaternion(RQ), y0 = V(0, 1, 0).applyQuaternion(o.getWorldQuaternion(_rh.b));
+    const qdc = new THREE.Quaternion().slerp(_rh.c.setFromUnitVectors(y0, Dw), w); // (the turn from the rod's lie in the fist to the aim, by how far the rod is drawn)
+    for (const h of [c.artB && c.artB.hdR, c.B.hdR]) { if (!h) continue; h.parent.updateWorldMatrix(true, false); const pw = h.parent.getWorldQuaternion(_rh.d); h.quaternion.premultiply(pw.clone().invert().multiply(qdc).multiply(pw)); }
+    c.root.updateMatrixWorld(true); const qr = o.getWorldQuaternion(_rh.b), yw = V(0, 1, 0).applyQuaternion(qr), zw = V(0, 0, 1).applyQuaternion(qr), zt = up.clone().addScaledVector(yw, -yw.dot(up)).normalize(); if (HD.roll) zt.applyAxisAngle(yw, HD.roll);
+    const ang = Math.atan2(yw.dot(V(0, 0, 0).crossVectors(zw, zt)), zw.dot(zt)); o.quaternion.multiply(_rh.d.setFromAxisAngle(V(0, 1, 0), ang * w)); c.root.updateMatrixWorld(true); }
+  /* (rods v5, Dominic: 'rods are 2H items') the two-handed hold: the rod's own pose in her frame (ROD_CFG.HOLD.two: at = where the grip's middle sits (character space, m), aim = its
+     line from the butt to the tip, eyes and reel up), her RIGHT fist on the grip wrap there and her LEFT fist lower, near the butt (two.u, a fraction of L), both arms solved onto it
+     like the pickaxe's two fists (shaftArm: two-bone, rotations only, her wrists as her own); the left fingers close with fingerGrip.rod.close.L. Arm, hand and finger bones only:
+     her mesh and body are untouched. Her idle and walk keep it (no swing). c._rodL = how far the hold is on (0..1), for fingerPose; c._rodT = the solve, for the tests. */
+  function rodTwo(c) { const o = c.built && c.built.swords && c.built.swords.R, A = c.artB; c._rodL = 0; if (!o || !o.userData.rod || !o.visible || o.parent !== c.B.hdR || typeof Rods === 'undefined' || !A || !c.artBindQ) return false;
+    const T2 = Rods.CFG.HOLD.two; if (!T2 || Rods.CFG.TWO_HAND === false) return false; const w = ss(0, 1, SWG.w); if (w < 0.001) return true; const GR = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR || !GL) return false;
+    const root = c.root; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), D = V(...T2.aim).normalize().applyQuaternion(RQ), up = V(0, 1, 0), zt = up.clone().addScaledVector(D, -D.dot(up)).normalize(), xt = V(0, 0, 0).crossVectors(D, zt);
+    const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, D, zt)), gR = root.localToWorld(V(...T2.at)), sR = o.getWorldScale(V(0, 0, 0)).y, gL = gR.clone().addScaledVector(D, Rods.yAt(T2.u) * sR);
+    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {};
+    for (const [k, gp, G] of [['R', gR, GR], ['L', gL, GL]]) { const h = hs[k] = shaftArm(c, k, gp, D, G, uaTw); A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); root.updateMatrixWorld(true); }
+    if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => A[n + k].quaternion.copy(keep[i][j].clone().slerp(A[n + k].quaternion, w))));
+    for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) if (c.B[n + k]) c.B[n + k].quaternion.copy(A[n + k].quaternion); root.updateMatrixWorld(true);
+    // the rod itself: exactly on its hold (its grip in her right fist), eased from its lie in the fist by w
+    const pw = o.parent.getWorldQuaternion(new THREE.Quaternion()), q0 = o.getWorldQuaternion(new THREE.Quaternion()), p0 = o.getWorldPosition(V(0, 0, 0)), qw = q0.slerp(Q, w), pwp = p0.lerp(gR, w);
+    o.quaternion.copy(pw.invert().multiply(qw)); o.position.copy(o.parent.worldToLocal(pwp)); o.updateMatrixWorld(true);
+    c._rodL = w; c._rodT = { ok: [hs.R.ok, hs.L.ok], dev: [hs.R.dev, hs.L.dev], gR: gR.clone(), gL: gL.clone() }; return true; }
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
     // original timing, so the pick lands on the game's 0.52 hit), Idle the rest of the time; weights sum to 1 (nothing of the bind pose leaks in)
@@ -15736,7 +16020,7 @@ const CharView = (() => {
     // in her grip (the pickaxe in her right hand, the climbing picks in both, on the ground): then it sits in her hand bone's grip
     twoHand(c, f, fb); // (t789u) the pickaxe in both fists, staggered (arm rotations only)
     if (wRig > 0.5) { const RT = c.artRigT = c.artRigT || {}; for (const k of ['spine', 'chest', 'neck', 'head']) if (B[k] && A[k]) { (RT[k] = RT[k] || new THREE.Quaternion()).copy(B[k].quaternion).normalize(); A[k].quaternion.copy(RT[k]); } } /* (t794u) refresh the body target from the motion rig as it is now (swordBody's head hold included) and put her bones on it */
-    c.root.updateMatrixWorld(true); const bt = c.built || {}, TL = [[bt.pick, 'R', 'pick'], [bt.climb && bt.climb.R, 'R', 'climb'], [bt.climb && bt.climb.L, 'L', 'climb'], [bt.swords && bt.swords.R, 'R', 'sword'], [bt.swords && bt.swords.L, 'L', 'sword'], [WK.ham, 'R', 'hammer']];
+    c.root.updateMatrixWorld(true); const bt = c.built || {}, TL = [[bt.pick, 'R', 'pick'], [bt.climb && bt.climb.R, 'R', 'climb'], [bt.climb && bt.climb.L, 'L', 'climb'], [bt.swords && bt.swords.R, 'R', bt.swords && bt.swords.R && bt.swords.R.userData.rod ? 'rod' : 'sword'], [bt.swords && bt.swords.L, 'L', 'sword'], [WK.ham, 'R', 'hammer']];
     /* (t788u) every item her hand holds sits in her fist's grip (handGrip), in every motion - her clips and the fallback ones alike */
     const keep = []; for (const [o, k, kind] of TL) { if (!o || o.parent !== B['hd' + k]) continue; o.updateMatrixWorld(true); keep.push({ o, k, kind, p: o.position.clone(), q: o.quaternion.clone(), w: o.matrixWorld.clone() }); }
     for (const k in ART_B) { const b = B[k], a = A[k], g = c.artGh[k]; g.p.copy(b.position); g.q.copy(b.quaternion); b.quaternion.copy(a.quaternion); b.position.copy(a.position); if (k === 'hips') b.position.add(I.root.position); }
@@ -15744,6 +16028,7 @@ const CharView = (() => {
     const E = f.eq || {}; for (const t of keep) { const o = t.o; if ((t.kind === 'pick' || t.kind === 'climb') && (E.seq || E.held !== t.kind)) { _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); continue; } /* (t790u) the pickaxe / climbing picks stay children of her hand bones even when stowed (the tool code places them in the back loop / hip holsters each frame): only the tool she holds, with no draw / stow running, is put in her fist; otherwise the tool code's spot stands (run790 city: the stowed pickaxe was pulled into her right fist next to the climbing pick) */ { const G = handGrip(c, t.k, t.kind, t.o); if (G) { const pk = t.kind === 'pick' && t.k === 'R', pq = pk && c._pkQ ? c._pkQ : G.q, gy = pk && c._pkGy != null ? c._pkGy : G.gy; o.quaternion.copy(pq); o.position.copy(G.at).addScaledVector(V(0, 1, 0).applyQuaternion(pq), -gy * o.scale.y); if (pk && c._pkOff) o.position.add(c._pkOff); continue; } } /* (t800u: the pickaxe turned round its shaft as her right hand holds it - shaftArm - and slid to the carry grip) */
       _tm.copy(o.parent.matrixWorld).invert().multiply(t.w).decompose(o.position, o.quaternion, _ts); }
     c._tl = keep; c.ghost = true; c.root.updateMatrixWorld(true);
+    if (!rodTwo(c)) rodHold(c); // (rods v5: the two-handed hold; else the one-handed: the wrist turns the rod up to HOLD.aim, the reel on top)
     fingerPose(c, dt);
     if (wRig > 0.5 && B && A) { const RT = c.artRigT = c.artRigT || {}; for (const k of ['spine', 'chest', 'neck', 'head']) if (B[k] && A[k]) { A[k].quaternion.copy(B[k].quaternion).normalize(); (RT[k] = RT[k] || new THREE.Quaternion()).copy(A[k].quaternion); } } }
   /* (t794u-t797u) her previous motions on her own bones (PM.motion 'rig'): the motion rig (c.B, this frame's pose - ghostIn + animate) drives them as it did
@@ -15759,7 +16044,7 @@ const CharView = (() => {
     const PC = c.pm && c.pm.motion && c.pm.motion.pickCarry, cw = T.pick && PC ? c._carry || 0 : 0; T.carry = cw; /* (t791u) running with the pickaxe: one hand, its shaft on HER right shoulder (her own numbers: the rig's shoulder is not hers) */
     if (cw > 0) { const RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), sR = c.root.getWorldScale(V(0, 0, 0)).x, d = V(PC.dir[0], PC.dir[1], PC.dir[2]).normalize(), bl = V(0, 0, 0).crossVectors(V(1, 0, 0), d).normalize(), zz = V(0, 0, 0).crossVectors(bl, d);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bl, d, zz)).premultiply(RQ), g = c.artB.uaR.getWorldPosition(V(0, 0, 0)).add(V(PC.at[0], PC.at[1], PC.at[2]).multiplyScalar(sR).applyQuaternion(RQ)); T.pick.q.slerp(q, cw); T.pick.g.lerp(g, cw); }
-    if (bt.swords) for (const k of ['R', 'L']) { const o = bt.swords[k]; if (o && o.visible !== false) T[k] = tw(o, 'sword', k); } }
+    if (bt.swords) for (const k of ['R', 'L']) { const o = bt.swords[k]; if (o && o.visible !== false) T[k] = tw(o, o.userData.rod ? 'rod' : 'sword', k); } }
   /* (t804u/t805u, Dominic: 'in her attacks her legs literally pull off her body and you can see the hollow inside of the leg') the motion rig's thigh turns (Mine,
      sword swings) carry a 130-215 deg twist about the thigh's own length, which its simple legs never showed; copied onto her, each leg tube turned inside her shorts
      and opened her leg-to-shorts seam (her model: the leg is a separate tube, its top rim 100% thigh, against the shorts' rim ~55% thigh / 40% hips) by ~10 cm.
@@ -16180,7 +16465,8 @@ const CharView = (() => {
      untouched and put back exactly as it was; real gear changes made here (equip, unequip) are carried over to her when the tab closes.
      The pickaxe viewer previews any pickaxe and tier in her hand (3D tier look + painted icon) without touching the save, the backpack or the equipped pick. */
   const SOLO = { on: false, w: null, sc: null }, PV = { g: null, t: 0, bound: false }, PV_G = ['stick', 'bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
-  function dropObj(root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.dispose(); for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); }
+  if (typeof Rods !== 'undefined') Rods.bind({ toon, part, cyl, lathe, cv, prng, helix, gnarl, fabric }); // (the fishing rods build with these; src/rods.js)
+  function dropObj(root) { root.traverse((o) => { if (o.userData && o.userData.shared) return; /* (the one shared reel mesh: geometry + texture belong to Rods) */ if (o.geometry) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.dispose(); for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); }
       if (o.material && o.material.uniforms) for (const k in o.material.uniforms) { const v = o.material.uniforms[k].value; if (v && v.isTexture) v.dispose(); } }); }
   function soloStage() { const sc = new THREE.Scene(), SS = SOLO_STAGE, [K0, F0, R0] = SS.dir; sc.background = new THREE.Color(SS.bg); sc.add(new THREE.HemisphereLight(SS.hemi[0], SS.hemi[1], SS.hemi[2]));
     const key = new THREE.DirectionalLight(K0[0], K0[1]); key.position.set(...K0[2]); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 2, bottom: -0.4, near: 0.5, far: 8 }); key.shadow.bias = -0.0008; key.shadow.radius = 4; sc.add(key);
@@ -16208,7 +16494,7 @@ const CharView = (() => {
   // (combat design) the inspected sword's stats: each sword carries half its grade's pair values, the L + R pair sums them; its Combat unlock level
   function swStatLine(g, t) { if (typeof Combat === 'undefined') return ''; const a = Combat.fmt(Combat.swordStats(g, t)), P = Combat.playerStats(null, { L: SWG.L, R: SWG.R }).swords.pair, lk = swLock(g), q = (o) => `Str ${o.str} · Acc ${o.acc} · HP ${o.hp}`;
     return `<small class="swst">⚔️ This sword: ${q(a)} · Pair (L+R): ${q(Combat.fmt(P))}${lk ? ` · 🔒 Unlock Lv ${lk}` : ` · Combat Lv ${Combat.swordUnlock(g)}`}</small>`; }
-  function swDraw(p) { const g = PV.sg || 'bronze', t = g === 'stick' ? 0 : PV.st || 0, nm = (k) => k === 'stick' ? 'Stick' : k === 'onyx' ? 'Onyx' : GRADES[k].name, lab = (h) => h ? nm(h.g) + (h.g === 'stick' ? '' : ' T' + h.t) : '—', on = (h) => h && h.g === g && h.t === t ? 'on' : '';
+  function swDraw(p) { const g = PV.sg || 'bronze', t = g === 'stick' ? 0 : PV.st || 0, nm = (k) => k === 'stick' ? 'Stick' : k === 'onyx' ? 'Onyx' : /^rod_/.test(k) ? Rods.name(k.slice(4)) + ' rod' : GRADES[k].name, lab = (h) => h ? nm(h.g) + (h.g === 'stick' ? '' : ' T' + h.t) : '—', on = (h) => h && h.g === g && h.t === t ? 'on' : '';
     p.innerHTML = PV_K() + `<div class="pvh"><span class="ic">${swIco(g, t)}</span><b>${g === 'stick' ? 'Stick sword' : GRADES[g].name + ' Sword T' + t}<small>Left: ${lab(SWG.L)} · Right: ${lab(SWG.R)} · dev: equips for real</small>${swStatLine(g, t)}</b></div>`
       + `<div class="pvg">${SW_G.map((k) => `<button type="button" data-swg="${k}" class="${k === g ? 'on' : ''}">${nm(k)}</button>`).join('')}</div>`
       + `<div class="pvt">${Array.from({ length: 11 }, (_, i) => `<button type="button" data-swt="${i}" class="${i === t ? 'on' : ''}"${g === 'stick' && i ? ' disabled' : ''}>T${i}</button>`).join('')}</div>`
@@ -16466,7 +16752,7 @@ const CharView = (() => {
     if (!commit && q.d > (SWG.at || (PGA.inR && CH.HOLD_IN_REACH) ? PGA.REACH : PGA.STAND + 0.3)) { PGA.chased = true; PGA.inR = false; const so = pgaStandD(pgaC(), PGA.mob, -q.dx / q.cd, -q.dz / q.cd, PGA.STAND), tx = mp.x - q.dx / q.cd * so, tz = mp.z - q.dz / q.cd * so; PGA.rpT = (PGA.rpT || 0) - dt; if (!G.goal || (Math.hypot(G.goal.x - tx, G.goal.z - tz) > CH.REPATH_M && PGA.rpT <= 0)) { navTo(G, tx, tz, null); PGA.rpT = CH.REPATH_S; } return; } /* (t719u: re-aimed only once its spot has moved REPATH_M, at most every REPATH_S) */ /* (mid-swing it may shuffle a little: she stays put while it is still in reach) */
     PGA.inR = true; /* (t698u hysteresis: caught up at STAND + 0.3, she holds and swings until it is past the full reach, instead of re-chasing every few cm while her run winds down) */
     if (G.goal) { G.goal = null; G.path = null; } const fa = Math.atan2(q.dx, q.dz), df = Math.atan2(Math.sin(fa - G.face), Math.cos(fa - G.face)); G.face += df * (1 - Math.exp(-dt * 10));
-    if (PGA.swT <= 0 && Math.abs(df) < 0.45 && !SWG.at && !SWG.run && G.mv < 0.15 && (SWG.R || SWG.L) && swAttack()) { PGA.swT = pgaInt(); PGA.fought = true; /* (t722u: she has swung - the fight is on, the bars show) */ if (SWG.at) { const e = { t: +PGA.clk.toFixed(3), v: SWG.at.v, roll: 0, d0: +q.d.toFixed(2), chased: !!PGA.chased }; PGA.chased = false; SWG.at.lock = e; PGA.cur = { sw: SWG.at, e }; PGA.sl.push(e); if (PGA.sl.length > 60) PGA.sl.shift(); } } }
+    if (PGA.swT <= 0 && Math.abs(df) < 0.45 && !SWG.at && !SWG.run && G.mv < 0.15 && swArmed() && swAttack()) { PGA.swT = pgaInt(); PGA.fought = true; /* (t722u: she has swung - the fight is on, the bars show) */ if (SWG.at) { const e = { t: +PGA.clk.toFixed(3), v: SWG.at.v, roll: 0, d0: +q.d.toFixed(2), chased: !!PGA.chased }; PGA.chased = false; SWG.at.lock = e; PGA.cur = { sw: SWG.at, e }; PGA.sl.push(e); if (PGA.sl.length > 60) PGA.sl.shift(); } } }
   // the mushroom: wanders between random spots and idles; hit (or with her right beside it) it turns on her, closes in and bites every atkS seconds
   function pgaMob(dt) { const m = PGA.mob, C = pgaC(), G = st.gnd; if (!m || PGA.dead > 0 || !G) return; const p = m.root.position; if (PGA.once > 0 && (PGA.once -= dt) <= 0) PGA.anim = null;
     const q = PGA.ko > 0 ? null : pgaRel(), d = q ? q.d : 1e9; if (q && !PGA.hunt && C.aggro !== 'provoked' && d < C.atkReach + 0.15) PGA.hunt = true; /* (she walked right up to it - only a creature that is not passive-until-provoked: GD-21) */ if (PGA.hunt && (!q || d > (C.leashR || 4))) { PGA.hunt = false; PGA.bite = 0; PGA.atkT = Math.max(PGA.atkT, 0.6); PGA.leashD = q ? +d.toFixed(2) : null; } /* (GD-21: back to passive - she must hit it again) */ /* (GD-19: past the leash it gives up) */ PGA.aggro = PGA.hunt ? 1 : 0; const angry = !!q && PGA.hunt; if (typeof MobFx !== 'undefined') MobFx.combat(m, angry || (PGA.eng && PGA.si === PGA.tgt)); if (angry && SWG.sh) swDrawFight(); /* (t686u: it fights her - out come the swords) */
@@ -16497,8 +16783,9 @@ const CharView = (() => {
     if (PGA.dead > 0) { PGA.dead -= dt; PGA.sink += dt; if (m.fx && m.fx.dead >= 0) { m.root.visible = PGA.sink < MobFx.popS(); } /* (t772u: the coin burst - gone once it pops) */ else if (C.deathHitAt != null) { const u = PGA.sink - C.deathHitAt - 0.8; m.root.position.y = (u > 0 ? -Math.min(1, u / 1.2) * C.height * 0.6 : 0) + (C.deathRestY || 0) * ss(...(C.deathRestS || [C.deathHitAt, C.deathHitAt + 0.15]), PGA.sink); m.root.visible = !(u >= 1.2); } /* (26 Nov: deathRestY puts the held Death pose on the floor) */ /* (t575s2576: the longer hidden wait - once sunk it is gone until the respawn, not a stump on the floor) */ /* (GD-30: it lands at deathHitAt, holds, then sinks into the floor) */
       if (PGA.dead <= 0) { PGA.dead = 0; PGA.sink = 0; m.root.position.y = 0; m.root.visible = true; if (typeof MobFx !== 'undefined') MobFx.reset(m); PGA.blk = 0; PGA.hp = C.hp; PGA.anim = null; PGA.aggro = 0; PGA.atkT = 1; m.play(C.clips.idle); PGA.anim = 'idle'; m.root.scale.setScalar(0.01); pgaNum('Respawned', 'info'); pgaHud(); } } /* (t575s2576: no countdown, so nothing to refresh each second while it waits) */
     else { if (m.root.scale.x < 1) m.root.scale.setScalar(Math.min(1, m.root.scale.x + dt * 4)); pgaMob(dt); } }
-  function pgaAttack() { if (!rig || !(SWG.R || SWG.L)) return false; pgaOpen(); if (PGA.ko > 0) return false; return swAttack(); }
-  function swAttack() { if (!rig || !(SWG.R || SWG.L)) return false; if (SWG.sh) { SWG.sh = false; swSaveSh(); swHolster(); pvDraw(); } /* (sheathed: Attack draws first) */ if (SWG.at) SWG.q = 1; else SWG.at = swStart(); return true; }
+  function pgaAttack() { if (!rig || !swArmed()) return false; pgaOpen(); if (PGA.ko > 0) return false; return swAttack(); }
+  const swArmed = () => !!((SWG.R && !SWG.R.rod) || (SWG.L && !SWG.L.rod)); // (a fishing rod in hand is not a weapon: Attack, the arena and the map fights do not swing it)
+  function swAttack() { if (!rig || !swArmed()) return false; if (SWG.sh) { SWG.sh = false; swSaveSh(); swHolster(); pvDraw(); } /* (sheathed: Attack draws first) */ if (SWG.at) SWG.q = 1; else SWG.at = swStart(); return true; }
   // before the limbs: the swing clock, then hips / spine / chest turn and drop with the clip and the feet step (both blended by the clip envelope)
   /* (t817u, Dominic: 'her feet do a weird pigeon toe turning thing while attacking ... keeping her feet positioned properly for the moves she's performing') the
      clips' baked foot channels spun her feet (yaw jumps to +-150-180 deg for a few frames, toes in up to 43 deg), crossed her legs (rising: width -0.26 m) and slid the
@@ -16634,16 +16921,16 @@ const CharView = (() => {
   function swordPass(c, f, RW) { const sw = c.built && c.built.swords; if (!sw || (!sw.R && !sw.L) || swEff()) { SWG.w = 0; if (sw) for (const k of ['R', 'L']) if (sw[k]) sw[k].visible = false; /* (t791u: no sheath to go to - out of sight while her hands work) */ return; } const B = c.B, dt = Math.min(f.dt || 0, 0.1), eq = f.eq || {};
     SWG.w = clamp(SWG.w + (eq.held === 'none' && !eq.seq ? dt : -dt) / 0.3, 0, 1); const w = ss(0, 1, SWG.w); for (const k of ['R', 'L']) if (sw[k]) sw[k].visible = w > 0.01;
     if (w <= 0) return; c._clr = true; const sc = c.root.getWorldScale(_v3).x, H = c._swH, armS = 0.46 / SW_ANIM.arm, qW = H ? RW.clone().multiply(H.q) : null;
-    for (const k of ['R', 'L']) { const hk = H && H[k], s = k === 'R' ? -1 : 1, h = B['hd' + k], uaW = B['ua' + k].getWorldPosition(V(0, 0, 0)), cg = hk && hk.e > 0 ? uaW.clone().addScaledVector(hk.g.clone().applyQuaternion(qW), armS * sc) : null;
+    for (const k of ['R', 'L']) { const rodK = !!(sw[k] && sw[k].userData.rod), GD = rodK ? Rods.CFG.HOLD.rest : SW_GUARD, hk = rodK ? null : H && H[k], s = k === 'R' ? -1 : 1, h = B['hd' + k], uaW = B['ua' + k].getWorldPosition(V(0, 0, 0)), cg = hk && hk.e > 0 ? uaW.clone().addScaledVector(hk.g.clone().applyQuaternion(qW), armS * sc) : null;
       if (!sw[k]) { if (cg) { const pl = hk.el.clone().applyQuaternion(qW); ikA(c, k, h.getWorldPosition(V(0, 0, 0)).lerp(cg, hk.e), pl); } continue; } // (a free hand swings for balance)
-      const toW = (p) => V(s * p[0], p[1], p[2]).applyQuaternion(RW), gW = uaW.clone().addScaledVector(toW(SW_GUARD.P), sc); let dW = toW(SW_GUARD.D).normalize(), pole = toW(SW_GUARD.E).normalize();
+      const toW = (p) => V(s * p[0], p[1], p[2]).applyQuaternion(RW), gW = uaW.clone().addScaledVector(toW(GD.P), sc); let dW = toW(GD.D).normalize(), pole = toW(GD.E).normalize();
       if (cg) { gW.lerp(cg, hk.e); dW = swDir(dW, hk.d.clone().applyQuaternion(qW), hk.e); pole = swDir(pole, hk.el.clone().applyQuaternion(qW), hk.e); }
       const h0 = h.getWorldPosition(V(0, 0, 0)), q0 = h.getWorldQuaternion(new THREE.Quaternion()), g = gripSolve(c, k, gW, dW, pole); ikA(c, k, h0.lerp(g.wrist, w), pole);
       h.parent.getWorldQuaternion(_q2); h.quaternion.copy(_q2.invert().multiply(q0.slerp(g.Q, w))); h.updateMatrixWorld(true);
       B['kn' + k].rotation.x = lerp(B['kn' + k].rotation.x, 1.3, w); B['tp' + k].rotation.x = lerp(B['tp' + k].rotation.x, 1.25, w); const th = B['thumb' + k].rotation; th.set(lerp(th.x, 1.05, w), 0, lerp(th.z, s * 0.35, w)); }
     // (GD-23) idle: the blade turns up in the fist to IDLE_SWORD_PITCH_DEG from straight down, about the grip (the sword's origin); arms untouched. A swing drops it at once.
     { const idle = gearNow().swIdle && !(H && ((H.R && H.R.e > 0.001) || (H.L && H.L.e > 0.001))); SWG.ip = idle ? Math.min(1, SWG.ip + dt / SW_POSE.IDLE_BLEND_S) : 0; const wI = ss(0, 1, SWG.ip) * w;
-      for (const k of ['R', 'L']) { const sk = sw[k]; if (!sk || sk.parent !== B['hd' + k] || !sk.userData.hp) continue; sk.quaternion.copy(sk.userData.hp[1]); if (wI <= 0.001) continue;
+      for (const k of ['R', 'L']) { const sk = sw[k]; if (!sk || sk.parent !== B['hd' + k] || !sk.userData.hp) continue; sk.quaternion.copy(sk.userData.hp[1]); if (wI <= 0.001 || sk.userData.rod) continue; /* (a rod keeps its fixed lie in the fist: no idle blade pitch) */
         sk.updateMatrixWorld(true); const qS = sk.getWorldQuaternion(new THREE.Quaternion()), bd = V(0, 1, 0).applyQuaternion(qS), hz = V(bd.x, 0, bd.z); if (hz.lengthSq() < 1e-6) hz.copy(V(0, 0, 1).applyQuaternion(RW)); hz.y = 0; hz.normalize();
         const th = SW_POSE.IDLE_SWORD_PITCH_DEG * Math.PI / 180, want = hz.multiplyScalar(Math.sin(th)).add(V(0, -Math.cos(th), 0)).normalize(), dq = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(bd, want), wI);
         sk.parent.getWorldQuaternion(_q2); sk.quaternion.copy(_q2.invert().multiply(dq.multiply(qS))); } } }
@@ -16746,7 +17033,7 @@ const CharView = (() => {
   function swAttach() { if (!rig) return; if ((SWG.R || SWG.L) && typeof Sfx !== 'undefined') Sfx.warm(); const b = rig.built; b.swords = b.swords || { R: null, L: null };
     for (const k of ['R', 'L']) { const want = SWG[k], cur = b.swords[k], sig = want ? want.g + ':' + want.t : ''; if (cur && cur.userData.sig === sig) continue;
       if (cur) { if (cur.parent) cur.parent.remove(cur); dropObj(cur); b.swords[k] = null; }
-      if (want) { const sw = makeSword(want.g, want.t), s = k === 'R' ? 1 : -1; sw.userData.sig = sig; sw.position.copy(PALM); sw.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(s, 0, 0), V(0, 0, s))); sw.userData.hp = [sw.position.clone(), sw.quaternion.clone()]; sw.visible = false; rig.B['hd' + k].add(sw); b.swords[k] = sw; } }
+      if (want) { const sw = want.rod ? Rods.make(want.rod) : makeSword(want.g, want.t), s = k === 'R' ? 1 : -1; sw.userData.sig = sig; sw.position.copy(PALM); sw.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(s, 0, 0), V(0, 0, s))); if (want.rod) { sw.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Rods.CFG.HOLD.roll)); sw.scale.setScalar((rig.pm && rig.pm.toolK) || 1); } /* (rods v2: in the pickaxe's units, at the pickaxe's scale on her) */ sw.userData.hp = [sw.position.clone(), sw.quaternion.clone()]; sw.visible = false; rig.B['hd' + k].add(sw); b.swords[k] = sw; } }
     swHolster();
     swTools(); }
   // (t651u/t652u) the hands: drawn swords fill them (the pickaxe and climbing picks hang on her back / hips); in the Character view any sword does (its own panel
@@ -16795,7 +17082,9 @@ const CharView = (() => {
     if (!PV.g && rig.built.pick && pickSig(rig.built.pick) !== pickSig({ userData: { grade: GRADES[S.pickGrade] ? S.pickGrade : 'stick', tier: S.pickGrade === 'stick' ? 0 : pickTierNow(S.pickGrade) } })) setPick(S.pickGrade); }
   function swSaveSh() { if (typeof S !== 'undefined' && S) { S.swSh = !!SWG.sh; if (typeof save === 'function') save(); } }
   // the equipped sword in hand k from the save: a Try gear sword at its tried tier (t629u), else a real one she owns and may equip, at its own tier
-  function swFromSave(k) { if (typeof S === 'undefined' || !S) return null; const g = S['sword' + k]; if (!g || !SW_G.includes(g)) return null; const dt = S['swordT' + k];
+  // (fishing rods) a rod in hand k is held in the sword's slot: S.rod = the grade, S.rodH = its hand ('R' = Tool 1, 'L' = Tool 2; Equip owns both). It is not a weapon: no swing, no sword stats.
+  function rodFromSave(k) { if (typeof S === 'undefined' || !S || !S.rod || (S.rodH || 'R') !== k || typeof Rods === 'undefined' || !Rods.CFG.GRADES[S.rod]) return null; if (typeof Craft !== 'undefined' && Craft.rodOwned && !Craft.rodOwned(S.rod)) return null; return { g: 'rod_' + S.rod, t: 0, rod: S.rod, real: true }; }
+  function swFromSave(k) { if (typeof S === 'undefined' || !S) return null; const rd = rodFromSave(k); if (rd) return rd; const g = S['sword' + k]; if (!g || !SW_G.includes(g)) return null; const dt = S['swordT' + k];
     if (dt != null) return { g, t: g === 'stick' ? 0 : dt, real: true, dev: true }; return swOwned(g) && !swLock(g) ? { g, t: Craft.swordTier(g), real: true } : null; }
   // (t651u, Dominic: "swords equipped in the character view do not show on her on the main map") her world self wears the save's swords: built on her world rig,
   // sheathed or drawn per the Sheathe / Draw state, rebuilt whenever the save's swords change (any order: pickaxe <-> sword, sword <-> sword, Try gear <-> normal)
