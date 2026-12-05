@@ -8,7 +8,7 @@
      otherwise (and after a reveal) the XP float and the one-line toast "<fish> · <lb> · <grade> → Stringer"; the next cast starts by itself (the beat clock never stops).
    - Lure picker v1.2: 5 x 2 grid in unlock order (in use / open / picked / level-locked), the detail (icon, name, Favours line, Rare / Super 1 in N from the lure's active odds), Close
      and In use / Use <lure> / Fishing Lv N.
-   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer, count only, nothing to open), Spot.
+   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer; tapping it opens the Stringer menu, src/stringer_menu.js), Spot.
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
@@ -119,7 +119,7 @@ const FishingUI = (() => {
     const lu = Fishing.lure(), lname = (Fishing.LURE[lu] || {}).name || lu;
     return `<div class="hd"><div class="t">${G(Q.G_FISH)}${esc(T.title.replace('{site}', siteName(s.site)))}</div><span class="lvp">${T.lv.replace('{n}', L)}</span></div>`
       + `<div class="beats">${seg}</div><div class="blabs">${labs}</div><div class="brow"><span class="now${hot ? ' hot' : ''}"></span><span class="cyc">${esc(cycleTxt())}</span></div>`
-      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
+      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str" data-fa="stringer">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
       + `<div class="act"><button class="imB ${s.run ? 'stop' : 'cast'}" data-fa="${s.run ? 'stop' : 'cast'}">${s.run ? T.stop : T.cast}</button></div>`; }
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
@@ -129,6 +129,7 @@ const FishingUI = (() => {
     if (a === 'stop') { Fishing.stopActive('stop'); return tick(); }
     if (a === 'cast') { if (s) Fishing.startActive(s.site); return tick(); }
     if (a === 'lure') return picker();
+    if (a === 'stringer' && typeof StringerMenu !== 'undefined') return StringerMenu.open(); // (Dominic 4 Dec) the Stringer chip opens the Stringer menu
     if (a === 'spot' && typeof IdleMenu !== 'undefined') { IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('flist'); } }
   // ---- per tick: show / hide, rebuild on a state change, then live numbers
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change

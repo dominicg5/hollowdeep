@@ -24,10 +24,12 @@ const Fishing = (() => {
     f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; f.skins = obj(f.skins); f.wr = obj(f.wr); if (f.last && !ROW[f.last]) f.last = null; if (f.last === undefined) f.last = null; return f; }
 
   // ---- the rod hook: speed only, rods never gate a cast. Without ROD_CFG every cast is a Twig x1.00. With it (src/rods.js on main): the rod in her hand (S.rod), its speed;
-  // with no rod in hand she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
+  // with no rod in hand (or a rod with no Reel: noReel) she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
   function rod() {
     if (typeof ROD_CFG === 'undefined' || !ROD_CFG || !ROD_CFG.GRADES) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, stub: true };
     const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, bare: true };
+    // (Dominic 4 Dec, t1051u) a rod only works as a set: with no Reel in Tool 2 she still fishes, at the bare Twig x1.00 like with no rod (FISH_GEAR.NO_REEL_SPEED); the rod's own speed needs the Reel
+    if (typeof Equip !== 'undefined' && Equip.reelNow && typeof FISH_GEAR !== 'undefined' && !Equip.reelNow()) return { ok: true, grade: FISH_GEAR.NO_REEL_SPEED, speed: C.ROD_SPEED[FISH_GEAR.NO_REEL_SPEED], bare: true, noReel: true, held: g };
     const G = ROD_CFG.GRADES[g]; return { ok: true, grade: g, speed: +(G.speed || C.ROD_SPEED[g] || 1) };
   }
   const FIXED = C.BEATS.reduce((a, b) => a + b[1], 0);

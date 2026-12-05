@@ -191,7 +191,8 @@ const Rods = (() => {
     if (M.gem && (j === 0 || j === 2)) H.part(G, new THREE.SphereGeometry(E.gem * W, 12, 10), M.gem, [0, 0, z0 + 2 * eb + E.gemZ * W], null, null, { ink: false }); return G; }
   // a small group on the blank's centre line at u, tilted to the tangent (the bow), for things that ride on it
   function onBlank(rod, g, u) { const G = new THREE.Group(); G.position.set(0, yAt(u), zAt(u, g)); G.rotation.x = slopeAt(u, g); rod.add(G); return G; }
-  function make(g) { g = key(g) || 'twig'; const G = C.GRADES[g], M = mats(g), L = C.L, rod = new THREE.Group(); rod.name = 'rod'; rod.userData = { rod: g, L, fx: [] };
+  // o.reel === false: the rod without its reel (the Reel is a separate item, equipped into Tool 2: FishGear); the default is the rod with the shared reel on its seat (the icons, the sheets, the dev previews)
+  function make(g, o) { g = key(g) || 'twig'; const G = C.GRADES[g], M = mats(g), L = C.L, rod = new THREE.Group(); rod.name = 'rod'; rod.userData = { rod: g, L, fx: [] };
     const Y = yAt, y0 = Y(0), y1 = Y(1), gTop = Y(C.GRIP[1]), tw = G.look === 'twig', W = C.WIDTH, RW = C.R_WRAP * W, T = C.TWIG, S = C.STRIPS, uvPart = (geo, tile, a, b) => (G.stone ? stoneUV(geo, a, b) : atlas(geo, tile, a, b));
     // the butt cap: an open tube (a rounded rim, a groove, the dark inside), then the band with a raised lip at each end
     const cA = Y(C.CAP[0]), cB = Y(C.CAP[1]), R1 = C.R_CAP * W;
@@ -228,7 +229,7 @@ const Rods = (() => {
       if (G.look === 'rune') { const [a, b] = C.TIP.rune, tr = onBlank(rod, g, a), rr = rAt(a, g) * 1.06, h = (b - a) * L, gt = glyphTex(g); H.part(tr, H.cyl(rr, rr, h, 18, true), new THREE.MeshBasicMaterial({ map: gt }), [0, h / 2, 0], null, null, { ink: false }); }
     }
     if (G.stone) embers(rod, g, Y(C.CAP[0]));
-    rod.userData.grip = { y0, y1, top: gTop }; if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
+    rod.userData.grip = { y0, y1, top: gTop }; if (o && o.reel === false) rod.userData.noReel = true; else if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
     return rod; }
   const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
   return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace };

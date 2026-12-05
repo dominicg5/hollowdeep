@@ -43,10 +43,11 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   ok(E0.a === 'pick' && E0.r === false && !E0.rod && E0.still === 'pick' && E0.t.some((m) => /both hands/.test(m)), 'the pickaxe is two-handed: a rod will not equip while it is on (toast: ' + JSON.stringify(E0.t[0]) + ')');
   const E1 = await p.evaluate(() => { Equip.unequipPick(); const r = Equip.equipRod('twig'), s = Equip.state(); return { r, rod: S.rod, rodH: S.rodH, t1: s.t1 && [s.t1.kind, s.t1.g], t2: s.t2 && s.t2.kind, canMine: Equip.canMine(), now: Equip.rodNow(), eqd: Equip.isEquipped('tool:rod_twig') }; });
   ok(E1.r === true && E1.rod === 'twig' && E1.rodH === 'R' && E1.t1[0] === 'rod' && E1.t1[1] === 'twig' && E1.now === 'twig' && E1.eqd === true && E1.canMine === false, 'a rod equips into Tool 1 (her right hand), the pickaxe is off: ' + JSON.stringify(E1));
-  ok(E1.t2 === 'taken', 'the rod is two-handed (ROD_CFG.TWO_HAND): it fills Tool 2 too: ' + E1.t2);
+  ok(!E1.t2, '(t1051u) Tool 2 is the Reel\'s slot: empty until the Reel is equipped (no sword goes there while a rod is held): ' + E1.t2);
   { const o = await p.evaluate(() => { Equip.unequipAll(); Craft.add('bag', 'tool:sword_bronze', 2); window.__toasts.length = 0; const a = [Equip.equipSword('bronze', 'R'), Equip.equipSword('bronze', 'L'), S.swordR, S.swordL]; const r = Equip.equipRod('twig'); return { a, r, R: S.swordR || null, L: S.swordL || null, rod: S.rod, two: ROD_CFG.TWO_HAND, t: window.__toasts.slice() }; });
     ok(o.two === true && o.a[2] === 'bronze' && o.a[3] === 'bronze' && o.r === true && !o.R && !o.L && o.rod === 'twig', 'equipping a rod takes both hands: both swords come off (main hand and off hand): ' + JSON.stringify([o.a, o.R, o.L, o.rod, o.t])); }
   // ---- the rod in her hand + the reel
+  await p.evaluate(() => { if (!Craft.have('tool:reel')) Craft.add('bag', 'tool:reel', 1); Equip.equipReel(); }); // (t1051u) the reel is its own item, equipped into Tool 2: the rod shows it only then
   const held = (g) => p.waitForFunction((g) => { const c = CharView.rig, w = c && c.built && c.built.swords && c.built.swords.R; return !!w && w.userData.rod === g && !!w.userData.reel && Rods.stats().state === 'ready'; }, g, { timeout: 60000, polling: 50 }).then(() => true, () => false);
   await p.evaluate(() => setTab('me')); await p.waitForFunction(() => CharView.solo && CharView.rig && CharView.rig.art && CharView.rig.sex === 'f', null, { timeout: 120000 });
   ok(await held('twig'), 'the Twig rod is built in her hand with the reel on it');
@@ -76,7 +77,7 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   // swords and the rod share the hands
   const E2 = await p.evaluate(() => { Craft.add('bag', 'tool:sword_bronze', 1); window.__toasts.length = 0; const a = Equip.equipSword('bronze', 'L'); const s = Equip.state(); const o = { a, t1: s.t1 && s.t1.kind, t2: s.t2 && s.t2.kind, rod: S.rod || null, L: S.swordL || null, t: window.__toasts.slice(), opt: (Equip.options ? Equip.options('t2') : []).filter((x) => x.kind === 'sword').map((x) => x.block) };
     const b = Equip.equipSword('bronze', 'R'); const s2 = Equip.state(); o.b = b; o.t1b = s2.t1 && s2.t1.kind; o.rodb = S.rod || null; return o; });
-  ok(!E2.a && E2.t1 === 'rod' && E2.t2 === 'taken' && !E2.L && E2.rod === 'onyx' && E2.t.some((m) => /both hands/.test(m)), 'no off-hand while the rod is held: a sword will not go into Tool 2 (toast: ' + JSON.stringify(E2.t[0]) + ', options ' + JSON.stringify(E2.opt) + ')');
+  ok(!E2.a && E2.t1 === 'rod' && E2.t2 === 'reel' && !E2.L && E2.rod === 'onyx' && E2.t.some((m) => /both hands/.test(m)), 'no off-hand while the rod is held: a sword will not go into Tool 2 (toast: ' + JSON.stringify(E2.t[0]) + ', options ' + JSON.stringify(E2.opt) + ')');
   ok(E2.b && E2.t1b !== 'rod' && !E2.rodb, 'a sword put in Tool 1 takes the rod\'s place (the rod goes back to the backpack): ' + JSON.stringify([E2.t1b, E2.rodb]));
   const E3 = await p.evaluate(() => { Equip.unequipAll(); Equip.equipRod('gold'); const a = Equip.state().t1.kind; const r = Equip.equipPick(); return { a, r, t1: Equip.state().t1.kind, rod: S.rod || null, has: Craft.rodOwned('gold') }; });
   ok(E3.a === 'rod' && E3.t1 === 'pick' && !E3.rod && E3.has, 'equipping the pickaxe puts the rod away (it stays in the backpack): ' + JSON.stringify(E3));

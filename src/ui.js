@@ -435,7 +435,7 @@ function closeModalQuiet() { ui.modal = null; $('#modal').classList.add('hidden'
 
 function init() {
   const loaded = load();
-  S = loaded || newState(); if (!loaded) { if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); } /* (fresh player) kit + first goal only on a new save; load() must not inherit them from newState() */ if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */
+  S = loaded || newState(); if (!loaded) { if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); } /* (fresh player) kit + first goal only on a new save; load() must not inherit them from newState() */ if (typeof Gold !== 'undefined') Gold.migrate(S); /* (t575s2576) the old gold purse -> Gold coins in the backpack, once */ if (typeof FishGear !== 'undefined') FishGear.ensure(); /* (Dominic 4 Dec) the Stringer for everyone, one Reel for anyone who owns a rod: once */
   ensureRivals();
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
