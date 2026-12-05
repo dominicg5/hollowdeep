@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='a034a815';
+<script>window.HD_BUILD='218315e8';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build a034a815</div>
-<script src="assets/vendor/three.min.js?v=a034a815"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 218315e8</div>
+<script src="assets/vendor/three.min.js?v=218315e8"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1766,9 +1766,9 @@ function save() { S.lastReal = Date.now(); try { localStorage.setItem(CONFIG.sav
 function clearRaids(s) { if (CONFIG.raidsEnabled) return s; s.pendingReveal = null; s.lastRaid = null; s.nextRaidAt = 1e15; s.shieldUntil = 0;
   if (s.hero && s.hero.task && s.hero.task.type === 'raid') s.hero.task = null; return s; }
 function load() {
-  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ return out; } catch (e) { return null; }
+  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(out); /* (Dominic 4 Dec) Tether slots: S.tetherSlots */ return out; } catch (e) { return null; }
 }
-function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }
+function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(S); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }
 /* ---------- Meters of tether, on the shelf (Dominic 4 Dec: "I forgot all of the meters of tether still exist. Remove all of that and put it away for possible future use.
    I have a ton of it in my vault"). The Ledge Tether coils (items tether:<grade>, counted in metres: Craft 'teth' items, S.backpack / S.ledgeVault.coils, the
    Tether Mill's braid spools) are out of play while TETHER_SHELF.ENABLED is false:
@@ -3095,6 +3095,7 @@ function itemIco(id, n) {
   // browser fetches a grade's sheet only the first time one of its tiered icons is shown; @t0 is the pick's own atlas cell
   // swords (Art's sword tier icons): one 11-cell sheet per grade, T0..T10, loaded only when a sword icon is drawn
   if (/^tool:sword_stick(?:@t\d+)?$/.test(id)) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/icons/item_sword_stick.webp)" aria-hidden="true"></i>'; // (Art's starter stick sword icon, no tiers)
+  const fd = /^food:(common|rare|super)$/.exec(id); if (fd) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/items/food__meal_' + fd[1] + '.png)" aria-hidden="true"></i>'; // (Art's painted meals, Fish UI v2: Common / Rare / Super meal)
   const sw = /^tool:sword_(bronze|iron|steel|gold|mithril|rune|lumen|onyx)(?:@t(\d+))?$/.exec(id);
   if (sw) { const t = Math.max(0, Math.min(10, +(sw[2] || 0))); return '<i class="cxsv cxico cxst" style="--ix:' + t + ';--iy:0;background-image:url(assets/ui/icons/items_' + sw[1] + '_sword_tiers.webp)" aria-hidden="true"></i>'; }
   const pt = /^tool:pick_(\w+)@t(\d+)$/.exec(id);
@@ -3136,6 +3137,9 @@ const Craft = (() => {
   // (Dominic 4 Dec: "Drill stands can be deleted completely") no drill stand item, id or save field exists any more; purgeStands() cleans old saves once.
   const BIT_T = [['bronze', 'Bronze', '#B07F45'], ['iron', 'Iron', '#80858D'], ['steel', 'Steel', '#6B7580'], ['gold', 'Gold', '#E6B640'], ['mithril', 'Mithril', '#6F97C6'], ['rune', 'Rune', '#3B424C'], ['lumen', 'Lumen', '#7FF4FF'], ['onyx', 'Ember Onyx', '#16131A']];
   for (const [k, n, c] of BIT_T) ITEMS['bit:' + k] = { name: n + ' Bit', short: n, emoji: '🔩', col: c, kind: 'bit', grade: k };
+  // (Dominic 4 Dec, Tether slots) cooked meals are items: Common / Rare / Super meal, one id per FISH_FOOD rarity. Only cooked food is an item (raw fish never is), so every food: id can be eaten.
+  // Food stacks to STACK_FOOD (10) per backpack slot; in the vault every kind is one slot as usual (S.ledgeVault.food). Icons: Art's painted meals (src/icons.js).
+  for (const [k, n, c] of [['common', 'Common meal', '#cfd8dc'], ['rare', 'Rare meal', '#79c7ff'], ['super', 'Super meal', '#ffd166']]) ITEMS['food:' + k] = { name: n, short: n, emoji: '🍲', col: c, kind: 'food', cooked: true, rarity: k };
   ITEMS['drill:mithril'] = { name: 'Mithril Drill', short: 'Mithril Drill', emoji: '🛠️', col: '#9cc0e6', kind: 'drill', legacy: true };
   // ---- recipes (placeholders; cost climbs steeply per tier)
   const coal = (i) => Math.round(1.6 ** i);
@@ -3247,7 +3251,7 @@ const Craft = (() => {
     const id = wornPickOf(), k = id && id.slice(5); if (id && b[id] > 0) { if (!--b[id]) delete b[id]; W.pick = id; out.pick = 'bag'; } else if (id && v.gear[k] > 0) { if (!--v.gear[k]) delete v.gear[k]; W.pick = id; out.pick = 'vault'; }
     S.wornMigrated = out; }
   const worn = () => (typeof S !== 'undefined' && S ? (S.worn || (S.worn = { pick: null })) : { pick: null });
-  function vault() { const v = S.ledgeVault || (S.ledgeVault = {}); for (const k of ['ores', 'ingots', 'gear', 'lines', 'coils']) v[k] = v[k] || {}; migrateDrillSplit(); purgeStands(); if (!S.coilSeed) S.coilSeed = 1; return v; } // the free 5000 m of every grade is gone now the mill rolls braid; saves seeded before keep their coils
+  function vault() { const v = S.ledgeVault || (S.ledgeVault = {}); for (const k of ['ores', 'ingots', 'gear', 'lines', 'coils', 'food']) v[k] = v[k] || {}; migrateDrillSplit(); purgeStands(); if (!S.coilSeed) S.coilSeed = 1; return v; } // the free 5000 m of every grade is gone now the mill rolls braid; saves seeded before keep their coils
   // ---- bank notes (t591u, Dominic): 'Withdraw as note' on the vault screen takes a stack out as one note (note:<item id>, its count = the items it stands for)
   // that sits in one backpack slot. A note can't be used or equipped; it trades at the Lumen Crystal and Theus takes pickaxe notes as payment; depositing it at
   // the vault turns it back into the items. Notes live in S.backpack like any item (hollowdeep.save.v1: an extra key, nothing renamed).
@@ -3268,14 +3272,22 @@ const Craft = (() => {
   let TDRAW = 0, MDRAW = 0, UNDO = 0; const VBLOCK = []; function tetherDraw(fn) { TDRAW++; try { return fn(); } finally { TDRAW--; } }
   function moleDraw(fn) { MDRAW++; try { return fn(); } finally { MDRAW--; } } // (t598u: the Mole may fetch any vault item)
   const isTeth = (id) => !!(ITEMS[id] && ITEMS[id].kind === 'teth'); // (Ledge Tether coils: the only thing a tether draw may take from the vault)
-  const vaultOK = (id) => atVault() || MDRAW > 0 || (TDRAW > 0 && isTeth(id)) || UNDO > 0; // (UNDO: addAll putting back what it just stored, never a net take)
-  function vSlot(id) { const [kind, key] = id.split(':'), v = vault(); return kind === 'ore' ? [v.ores, key] : kind === 'ingot' ? [v.ingots, key] : kind === 'tether' ? [v.coils, key] : [v.gear, key]; }
+  // (Dominic 4 Dec) Tether slots: an item tethered to a backpack Tether slot is drawn straight from the vault from anywhere (one shared pool, nothing moves into the backpack).
+  // Only spending (take) and the slot's own draws (slotDraw) reach it; a withdraw to the backpack still needs the vault.
+  let SDRAW = 0, NOROUTE = 0; function slotDraw(fn) { SDRAW++; try { return fn(); } finally { SDRAW--; } }
+  const isSlotted = (id) => typeof TetherSlots !== 'undefined' && TetherSlots.isTethered(id);
+  // (Dominic 4 Dec, 'send') every gain of a tethered item goes straight to its slot, which is the vault: a backpack add of it lands in the vault, from anywhere, full backpack or not.
+  // NOROUTE: the few backpack writes that are not gains (a failed take putting back what it just took)
+  const routed = (id) => NOROUTE === 0 && UNDO === 0 && isSlotted(id);
+  function noRoute(fn) { NOROUTE++; try { return fn(); } finally { NOROUTE--; } }
+  const vaultOK = (id) => atVault() || MDRAW > 0 || (TDRAW > 0 && isTeth(id)) || (SDRAW > 0 && isSlotted(id)) || UNDO > 0; // (UNDO: addAll putting back what it just stored, never a net take)
+  function vSlot(id) { const [kind, key] = id.split(':'), v = vault(); return kind === 'ore' ? [v.ores, key] : kind === 'ingot' ? [v.ingots, key] : kind === 'tether' ? [v.coils, key] : kind === 'food' ? [v.food, key] : [v.gear, key]; }
   function get(where, id) { if (where === 'bag') return Math.floor(bag()[id] || 0); if (isNote(id)) return 0; /* (notes never sit in the vault) */ if (RES[id]) return Math.floor((S.res && S.res[RES[id]]) || 0); const [o, k] = vSlot(id); return Math.floor(o[k] || 0); }
   // ---- slot grids: the backpack has BAG_N slots, the vault VAULT_N. S.bagOrder / S.vaultOrder keep which kind sits in which slot (counts stay in S.backpack / the vault store).
   // (Dominic) Backpack: ores, coal, bars and every other non-tool item stack to STACK (500) per slot, the 501st starts a new slot; pickaxes and other tools take one slot each;
   // bits stack to 12 per slot; Ledge Tether length (metres) stacks in one slot. Vault: every kind sits in one slot, tools included, up to STACK_MAX (the largest exact whole number a save holds).
-  const BAG_N = 20, VAULT_N = 2000, /* (t591u, Dominic) 2000 vault slots; the grid draws only the rows in view */ STACK = 500, STACK_DRILL = 12, STACK_MAX = Number.MAX_SAFE_INTEGER;
-  const perSlot = (id) => { const it = ITEMS[id]; if (!it) return STACK; if (it.unit === 'm' || it.kind === 'note' || it.kind === 'coin') return STACK_MAX; /* (coins: no stacking limit) */ /* (a note: one slot, however many it stands for) */ if (it.kind === 'bit' || it.kind === 'drill') return STACK_DRILL; return it.kind === 'tool' ? 1 : STACK; }; // (Dominic: bits stack to 12)
+  const BAG_N = 20, VAULT_N = 2000, /* (t591u, Dominic) 2000 vault slots; the grid draws only the rows in view */ STACK = 500, STACK_DRILL = 12, STACK_FOOD = 10, STACK_MAX = Number.MAX_SAFE_INTEGER;
+  const perSlot = (id) => { const it = ITEMS[id]; if (!it) return STACK; if (it.unit === 'm' || it.kind === 'note' || it.kind === 'coin') return STACK_MAX; /* (coins: no stacking limit) */ /* (a note: one slot, however many it stands for) */ if (it.kind === 'bit' || it.kind === 'drill') return STACK_DRILL; if (it.kind === 'food') return STACK_FOOD; /* (Dominic: food stacks to 10) */ return it.kind === 'tool' ? 1 : STACK; }; // (Dominic: bits stack to 12)
   const slotsFor = (where, id, c) => (c <= 0 ? 0 : where === 'bag' ? Math.ceil(c / perSlot(id)) : 1);
   // old saves (unlimited stacks): split the backpack into 500-slots and single tool slots once; whatever no longer fits goes to the vault, nothing is lost
   function migrateBagStacks() { if (typeof S === 'undefined' || !S || S.bagStackV >= 2) return; S.bagStackV = 2; S.bagStack500 = 1; /* v1: 500-slots + single tools; v2: stands / bits 12 per slot */ const b = bag(); let O = Array.isArray(S.bagOrder) ? S.bagOrder : [];
@@ -3294,22 +3306,22 @@ const Craft = (() => {
     for (const id of ids) while ((cnt[id] || 0) < need[id]) { const i = O.indexOf(null); if (i < 0 || i >= N) O.push(id); else O[i] = id; cnt[id] = (cnt[id] || 0) + 1; } // (an old save over the limit keeps its extra stacks until they empty)
     while ((where !== 'bag' || O.length > N) && O.length && O[O.length - 1] == null) O.pop(); return O; }
   // how many more of id the container takes: the backpack counts the spare room in its own slots of that kind plus every free slot; the vault, up to STACK_MAX
-  function room(where, id) { const O = order(where), N = where === 'bag' ? BAG_N : VAULT_N, c = get(where, id), free = N - O.slice(0, N).filter(Boolean).length;
+  function room(where, id) { if (where === 'bag' && routed(id)) return room('vault', id); /* (a tethered item's gains go to the vault) */ const O = order(where), N = where === 'bag' ? BAG_N : VAULT_N, c = get(where, id), free = N - O.slice(0, N).filter(Boolean).length;
     if (where !== 'bag') return O.includes(id) || free ? Math.max(0, STACK_MAX - c) : 0; const p = perSlot(id); if (p >= STACK_MAX) return O.includes(id) || free ? Math.max(0, STACK_MAX - c) : 0;
     return Math.max(0, slotsFor('bag', id, c) * p - c) + free * p; }
   function fits(where, id, n) { return room(where, id) >= Math.max(1, n || 1); }
-  function add(where, id, n) { if (isStand(id) || (TetherShelf.isId(id) && !TetherShelf.enabled())) return 0; /* (stands are gone; meters of tether shelved) */ if (where !== 'bag' && n < 0 && !vaultOK(id)) { VBLOCK.push([id, n, new Error().stack.split('\n')[2] || '']); if (VBLOCK.length > 20) VBLOCK.shift(); return 0; } /* (the vault rule) */ if (where !== 'bag' && isNote(id)) { if (n <= 0) return 0; return add('vault', noteOf(id), n); } /* (a note deposited = its items) */ if (n > 0 && (isBase(id) || isClimbPick(id) || !fits(where, id, n))) return 0; /* (base gear is always worn: never carried or stored; climbing picks retired) */ if (where === 'bag') { const b = bag(); b[id] = (b[id] || 0) + n; if (b[id] <= 0) delete b[id]; order('bag'); return n; } if (RES[id]) { S.res[RES[id]] = Math.max(0, (S.res[RES[id]] || 0) + n); order('vault'); return n; } const [o, k] = vSlot(id); o[k] = Math.max(0, (o[k] || 0) + n); if (!o[k]) delete o[k]; order('vault'); return n; }
+  function add(where, id, n) { if (where === 'bag' && n > 0 && routed(id) && fits('vault', id, n)) return add('vault', id, n); /* (Tether slots: a gain of a tethered item goes to the vault) */ if (isStand(id) || (TetherShelf.isId(id) && !TetherShelf.enabled())) return 0; /* (stands are gone; meters of tether shelved) */ if (where !== 'bag' && n < 0 && !vaultOK(id)) { VBLOCK.push([id, n, new Error().stack.split('\n')[2] || '']); if (VBLOCK.length > 20) VBLOCK.shift(); return 0; } /* (the vault rule) */ if (where !== 'bag' && isNote(id)) { if (n <= 0) return 0; return add('vault', noteOf(id), n); } /* (a note deposited = its items) */ if (n > 0 && (isBase(id) || isClimbPick(id) || !fits(where, id, n))) return 0; /* (base gear is always worn: never carried or stored; climbing picks retired) */ if (where === 'bag') { const b = bag(); b[id] = (b[id] || 0) + n; if (b[id] <= 0) delete b[id]; order('bag'); return n; } if (RES[id]) { S.res[RES[id]] = Math.max(0, (S.res[RES[id]] || 0) + n); order('vault'); return n; } const [o, k] = vSlot(id); o[k] = Math.max(0, (o[k] || 0) + n); if (!o[k]) delete o[k]; order('vault'); return n; }
   // all or nothing (several kinds into one container): any that does not fit undoes the rest
   function addAll(where, list) { const done = []; for (const [id, n] of list) { if (!(n > 0)) continue; if (!add(where, id, n)) { UNDO++; try { for (const [i2, n2] of done) add(where, i2, -n2); } finally { UNDO--; } return false; } done.push([id, n]); } return true; }
   function addUpTo(where, id, n) { const r = Math.min(Math.floor(n), room(where, id)); return r > 0 ? add(where, id, r) : 0; } // as many as fit (mining: the rest of that strike is left in the rock)
-  const spare = (id) => get('bag', id) + (TDRAW && isTeth(id) ? get('vault', id) : 0); // what can be spent, sold or moved: the backpack only (the vault rule; the Ledge Tether draw also reaches the vault); never the equipped gear
+  const spare = (id) => get('bag', id) + ((TDRAW && isTeth(id)) || isSlotted(id) ? get('vault', id) : 0); // what can be spent, sold or moved: the backpack only (the vault rule; the Ledge Tether draw also reaches the vault); never the equipped gear
   const have = (id) => isClimbPick(id) ? 0 : get('bag', id) + get('vault', id) + (isNote(id) ? 0 : noteCount(id)) + (isBase(id) || (id && worn().pick === id) ? 1 : 0); // owned, the equipped one included; climbing picks retired
   const TPICK = (k) => 'tool:tpick_' + k;
   function pickTier(k) { if (typeof S === 'undefined' || !S || have(TPICK(k)) <= 0) return 0; return Math.max(1, Math.min(10, Math.floor((S.tpicks && S.tpicks[k]) || 1))); } // the tiered pickaxe's own tier; no tiered pickaxe = T0
   // the equipped pickaxe's own tier: the tiered one only while it is the one in her hand (plain pickaxes are T0)
   function equippedPickTierN() { const g = typeof S !== 'undefined' && S && S.pickGrade; return g && S.pickEqT === g ? pickTier(g) : 0; }
-  function take(id, n) { if (spare(id) < n) return false; const a = Math.min(get('bag', id), n); add('bag', id, -a); if (n - a && !add('vault', id, -(n - a))) { add('bag', id, a); return false; } return true; } // (backpack first; the vault only inside tetherDraw)
-  function move(from, to, id, n, asNote) { if (from !== 'bag' && !vaultOK(id)) { if (typeof ui !== 'undefined' && ui.modal === 'cx-xfer' && typeof toast === 'function') toast('🔒 Stand at the vault to take things out'); return 0; } if (asNote === undefined) asNote = from === 'vault' && to === 'bag' && st.note; const nid = asNote && from === 'vault' && noteable(id) ? noteDef(id) : null, tid = nid || id, rid = to === 'vault' && isNote(id) ? noteOf(id) : tid;
+  function take(id, n) { if (spare(id) < n) return false; const a = Math.min(get('bag', id), n); add('bag', id, -a); if (n - a && !slotDraw(() => add('vault', id, -(n - a)))) { noRoute(() => add('bag', id, a)); return false; } return true; } // (backpack first; the vault only inside tetherDraw or for a Tether-slot item)
+  function move(from, to, id, n, asNote) { if (from === 'vault' && to === 'bag' && isSlotted(id) && !asNote && !st.note) return 0; /* (a tethered item stays in its slot's vault pool: nothing moves into the backpack) */ if (from !== 'bag' && !vaultOK(id)) { if (typeof ui !== 'undefined' && ui.modal === 'cx-xfer' && typeof toast === 'function') toast('🔒 Stand at the vault to take things out'); return 0; } if (asNote === undefined) asNote = from === 'vault' && to === 'bag' && st.note; const nid = asNote && from === 'vault' && noteable(id) ? noteDef(id) : null, tid = nid || id, rid = to === 'vault' && isNote(id) ? noteOf(id) : tid;
     n = Math.min(Math.floor(n), get(from, id), room(to, rid)); if (n <= 0) return 0; add(from, id, -n); add(to, rid, n); return n; } // (withdraw as note: the stack leaves as one note; a note deposited is its items again)
   function smLocked(r) { return !!r && (SMELT.includes(r) || SMITH.includes(r)) && recLocked(r); } // (furnace / anvil recipes under their Smithing level)
   function canMake(r, x) { return Object.keys(r.in).every((k) => spare(k) >= r.in[k] * x); }
@@ -3402,8 +3414,8 @@ const Craft = (() => {
   const gauge = (n, N) => `<span class="kGauge" style="--g:${Math.min(1, n / N).toFixed(3)}" role="img" aria-label="${n} of ${N} slots used"><i></i><b>${n} / ${N}</b></span>`;
   function gridsHTML(inModal, xfer) {
     let h = `<div class="cxp cxgrid kKit" data-cxv="${xfer ? 'xfer' : 'bag'}"><div class="kPanel kLeather"><div class="row between kHead"><h2>Backpack</h2>${xfer ? '' : gauge(used('bag'), BAG_N)}${inModal && !xfer ? '<button class="kX" data-cx="close" aria-label="Close">✕</button>' : ''}</div>`;
-    h += (xfer ? '' : `<div class="dim kSub">What Wren carries. Tap an item for its options.${typeof Skills !== 'undefined' ? ' · ' + Skills.uiLine() : ''}</div>`) + gridHTML('bag') + (xfer ? '' : '<div class="kFoot">Ores, coal and bars stack to 500 per slot. Bits stack to 12. Ledge Tether length stacks in one slot. Other tools take one slot each.</div>') + '</div>';
-    if (xfer) h += `<div class="kSwap"><span class="kPlate">⇄</span></div><div class="kPanel kLeather"><div class="row between kHead"><h2>Ledge Vault</h2><button class="btn sm ${st.note ? 'alt' : 'ghost'} cxnoteT" data-cx="note" aria-pressed="${st.note ? 'true' : 'false'}">📜 Withdraw as note${st.note ? ': on' : ''}</button></div>` + gridHTML('vault') + '</div>';
+    h += (xfer ? '' : `<div class="dim kSub">What Wren carries. Tap an item for its options.${typeof Skills !== 'undefined' ? ' · ' + Skills.uiLine() : ''}</div>`) + gridHTML('bag') + (typeof TetherSlots !== 'undefined' ? TetherSlots.rowHTML(xfer) : '') + (xfer ? '' : `<div class="kFoot">${typeof TetherSlots !== 'undefined' ? TetherSlots.CFG.TEXT.foot : 'Ores, coal and bars stack to 500 per slot. Bits stack to 12. Food stacks to 10.'}</div>`) + '</div>';
+    if (xfer) h += `<div class="kSwap"><span class="kPlate">⇄</span></div><div class="kPanel kLeather vaultpanel"><div class="row between kHead"><h2>Ledge Vault</h2><button class="btn sm ${st.note ? 'alt' : 'ghost'} cxnoteT" data-cx="note" aria-pressed="${st.note ? 'true' : 'false'}">📜 Withdraw as note${st.note ? ': on' : ''}</button></div>` + gridHTML('vault') + '</div>';
     h += st.menu && (xfer || st.menu.w === 'bag') ? menuHTML() : ''; return h + (inModal && xfer ? '<button class="btn ghost kBtn kCream" data-cx="close">Close</button>' : '') + '</div>'; }
   const TIER_N = (it) => { if (!it) return ''; if (it.tier != null && TIERS[it.tier]) return TIERS[it.tier][1]; const g = it.grade; const T = g && TIERS.find((q) => q[0] === g); return T ? T[1] : (it.short || g || ''); };
   const KIND_N = { ore: 'Ore', ingot: 'Ingot', tool: 'Tool', teth: 'Ledge Tether', bit: 'Drill bit', drill: 'Drill' };
@@ -3474,7 +3486,7 @@ const Craft = (() => {
   function bagHTML(inModal) { if (st.menu && st.menu.w !== 'bag') st.menu = null; return gridsHTML(inModal, false); } // the Backpack (tab, modal, map sheet): carried items only, never the vault
   function xferHTML() { return gridsHTML(true, true); }
   // the Backpack as a bottom sheet over the map's Character view (about a third of the screen) until closed
-  function sheetHTML() { return `<div class="bsh"><button class="bsx kX" data-cx="sclose" aria-label="Close the backpack">✕</button></div><div class="bsb cxgrid" data-cxv="sheet">${gridHTML('bag')}${st.menu && st.menu.w === 'bag' ? menuHTML() : ''}</div>`; } // map sheet: all 20 slots, no title / gauge / footer, no scroll
+  function sheetHTML() { return `<div class="bsh"><button class="bsx kX" data-cx="sclose" aria-label="Close the backpack">✕</button></div><div class="bsb cxgrid" data-cxv="sheet">${gridHTML('bag')}${typeof TetherSlots !== 'undefined' ? TetherSlots.rowHTML(false) : ''}${st.menu && st.menu.w === 'bag' ? menuHTML() : ''}</div>`; } // map sheet: all 20 slots, no title / gauge / footer, no scroll
   function pinBagScroll(on) { document.documentElement.classList.toggle('bag-open', !!on); const pin = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }; if (st._pin) { window.removeEventListener('scroll', st._pin); st._pin = null; } pin(); if (on) window.addEventListener('scroll', st._pin = pin, { passive: true }); }
   function sheet(on) { let el = document.getElementById('bagSheet'); if (!el && on) { el = document.createElement('div'); el.id = 'bagSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Backpack'); }
     if (el && on) { const cw = document.getElementById('charWrap'), par = cw && !cw.classList.contains('hidden') && cw.classList.contains('solo') ? cw : (document.getElementById('cityWrap') || document.body); if (el.parentNode !== par) par.appendChild(el); } // (t800u: the Character tab opens the map's sheet over itself)
@@ -3632,7 +3644,7 @@ const Craft = (() => {
     refresh(); });
   function swordTier(g) { return typeof S !== 'undefined' && S && S.tswords ? Math.max(0, Math.min(10, Math.floor(S.tswords[g] || 0))) : 0; }
   const swordOwned = (g) => have('tool:sword_' + g) > 0;
-  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands };
+  return { itemStats, itemBlurb, recG, recLv, recXp, recLocked, BIT_FORGE, ANVIL_CATS, noteList, noteCancel, atVault, VBLOCK, tetherDraw, moleDraw, isNote, noteOf, noteDef, noteCount, carried, takeCarried, SWORD_STAT_PLAN, swordTier, swordOwned, SHOP, buy, TPICK, drop, equipGrade, syncWorn, pickNeed, pickLocked, pickTier, equippedPickTierN, BAG_N, VAULT_N, order, fits, equip, unequip, equipped, worn, spare, addAll, WINCH_BASE, BASE_GEAR, FULL, migrateWinch, migrateWorn, svgIco, pic, ITEMS, SMELT, SMITH, MILL, TIERS, BIT_T, CLIMB_BASE, TLINK_BASE, isClimbPick, migrateNoClimbPicks, SKIN_LOOKS, SKIN_BASE, SKIN_PRICE, SKIN_NAME, skins, skinOwned, skinBuy, skinWear, crystals, gold, COIN, migrateClimbGear, bag, get, add, addUpTo, room, perSlot, STACK, STACK_DRILL, STACK_MAX, migrateBagStacks, have, take, move, make, maxMake, canMake, open, BATCH_MS, BQ, JOB, batchStart, batchStop, bagHTML, st, sheet, sheetOn, ICON: svgIco, nm, migrateDrillSplit, purgeStands, refresh, slotDraw, noRoute, STACK_FOOD };
 })();
 /* ---------- Equipment (t791u / t793u, Dominic): what she has equipped, in its own slots ----------
    Nothing is on her unless it is equipped here: no pickaxe on her back, no sword sheaths. The slots (the Character tab):
@@ -3811,9 +3823,13 @@ const Gold = (() => {
     if (v < 2) { const r = s.res && typeof s.res === 'object' ? s.res : null, c = r ? Math.max(0, Math.floor((+r.crowns || 0) * T().CROWN_RATE)) : 0; if (r) delete r.crowns; n += c; s.crownsMigrated = c; }
     s.goldV = T().MIGRATE_V; if (n > 0) force(s, n); return s; }
   function force(s, n) { const b = bagOf(s), id = T().ITEM; b[id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(b[id] || 0) + n); if (s === (typeof S !== 'undefined' ? S : null) && typeof Craft !== 'undefined' && Craft.order) Craft.order('bag'); return n; }
-  function getGold(s) { s = migrate(st(s)); if (!s) return 0; return Math.max(0, Math.floor((bagOf(s)[T().ITEM]) || 0)); }
+  // (Tether slots, Dominic 4 Dec) coins tethered to a backpack Tether slot are one shared pool with the vault: their gains go to the vault (Craft.add routes them)
+  // and prices read and spend the vault's coins too, from anywhere (the backpack's first)
+  const pooled = (s) => s === (typeof S !== 'undefined' ? S : null) && typeof TetherSlots !== 'undefined' && typeof Craft !== 'undefined' && TetherSlots.isTethered(T().ITEM);
+  const vaultCoins = (s) => (pooled(s) ? Craft.get('vault', T().ITEM) : 0);
+  function getGold(s) { s = migrate(st(s)); if (!s) return 0; return Math.max(0, Math.floor((bagOf(s)[T().ITEM]) || 0)) + vaultCoins(s); }
   const canAfford = (n, s) => getGold(s) >= Math.max(0, Math.ceil(+n || 0));
-  function spendGold(n, s) { s = migrate(st(s)); n = Math.ceil(+n || 0); if (!s || !(n >= 0) || getGold(s) < n) return false; if (!n) return true; const b = bagOf(s), id = T().ITEM; b[id] = getGold(s) - n; if (b[id] <= 0) delete b[id];
+  function spendGold(n, s) { s = migrate(st(s)); n = Math.ceil(+n || 0); if (!s || !(n >= 0) || getGold(s) < n) return false; if (!n) return true; const b = bagOf(s), id = T().ITEM, inBag = Math.max(0, Math.floor(b[id] || 0)), fromBag = Math.min(inBag, n); if (n > fromBag && !Craft.slotDraw(() => Craft.add('vault', id, -(n - fromBag)))) return false; b[id] = inBag - fromBag; if (b[id] <= 0) delete b[id];
     if (s === (typeof S !== 'undefined' ? S : null) && typeof Craft !== 'undefined' && Craft.order) Craft.order('bag'); return true; }
   function addGold(n, s) { s = migrate(st(s)); n = Math.floor(+n || 0); if (!s || !(n > 0)) return 0; if (typeof Craft !== 'undefined' && Craft.add && s === S && Craft.add('bag', T().ITEM, n) === n) return n; return force(s, n); }
   function earn(n, s) { s = migrate(st(s)); if (!s) return 0; n = +n || 0; if (n < 0) { const t = Math.min(getGold(s), Math.ceil(-n)); spendGold(t, s); return -t; }
@@ -21984,7 +22000,8 @@ const IdleCombat = (() => {
     if (w.eng && w.tgt) { if (!okTgt(m, w.tgt)) { WorldGolems.disengage(); } else { R.tgt = w.tgt; return setState(m, w.inR ? 'fighting' : 'walking', w.tgt.id); } }
     // (Dominic 2 Dec: 'start back at their ledge requiring them to run back to where they were in combat') she died and is back at her Ledge: on idle she runs back on her own to where she fell (WorldGolems.W.back, set at death), then the normal chain takes over
     { const bk = w.back; if (bk && bk.idle) { if (pick(m, h, C.CHAIN_M) || distM(bk, h) <= C.BACK_ARRIVE_M) w.back = null; else { if (R.walkT <= 0) { R.walkT = C.REPATH_S; R.ours = true; try { Explore.goTo(bk.x, bk.y, null, { noMark: true }); } finally { R.ours = false; } } return setState(m, 'walking', null); } } }
-    const F = w.F; if (F) { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.shouldRest) { R.restOn = IdleCombatSettings.shouldRest(F.hp, F.max, R.restOn); if (R.restOn) return setState(m, 'resting', null); } else if (R.restOn || F.hp < C.LOW_HP * F.max) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); } }
+    const F = w.F; if (F && typeof TetherSlots !== 'undefined') TetherSlots.combatEat(F); /* (Dominic 4 Dec) idle combat eats cooked meals tethered to the Tether slots, straight from the vault */
+    if (F) { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.shouldRest) { R.restOn = IdleCombatSettings.shouldRest(F.hp, F.max, R.restOn); if (R.restOn) return setState(m, 'resting', null); } else if (R.restOn || F.hp < C.LOW_HP * F.max) { R.restOn = F.hp < C.REST_TO * F.max; if (R.restOn) return setState(m, 'resting', null); } }
     // drop a target that died, despawned, or was marked unreachable; keep walking / engage a still-good one
     if (R.tgt && (!okTgt(m, R.tgt) || (R.skip && R.skip.has(R.tgt)))) R.tgt = null;
     if (R.tgt) { if (distM(R.tgt, h) <= C.ENGAGE_M) { if (WorldGolems.engage(R.tgt)) return setState(m, 'walking', R.tgt.id); R.tgt = null; } else return go(R.tgt); }
@@ -22088,18 +22105,18 @@ const TetherPorts = (() => {
   return { CFG: T, state, capped, canRun, stopLocked, running };
 })();
 /* ---------- (Dominic t961u / t962u) IDLE COMBAT SETTINGS: a gear on a running idle combat task (Idle Menu, Idle Task
-   view) opens a cream/brown sheet. Combat only — not idle mining or other IDLE_TASKS. Two controls:
+   view) opens a cream/brown sheet. Combat only — not idle mining or other IDLE_TASKS. One control:
    1. "Wait for HP to recover": when on, after a fight (the same moment IdleCombat already checks), if her HP is below
       REST_BELOW she stops and rests on the existing out-of-combat regen (Combat.REGEN / playerStats().regen, no new
       numbers) until REST_TO (the chosen threshold, default 80%). REST_BELOW stays in this table (default 30%).
-   2. "Eat food from vault" plus a food picker. Food is not in the game yet: the picker shows "No food yet". The food
-      system plugs in later through IdleCombatSettings.food.hook({ getFoods, consume }).
+   (Dominic 4 Dec) the old "Eat food from vault" box and its food picker are gone: idle combat eats the cooked meals tethered to the backpack's
+      Tether slots instead (src/tether_slots.js). migrate() v2 drops eatFood / foodId from old saves.
    Stored on the save as S.idle.settings (global for idle combat, not per slot: only one idle combat main exists).
    IdleCombatSettings.migrate() fills defaults on old saves (load() in src/game.js calls it; get() also migrates).
    Offline/accrue already simulates HP in IdleCombat.rate as rest time tR. When wait is off, tR is 0. When wait is on,
    tR is only the time to climb back to REST_TO if a fight would leave her below REST_BELOW after the walk regen. ---------- */
 const IDLE_COMBAT_SET = {
-  V: 1,
+  V: 2,                  // v2: the eat-from-vault setting is removed (Tether slots feed idle combat)
   WAIT_DEFAULT: true,     // the visible fight already rested between kills; the box starts checked
   REST_BELOW: 0.30,       // start resting when HP is under this share of max (after a fight, not mid-swing)
   REST_TO: 0.80,          // resume attacking once HP reaches this share (the player's threshold)
@@ -22115,9 +22132,6 @@ const IDLE_COMBAT_SET = {
     wait: 'Wait for HP to recover',
     restTo: 'Resume at {n}% HP',
     restBelow: 'Rest when below {n}% HP',
-    eat: 'Eat food from vault',
-    food: 'Food',
-    noFood: 'No food yet',
     back: 'Back',
   },
 };
@@ -22138,8 +22152,7 @@ const IdleCombatSettings = (() => {
     q.v = C.V;
     q.waitHp = q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp;
     q.restTo = clampTo(q.restTo);
-    q.eatFood = !!q.eatFood;
-    q.foodId = (typeof q.foodId === 'string' && q.foodId) ? q.foodId : null;
+    delete q.eatFood; delete q.foodId; // (v2) the vault-eat setting is gone
     return s;
   }
 
@@ -22148,7 +22161,7 @@ const IdleCombatSettings = (() => {
     const q = (has() && S.idle && S.idle.settings) || {};
     const restTo = clampTo(q.restTo);
     const restBelow = Math.max(C.REST_BELOW_MIN, Math.min(C.REST_BELOW, restTo - C.STEP));
-    return { waitHp: q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp, restBelow, restTo, eatFood: !!q.eatFood, foodId: q.foodId || null };
+    return { waitHp: q.waitHp == null ? C.WAIT_DEFAULT : !!q.waitHp, restBelow, restTo };
   }
 
   function set(patch) {
@@ -22157,8 +22170,6 @@ const IdleCombatSettings = (() => {
     if (patch && typeof patch === 'object') {
       if ('waitHp' in patch) q.waitHp = !!patch.waitHp;
       if ('restTo' in patch) q.restTo = clampTo(patch.restTo);
-      if ('eatFood' in patch) q.eatFood = !!patch.eatFood;
-      if ('foodId' in patch) q.foodId = patch.foodId ? String(patch.foodId) : null;
     }
     if (typeof save === 'function') save();
     try { window.dispatchEvent(new CustomEvent('hd:idlesettings', { detail: get() })); } catch (e) {}
@@ -22180,16 +22191,6 @@ const IdleCombatSettings = (() => {
     return Math.max(0, (start - after) / regen);
   }
 
-  // ---- food hook (empty until the vault food system exists; do not invent items or heal amounts) ----
-  let _foods = () => [], _consume = () => false;
-  const food = {
-    getFoods: () => { try { return _foods() || []; } catch (e) { return []; } },
-    consume: (id) => { try { return !!_consume(id); } catch (e) { return false; } },
-    hook: (h) => { if (!h || typeof h !== 'object') return food; if (typeof h.getFoods === 'function') _foods = h.getFoods; if (typeof h.consume === 'function') _consume = h.consume; return food; },
-  };
-  // later: if eatFood is on and a food is selected, consume() can be called from idle combat; heal numbers come from the food system
-  function tryEat() { const s = get(); if (!s.eatFood || !s.foodId) return false; return food.consume(s.foodId); }
-
   const gearHTML = () => {
     const m = typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main();
     if (!m || (m.mode && m.mode !== 'combat')) return '';
@@ -22199,14 +22200,7 @@ const IdleCombatSettings = (() => {
   const chk = (act, on, lab) => `<label class="imChk" data-act="${act}"><input type="checkbox" data-act="${act}"${on ? ' checked' : ''}><span class="box"></span>${lab}</label>`;
 
   function sheetHTML() {
-    const s = get(), foods = food.getFoods();
-    let foodBody = `<div class="imEmpty" data-idle-food="empty"><span>${T.noFood}</span></div>`;
-    if (foods.length) {
-      foodBody = `<div class="imList" data-idle-food="list">` + foods.map((f) => {
-        const id = f && (f.id || f.kind) || '', name = (f && f.name) || id || 'Food', on = s.foodId === id;
-        return `<button class="imRow${on ? ' on' : ''}" data-act="food" data-id="${id}"${id ? '' : ' disabled'}><span class="txt"><span class="nm">${name}</span></span></button>`;
-      }).join('') + `</div>`;
-    }
+    const s = get();
     return `<div class="imTR" data-idle-set-sheet="1"><div class="imT">${T.title}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imSetBody">`
       + chk('waitHp', s.waitHp, T.wait)
@@ -22215,17 +22209,13 @@ const IdleCombatSettings = (() => {
         + `<span class="imStepVal">${pct(s.restTo)}%</span>`
         + `<button type="button" class="imB ghost sm" data-act="hpTo" data-d="1" aria-label="Raise">+</button></div>`
         + `<div class="imHint">${T.restBelow.replace('{n}', pct(s.restBelow))}</div></div>` : '')
-      + chk('eatFood', s.eatFood, T.eat)
-      + (s.eatFood ? `<div class="imFood"><div class="imSub">${T.food}</div>${foodBody}</div>` : '')
       + `</div>`;
   }
 
   function onAct(act, el) {
     const boxOf = (el) => (el && el.matches && el.matches('input[type=checkbox]') ? el : el && el.querySelector && el.querySelector('input[type=checkbox]'));
     if (act === 'waitHp') { const box = boxOf(el); set({ waitHp: !!(box && box.checked) }); return true; }
-    if (act === 'eatFood') { const box = boxOf(el); set({ eatFood: !!(box && box.checked) }); return true; }
     if (act === 'hpTo') { set({ restTo: get().restTo + ((el && +el.dataset.d) || 0) * C.STEP }); return true; }
-    if (act === 'food') { set({ foodId: (el && el.dataset.id) || null }); return true; }
     return false;
   }
 
@@ -22243,11 +22233,9 @@ const IdleCombatSettings = (() => {
 #idleMenu .imStepVal{flex:1;text-align:center;font:20px ${'"Bree Serif",Georgia,serif'};color:#2b1a10}
 #idleMenu .imStep .imB{width:36px;min-width:36px;padding:0}
 #idleMenu .imHint{font:12.5px Georgia,serif;color:#5f4a33;margin:2px 0 4px}
-#idleMenu .imFood{padding:0 2px 2px 32px}
-#idleMenu .imFood .imEmpty{padding:12px 8px;min-height:48px}
 `.replace(/\n/g, '');
 
-  return { CFG: C, CSS, migrate, get, set, shouldRest, restSec, food, tryEat, gearHTML, sheetHTML, onAct };
+  return { CFG: C, CSS, migrate, get, set, shouldRest, restSec, gearHTML, sheetHTML, onAct };
 })();
 /* ---------- (Dominic 3 Dec: 'the idle combat search should also have a button for mining ore search for idle mining') IDLE MINING: her second idle activity, through the same centre tether slot
    of the Lumen Circle and the same Idle Menu (src/idle_menu.js) as idle combat. She picks an ore kind from 'Nearby ore' (the veins on the map within IDLE_MINE.LIST_M), walks to the nearest
@@ -22621,7 +22609,7 @@ const IdleMenu = (() => {
     if (a === 'close') return close();
     if (a === 'tethers') return view('teth'); if (a === 'task') return view('task');
     if (a === 'cset') return view('cset');
-    if (a === 'waitHp' || a === 'eatFood' || a === 'hpTo' || a === 'food') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
+    if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'back') return backView();
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
     if (a === 'tequip') { M.tsock = +b.dataset.i || 0; M.tcat = 'all'; M.titem = ''; return view('thr'); } if (a === 'tback') return view('teth');
@@ -24264,17 +24252,287 @@ const FishFood = (() => {
   function eat(F, rarity, o) {
     o = o || {}; const f = st(), now = o.now != null ? o.now : nowS(); if (!f || !F || !R[rarity]) return { ok: false, why: 'bad' };
     if (isRawReq(o)) return { ok: false, why: 'raw' };
-    if (f.cooked[rarity] <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
+    const pool = o.pool && typeof o.pool.have === 'function' && typeof o.pool.take === 'function' ? o.pool : null; /* (Tether slots) another cooked pool: the Ledge Vault's tethered meals */
+    if ((pool ? int(pool.have()) : f.cooked[rarity]) <= 0) return { ok: false, why: 'empty' }; if (now - eatAt < C.EAT_CD_S) return { ok: false, why: 'cooldown' };
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     const capL = typeof Combat !== 'undefined' && Combat.HEAL_CAP ? Combat.HEAL_CAP : C.FIGHT_HEAL_CAP; if (F.cap != null && F.healed >= F.cap - 1e-9) return { ok: false, why: 'fight-cap', capL };
+    if (pool && !pool.take()) return { ok: false, why: 'empty' };
     const amt = F.max * R[rarity].heal * (1 + C.FULL_BELLY.per * belly()), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got }; fire('eat', res); return res;
+    if (!pool) f.cooked[rarity]--; eatAt = now; save_(); const res = { ok: true, rarity, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
   return { CFG: C, SP, ids, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, roll, odds, expectedPortions, expected, catchFish, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
+})();
+/* ---------- Tether slots: the numbers and words (Dominic 4 Dec 2026, via Art's Tether slots v1 concept: /workspace/mia/concepts/tether_slots_v1/).
+   One extra row of 5 slots under the backpack's 4 x 5 rows; it does not count toward the backpack's 20 slots or its gauge. Each slot is tethered to one item:
+   the slot shows that item's Ledge Vault total and draws straight from the vault from anywhere (one shared pool: nothing moves into the backpack).
+   Logic and look: src/tether_slots.js. Art's exported slot frames (brass slot, tint, rune halo, link pip, lock plate): assets/ui/tether_slots/. ---------- */
+const TETHER_CFG = {
+  SAVE: 'tetherSlots', V: 1,
+  UNLOCK: [1, 50, 100, 150, 200], // Combat level that opens slot 1..5 (the slot count is this list's length)
+  LOW_BELOW: 100,                 // under this many in the vault the slot turns amber ("Running low"); 0 is "Vault empty" (ember), and the tether stays set
+  // PLACEHOLDERS (Dominic 4 Dec: "We don't know those numbers yet"). Kept here so they are easy to set later; neither is shown to the player.
+  EAT_BELOW: 0.5,                 // PLACEHOLDER: idle combat eats a tethered meal when her HP is under this share of max (live and away; FishFood keeps its cooldown and the 15% fight cap)
+  MEALS_PER_HOUR: 8,              // PLACEHOLDER: Art's sample rate for the "~N days of idle combat · est." stat, which stays hidden while SHOW_EST is false
+  SHOW_EST: false,                // the estimate stat in the confirm card and the slot panel (hidden: no invented numbers)
+  // which art each look uses (Art's @3x exports: 96 pt canvas, the slot is the middle 64 pt, so the glow has room)
+  ART: {
+    frame: { locked: 'assets/ui/tether_slots/frame_locked.png', open: 'assets/ui/tether_slots/frame_open_empty.png', tethered: 'assets/ui/tether_slots/frame_tethered.png',
+      low: 'assets/ui/tether_slots/frame_low.png', empty: 'assets/ui/tether_slots/frame_vault_empty.png' },
+    lock: 'assets/ui/tether_slots/lock_plate.png',
+  },
+  // picker filter chips: [id, label]; the item kinds each one shows (anything not listed is Other)
+  CHIPS: [['all', 'All'], ['food', 'Food'], ['ore', 'Ore'], ['bars', 'Bars'], ['tools', 'Tools'], ['other', 'Other']],
+  CHIP_OF: { food: 'food', ore: 'ore', ingot: 'bars', tool: 'tools', bit: 'tools', drill: 'tools', gear: 'tools' },
+  SUB_OF: { ore: 'Ore', ingot: 'Bar', tool: 'Tool', bit: 'Drill bit', drill: 'Drill', gear: 'Gear', teth: 'Ledge Tether', tether: 'Tether braid', coin: 'Coins' },
+  TOAST_MS: 2600,
+  TEXT: {
+    title: 'Tether slots',
+    sub: 'Combat Lv {lv} · {n} open',
+    subVault: 'draws from the vault',
+    foot: 'Ores, coal and bars stack to 500 per slot. Bits stack to 12. Food stacks to 10. Tether slots draw straight from the vault.',
+    pickT: 'Tether to Slot {n}', pickS: 'Pick an item from the vault', search: 'Search the vault', inVault: 'in vault',
+    pickFoot: '{chip} · {k} items. The slot draws from this total.', pickFoot1: '{chip} · 1 item. The slot draws from this total.', pickNone: 'Nothing like that in the vault.',
+    cooked: 'Cooked · {r}',
+    confT: 'Tether {item} to Slot {n}?',
+    confP: 'Slot {n} draws straight from the Ledge Vault. One shared pool: nothing moves into your backpack.',
+    estS: 'idle combat · est.', estS2: 'of idle combat · est.',
+    back: 'Back', tether: 'Tether',
+    toast: 'Slot {n} tethered · {item}',
+    menuT: 'Slot {n} · {item}', menuS: '×{c} in vault · shared pool',
+    lowB: 'Low at <{n}', lowS: 'slot turns amber',
+    change: 'Change item', untether: 'Untether', untetherNote: 'Untether keeps everything in the vault.',
+    lockT: 'Slot {n} · Locked', lockP: 'Reach <b>Combat Lv {lv}</b> to open this Tether slot.', lockBar: 'Combat Lv {have} / {lv}',
+    open: 'open', thisOne: '◀ this', ok: 'OK',
+    slotOpen: 'Slot {n}: open. Tap to tether an item.', slotLocked: 'Slot {n}: locked until Combat Lv {lv}.', slotItem: 'Slot {n}: {item}, {c} in the vault.',
+    awayMeals: '{n} meals eaten', awayMeal: '1 meal eaten', // (While you were away card: the existing chip line)
+    days: '~{n} days', day: '~1 day', hours: '~{n} hours', hour: '~1 hour', under: 'under 1 hour',
+  },
+};
+/* ---------- TETHER SLOTS (Dominic 4 Dec 2026; look and flow: Art's Tether slots v1 sheets). A row of 5 slots in its own teal tray under the backpack's
+   20 slots (the Backpack and the Backpack ⇄ Ledge Vault screen). Slot i opens at Combat Lv TETHER_CFG.UNLOCK[i]. Any item can be tethered to an open slot;
+   the slot then shows that item's LEDGE VAULT total and draws straight from the vault from anywhere: one shared pool, nothing moves into the backpack
+   (Craft.take / Craft.spare reach the vault for a tethered item; a plain withdraw still needs the vault). Untether keeps everything in the vault.
+   Idle combat eats through tethered cooked meals (combatEat, called from IdleCombat.tick) instead of the old "Eat food from vault" setting.
+   Save: S.tetherSlots = { v, slots: [item id | null x 5] } (migrate(), called by load()). Events: window 'hd:tether' { action, slot, id }, 'hd:tethereat'.
+   Public: CFG, migrate, slots, idOf, unlocked, openCount, stateOf, count, isTethered, tether, untether, estimate, rowHTML, tap, pick, combatEat, close, CSS. ---------- */
+const TetherSlots = (() => {
+  const C = TETHER_CFG, T = C.TEXT, N = C.UNLOCK.length;
+  const has = () => typeof S !== 'undefined' && !!S;
+  const CR = () => (typeof Craft !== 'undefined' ? Craft : null);
+  const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (n) => { n = Math.max(0, Math.floor(+n || 0)); return n >= 1e7 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M' : n >= 1e5 ? Math.floor(n / 1000) + 'k' : n.toLocaleString('en-US'); };
+  const fire = (name, d) => { try { window.dispatchEvent(new CustomEvent(name, { detail: d })); } catch (e) {} };
+  const okId = (id) => { const c = CR(); return typeof id === 'string' && !!c && !!c.ITEMS[id] && !c.isNote(id); };
+
+  // ---- state
+  function migrate(s) {
+    s = s || (has() ? S : null); if (!s) return null;
+    let t = s[C.SAVE]; if (!t || typeof t !== 'object' || Array.isArray(t)) t = s[C.SAVE] = {};
+    const old = Array.isArray(t.slots) ? t.slots : [], seen = new Set();
+    t.slots = []; for (let i = 0; i < N; i++) { const id = old[i]; t.slots.push(okId(id) && !seen.has(id) ? (seen.add(id), id) : null); }
+    t.v = C.V; return t;
+  }
+  const st = () => { const t = has() ? S[C.SAVE] : null; return t && t.v === C.V && Array.isArray(t.slots) && t.slots.length === N ? t : migrate(); };
+  const slots = () => { const t = st(); return t ? t.slots.slice() : Array(N).fill(null); };
+  const idOf = (i) => slots()[i] || null;
+  const level = () => { try { return typeof Combat !== 'undefined' && Combat.level ? Combat.level() : 1; } catch (e) { return 1; } };
+  const unlocked = (i, lv) => i >= 0 && i < N && (lv == null ? level() : lv) >= C.UNLOCK[i];
+  const openCount = (lv) => C.UNLOCK.filter((q) => (lv == null ? level() : lv) >= q).length;
+  const count = (id) => { const c = CR(); return id && c ? c.get('vault', id) : 0; };
+  const isTethered = (id) => { if (!id || !has()) return false; const s = slots(); for (let i = 0; i < N; i++) if (s[i] === id && unlocked(i)) return true; return false; };
+  // THE LOOK of a slot: locked | open | tethered | low | empty (vault at 0; the tether stays set and refills with the vault)
+  const lookOf = (n) => (n <= 0 ? 'empty' : n < C.LOW_BELOW ? 'low' : 'tethered');
+  function stateOf(i) { if (!unlocked(i)) return 'locked'; const id = idOf(i); return id ? lookOf(count(id)) : 'open'; }
+
+  function tether(i, id) {
+    const t = st(); if (!t || !unlocked(i) || !okId(id)) return false;
+    for (let k = 0; k < N; k++) if (k !== i && t.slots[k] === id) t.slots[k] = null; // one slot per item
+    t.slots[i] = id; if (typeof save === 'function') save(); fire('hd:tether', { action: 'tether', slot: i, id }); redraw(); return true;
+  }
+  function untether(i) { const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
+  const redraw = () => { const c = CR(); if (c && c.refresh) try { c.refresh(); } catch (e) { console.error(e); } };
+
+  // ---- idle combat: one cooked meal from the first tethered food slot (slot order) with any left in the vault; FishFood.eat does the heal, cap and cooldown
+  const foodOf = (id) => { const c = CR(), it = c && c.ITEMS[id]; return it && it.kind === 'food' && it.cooked && typeof FISH_FOOD !== 'undefined' && FISH_FOOD.RARITY[it.rarity] ? it.rarity : null; };
+  function combatEat(F, o) {
+    if (!F || !(F.max > 0) || F.hp <= 0 || F.hp >= C.EAT_BELOW * F.max || typeof FishFood === 'undefined') return null;
+    const s = slots(); for (let i = 0; i < N; i++) { const id = s[i], r = id && unlocked(i) && foodOf(id); if (!r || count(id) <= 0) continue;
+      const pool = { have: () => count(id), take: () => !!CR().slotDraw(() => CR().add('vault', id, -1)) };
+      const res = FishFood.eat(F, r, Object.assign({}, o || {}, { pool }));
+      if (res && res.ok) { res.slot = i; res.id = id; fire('hd:tethereat', res); redraw(); }
+      return res; }
+    return null;
+  }
+  // ---- time away (Dominic 4 Dec: away idle combat eats tethered meals too, same rules and caps as a live fight). Deterministic, per paid away batch (IdleCombat.onBatch):
+  // every kill starts at her resume HP (Idle combat settings: the resume share with HP-wait on, full HP with it off) and takes the batch's expected damage per kill (rate().Dk).
+  // If that leaves her under EAT_BELOW she eats in that fight: enough meals to climb back to the line, at most the per-fight heal cap's worth and one per FishFood cooldown
+  // over the fight's length (rate().tF). Meals come from the tethered food slots in slot order, straight from the vault; the kill rate itself is unchanged (it is the timer's).
+  function awayEat(bt) {
+    if (!bt || !bt.away || !(bt.kills > 0) || !bt.rate || !bt.rate.ok || typeof FISH_FOOD === 'undefined' || typeof Combat === 'undefined') return null;
+    const P = Combat.playerStats(), max = P.hp || 10, set = typeof IdleCombatSettings !== 'undefined' ? IdleCombatSettings.get() : { waitHp: true, restTo: 0.8 };
+    const start = (set.waitHp ? set.restTo : 1) * max, low = start - (bt.rate.Dk || 0), line = C.EAT_BELOW * max; if (!(low < line)) return null;
+    const cap = (Combat.HEAL_CAP || FISH_FOOD.FIGHT_HEAL_CAP) * max, cdMeals = Math.floor((bt.rate.tF || 0) / FISH_FOOD.EAT_CD_S) + 1;
+    let left = bt.kills, total = 0; const used = {}, s = slots();
+    for (let i = 0; i < N && left > 0; i++) { const id = s[i], r = id && unlocked(i) && foodOf(id); if (!r) continue; let have = count(id); if (have <= 0) continue;
+      const h = FISH_FOOD.RARITY[r].heal * max, per = Math.max(1, Math.min(Math.ceil((line - low) / h), Math.ceil(cap / h), cdMeals));
+      const fed = Math.min(left, Math.floor(have / per)); let n = fed * per; left -= fed; if (left > 0 && have - n > 0) { n = have; left--; } // the last few meals feed one more fight
+      if (n > 0 && CR().slotDraw(() => CR().add('vault', id, -n))) { used[id] = n; total += n; } }
+    if (!total) return null; const res = { away: true, meals: total, used, kills: bt.kills }; fire('hd:tethereat', res); redraw();
+    return { meals: total, used, chips: [total === 1 ? T.awayMeal : fill(T.awayMeals, { n: total })] };
+  }
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('tether', awayEat);
+  // ~how long a food slot lasts in idle combat (estimate only; hidden while SHOW_EST is false)
+  function estimate(id, n) { if (!C.SHOW_EST || !foodOf(id)) return null; n = n == null ? count(id) : n; const h = n / C.MEALS_PER_HOUR;
+    if (h >= 36) return fill(T.days, { n: Math.round(h / 24) }); if (h >= 24) return T.day; if (h >= 1.5) return fill(T.hours, { n: Math.round(h) }); if (h >= 1) return T.hour; return T.under; }
+
+  // ---- the row (Craft's Backpack and Backpack ⇄ Vault screens)
+  const ICON = '<i aria-hidden="true"><svg viewBox="-12 -12 24 24"><circle r="10"/><circle r="6.2" stroke-dasharray="1.6 1.8"/><path d="M0-10V-6.5M10 0H6.5M0 10V6.5M-10 0H-6.5"/></svg></i>';
+  const picOf = (id, n) => { const c = CR(); return c ? c.pic(id, n) : ''; };
+  const nm = (id) => { const c = CR(); return c ? c.nm(id) : id; };
+  function slotHTML(i, o) {
+    o = o || {}; const look = o.look || stateOf(i), id = o.id !== undefined ? o.id : (look === 'locked' ? null : idOf(i)), n = o.n != null ? o.n : count(id);
+    const lab = look === 'locked' ? fill(T.slotLocked, { n: i + 1, lv: C.UNLOCK[i] }) : id ? fill(T.slotItem, { n: i + 1, item: nm(id), c: fmt(n) }) : fill(T.slotOpen, { n: i + 1 });
+    return `<div class="cxs tt s-${look}" data-tt="slot" data-i="${i}" data-look="${look}"${id ? ` data-id="${esc(id)}" data-n="${n}"` : ''} role="button" tabindex="0" aria-label="${esc(lab)}">`
+      + `<i class="ttF" style="background-image:url(${C.ART.frame[look]})" aria-hidden="true"></i>`
+      + (look === 'locked' ? `<span class="lv">Lv ${C.UNLOCK[i]}</span>` : id ? picOf(id, n) + `<b class="cxct">×${fmt(n)}</b>` : '') + '</div>';
+  }
+  function rowHTML(xfer) {
+    if (!has() || !CR()) return ''; const lv = level();
+    return `<div class="tHead">${ICON}${T.title}<small>${xfer ? T.subVault : fill(T.sub, { lv, n: openCount(lv) })}</small></div>`
+      + `<div class="cxg cxg-tether" data-tt-row="1">${Array.from({ length: N }, (_, i) => slotHTML(i)).join('')}</div>`;
+  }
+
+  // ---- the layer over every screen: picker, confirm, tethered panel, locked card, toast
+  const V = { view: null, i: 0, id: null, chip: 'all', q: '' };
+  let L = null, toastEl = null, toastT = 0;
+  function layer() { if (!L) { L = document.createElement('div'); L.id = 'ttLayer'; document.body.appendChild(L); } return L; }
+  function show(view) { V.view = view; const el = layer(); el.innerHTML = view ? VIEWS[view]() : ''; el.classList.toggle('on', !!view); if (view === 'pick') { const q = el.querySelector('[data-tt-q]'); if (q) q.value = V.q; } }
+  function close() { show(null); }
+  const mini = (look) => `<div class="mini"><div class="cxs tt s-${look}"><i class="ttF" style="background-image:url(${C.ART.frame[look]})" aria-hidden="true"></i></div></div>`;
+  const chipOf = (id) => { const c = CR(), it = c && c.ITEMS[id]; return (it && C.CHIP_OF[it.kind]) || 'other'; };
+  const subOf = (id) => { const c = CR(), it = c && c.ITEMS[id]; if (!it) return ''; if (it.kind === 'food') return fill(T.cooked, { r: (FISH_FOOD.RARITY[it.rarity] || {}).short || it.rarity }); return C.SUB_OF[it.kind] || 'Item'; };
+  function vaultItems() { const c = CR(); if (!c) return []; const s = slots(); return Object.keys(c.ITEMS).filter((id) => !c.isNote(id) && c.get('vault', id) > 0 && (s.indexOf(id) < 0 || s.indexOf(id) === V.i)); }
+  function listed() { const q = V.q.trim().toLowerCase(); return vaultItems().filter((id) => (V.chip === 'all' || chipOf(id) === V.chip) && (!q || nm(id).toLowerCase().includes(q) || subOf(id).toLowerCase().includes(q))); }
+  const chipName = (id) => (C.CHIPS.find((q) => q[0] === id) || [0, 'All'])[1];
+  function listHTML() { const ids = listed();
+    return `<div class="tlist">${ids.map((id) => { const n = count(id);
+      return `<button type="button" class="trow" data-tt="pick" data-id="${esc(id)}"><span class="ic">${picOf(id, n)}</span><span class="nm"><b>${esc(nm(id))}</b><small>${esc(subOf(id))}</small></span><span class="tot">×${fmt(n)}<small>${T.inVault}</small></span></button>`; }).join('')
+      || `<div class="tnone">${T.pickNone}</div>`}</div><div class="tfoot">${fill(ids.length === 1 ? T.pickFoot1 : T.pickFoot, { chip: chipName(V.chip), k: ids.length })}</div>`; }
+  const VIEWS = {
+    pick: () => `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog" aria-label="${esc(fill(T.pickT, { n: V.i + 1 }))}"><div class="tsh-h">${mini('open')}<div><h3>${fill(T.pickT, { n: V.i + 1 })}</h3><small>${T.pickS}</small></div><button type="button" class="kX" data-tt="close" aria-label="Close">✕</button></div>`
+      + `<label class="tsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21"/></svg><input type="search" data-tt-q placeholder="${T.search}" autocomplete="off" enterkeyhint="search"></label>`
+      + `<div class="tchips">${C.CHIPS.map(([k, l]) => `<button type="button" class="tchip${V.chip === k ? ' on' : ''}" data-tt="chip" data-v="${k}" aria-pressed="${V.chip === k}">${l}</button>`).join('')}</div><div class="tbody">${listHTML()}</div></div>`,
+    conf: () => { const id = V.id, n = count(id), est = estimate(id, n);
+      return `<div class="tdim" data-tt="back"></div><div class="tcard kKit" role="dialog"><h3>${esc(fill(T.confT, { item: nm(id), n: V.i + 1 }))}</h3>`
+        + `<div class="pair"><div class="src">${picOf(id, n)}<em>×${fmt(n)}</em></div><span class="arr">→</span>${slotHTML(V.i, { look: lookOf(n), id, n })}</div>`
+        + `<p>${fill(T.confP, { n: V.i + 1 })}</p><div class="facts"><div><b>×${fmt(n)}</b>${T.inVault}</div>${est ? `<div><b>${est}</b>${T.estS}</div>` : ''}</div>`
+        + `<div class="tbtns"><button type="button" class="kBtn kCream" data-tt="back">${T.back}</button><button type="button" class="kBtn" data-tt="ok">${T.tether}</button></div></div>`; },
+    menu: () => { const id = idOf(V.i), n = count(id), est = estimate(id, n);
+      return `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog"><div class="tsh-h">${mini(stateOf(V.i))}<div><h3>${esc(fill(T.menuT, { n: V.i + 1, item: nm(id) }))}</h3><small>${fill(T.menuS, { c: fmt(n) })}</small></div><button type="button" class="kX" data-tt="close" aria-label="Close">✕</button></div>`
+        + `<div class="facts">${est ? `<div><b>${est}</b>${T.estS2}</div>` : ''}<div><b>${esc(fill(T.lowB, { n: C.LOW_BELOW }))}</b>${T.lowS}</div></div>`
+        + `<div class="tbtns"><button type="button" class="kBtn" data-tt="change">${T.change}</button><button type="button" class="kBtn kRed" data-tt="untether">${T.untether}</button></div><div class="tfoot">${T.untetherNote}</div></div>`; },
+    lock: () => { const lv = C.UNLOCK[V.i], have = level();
+      return `<div class="tdim" data-tt="close"></div><div class="tcard kKit" role="dialog"><div class="bigplate" style="background-image:url(${C.ART.lock})"></div><h3>${fill(T.lockT, { n: V.i + 1 })}</h3><p>${fill(T.lockP, { lv })}</p>`
+        + `<div class="tbar"><i style="width:${(Math.max(0, Math.min(1, have / lv)) * 100).toFixed(1)}%"></i></div><div class="tbarL">${fill(T.lockBar, { have, lv })}</div>`
+        + `<div class="ladder">${C.UNLOCK.map((q, k) => `<span class="${have >= q ? 'on' : ''}${k === V.i ? ' me' : ''}">Lv ${q}${have >= q ? '<br>' + T.open : k === V.i ? '<br>' + T.thisOne : ''}</span>`).join('')}</div>`
+        + `<div class="tbtns"><button type="button" class="kBtn kCream" data-tt="close">${T.ok}</button></div></div>`; },
+  };
+  function toast(msg) { if (toastEl) toastEl.remove(); clearTimeout(toastT); toastEl = document.createElement('div'); toastEl.className = 'ttoast'; toastEl.setAttribute('role', 'status'); toastEl.textContent = msg; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, C.TOAST_MS); }
+
+  // tap a slot: open -> picker; tethered / low / empty -> its panel; locked -> the locked card
+  function tap(i) { if (!(i >= 0 && i < N)) return false; V.i = i; const look = stateOf(i);
+    if (look === 'locked') show('lock'); else if (look === 'open') { V.chip = 'all'; V.q = ''; if (vaultItems().some((id) => chipOf(id) === 'food')) V.chip = 'food'; show('pick'); } else show('menu'); return look; }
+  function pick(id) { if (!okId(id) || !count(id)) return false; V.id = id; show('conf'); return true; }
+  function act(a, el) {
+    if (a === 'slot') return tap(+el.dataset.i);
+    if (a === 'close') return close();
+    if (a === 'chip') { V.chip = el.dataset.v; show('pick'); return; }
+    if (a === 'pick') return pick(el.dataset.id);
+    if (a === 'back') return show('pick');
+    if (a === 'ok') { const i = V.i, id = V.id; close(); if (tether(i, id)) toast(fill(T.toast, { n: i + 1, item: nm(id) })); return; }
+    if (a === 'change') { V.chip = 'all'; V.q = ''; const id = idOf(V.i); if (id) V.chip = chipOf(id); show('pick'); return; }
+    if (a === 'untether') { untether(V.i); close(); }
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-tt]'); if (!t || t.disabled) return; e.stopPropagation(); act(t.dataset.tt, t); });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.cxs.tt[data-tt="slot"]')) { e.preventDefault(); act('slot', e.target); } else if (e.key === 'Escape' && V.view) close(); });
+    document.addEventListener('input', (e) => { if (!e.target.matches || !e.target.matches('[data-tt-q]')) return; V.q = e.target.value || ''; const b = L && L.querySelector('.tbody'); if (b) b.innerHTML = listHTML(); });
+  }
+
+  // ---- Art's CSS (src/ of the concept), on the game's own kit classes (kKit / cxs / cxct / kBtn / kX); the slot itself is Art's exported frame PNG
+  const CSS = `
+:root{--ttTeal:#7ff3e8;--ttTeal2:#3fc9bd;--ttTealRgb:90,235,222;--ttAmber:#ffc45c;--ttEmber:#ec7254;--ttLocked:#9a8a64}
+.kKit .cxg.cxg-tether{position:relative;overflow:visible;margin:2px -6px 10px!important;padding:12px 9px 14px!important;border-radius:12px;background:linear-gradient(#173f3e,#0c2524)!important;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),inset 0 0 0 2px #5b3a18,0 0 0 1.5px rgba(255,222,170,.3)!important;gap:8px}
+.kKit .cxs.tt,.cxs.tt{position:relative;overflow:visible;background:none!important;box-shadow:none!important;border-radius:7px;cursor:pointer;-webkit-tap-highlight-color:transparent;aspect-ratio:1/1}
+.cxs.tt .ttF{position:absolute;left:-25%;top:-25%;width:150%;height:150%;background:center/100% 100% no-repeat;pointer-events:none;z-index:1}
+.kKit .cxs.tt>.cxsv,.cxs.tt>.cxsv{z-index:2;width:56%!important;height:56%!important;top:calc(50% - 2px)!important;left:50%;transform:translate(-50%,-50%);position:absolute}
+.cxs.tt.s-empty>.cxsv{filter:grayscale(.85) brightness(.7)}
+.kKit .cxs.tt .cxct,.cxs.tt .cxct{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:-5px!important;padding:0 5px;border-radius:5px;font:700 10.5px/15px Georgia,serif;white-space:nowrap}
+.cxs.tt.s-tethered .cxct{background:linear-gradient(#d8fff8,#7fe0d4);color:#04302c;box-shadow:0 0 0 1px #1f7a72,0 1px 3px rgba(0,0,0,.6)}
+.cxs.tt.s-low .cxct{background:linear-gradient(#ffeebd,#ffc45c);color:#4a2a00;box-shadow:0 0 0 1px #9a6a10,0 1px 3px rgba(0,0,0,.6)}
+.cxs.tt.s-empty .cxct{background:linear-gradient(#ffd8cc,#ec7254);color:#4a0f00;box-shadow:0 0 0 1px #8a3420,0 1px 3px rgba(0,0,0,.6)}
+.cxs.tt .lv{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);z-index:3;padding:0 6px;border-radius:5px;background:linear-gradient(#1d3238,#0f1f24);color:#f3e4c2;font:700 10px/15px Georgia,serif;white-space:nowrap;box-shadow:0 0 0 1px #c8954a,0 1px 3px rgba(0,0,0,.6)}
+.tHead{display:flex;align-items:center;gap:8px;margin:12px 2px 8px;color:var(--kInk);font:600 14px Georgia,serif}
+.tHead i{flex:0 0 22px;height:22px;display:block}.tHead svg{width:22px;height:22px;fill:none;stroke:#1d8b82;stroke-width:1.6;filter:drop-shadow(0 0 2px rgba(90,235,222,.8))}
+.tHead small{font:italic 11.5px Georgia,serif;color:#5a3c20;margin-left:auto}
+.kKit .vaultpanel .cxvv{max-height:146px}
+#bagSheet .cxg.cxg-tether{flex:none;position:relative;overflow:visible;grid-auto-rows:auto;margin:2px -2px 4px!important;padding:10px 5px 12px!important;border-radius:12px;background:linear-gradient(#173f3e,#0c2524)!important;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),inset 0 0 0 2px #5b3a18,0 0 0 1.5px rgba(255,222,170,.3)!important;gap:6px}
+#bagSheet .cxs.tt{aspect-ratio:1/1;min-height:0}#bagSheet .tHead{flex:none;margin:8px 2px 6px}
+#ttLayer{position:fixed;inset:0;z-index:90;display:none}#ttLayer.on{display:block}
+#ttLayer .tdim{position:fixed;inset:0;background:rgba(10,8,6,.55);z-index:20}
+#ttLayer .tsheet{position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:30;padding:14px 12px 14px;border-radius:16px;background:linear-gradient(#f8eed6,#e8d4aa);color:var(--kInk);box-shadow:0 0 0 2px #a76d33,0 0 0 3px #4e2d12,0 -6px 24px rgba(0,0,0,.55);outline:1px dashed rgba(140,100,50,.55);outline-offset:-6px;font-family:Georgia,serif}
+#ttLayer .tsh-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#ttLayer .tsh-h .mini{position:relative;flex:0 0 46px;height:46px}#ttLayer .tsh-h .mini .cxs.tt{position:absolute;left:7px;top:7px;width:32px;height:32px}
+#ttLayer .tsh-h h3{margin:0;font:700 18px Georgia,serif;color:var(--kInk)}
+#ttLayer .tsh-h small{display:block;font:italic 12.5px Georgia,serif;color:#5a3c20}
+#ttLayer .tsh-h .kX{margin-left:auto;width:38px;height:38px;min-width:38px;min-height:38px;line-height:38px;font-size:16px;border:0;display:grid;place-items:center}
+#ttLayer .tsearch{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:#fbf3df;box-shadow:inset 0 2px 4px rgba(60,30,10,.25),0 0 0 1.5px #a76d33;color:#8a7250;font:15px Georgia,serif}
+#ttLayer .tsearch svg{flex:none;width:18px;height:18px;stroke:#6e4a1c;fill:none;stroke-width:2.4;stroke-linecap:round}
+#ttLayer .tsearch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--kInk);font:16px Georgia,serif;padding:0;-webkit-appearance:none;appearance:none}#ttLayer .tsearch input::placeholder{color:#8a7250}
+#ttLayer .tchips{display:flex;gap:6px;margin:8px 0 6px;overflow-x:auto;scrollbar-width:none;padding:3px}#ttLayer .tchips::-webkit-scrollbar{display:none}
+#ttLayer .tchip{flex:0 0 auto;min-height:36px;display:grid;place-items:center;padding:0 13px;border:0;border-radius:18px;font:700 13.5px Georgia,serif;color:#4a2e14;background:linear-gradient(#fff3d8,#e8cf9c);box-shadow:0 0 0 1.5px #a76d33,0 2px 2px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+#ttLayer .tchip.on{color:#eafffb;background:linear-gradient(#35a59c,#1d6c66);box-shadow:0 0 0 1.5px #0e403c,0 0 0 3px #e6bb68,0 2px 3px rgba(0,0,0,.4);text-shadow:0 1px 1px rgba(0,0,0,.4)}
+#ttLayer .tlist{display:flex;flex-direction:column;gap:6px;margin-top:4px;max-height:min(46vh,380px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px}
+#ttLayer .trow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:4px 10px 4px 6px;border:0;border-radius:12px;background:rgba(255,246,222,.65);box-shadow:inset 0 0 0 1px rgba(110,62,24,.3);text-align:left;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+#ttLayer .trow:active{background:rgba(120,230,220,.35);box-shadow:inset 0 0 0 2px #1d8b82,0 0 10px rgba(var(--ttTealRgb),.5)}
+#ttLayer .trow .ic{position:relative;flex:0 0 46px;height:46px;border-radius:8px;background:radial-gradient(110% 95% at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #a76d33,0 0 0 3px #4e2d12}
+#ttLayer .trow .ic .cxsv,#ttLayer .tcard .pair .src .cxsv{position:absolute;inset:4px;width:auto;height:auto;transform:none}
+#ttLayer .trow .nm{flex:1;display:flex;flex-direction:column;line-height:1.15;min-width:0}
+#ttLayer .trow .nm b{font:700 16px Georgia,serif;color:var(--kInk)}#ttLayer .trow .nm small{font:italic 12px Georgia,serif;color:#5a3c20}
+#ttLayer .trow .tot{font:700 14.5px Georgia,serif;color:#0e5a54;text-align:right;line-height:1.1}#ttLayer .trow .tot small{display:block;font:italic 11px Georgia,serif;color:#5a3c20;font-weight:400}
+#ttLayer .tnone{padding:14px 8px;text-align:center;font:italic 14px Georgia,serif;color:#5a3c20}
+#ttLayer .tfoot{margin-top:8px;text-align:center;font:italic 12.5px Georgia,serif;color:#5a3c20}
+#ttLayer .tcard{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-52%);z-index:40;padding:18px 16px 16px;border-radius:18px;background:linear-gradient(#f8eed6,#e8d4aa);color:var(--kInk);box-shadow:0 0 0 2px #a76d33,0 0 0 4px #4e2d12,0 10px 30px rgba(0,0,0,.6);outline:1px dashed rgba(140,100,50,.55);outline-offset:-7px;font-family:Georgia,serif;text-align:center}
+#ttLayer .tcard h3{margin:0 0 4px;font:700 19px/1.2 Georgia,serif}
+#ttLayer .tcard p{margin:6px 6px 0;font:14px/1.35 Georgia,serif;color:#4a3320}
+#ttLayer .tcard .pair{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 18px}
+#ttLayer .tcard .pair .arr{font:700 24px Georgia,serif;color:#1d8b82}
+#ttLayer .tcard .pair .cxs.tt{width:84px;height:84px;flex:0 0 84px;border-radius:9px}#ttLayer .tcard .pair .cxs.tt .cxct{font-size:11px}
+#ttLayer .tcard .pair .src{position:relative;flex:0 0 84px;height:84px;border-radius:9px;background:radial-gradient(110% 95% at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #a76d33,0 0 0 3px #4e2d12}
+#ttLayer .tcard .pair .src .cxsv{inset:7px}
+#ttLayer .tcard .pair .src em{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:0 6px;border-radius:5px;background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;font:700 11px/16px Georgia,serif;font-style:normal;white-space:nowrap;box-shadow:0 0 0 1px #8a6234}
+#ttLayer .facts{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}#ttLayer .tsheet .facts{margin:8px 0 2px}
+#ttLayer .facts div{flex:1;padding:6px 4px;border-radius:10px;background:rgba(110,62,24,.12);box-shadow:inset 0 0 0 1px rgba(110,62,24,.3);font:12px Georgia,serif;color:#5a4026;line-height:1.2;text-align:center}
+#ttLayer .facts b{display:block;font:700 15px Georgia,serif;color:#0e5a54}
+#ttLayer .tbtns{display:flex;gap:10px;margin-top:14px}
+#ttLayer .tbtns .kBtn{flex:1;min-height:50px;padding:0 8px;display:grid;place-items:center;font:700 16px Georgia,serif;margin:0}#ttLayer .tbtns .kBtn.kCream{color:#33200f}
+#ttLayer .tsheet .tbtns+.tfoot{margin-top:12px}
+#ttLayer .tbar{height:12px;border-radius:7px;background:rgba(60,30,10,.35);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden;margin:8px 8px 2px}
+#ttLayer .tbar i{display:block;height:100%;background:linear-gradient(#ffd98a,#c28a3e)}
+#ttLayer .tbarL{font:700 13px Georgia,serif;color:#5a4026;margin-top:2px}
+#ttLayer .bigplate{width:154px;height:154px;margin:-45px auto -39px;background:center/100% 100% no-repeat;pointer-events:none}
+#ttLayer .ladder{display:flex;justify-content:space-between;margin:10px 6px 0;font:700 12px Georgia,serif;color:#5a3c20}
+#ttLayer .ladder span{flex:1;text-align:center}#ttLayer .ladder span.on{color:#0e5a54}
+.ttoast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:100002;white-space:nowrap;padding:9px 16px;border-radius:14px;background:linear-gradient(#1f4a48,#0f2c2b);color:#e6fffb;font:700 14px Georgia,serif;box-shadow:0 0 0 2px #7ff3e8,0 0 0 4px #4e2d12,0 6px 18px rgba(0,0,0,.5),0 0 16px rgba(var(--ttTealRgb),.5);pointer-events:none}
+`.replace(/\n/g, '');
+  if (typeof document !== 'undefined' && !document.getElementById('ttCss')) { const e = document.createElement('style'); e.id = 'ttCss'; e.textContent = CSS; document.head.appendChild(e); }
+
+  return { CFG: C, migrate, st, slots, idOf, level, unlocked, openCount, stateOf, count, isTethered, tether, untether, combatEat, awayEat, estimate, slotHTML, rowHTML, tap, pick, close, view: () => V.view, CSS };
 })();
 </script>
 </body></html>
