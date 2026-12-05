@@ -1,5 +1,5 @@
 // Fish weight, food and the Fishing Stringer v3 (fish_size_food_v3.md): the weight roll (Fishing level shifts it, ceiling at 40), grade -> portions (same for every species),
-// rarity -> Bond XP, FOOD TIERS (Art v2: a flat HP number by tier and rarity, the tier from the fish's Fishing level floored to 5), the unlimited stringer + records, raw vs cooked (only cooked can be eaten or fed; cook() is the Cooking-skill hook), feeding a beast (10-portion gulp, 500 Bond XP daily cap on the Chicago day, Sweet Tooth before the cap),
+// rarity + food level -> Bond XP (pet_food_v2), FOOD TIERS (Art v2: a flat HP number by tier and rarity, the tier from the fish's Fishing level floored to 5), the unlimited stringer + records, raw vs cooked (only cooked can be eaten or fed; cook() is the Cooking-skill hook), feeding a beast (one item, 10,000 Bond XP daily cap on the Chicago day, Sweet Tooth before the cap),
 // combat meals (cooked portions only, flat HP, no fight cap, cooldown), v1 -> v2 save migration, and save round trip. The placeholder Stringer UI is out of the build. Waits on game state, never fixed delays.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -15,10 +15,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // ---- data: 24 fish, 16 / 5 / 3, grade table, ids mirror the fishing sites
   const D = await p.evaluate(() => { const C = FISH_FOOD, n = {}; for (const r of C.FISH) n[r[3]] = (n[r[3]] || 0) + 1;
     return { total: C.FISH.length, n, grades: C.GRADES.map((g) => [g.id, g.below, g.portions]), rar: C.RARITY_ORDER.map((r) => [C.RARITY[r].bond, C.RARITY[r].heal === undefined]), sites: Object.values(C.SITES).map((s) => s.spot), gulp: C.GULP, cap: C.FEED_CAP_XP,
+      bond: C.TIERS.filter((x) => x.lv <= 60 || x.lv === 65 || x.lv === 300).map((x) => x.lv + ':' + (x.bond || []).join('/')),
       badRange: C.FISH.filter((r) => !(r[4] < r[6] && r[5] >= r[4] && r[5] <= r[6])).length, siteMiss: C.FISH.filter((r) => !C.SITES[r[2]]).length }; });
   ok(D.total === 24 && D.n.common === 16 && D.n.rare === 5 && D.n.super === 3, 'data: 24 fish, 16 Common / 5 Rare / 3 Super Rare ' + JSON.stringify(D.n));
   ok(JSON.stringify(D.grades.map((g) => g[2])) === '[1,2,4,7,10]' && JSON.stringify(D.grades.map((g) => g[1]).slice(0, 4)) === '[0.4,0.75,0.95,0.99]', 'data: Small/Medium/Large/Trophy/Colossal = 1/2/4/7/10 portions at t 0.40 / 0.75 / 0.95 / 0.99');
-  ok(JSON.stringify(D.rar) === '[[2,true],[6,true],[15,true]]' && D.gulp === 10 && D.cap === 500, 'data: Bond XP 2/6/15 per portion (no percentage heal on the rarity any more), gulp 10, daily feed cap 500');
+  ok(D.rar.every((r) => r[0] === undefined && r[1] === true) && D.gulp == null && D.cap === 10000, 'data: rarity no longer holds a flat Bond XP or percentage heal; no gulp; daily feed cap 10,000 ' + JSON.stringify({ rar: D.rar, gulp: D.gulp, cap: D.cap }));
+  ok(D.bond.join(' ') === '1:1/2/4 5:2/3/6 10:2/4/8 15:3/6/12 20:4/8/16 25:5/10/20 30:6/12/24 35:8/16/32 40:10/20/40 45:12/24/48 50:15/30/60 55:18/36/72 60:20/40/80 65:20/40/80 300:20/40/80', 'Bond XP by food level is the pet_food_v2 table, held at 20/40/80 from Lv 60 up ' + D.bond.join(' '));
   ok(D.badRange === 0 && D.siteMiss === 0 && D.sites.includes('fish_emberwound') && D.sites.includes('fish_hollow_docks') && !D.sites.includes('fish_hollow_rim'), 'data: every fish has min < typical <= max and a known site (spot ids mirror the fishing-sites branch)');
 
   // ---- the roll: e(L), the ceiling, exact grade odds vs the doc, seeded Monte Carlo
@@ -47,9 +49,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const A = await p.evaluate(() => { const F = FishFood, o = {}; for (const r of ['common', 'rare', 'super']) { const e = F.expected(1, r), e40 = F.expected(40, r); o[r] = [e.bond, e.heal, F.expected(1, r, 1).heal, e40.bond]; }
     // per-species portions at t = same grade: a Colossal 2 lb Pipwing and a Colossal 240 lb Caldersun are both 10
     return { o, col: [F.portionsOf(F.gradeOf(0.995).id), F.weightAt('pipwing', 0.995), F.weightAt('caldersun', 0.995)], perHour: Math.round(F.expected(1, 'common').bond * 120) }; });
-  ok(Math.abs(A.o.common[0] - 2.776) < 0.02 && Math.abs(A.o.rare[0] - 8.328) < 0.05 && Math.abs(A.o.super[0] - 20.82) < 0.1 && Math.abs(A.o.common[3] - 4.04) < 0.03 && Math.abs(A.o.rare[3] - 12.12) < 0.1 && Math.abs(A.o.super[3] - 30.30) < 0.2, 'Bond XP per catch matches the v2 check table (2.78 / 8.33 / 20.82 at Fishing 1; 4.04 / 12.12 / 30.30 at 40) ' + JSON.stringify(A.o));
+  ok(A.o.common[0] === 1 && A.o.rare[0] === 2 && A.o.super[0] === 4 && A.o.common[3] === 1 && A.o.rare[3] === 2 && A.o.super[3] === 4, 'Bond XP per catch is one food item (size does not matter): Dock Fry 1/2/4 at the default Lv 1 row, same at Fishing 40 if no tier is named ' + JSON.stringify(A.o));
   ok(A.o.common[1] === 0 && Math.abs(A.o.common[2] - 1.388 * 2) < 0.02 && Math.abs(A.o.rare[2] - 1.388 * 3) < 0.02 && Math.abs(A.o.super[2] - 1.388 * 4) < 0.02, 'heal per catch is flat HP (portions x the tier-1 number 2 / 3 / 4), not a percentage, and there is no cap in it ' + JSON.stringify(A.o));
-  ok(A.col[0] === 10 && A.col[1] <= 2 && A.col[2] >= 200 && A.perHour === 333, 'a Colossal Pipwing and a Colossal Caldersun are both 10 portions (' + A.col[1] + ' lb vs ' + A.col[2] + ' lb); Twig Common Bond XP/h = 333');
+  ok(A.col[0] === 10 && A.col[1] <= 2 && A.col[2] >= 200 && A.perHour === 120, 'a Colossal Pipwing and a Colossal Caldersun are both 10 portions (' + A.col[1] + ' lb vs ' + A.col[2] + ' lb); Twig Common Bond XP/h = 120 (one Dock Fry item per catch)');
 
   // ---- FOOD TIERS (Art v2, food_tiers_v2.md): the table, the tier of every fish, the flooring rule, icons
   const TT = await p.evaluate(async () => { const F = FishFood, C = FISH_FOOD, o = {};
@@ -64,11 +66,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const WANT = { pipwing: 1, veilfin: 1, glowlure: 1, rimsprite: 1, cobblewing: 1, reedglint: 5, ambersail: 5, grainwisp: 5, hushwing: 5, chalkwhisk: 10, amberpuff: 10, tinlance: 10, brasswing: 10, coppercoil: 10,
     heartfin: 15, dunemoth: 15, glasslance: 15, slagwing: 15, seamwisp: 20, lumenkite: 20, whiskerflare: 25, gleamscale: 25, shardmaw: 25, caldersun: 35 };
   ok(TT.tiers.slice(0, 8).map((t) => t.join(':')).join(' ') === '1:2/3/4 5:3/5/6 10:3/5/6 15:4/6/8 20:5/8/10 25:6/9/12 30:7/11/14 35:8/12/16', 'the Lv 1-35 table is Art\'s flat HP (Common/Rare/Super) ' + JSON.stringify(TT.tiers.slice(0, 8)));
-  ok(JSON.stringify(TT.tiers.slice(8)) === JSON.stringify([[40, '8/12/16'], [45, '9/14/18'], [50, '10/15/20'], [65, '12/18/24'], [70, '14/21/28'], [95, '17/26/34'], [100, '19/29/38'], [120, '22/33/44'], [160, '28/42/56'], [220, '38/57/76'], [300, '50/75/100']]), 'the later tiers 40-300 carry Art\'s numbers');
+  ok(JSON.stringify(TT.tiers.slice(8)) === JSON.stringify([[40, '8/12/16'], [45, '9/14/18'], [50, '10/15/20'], [55, '11/16/22'], [60, '12/18/24'], [65, '12/18/24'], [70, '14/21/28'], [95, '17/26/34'], [100, '19/29/38'], [120, '22/33/44'], [160, '28/42/56'], [220, '38/57/76'], [300, '50/75/100']]), 'the later tiers 40-300 carry Art\'s numbers, plus new Lv 55 / 60 HP shells');
   ok(TT.names.join(' ') === '1:Dock Fry 5:Skewer Grill 10:Tin Cut 15:Copper Cut 20:Lumen Cut 25:Gleam Steak 30:Brass Roast 35:Calder Feast', 'tier names are the table\'s ' + TT.names.join(', '));
   ok(Object.keys(WANT).length === 24 && Object.keys(WANT).every((k) => TT.fish[k] === WANT[k]), 'every fish lands in the table\'s tier (its Fishing level floored to 5: Lv 1-4 -> 1, 12 -> 10, 28 -> 25) ' + JSON.stringify(TT.fish));
   ok(TT.lv, 'tierOf reads the fish\'s level from FISHING_CFG (one source for the level)');
-  ok(JSON.stringify(TT.at) === JSON.stringify([[1, 1], [2, 1], [4, 1], [5, 5], [9, 5], [10, 10], [14, 10], [15, 15], [19, 15], [20, 20], [24, 20], [25, 25], [29, 25], [30, 30], [34, 30], [35, 35], [36, 35], [39, 35], [40, 40], [44, 40], [55, 50], [99, 95], [100, 100], [299, 220], [300, 300], [500, 300]]), 'tierAt floors to the 5-level step then to the highest tier with numbers (no tier 55: 50) ' + JSON.stringify(TT.at));
+  ok(JSON.stringify(TT.at) === JSON.stringify([[1, 1], [2, 1], [4, 1], [5, 5], [9, 5], [10, 10], [14, 10], [15, 15], [19, 15], [20, 20], [24, 20], [25, 25], [29, 25], [30, 30], [34, 30], [35, 35], [36, 35], [39, 35], [40, 40], [44, 40], [55, 55], [99, 95], [100, 100], [299, 220], [300, 300], [500, 300]]), 'tierAt floors to the 5-level step then to the highest tier with numbers (Lv 55 and 60 are now real tiers) ' + JSON.stringify(TT.at));
   ok(TT.hp.brass === 5 && TT.hp.heart === 8 && TT.hp.glass === 6 && TT.hp.kite === 8 && TT.hp.whisk === 9 && TT.hp.shard === 9 && TT.hp.gleam === 12 && TT.hp.calder === 16 && TT.hp.pip === 2 && TT.hp.x === 100 && TT.hp.none === 0, 'the table\'s per-fish HP: Brasswing 5, Heartfin 8, Glasslance 6, Lumenkite 8, Whiskerflare 9, Shardmaw 9, Gleamscale 12, Caldersun 16 ' + JSON.stringify(TT.hp));
   ok(TT.icons.length === 32 && TT.icons.every((x) => x[1] === 200 && x[2]) && TT.iconFor[0] === 'assets/ui/items/food__lv1.png' && TT.iconFor[1] === 'assets/ui/items/food__lv35.png' && TT.iconFor[2] === 'assets/ui/items/food__lv35.png' && TT.iconFor[3] === 'assets/ui/food/food__lv20_48pt@2x.png', 'Art\'s 8 tier icons load (128 px and 48 pt @1x/@2x/@3x); tiers past Lv 35 show the Lv 35 art ' + TT.iconFor.join(' '));
   ok(TT.noPct.cap === undefined && TT.noPct.heal === false && TT.noPct.cmb === 0.15, 'no FIGHT_HEAL_CAP and no percentage heal on the rarities; Combat\'s own 15% cap for lifesteal is untouched');
@@ -145,45 +147,46 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(Ck.a[0] && Ck.a[1] === 1 && Ck.a[2] === 10 && Ck.a[3] === 10 && Ck.gone && Ck.cookedA[25].super === 10, 'cooking a Colossal Super fish yields 10 cooked Super portions and takes it off the stringer ' + JSON.stringify(Ck.a));
   ok(Ck.b[0] && Ck.b[1] === 6 && Ck.b[2] === 6 && Ck.cookedB[25].super === 16 && Ck.rawB[25].super === Ck.beforeRaw - 6, 'cook({ rarity, n }) turns 6 raw Super portions into 6 cooked, leaving the rest raw ' + JSON.stringify(Ck.b));
 
-  // ---- feeding cooked food: gulp cap, daily cap on the Chicago day, Sweet Tooth before the cap
+  // ---- feeding cooked food: one item, daily cap on the Chicago day, Sweet Tooth before the cap, backpack then vault then the cooked book
   const Fd = await p.evaluate(({ T0, LATE, NEXT, u1, u2 }) => {
     const F = FishFood;
     if (typeof BeastBond !== 'undefined') { for (const q of Beasts.owned()) { q.bond = 0; delete q.feed; } } S.fishFood.fed = {}; S.fishFood.bondXp = {};
-    const st = F.st(); st.cooked = { 1: { common: 300, rare: 0, super: 0 }, 5: { common: 100, rare: 0, super: 0 }, 15: { common: 0, rare: 100, super: 0 }, 25: { common: 0, rare: 0, super: 40 } }; st.raw = {};
+    const st = F.st(); st.cooked = { 1: { common: 20000, rare: 0, super: 0 }, 15: { common: 0, rare: 10, super: 0 }, 25: { common: 0, rare: 0, super: 5 } }; st.raw = {};
+    if (typeof Craft !== 'undefined') { Craft.add('bag', 'food:lv1_common', -Craft.get('bag', 'food:lv1_common')); Craft.add('vault', 'food:lv1_common', -Craft.get('vault', 'food:lv1_common')); Craft.add('bag', 'food:lv1_common', 4); }
     const o = { wired: typeof BeastBond !== 'undefined' && !!BeastBond.feed };
     o.day = [F.dayKey(T0), F.dayKey(LATE), F.dayKey(NEXT), F.dayKey(Date.parse('2026-12-05T05:59:00Z')), F.dayKey(Date.parse('2026-12-05T06:01:00Z'))];
-    const g1 = F.feed(u1, { rarity: 'common', n: 25, now: T0 }); o.gulp = [g1.spent, g1.xp, F.cookedTotals().common, F.cooked()[1].common, F.cooked()[5].common];
-    const g2 = F.feed(u1, { rarity: 'super', now: T0 }); o.super = [g2.spent, g2.xp];
+    const g1 = F.feed(u1, { rarity: 'common', n: 25, now: T0 }); o.first = [g1.spent, g1.xp, g1.tier, F.cooked()[1].common, typeof Craft !== 'undefined' ? Craft.get('bag', 'food:lv1_common') : -1];
+    const g2 = F.feed(u1, { rarity: 'super', n: 1, now: T0 }); o.super = [g2.spent, g2.xp, g2.tier];
     o.today = F.fedToday(u1, T0);
-    const up = F.feedUpToCap(u1, { rarity: 'common', now: T0 }); o.upto = [up.xp, up.spent, up.gulps, up.why, F.room(u1, T0), F.cookedTotals().common, F.cooked()[1].common, F.cooked()[5] ? F.cooked()[5].common : 0];
-    const over = F.feed(u1, { rarity: 'common', now: T0 }); o.over = [over.ok, over.why, F.cookedTotals().common];
+    const up = F.feedUpToCap(u1, { rarity: 'common', now: T0 }); o.upto = [up.xp, up.spent, up.why, F.room(u1, T0), F.cooked()[1].common];
+    const over = F.feed(u1, { rarity: 'common', now: T0 }); o.over = [over.ok, over.why, F.cooked()[1].common];
     o.otherBeast = F.feed(u2, { rarity: 'rare', n: 3, now: T0 }).xp;
     o.same = F.room(u1, LATE); o.next = F.room(u1, NEXT);
     o.bond = [F.bondXp(u1), F.bondXp(u2)];
     o.noBeast = F.feed(99999, { rarity: 'common' }).why;
-    // a raw fish is still refused even when the beast has room
     const q3 = { sp: 'pipwing', r: 'common', w: 1, g: 'small', t: 0.1, L: 1, m: 'active', at: 1 }; F.catchFish(q3);
     const rf3 = F.feed(u2, { fish: q3.id, now: T0 }); o.stillRaw = [rf3.ok, rf3.why, F.st().stringer.some((x) => x.id === q3.id)];
     return o;
   }, { T0, LATE, NEXT, u1: Raw.u1, u2: Raw.u2 });
   ok(JSON.stringify(Fd.day) === JSON.stringify(['2026-12-04', '2026-12-04', '2026-12-05', '2026-12-04', '2026-12-05']), 'the feed day is the America/Chicago calendar day, rolling at local midnight ' + Fd.day.join(' '));
-  ok(Fd.gulp[0] === 10 && Fd.gulp[1] === 20 && Fd.gulp[2] === 390 && Fd.gulp[3] === 290 && Fd.gulp[4] === 100, 'asking for 25 cooked Common portions spends one gulp of 10 (20 Bond XP); the rest stays in the cooked food, lowest tier spent first (tier 1: 300 -> 290) ' + JSON.stringify(Fd.gulp));
-  ok(Fd.super[0] === 10 && Fd.super[1] === 150 && Fd.today === 170, 'a gulp of 10 cooked Super portions = 150 Bond XP (30% of the cap)');
-  ok(Fd.upto[0] === 330 && Fd.upto[1] === 165 && Fd.upto[3] === 'cap' && Fd.upto[4] === 0 && Fd.upto[5] === 390 - 165 && Fd.upto[6] === 125 && Fd.upto[7] === 100, 'Feed up to cap burns exactly 165 more cooked Common portions to hit 500 XP and stops ' + JSON.stringify(Fd.upto));
-  ok(Fd.over[0] === false && Fd.over[1] === 'cap' && Fd.over[2] === 225, 'past the daily cap nothing is eaten and no cooked portion is spent');
-  ok(Fd.otherBeast === 18 && Fd.same === 0 && Fd.next === 500, 'each beast has its own cap; 23:59 CST is the same day, 00:01 CST is fresh ' + JSON.stringify([Fd.otherBeast, Fd.same, Fd.next]));
-  ok(Fd.bond[0] === 500 && Fd.bond[1] === 18, 'Bond XP lands on the beast (BeastBond if present, otherwise the local ledger) ' + Fd.bond + ' wired=' + Fd.wired);
+  ok(Fd.first[0] === 25 && Fd.first[1] === 25 && Fd.first[2] === 1 && Fd.first[3] === 20000 - 21 && Fd.first[4] === 0, 'asking for 25 Dock Fry Common spends 25 items (25 Bond XP), no gulp; backpack items go first (4 from the bag, 21 from the book) ' + JSON.stringify(Fd.first));
+  ok(Fd.super[0] === 1 && Fd.super[1] === 20 && Fd.super[2] === 25 && Fd.today === 45, 'one Gleam Steak Super = 20 Bond XP; today is 25 + 20');
+  ok(Fd.upto[0] === 9955 && Fd.upto[1] === 9955 && Fd.upto[2] === 'cap' && Fd.upto[3] === 0 && Fd.upto[4] === 20000 - 21 - 9955, 'Feed up to cap spends 9,955 more Dock Fry Common to hit 10,000 XP and stops; leftovers stay ' + JSON.stringify(Fd.upto));
+  ok(Fd.over[0] === false && Fd.over[1] === 'cap' && Fd.over[2] === 20000 - 21 - 9955, 'past the daily cap nothing is eaten and no cooked food is spent');
+  ok(Fd.otherBeast === 18 && Fd.same === 0 && Fd.next === 10000, 'each beast has its own cap; 23:59 CST is the same day, 00:01 CST is fresh ' + JSON.stringify([Fd.otherBeast, Fd.same, Fd.next]));
+  ok(Fd.bond[0] === 10000 && Fd.bond[1] === 18, 'Bond XP lands on the beast (BeastBond if present, otherwise the local ledger) ' + Fd.bond + ' wired=' + Fd.wired);
   ok(Fd.stillRaw[0] === false && Fd.stillRaw[1] === 'raw' && Fd.stillRaw[2] === true && Fd.noBeast === 'no-beast', 'a raw fish is still refused after cooking exists; an unknown beast is refused');
 
   // Sweet Tooth multiplies food XP first and the cap clips after it
   const Sw = await p.evaluate(({ T0, u1 }) => { const F = FishFood, real = typeof BeastTree !== 'undefined' ? BeastTree.rank : null; BeastTree.rank = (id) => (id === 'sweet_tooth' ? 3 : 0);
     try {
       if (typeof BeastBond !== 'undefined') { const q = Beasts.get(u1); q.bond = 0; delete q.feed; } S.fishFood.fed = {}; S.fishFood.bondXp = {};
-      S.fishFood.cooked = { 25: { common: 0, rare: 0, super: 40 } }; const per = F.xpPer('super');
-      const a = F.feed(u1, { rarity: 'super', now: T0 }), b = F.feed(u1, { rarity: 'super', now: T0 }), c = F.feed(u1, { rarity: 'super', now: T0 }), d = F.feed(u1, { rarity: 'super', now: T0 });
-      return { per, a: a.xp, spent: [a.spent, b.spent, c.spent], tot: a.xp + b.xp + c.xp + (d.xp || 0), room: F.room(u1, T0), dOk: d.ok };
+      if (typeof Craft !== 'undefined') { Craft.add('bag', 'food:lv1_common', -Craft.get('bag', 'food:lv1_common')); Craft.add('vault', 'food:lv1_common', -Craft.get('vault', 'food:lv1_common')); }
+      S.fishFood.cooked = { 1: { common: 20000, rare: 0, super: 0 } }; const per = F.xpPer(1, 'common');
+      const a = F.feed(u1, { rarity: 'common', n: 1, now: T0 }), b = F.feedUpToCap(u1, { rarity: 'common', now: T0 });
+      return { per, a: a.xp, spentA: a.spent, spentB: b.spent, tot: a.xp + b.xp, room: F.room(u1, T0), left: F.cooked()[1].common }; 
     } finally { BeastTree.rank = real; } }, { T0, u1: Raw.u1 });
-  ok(Math.abs(Sw.per - 19.5) < 0.01 && Sw.a === 195 && Sw.tot === 500 && Sw.room === 0 && Sw.spent[2] === 6, 'Sweet Tooth rank 3 = +30% (19.5 XP per Super portion, 195 a gulp), then the 500 cap clips the third gulp (110 XP, 6 portions) ' + JSON.stringify(Sw));
+  ok(Math.abs(Sw.per - 1.3) < 1e-9 && Math.abs(Sw.a - 1.3) < 1e-9 && Sw.spentA === 1 && Sw.spentB === 7691 && Math.abs(Sw.tot - 9999.6) < 1e-9 && Math.abs(Sw.room - 0.4) < 1e-9, 'Sweet Tooth rank 3 = +30% (a Dock Fry Common is 1.3 XP, not floored); 7,692 items fill the cap and 0.4 XP of room is left unfilled ' + JSON.stringify(Sw));
 
   // ---- combat meals: cooked portions only, a tier's FLAT HP by rarity (no % of max HP, no fight cap), best tier first unless a tier is named, a cooldown
   const E = await p.evaluate(() => { const F = FishFood; S.fishFood.cooked = { 1: { common: 10, rare: 0, super: 0 }, 5: { common: 10, rare: 0, super: 0 }, 15: { common: 0, rare: 10, super: 0 }, 25: { common: 0, rare: 0, super: 10 }, 300: { common: 0, rare: 0, super: 10 } }; S.fishFood.raw = { 1: { common: 10, rare: 10, super: 10 } }; F.resetEat();
