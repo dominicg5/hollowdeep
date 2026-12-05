@@ -190,8 +190,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     F.catchFish({ sp: 'shardmaw', r: 'rare', w: 60, g: 'large', t: 0.5, L: 30, m: 'active', at: 1 }); F.catchFish({ sp: 'tinlance', r: 'common', w: 9, g: 'medium', t: 0.5, L: 12, m: 'idle', at: 2 });
     const r = F.cook('all'); const f = Combat.newFight({ hp: 100 }); f.hp = 10; F.resetEat(); const e = F.eat(f, 'rare', { now: 5 });
     o.cooked = JSON.parse(JSON.stringify(F.cooked())); o.list = F.foodList().map((x) => [x.tier, x.rarity, x.n, x.name, x.hp, x.icon]); o.eat = [e.ok, e.tier, e.healed, f.hp]; return o; });
-  ok(Ft.tiers.length === 0 && Ft.cooked[25].rare === 4 && Ft.cooked[10].common === 2 && JSON.stringify(Ft.list) === JSON.stringify([[10, 'common', 2, 'Tin Cut', 3, 'assets/ui/items/food__lv10.png'], [25, 'rare', 4, 'Gleam Steak', 9, 'assets/ui/items/food__lv25.png']]) && Ft.eat[0] && Ft.eat[1] === 25 && Ft.eat[2] === 9 && Ft.eat[3] === 19,
-    'food tiers: every fish of the skill sits in its level\'s 5-step tier; a cooked Lv 28 Shardmaw (Rare) is Gleam Steak and heals 9 flat HP, a Lv 12 Tinlance is Tin Cut ' + JSON.stringify(Ft));
+  ok(Ft.tiers.length === 0 && Ft.cooked[25].rare === 3 && Ft.cooked[10].common === 2 && JSON.stringify(Ft.list) === JSON.stringify([[10, 'common', 2, 'Tin Cut', 3, 'assets/ui/items/food__lv10.png'], [25, 'rare', 3, 'Gleam Steak', 9, 'assets/ui/items/food__lv25.png']]) && Ft.eat[0] && Ft.eat[1] === 25 && Ft.eat[2] === 9 && Ft.eat[3] === 19,
+    'food tiers: every fish of the skill sits in its level\'s 5-step tier; a cooked Lv 28 Shardmaw (Rare) is Gleam Steak (4 portions, one eaten) and heals 9 flat HP, a Lv 12 Tinlance is Tin Cut ' + JSON.stringify(Ft));
 
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
