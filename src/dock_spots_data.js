@@ -35,12 +35,12 @@ const DOCK_SPOTS_CFG = {
   // back out when fishing stops. Per site: `aim` 'dock' = look out along her dock's axis, 'face' = the way she faces when she starts. back / up (m from her feet), pitch (deg, down is
   // negative), yawOff (deg, turns the view toward her right), side (m, the camera slides to her right so she sits left), fov (deg, vertical), ease (s). bobber: where the line lands, m out from her (fwd, right: the cloud sea
   // is ~47 m under the decks, so it is far out, as FISHING_UI_CFG.DOCK_U) and `layer` = the CreviceMist layer whose top it sits on (or `drop` m below her feet).
-  // Matched from the painting: she is ~50% of the frame height, hat at 40% and boots at 88% of it, centre x 22%: a 40 deg lens ~3.5 m back and ~3.3 m up, pitched ~28 deg down.
+  // Second pass (the painting, and the fishing panel covering the bottom ~29% of the game frame): farther back and higher, offset to her right, so she sits small in the lower-left third, full-length with her boots above the panel, and a wide wedge of deck shows. A 50 deg lens. yawOff stays slightly toward her left so the Heartwood trunk stays out of the right of the frame; the rod still reads diagonally up and right.
   VANTAGE: {
     ease: 0.9,
-    default: { aim: 'face', back: 3.5, up: 3.3, pitch: -28, yawOff: -6, side: 0.9, fov: 40, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    default: { aim: 'face', back: 8, up: 6.2, pitch: -33, yawOff: -4, side: 1.8, fov: 50, bobber: { fwd: 235, right: 0, layer: 'crown' } },
     sites: {
-      hollow_docks: { aim: 'face', back: 3.5, up: 3.3, pitch: -28, yawOff: -6, side: 0.9, fov: 40, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+      hollow_docks: { aim: 'face', back: 8, up: 6.2, pitch: -33, yawOff: -4, side: 1.8, fov: 50, bobber: { fwd: 235, right: 0, layer: 'crown' } },
     },
   },
   HIDE_BEHIND: true, // a ring the dock's planks would cover (the camera's ray to it hits the dock first) is hidden, so rings never show through the planks

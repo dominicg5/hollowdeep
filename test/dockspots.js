@@ -42,14 +42,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // the fishing vantage: the camera eases into Art's high over-the-shoulder view (behind and above her, looking out and down), the rod tip and the bobber on screen, and eases back out when she stops
     await p.evaluate(() => { window.__tk = setInterval(() => { try { Explore.tick(0.08); } catch (e) {} }, 40); });
     const vt = await wait(() => Explore.vantageOn() > 0.97, 90000), phw = await wait(() => Fishing.active() && Fishing.active().phase === 'wait', 120000);
+    await p.evaluate(() => { Explore.tick(0.08); try { M3.render(0, CityMap.cam); } catch (e) {} });
     const V = await p.evaluate(() => { const o = M3.st.camOv, h = Explore.here(), cfg = DOCK_SPOTS_CFG.VANTAGE.sites.hollow_docks, W = Explore.WS, t = Explore.rodTip(), a = Explore.vantageAim(), pr = (v) => v && M3.project(v.x, v.z, v.y, true), vw = innerWidth, vh = innerHeight, on = (q) => !!q && q[0] > 0 && q[1] > 0 && q[0] < vw && q[1] < vh;
       const dy = o.L.y - o.P.y, dh = Math.hypot(o.L.x - o.P.x, o.L.z - o.P.z), pitch = Math.atan2(dy, dh) * 180 / Math.PI, deck = FishDocks.deckAt(h[0], h[1]);
-      return { k: Explore.vantageOn(), fov: o.fov, pitch, upM: (o.P.y - deck) / W, cfg: [cfg.up, cfg.pitch, cfg.fov], tip: pr(t), aim: pr(a), tipOn: on(pr(t)), aimOn: on(pr(a)), behind: Math.hypot(o.P.x - h[0], o.P.z - h[1]) / W, cfgBack: cfg.back, vw, vh }; });
-    ok(vt && phw && V.fov === 40 && Math.abs(V.pitch - V.cfg[1]) < 1.5 && Math.abs(V.upM - V.cfg[0]) < 0.35 && Math.abs(V.behind - V.cfgBack) < 0.9, 'fishing: the camera eased into the vantage from the table (high over her shoulder: ' + V.upM.toFixed(2) + ' m up, ' + V.behind.toFixed(2) + ' m back, pitch ' + V.pitch.toFixed(1) + ', fov ' + V.fov + ')');
+      return { k: Explore.vantageOn(), fov: o.fov, pitch, upM: (o.P.y - deck) / W, cfg: [cfg.up, cfg.pitch, cfg.fov], tip: pr(t), aim: pr(a), tipOn: on(pr(t)), aimOn: on(pr(a)), behind: Math.hypot(o.P.x - h[0], o.P.z - h[1]) / W, cfgBack: Math.hypot(cfg.back, cfg.side || 0), vw, vh }; });
+    ok(vt && phw && V.fov === V.cfg[2] && Math.abs(V.pitch - V.cfg[1]) < 1.5 && Math.abs(V.upM - V.cfg[0]) < 0.35 && Math.abs(V.behind - V.cfgBack) < 0.9, 'fishing: the camera eased into the vantage from the table (high over her shoulder: ' + V.upM.toFixed(2) + ' m up, ' + V.behind.toFixed(2) + ' m back, pitch ' + V.pitch.toFixed(1) + ', fov ' + V.fov + ')');
     ok(V.tipOn && V.aimOn && V.aim[1] < V.tip[1], 'the rod tip and the bobber (far out in the cloud sea, above the tip on screen) are both on screen ' + JSON.stringify([V.tip, V.aim]));
     if (process.env.VSHOT) { await p.screenshot({ path: process.env.VSHOT, type: 'jpeg', quality: 90, timeout: 180000 }); }
-    await p.evaluate(() => Fishing.stopActive('stop')); const out = await wait(() => Explore.vantageOn() < 0.02, 60000); const O = await p.evaluate(() => ({ fov: M3.st.camOv ? M3.st.camOv.fov : 0, k: Explore.vantageOn() }));
-    ok(out && O.fov === 0, 'when fishing stops the camera eases back to the normal follow camera (blend ' + O.k.toFixed(3) + ')');
+    // the vantage is only the starting view: pinch-zoom and orbit stay free in every fishing phase (Dominic 4 Dec)
+    const FR = await p.evaluate(() => { const o0 = M3.st.camOv, P0 = { x: o0.P.x, y: o0.P.y, z: o0.P.z }, az0 = Explore.EX.az, d0 = Explore.EX.d;
+      Explore.orbit(80, 0); Explore.zoom(1.2); Explore.tick(0); try { M3.render(0, CityMap.cam); } catch (e) {}
+      const o = M3.st.camOv; return { released: !!Explore.vantageReleased(), k: Explore.vantageOn(), moved: Math.hypot(o.P.x - P0.x, o.P.y - P0.y, o.P.z - P0.z) / Explore.WS, az: Explore.EX.az !== az0, d: Explore.EX.d !== d0, phase: Fishing.active() && Fishing.active().phase }; });
+    ok(FR.released && FR.k === 0 && FR.moved > 0.2 && FR.az && FR.d, 'after casting, orbit and pinch-zoom still move the camera (the vantage is not a lock) ' + JSON.stringify(FR));
+    await p.evaluate(() => Fishing.stopActive('stop')); const out = await wait(() => !Explore.vantageOn() && !Explore.vantageReleased(), 60000); const O = await p.evaluate(() => { Explore.tick(0); return { fov: M3.st.camOv ? M3.st.camOv.fov : 0, k: Explore.vantageOn() }; });
+    ok(out && O.fov === 0, 'when fishing stops the follow camera is free again (blend ' + O.k.toFixed(3) + ')');
     await p.evaluate(() => clearInterval(window.__tk));
     // the dock depth test, with a synthetic camera 6 m straight above the deck: a point under the planks is covered, the plank-level ring beside it is not
     const CV = await p.evaluate(() => { const d = FishDocks.list()[0], W = Explore.WS, pt = (u, v, y) => { const q = FishDocks.world(d, u, v, y); return { wx: q[0], wh: q[1], wy: q[2] }; }, c = FishDocks.world(d, 24, 0, 7), keep = M3.st.camOv; M3.st.camOv = { P: { x: c[0], y: c[1], z: c[2] } };
