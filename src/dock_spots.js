@@ -1,0 +1,46 @@
+/* ---------- DockSpots (GD-118): pulsing tap spots on the water off a fishing site's edge, shown only while she stands on that site (data: DOCK_SPOTS_CFG).
+   Each map frame (own rAF, idle unless Explore is on): where() -> the site's spots, projected to the screen with M3.project. A tap walks her to the spot's `stand`
+   plank (Explore.goTo) and, when she arrives, starts fishing there with the existing flow (Fishing.startActive). Spots hide while she fishes, while the map is off,
+   and when a spot is behind the camera or off screen. API: DockSpots.list() -> the spots on screen now [{ id, x, y, wx, wy, sx, sy }], tap(id), on(). ---------- */
+const DockSpots = (() => {
+  const C = DOCK_SPOTS_CFG; let L = null, sig = '', want = null, last = null; const SHOWN = new Map();
+  const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
+#dockSpots .ds{position:absolute;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;border:2.5px solid rgba(${C.COL},1);box-shadow:0 0 0 1px ${C.SHADE},inset 0 0 0 1px ${C.SHADE};box-sizing:border-box;opacity:0;animation:dsRing ${C.PULSE_S}s ease-out infinite}
+#dockSpots .ds i+i{animation-delay:${C.PULSE_S / 2}s}
+#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(rgba(${C.COL},1),rgba(${C.COL},0) 70%);animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate}
+#dockSpots .ds.go b{animation:none;opacity:${C.CORE_ALPHA[1]}}
+@keyframes dsRing{0%{transform:scale(${(C.RING_PX[0] / C.RING_PX[1]).toFixed(3)});opacity:${C.ALPHA[0]}}100%{transform:scale(1);opacity:${C.ALPHA[1]}}}
+@keyframes dsCore{0%{opacity:${C.CORE_ALPHA[0]}}100%{opacity:${C.CORE_ALPHA[1]}}}
+@media (prefers-reduced-motion:reduce){#dockSpots .ds i{animation:none;opacity:${(C.ALPHA[0] * 0.6).toFixed(2)}}#dockSpots .ds b{animation:none}}`;
+  function layer() { if (L && L.isConnected) return L; const host = document.getElementById('cityWrap'); if (!host) return null;
+    if (!document.getElementById('dockSpotsCss')) { const s = document.createElement('style'); s.id = 'dockSpotsCss'; s.textContent = css(); document.head.appendChild(s); }
+    L = document.createElement('div'); L.id = 'dockSpots'; L.setAttribute('aria-hidden', 'false'); host.appendChild(L);
+    L.addEventListener('pointerdown', (e) => { const d = e.target.closest('.ds'); if (!d) return; e.stopPropagation(); }, true);
+    L.addEventListener('click', (e) => { const d = e.target.closest('.ds'); if (!d) return; e.stopPropagation(); e.preventDefault(); tap(d.dataset.id); }, true);
+    return L; }
+  const fishing = () => { try { return !!((Fishing.active && Fishing.active()) || (Fishing.idleMain && Fishing.idleMain())); } catch (e) { return false; } };
+  // the site she is on and its spots, in world (map) coordinates
+  function here() { if (!C.ON || typeof Explore === 'undefined' || !Explore.on || typeof Fishing === 'undefined' || typeof M3 === 'undefined' || !M3.project) return null;
+    const w = Fishing.where(); if (!w) return null; const R = C.SITES[w.site]; if (!R) return null; if (C.HIDE_WHEN.includes('fishing') && fishing()) return null;
+    if (R.dock) { if (typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[w.dock]; if (!d) return null;
+      return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const hy = (FishDocks.localH(s.stand[0], s.stand[1]) || 0) - (R.DROP_M || 0), p = FishDocks.world(d, s.at[0], s.at[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2] }; }) }; }
+    return null; }
+  function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); }
+  function frame() { requestAnimationFrame(frame); let H = null; try { H = here(); } catch (e) { H = null; }
+    const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); } return; }
+    const vw = el.clientWidth, vh = el.clientHeight, on = [];
+    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
+    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
+    SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { d.style.left = s.x.toFixed(1) + 'px'; d.style.top = s.y.toFixed(1) + 'px'; d.classList.toggle('go', !!(want && want.id === s.id)); } } }
+  // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
+  function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };
+    const site = (here() || {}).site; want = { id, site };
+    // arrival (or the walk ends short of it): on that site, she turns to the spot and fishing starts (Fishing.startActive: the existing flow, its own checks and messages)
+    const go = () => { if (!want || want.id !== id) return; want = null; const w = Fishing.where(); if (!w || w.site !== site) return;
+      try { const G = CharView.st.gnd, h = Explore.here(); if (G && h) G.face = Math.atan2(s.wx - h[0], s.wy - h[1]); } catch (e) {} want = null; last = Fishing.startActive(site); if (last && last.ok) clear(); };
+    const P = Explore.goTo(s.sx, s.sy, go, { noMark: true }); if (!P) { want = null; return { ok: false, why: 'path' }; }
+    window.dispatchEvent(new CustomEvent('hd:dockspot', { detail: { id, site } })); return { ok: true, id, site }; }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+  return { CFG: C, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
+})();
