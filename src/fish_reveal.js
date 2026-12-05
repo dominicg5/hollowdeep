@@ -54,7 +54,7 @@ const FishReveal = (() => {
   // fit: the clip's SCREEN rect covers the viewport (the mockup bezel falls outside)
   function fit() { if (!R.el) return; const Q = C.SCREEN, vw = R.el.clientWidth || innerWidth, vh = R.el.clientHeight || innerHeight, k = Math.max(vw / Q.w, vh / Q.h);
     const x = (vw - Q.w * k) / 2 - Q.x * k, y = (vh - Q.h * k) / 2 - Q.y * k; for (const v of [R.a, R.b, R.cv]) if (v) v.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
-    if (R.cv) { const px = Math.min(3, k * (window.devicePixelRatio || 1)); R.k = px > 2 ? 3 : 2; R.px = px; R.cv.width = Math.round(C.W * px); R.cv.height = Math.round(C.H * px); draw(); } }
+    if (R.cv) { const px = Math.min(3, k * (window.devicePixelRatio || 1)); R.k = px > 2 ? 3 : 2; R.px = px; R.cv.width = Math.round(C.W * px); R.cv.height = Math.round(C.H * px); if (R.card) for (const n of R.card.layers) img(n, R.k); draw(); } } // (the card's layers load as soon as the reveal opens)
   function fail(why) { fire('hd:fishreveal', { phase: 'fail', sp: R.fish && R.fish.sp, why }); close('fail'); }
   function play(v) { try { const p = v.play(); if (p && p.catch) p.catch((e) => fail((e && e.name) || 'play')); } catch (e) { fail('play'); } }
   function toLoop() { if (!R.el || R.phase === 'loop') return; R.phase = 'loop'; R.b.style.visibility = 'visible'; play(R.b); R.a.style.visibility = 'hidden'; try { R.a.pause(); } catch (e) {} fire('hd:fishreveal', { phase: 'loop', sp: R.fish.sp }); }
@@ -73,5 +73,8 @@ const FishReveal = (() => {
     cancelAnimationFrame(R.raf); window.removeEventListener('resize', fit); R.el.remove(); Object.assign(R, { el: null, fish: null, a: null, b: null, cv: null, ctx: null, card: null, phase: null }); if (why !== 'fail') fire('hd:fishreveal', { phase: 'close', sp, why: why || 'close' }); return true; }
   const open = () => (R.el ? Object.assign({ phase: R.phase }, R.fish) : null);
   window.addEventListener('hd:fishcatch', (e) => { const d = e.detail; if (d && d.fish && C.MODES.includes(d.mode)) show(d.fish); });
-  return { CFG: C, canShow, show, close, open, src, card, ui: () => R.ui || 0, preload: fonts };
+  // ready(): resolves once the open card's layer art has loaded (true) or failed (false); imgs(): each layer's load state
+  const ready = () => (R.card ? Promise.all(R.card.layers.map((n) => { const i = img(n, R.k); return i.decode ? i.decode().then(() => true, () => !!(i.complete && i.naturalWidth)) : Promise.resolve(!!i.naturalWidth); })).then((a) => a.every(Boolean)) : Promise.resolve(false));
+  const imgs = () => (R.card ? R.card.layers.map((n) => { const i = img(n, R.k); return n + ':' + (i.complete ? 1 : 0) + ':' + i.naturalWidth; }) : []);
+  return { CFG: C, canShow, show, close, open, src, card, ui: () => R.ui || 0, preload: fonts, ready, imgs };
 })();

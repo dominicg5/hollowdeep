@@ -70,7 +70,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     Craft.moleDraw(() => Craft.add('vault', 'food:lv1_common', -64)); Craft.refresh(); s = document.querySelector('#modalBody .cxs.tt[data-i="0"]'); r.push([TetherSlots.stateOf(0), s.querySelector('.cxct').textContent, s.querySelector('.ttF').style.backgroundImage.includes('frame_vault_empty'), TetherSlots.idOf(0), getComputedStyle(s.querySelector('.cxsv')).filter.includes('grayscale')]);
     Craft.add('vault', 'food:lv1_common', 1240); Craft.refresh(); r.push([TetherSlots.stateOf(0)]); return { r, low: TetherSlots.CFG.LOW_BELOW }; });
   ok(G.low === 100 && G.r[0].join() === 'low,×64,true', 'under 100 in the vault: amber "Running low" ' + G.r[0].join());
-  ok(G.r[1].join() === 'empty,×0,true,food:common,true' && G.r[2][0] === 'tethered', 'vault empty: ember ×0, greyed icon, the tether stays set and refills ' + G.r[1].join());
+  ok(G.r[1].join() === 'empty,×0,true,food:lv1_common,true' && G.r[2][0] === 'tethered', 'vault empty: ember ×0, greyed icon, the tether stays set and refills ' + G.r[1].join());
 
   // H. tap the tethered slot -> its panel; Change item reopens the picker; Untether keeps the vault (waits on hd:tether)
   const H = await p.evaluate(async () => { document.querySelector('#modalBody .cxs.tt[data-i="0"]').click(); await new Promise((r) => requestAnimationFrame(r)); const L = document.getElementById('ttLayer');
@@ -177,7 +177,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.reload(); await boot();
   const L = await p.evaluate(() => { const after = TetherSlots.slots(); const bad = { tetherSlots: { slots: ['nope', 'ore:coal', 'ore:coal', 'note:ore:coal'] } }; TetherSlots.migrate(bad); const none = {}; TetherSlots.migrate(none);
     return { after, bad: bad.tetherSlots, none: none.tetherSlots }; });
-  ok(L.after.join() === 'food:common,ore:copper,,,', 'tethers persist across reload ' + L.after.join());
+  ok(L.after.join() === 'food:lv1_common,ore:copper,,,', 'tethers persist across reload ' + L.after.join());
   ok(L.bad.v === 1 && L.bad.slots.join() === ',ore:coal,,,' && L.none.slots.length === 5 && L.none.slots.every((q) => q === null), 'migration: unknown ids, duplicates and notes are cleared; a save without tethers gets 5 empty slots');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   } catch (e) { console.log('FAIL exception ' + (e && e.stack || e)); fails++; }
