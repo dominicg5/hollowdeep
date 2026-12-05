@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='2eceac36';
+<script>window.HD_BUILD='19f2e60d';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 2eceac36</div>
-<script src="assets/vendor/three.min.js?v=2eceac36"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 19f2e60d</div>
+<script src="assets/vendor/three.min.js?v=19f2e60d"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -24492,7 +24492,7 @@ const FishFood = (() => {
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
 
-  return { CFG: C, SP, ids, tierAt, tierOf, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, pouch, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
 /* ---------- FISHING: the skill's logic (numbers: FISHING_CFG in src/fishing_data.js; weight / grade / stringer: FishFood; XP: Skills.awardFish).
