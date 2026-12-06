@@ -23,6 +23,7 @@ const PetView = (() => {
   function dist(ref) { if (distFn) return distFn(ref); const key = keyOf(ref); let d = null;
     if (typeof Explore !== 'undefined' && Explore.on) d = ref.kind === 'mole' ? (typeof Mole !== 'undefined' && Mole.dist ? Mole.dist() : null) : (typeof Companion !== 'undefined' ? Companion.state(key).d : null);
     if (d == null && typeof BasementPets !== 'undefined' && BasementPets.dist) d = BasementPets.dist(key);
+    if (d == null && ref.kind === 'mole' && typeof MoleSmith !== 'undefined' && MoleSmith.dist) d = MoleSmith.dist();
     return d; }
   const near = (ref) => { const d = dist(ref); return d != null && d <= C.NEAR_M; };
 

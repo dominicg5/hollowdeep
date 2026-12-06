@@ -52,7 +52,7 @@ const Beasts = (() => {
   const owned = () => st().owned.slice();
   const get = (uid) => st().owned.find((q) => q.uid === uid) || null;
   const count = (id) => st().owned.filter((q) => q.id === id).length;
-  const info = (id) => T[id] || null, name = (id) => (T[id] ? T[id].name : String(id));
+  const info = (id) => T[id] || P[id] || null, name = (id) => (T[id] ? T[id].name : P[id] ? P[id].name : String(id));
   const B = (x) => (typeof x === 'number' ? get(x) : x);
   // stat(L) = base + growth x (L - 1), rounded; atkS is the fixed 3 s swing
   // + the Fang nodes (BeastTree.statBonus: Hearty / Claws / Hide / Aim / Pack / Alpha, +40% cap per stat), applied once to the formula stat; { raw: true } = the formula alone.

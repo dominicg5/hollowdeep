@@ -295,10 +295,13 @@ const IdleMenu = (() => {
   // ---- Beast Send / Recall on the Idle Task view for this slot, including the centre (Beasts.assignIdle). The empty-row subtitle under No beast is gone. The Beast book still equips active combat slots on the Character screen. ----
   const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
   const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
-  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
+  // the Mole (a 5-star Pet) can take a slot too: he runs the Ledge's smithing station (src/mole_smith.js); his row is the same Beast row, Send / Recall and all
+  const MSM = () => (typeof MoleSmith !== 'undefined' && typeof PetView !== 'undefined' ? MoleSmith : null);
+  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null, ms = MSM(), mr = ms && ms.slotOf() === id ? PetView.moleRow() : null;
+    if (mr) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="mole"><span class="med">${creatureImg(mr.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(mr.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(mr))} · ${esc(roleOf(mr.id))}<span class="wk">${T.working}</span></div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
-    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
-  function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
+    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length || MSM() ? '' : ' disabled'}>${T.send}</button></div>`; }
+  function beastPickHTML(id) { const b = BS(), ms = MSM(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).concat(ms && ms.slotOf() !== id ? [PetView.moleRow()] : []).sort((x, y) => b.level(y) - b.level(x) || (typeof x.uid === 'number' && typeof y.uid === 'number' ? x.uid - y.uid : typeof x.uid === 'number' ? 1 : -1)) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
@@ -343,7 +346,7 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { if (BS()) BS().unassignIdle(M.sel); const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }
@@ -374,7 +377,7 @@ const IdleMenu = (() => {
   setInterval(() => { if (M.hud && M.hud.classList.contains('on')) refreshHud(); }, Q.HUD_POLL_MS); // the number follows drills starting / stalling / pausing: re-read live (the DOM only changes when the number does)
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
   window.addEventListener('hd:threads', () => { if (M.on) { M.sig = ''; render(); } });
-  window.addEventListener('hd:beast', (e) => { if (M.on && e.detail && e.detail.why !== 'seen') { M.sig = ''; render(); } });
+  window.addEventListener('hd:molesmith', () => { if (M.on) { M.sig = ''; render(); } }); window.addEventListener('hd:beast', (e) => { if (M.on && e.detail && e.detail.why !== 'seen') { M.sig = ''; render(); } });
   window.addEventListener('hd:combat', () => { if (M.on) { M.sig = ''; render(); } });
   return { hud, open, close, select, view, render, get st() { return M; } };
 })();

@@ -44,7 +44,7 @@ const BasementPets = (() => {
   let sig = '', LIST = [], fetching = 0, eagerT = 0, frame = 0, RINGS = null, RINGS_FOR = null;
   const ST = { stepped: 0, hidden: 0, shown: 0, built: 0 }; // last tick's counts (tests, perf notes)
   const eqId = () => (typeof Equip !== 'undefined' && Equip.state && Equip.state().companion ? Equip.state().companion.id : null);
-  const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id);
+  const want = (id) => typeof Equip !== 'undefined' && !!C.RESIDENTS[id] && Equip.ownedCompanions().some((d) => d.id === id) && !Equip.companionOn(id) && !(id === 'mole' && typeof MoleSmith !== 'undefined' && MoleSmith.on());
   const rr = (a) => a[0] + Math.random() * (a[1] - a[0]);
   function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // who should be in the meadow now: [{ key, kind: 'pet' | 'beast', id (creature), name, boss, lv, uid }]; recomputed only when the roster changes
