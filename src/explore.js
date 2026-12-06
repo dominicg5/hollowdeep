@@ -944,7 +944,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!Craft.take('bit:' + v, 1)) return false; if (d.tier && !giveBack('bit:' + d.tier)) { giveBack('bit:' + v, true); if (typeof toast === 'function') toast(Craft.FULL); return false; } d.tier = v; D.bit = v;
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade(v);
     const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, v); else if (m && CharView.swapDrillBit) { CharView.swapDrillBit(m, v); if (m.userData.bitCol && CharView.BIT_SPARK) m.userData.bitCol.setHex(CharView.BIT_SPARK[v] || 0xffb35c); } else if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); }
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillPitch(d, dir) { if (!d || isV7(d)) return null; /* (v7: fixed pitch, no stand to tilt) */ const A = CharView.DRILL_ANG, cur = d.pitch != null ? d.pitch : (d.camp ? 0 : A.pitchDef);
     const i = A.pitches.reduce((b, p, j) => Math.abs(p - cur) < Math.abs(A.pitches[b] - cur) ? j : b, 0), j = Math.max(0, Math.min(A.pitches.length - 1, i + (dir > 0 ? 1 : -1)));
     d.pitch = A.pitches[j]; const m = DRILL.meshes.get(d.id); if (m && CharView.setDrillAngle) CharView.setDrillAngle(m, d.pitch, d.yaw == null ? 0 : d.yaw);
@@ -954,7 +954,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!giveBack('bit:' + d.tier)) { if (typeof toast === 'function') toast('Backpack full'); return false; }
     d.tier = null; const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, null); else if (m && CharView.swapDrillBit) CharView.swapDrillBit(m, null);
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade('bronze');
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillAct(d, k, v) { if (!d) return; if (k === 'x' || v === 'x') { if (DRILL.view) { DRILL.view = ''; drillUseUI(); return; } return drillClose(); }
     if (v === 'swap') DRILL.view = 'swap'; else if (v === 'tset') DRILL.view = 'tether'; else if (v === 'back') DRILL.view = '';
     else if (k === 'bit') drillSwapBit(d, v); else if (k === 'pitch') drillPitch(d, v === '+' || v === '1' ? 1 : -1);
@@ -1138,7 +1138,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const mainOn = !!(typeof CharView !== 'undefined' && CharView.homeState && (CharView.homeState().ports || {}).c);
     if (mainOn) { out.push({ key: 'door', kind: 'door', port: 'c', name: nm.door || 'Ledge door', x: F.x, y: F.y, pts: [[F.x, F.y]] });
       out.push({ key: 'camp', kind: 'camp', port: 'c', name: nm.camp || 'Hanging Camp (Silverseam portaledge)', camp: true }); }
-    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2] }); }
+    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2], tier: d.tier }); }
     if (DS) for (const dp of DS.list) { NV.tdest = NV.tdest || {}; const r = NV.tdest['drop:' + dp.id] || (NV.tdest['drop:' + dp.id] = dropRoute(dp)); out.push({ key: dp.id, kind: 'drop', port: dp.port, name: dp.name, x: dp.x, y: dp.y, len: dp.len, pts: r ? r.pts : [[dp.x, dp.y]] }); }
     return out; }
   // a door port's laid length in metres (what an upgrade / swap of one strand needs): drill and drop tethers by their route, the main line to the camp, else a short stub

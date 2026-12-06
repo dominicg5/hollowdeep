@@ -105,7 +105,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(!!fishing && /skill__(fishing|fly_fishing)\.png/.test(fishing.ico || ''), 'Fly Fishing uses the standalone rod icon (' + (fishing && fishing.ico) + ')');
   ok(!!combat && /skill__combat\.png/.test(combat.ico || ''), 'Combat uses the standalone swords icon');
   ok(!!cooking && /skill__cooking\.png/.test(cooking.ico || ''), 'Cooking uses the standalone pan icon');
-  ok(!!mining && mining.next && mining.next.name === 'Drill slot 1' && /map_drill\.png/.test(mining.nextUrl || ''), 'Mining chip icon is the drill (then Coal at Lv 10)');
+  ok(!!mining && mining.next && mining.next.name === 'Drill slot 1' && /drill_bit_bronze\.png/.test(mining.nextUrl || ''), 'Mining Next Unlock for Drill slot 1 uses Art\'s bronze drill bit icon');
   ok(!!mining && mining.then && mining.then.name === 'Coal ore' && /ore__coal\.png/.test(mining.thenUrl || ''), 'Mining secondary then-line has the Coal ore icon');
   ok(!!fishing && fishing.next && fishing.next.name === 'Glowlure' && /fish_glowlure@3x\.png/.test(fishing.nextUrl || ''), 'Fly Fishing chip uses the Glowlure fish icon');
   ok(!!cooking && cooking.next && cooking.next.name === 'Coppercoil' && /food__lv/.test(cooking.nextUrl || ''), 'Cooking chip uses a food icon for Coppercoil');
@@ -184,7 +184,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const filled = allRows.filter((r) => r.src);
   const missing = ['mining', 'fishing', 'cooking', 'combat', 'smithing'].flatMap((k) => detail[k].missing);
   ok(filled.length > 0, 'detail cards with art show their icons (' + filled.length + ' filled)');
-  ok(detail.mining.rows.some((r) => r.kind === 'slot' && /map_drill\.png/.test(r.src || '')), 'Mining drill-slot cards use the map drill icon');
+  ok(detail.mining.rows.filter((r) => r.kind === 'slot').every((r) => /drill_bit_bronze\.png/.test(r.src || '')) && detail.mining.rows.some((r) => r.kind === 'slot'), 'Mining drill-slot cards use Art\'s bronze drill bit icon (not drill_slot or map_drill)');
+  const bits = detail.smithing.rows.filter((r) => /drill bit/i.test(r.name || ''));
+  const wantBits = ['bronze','iron','steel','gold','mithril','rune','lumen','onyx'];
+  ok(bits.length === wantBits.length && wantBits.every((g, i) => bits[i] && bits[i].id === 'bit:' + g && (bits[i].src || '').indexOf('drill_bit_' + g + '.png') >= 0), 'Smithing drill-bit unlocks use Art\'s per-grade bit icons: ' + bits.map((r) => r.name + ' -> ' + (r.src || '').split('/').pop()).join('; '));
   ok(detail.fishing.rows.filter((r) => r.kind === 'fish').every((r) => /fish_/.test(r.src || '')), 'every fish unlock on the Fly Fishing detail has a fish icon');
   const sites = detail.fishing.rows.filter((r) => r.kind === 'site');
   ok(sites.length === 4 && sites.every((r) => /skill_unlock\/site_/.test(r.src || '')), 'Fly Fishing site unlocks use Art\'s skill_unlock icons: ' + sites.map((r) => (r.id || '') + ' -> ' + (r.src || '')).join('; '));
@@ -213,8 +216,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.screenshot({ path: SHOT + '/' + file, timeout: 150000 });
   };
   if (SHOT) {
-    await shotDetail('smithing', 'skills_screen_detail_smithing.png');
-    await shotDetail('fishing', 'skills_screen_detail_fishing.png');
+    await shotDetail('mining', 'skills_screen_detail_mining_slots.png');
+    await p.evaluate((skill) => { Skills.openDetail(skill); }, 'smithing');
+    await p.waitForSelector('#skillsSheet.on .skCard', { timeout: 20000 });
+    await p.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const list = document.querySelector('#skillsSheet .skUnlocks');
+      const card = [...document.querySelectorAll('#skillsSheet .skCard')].find((c) => /drill bit/i.test(c.textContent || ''));
+      if (list && card) list.scrollTop = Math.max(0, card.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 8);
+    });
+    await waitIcons('#skillsSheet .skCardIco, #skillsSheet .skSum img');
+    await p.screenshot({ path: SHOT + '/skills_screen_detail_smithing_bits.png', timeout: 150000 });
   }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

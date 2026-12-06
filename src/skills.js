@@ -315,7 +315,7 @@ const Skills = (() => {
   const TYPE_TAG = { role: 'ROLE', ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
   const TOOL_MAKE = [
     { key: 'pick', name: 'pickaxe', icon: (k) => 'tool:pick_' + k },
-    { key: 'bit', name: 'drill bit', icon: () => 'tool:bit' } // (the winch is fixed Iron: no Ledge Tether tool is made)
+    { key: 'bit', name: 'drill bit', icon: (k) => 'bit:' + k } // Art's skill_unlock/drill_bit_{grade} (skills_screen_v2); the winch is fixed Iron: no Ledge Tether tool is made
   ];
   const PRIZE = {
     mining: { 95: 'THE LUMENITE WALL', 120: 'EMBER ONYX · MASTER OF THE SEAM' },

@@ -975,7 +975,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='55a2a458';
+<script>window.HD_BUILD='22079372';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -997,8 +997,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 55a2a458</div>
-<script src="assets/vendor/three.min.js?v=55a2a458"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 22079372</div>
+<script src="assets/vendor/three.min.js?v=22079372"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1995,7 +1995,8 @@ const SKILL_SCREEN_CFG = {
   CHIP: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36, THEN_ICO: 22 },
   CARD: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36 },
   // drill slots have no item id: Art's map-pin drill (skills_screen_v1/v2)
-  SLOT_ICON: 'assets/ui/items/map_drill.png',
+  SLOT_ICON: 'assets/ui/skill_unlock/drill_bit_bronze.png',
+  BIT_ICON: 'assets/ui/skill_unlock/drill_bit_{id}.png',
   FISH_ICON: 'assets/ui/fish_ui/fish_{id}@3x.png',
   ITEM_ICON: 'assets/ui/items/{id}.png',
   ROD_ICON: 'assets/ui/icons/rod_{g}.webp',
@@ -2016,6 +2017,7 @@ const SKILL_SCREEN_CFG = {
     if (s.indexOf('fish:') === 0) return this.FISH_ICON.replace('{id}', s.slice(5));
     const rod = s.match(/^tool:rod_(.+)$/);
     if (rod) return this.ROD_ICON.replace('{g}', rod[1]);
+    if (s.indexOf('bit:') === 0) return this.BIT_ICON.replace('{id}', s.slice(4));
     return this.ITEM_ICON.replace('{id}', s.replace(/:/g, '__'));
   },
   roleIcon(id) { return this.UNLOCK_ICON.replace('{id}', id); },
@@ -2389,7 +2391,7 @@ const Skills = (() => {
   const TYPE_TAG = { role: 'ROLE', ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
   const TOOL_MAKE = [
     { key: 'pick', name: 'pickaxe', icon: (k) => 'tool:pick_' + k },
-    { key: 'bit', name: 'drill bit', icon: () => 'tool:bit' } // (the winch is fixed Iron: no Ledge Tether tool is made)
+    { key: 'bit', name: 'drill bit', icon: (k) => 'bit:' + k } // Art's skill_unlock/drill_bit_{grade} (skills_screen_v2); the winch is fixed Iron: no Ledge Tether tool is made
   ];
   const PRIZE = {
     mining: { 95: 'THE LUMENITE WALL', 120: 'EMBER ONYX · MASTER OF THE SEAM' },
@@ -21327,7 +21329,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!Craft.take('bit:' + v, 1)) return false; if (d.tier && !giveBack('bit:' + d.tier)) { giveBack('bit:' + v, true); if (typeof toast === 'function') toast(Craft.FULL); return false; } d.tier = v; D.bit = v;
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade(v);
     const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, v); else if (m && CharView.swapDrillBit) { CharView.swapDrillBit(m, v); if (m.userData.bitCol && CharView.BIT_SPARK) m.userData.bitCol.setHex(CharView.BIT_SPARK[v] || 0xffb35c); } else if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); }
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillPitch(d, dir) { if (!d || isV7(d)) return null; /* (v7: fixed pitch, no stand to tilt) */ const A = CharView.DRILL_ANG, cur = d.pitch != null ? d.pitch : (d.camp ? 0 : A.pitchDef);
     const i = A.pitches.reduce((b, p, j) => Math.abs(p - cur) < Math.abs(A.pitches[b] - cur) ? j : b, 0), j = Math.max(0, Math.min(A.pitches.length - 1, i + (dir > 0 ? 1 : -1)));
     d.pitch = A.pitches[j]; const m = DRILL.meshes.get(d.id); if (m && CharView.setDrillAngle) CharView.setDrillAngle(m, d.pitch, d.yaw == null ? 0 : d.yaw);
@@ -21337,7 +21339,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!giveBack('bit:' + d.tier)) { if (typeof toast === 'function') toast('Backpack full'); return false; }
     d.tier = null; const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, null); else if (m && CharView.swapDrillBit) CharView.swapDrillBit(m, null);
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade('bronze');
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillAct(d, k, v) { if (!d) return; if (k === 'x' || v === 'x') { if (DRILL.view) { DRILL.view = ''; drillUseUI(); return; } return drillClose(); }
     if (v === 'swap') DRILL.view = 'swap'; else if (v === 'tset') DRILL.view = 'tether'; else if (v === 'back') DRILL.view = '';
     else if (k === 'bit') drillSwapBit(d, v); else if (k === 'pitch') drillPitch(d, v === '+' || v === '1' ? 1 : -1);
@@ -21521,7 +21523,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const mainOn = !!(typeof CharView !== 'undefined' && CharView.homeState && (CharView.homeState().ports || {}).c);
     if (mainOn) { out.push({ key: 'door', kind: 'door', port: 'c', name: nm.door || 'Ledge door', x: F.x, y: F.y, pts: [[F.x, F.y]] });
       out.push({ key: 'camp', kind: 'camp', port: 'c', name: nm.camp || 'Hanging Camp (Silverseam portaledge)', camp: true }); }
-    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2] }); }
+    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2], tier: d.tier }); }
     if (DS) for (const dp of DS.list) { NV.tdest = NV.tdest || {}; const r = NV.tdest['drop:' + dp.id] || (NV.tdest['drop:' + dp.id] = dropRoute(dp)); out.push({ key: dp.id, kind: 'drop', port: dp.port, name: dp.name, x: dp.x, y: dp.y, len: dp.len, pts: r ? r.pts : [[dp.x, dp.y]] }); }
     return out; }
   // a door port's laid length in metres (what an upgrade / swap of one strand needs): drill and drop tethers by their route, the main line to the camp, else a short stub
@@ -21737,6 +21739,8 @@ const ExMap = (() => {
   function markImg(name) { if (!name) return null; let im = st.marks[name]; if (im) return im.complete && im.naturalWidth ? im : null; im = new Image(); im.src = 'assets/ui/icons/' + name + '.webp'; im.onload = () => { if (st.open) draw(); }; st.marks[name] = im; return null; }
   function mark() { const M = MAP_MARK, v = st.view, z = v && v.s0 ? v.s / v.s0 : 1, lab = z >= M.labelAt; return { z, lab, s: lab ? Math.max(M.min, Math.min(M.max, M.min + (z - 1) * M.perZoom)) : M.min }; } // the shared marker size now + whether names show
   function pin(g, x, y, emo, col, s) { s = s || mark().s; const r = s * MAP_MARK.pinR; g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 1, y + 2, r * 1.07, 0, 6.3); g.fill(); g.fillStyle = col; g.strokeStyle = '#fff1d0'; g.lineWidth = Math.max(1.5, r * 0.2); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.stroke(); g.strokeStyle = '#3a2a18'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * 1.13, 0, 6.3); g.stroke(); g.font = Math.round(s * MAP_MARK.pinFont) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emo, x, y + 1); g.restore(); return true; } // a drawn marker disc (no image) in the markers' size and frame
+  const DRILL_BITS = { bronze: 1, iron: 1, steel: 1, gold: 1, mithril: 1, rune: 1, lumen: 1, onyx: 1 };
+  function drillMark(tier) { return (tier && DRILL_BITS[tier]) ? 'map_drill_' + tier : 'map_drill'; } // Art's brass-pin markers, one per running bit (skills_screen_v2/export/map_marker)
   function blit(g, name, x, y, s) { const im = markImg(name); if (!im) return false; const w = s || 36; g.drawImage(im, x - w / 2, y - w / 2, w, w); return true; }
   const PAL = [[0, [78, 128, 64]], [0.25, [112, 156, 76]], [0.45, [164, 176, 96]], [0.62, [176, 150, 104]], [0.78, [150, 136, 124]], [0.9, [206, 202, 198]], [1, [246, 246, 250]]];
   const palAt = (t) => { for (let i = 1; i < PAL.length; i++) if (t <= PAL[i][0]) { const [a, A] = PAL[i - 1], [b, B] = PAL[i], u = (t - a) / (b - a); return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; } return PAL[PAL.length - 1][1]; };
@@ -21765,7 +21769,14 @@ const ExMap = (() => {
   ];
   function labels() { const L = [], P = Explore.places(), by = (id) => P.find((q) => q.id === id);
     for (const p of PLACE_PINS) { const q = by(p.id); if (q) L.push({ x: q.ox, y: q.oy, t: p.t, k: p.k }); }
-    if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind }); // every tether end, by its (renamable) name; kind picks the marker
+    if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind, tier: t.tier }); // every tether end, by its (renamable) name; kind picks the marker
+    if (Explore.fieldDrills) for (const d of Explore.fieldDrills()) {
+      if (d.port) continue; // a wired drill is already on the map as a tether end
+      const n = Explore.ORE && Explore.ORE.nodes && Explore.ORE.nodes[d.node]; if (!n) continue;
+      const st2 = (Explore.oreStand && Explore.oreStand(n)) || [n.x, n.y];
+      const nm = (typeof S !== 'undefined' && S.tnames) || {};
+      L.push({ x: st2[0], y: st2[1], t: nm[d.id] || d.name || 'Drill', k: 'drill', tier: d.tier });
+    }
     if (typeof Mosby !== 'undefined' && Mosby.MS && Mosby.MS.trip && Mosby.MS.at) L.push({ x: Mosby.MS.at.x, y: Mosby.MS.at.y, t: Mosby.MS.trip.done ? '🏠 Your house (on Mosby\'s cousin)' : '🏠 Your house, on the move', k: 'tort' });
     if (typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.at) L.push({ x: Mosby.GM.at.x, y: Mosby.GM.at.y, t: '🐢 Mosby', k: 'mosby' }); // the giant tortoise, where he is now (tap: walk to him)
     if (typeof MILL !== 'undefined' && MILL.F) { const [x, y] = MILL.wld(10, 6); L.push({ x, y, t: '⚙️ Tether Mill', k: 'mill' }); }
@@ -21801,7 +21812,7 @@ const ExMap = (() => {
     if (Explore.oreSpots) { const r = mark().s; for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
     }
     const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus' };
-    const MK0 = mark(), M = MAP_MARK, top = MK0.s / 2 + M.chipGap + M.chipH, base = MK0.s / 2 + M.chipGap + M.textGap; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; if (L.k === 'fish') { MapFish.draw(g, L.sp, x, y, markImg, MK0.s, MK0.lab); continue; } const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, MK0.s)) ; if (!MK0.lab && shown) continue; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? top : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? top : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? base : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
+    const MK0 = mark(), M = MAP_MARK, top = MK0.s / 2 + M.chipGap + M.chipH, base = MK0.s / 2 + M.chipGap + M.textGap; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; if (L.k === 'fish') { MapFish.draw(g, L.sp, x, y, markImg, MK0.s, MK0.lab); continue; } const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : ((L.k === 'drill' || (L.k === 'teth' && L.kind === 'drill')) ? drillMark(L.tier) : MK[L.k]); const shown = (icon && blit(g, icon, x, y, MK0.s)) ; if (!MK0.lab && shown) continue; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? top : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? top : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? base : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
     const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, Math.max(MAP_MARK.playerMin, mark().s * MAP_MARK.player))) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
     chip(); }
   // ---- ETA: walk / run pace on the ground, the Climbing Pick grade's pace on climb pitches (3D length), deck = ground

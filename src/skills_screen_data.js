@@ -7,7 +7,8 @@ const SKILL_SCREEN_CFG = {
   CHIP: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36, THEN_ICO: 22 },
   CARD: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36 },
   // drill slots have no item id: Art's map-pin drill (skills_screen_v1/v2)
-  SLOT_ICON: 'assets/ui/items/map_drill.png',
+  SLOT_ICON: 'assets/ui/skill_unlock/drill_bit_bronze.png',
+  BIT_ICON: 'assets/ui/skill_unlock/drill_bit_{id}.png',
   FISH_ICON: 'assets/ui/fish_ui/fish_{id}@3x.png',
   ITEM_ICON: 'assets/ui/items/{id}.png',
   ROD_ICON: 'assets/ui/icons/rod_{g}.webp',
@@ -28,6 +29,7 @@ const SKILL_SCREEN_CFG = {
     if (s.indexOf('fish:') === 0) return this.FISH_ICON.replace('{id}', s.slice(5));
     const rod = s.match(/^tool:rod_(.+)$/);
     if (rod) return this.ROD_ICON.replace('{g}', rod[1]);
+    if (s.indexOf('bit:') === 0) return this.BIT_ICON.replace('{id}', s.slice(4));
     return this.ITEM_ICON.replace('{id}', s.replace(/:/g, '__'));
   },
   roleIcon(id) { return this.UNLOCK_ICON.replace('{id}', id); },
