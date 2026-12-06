@@ -102,7 +102,12 @@ const Fishing = (() => {
   // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)
   function haltWalk() { try { const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G) { G.path = null; G.goal = null; }
       if (typeof Explore !== 'undefined' && Explore.markOff) Explore.markOff(); if (typeof ExMap !== 'undefined' && ExMap.cancel) ExMap.cancel(); } catch (e) {} }
-  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
+  // always drop the fish-view lock (input layer, pointer captures, reveal card, dock vantage, a pending dock-spot start), even when already off: startIdle / a second startActive / tap-away must never leave the camera stuck
+  function releaseView() {
+    try { if (typeof FishingUI !== 'undefined' && FishingUI.releaseView) FishingUI.releaseView(); } catch (e) {}
+    try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('stop'); } catch (e) {}
+    try { if (typeof Explore !== 'undefined' && Explore.vantage) Explore.vantage(null); } catch (e) {} }
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
   function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
     const c = canCast(A.site); if (!c.ok) return stopActive(c.why);
@@ -125,8 +130,9 @@ const Fishing = (() => {
     stopActive('quiet'); if (I.main()) I.stop('quiet'); const now = Date.now(), s = siteOf(site), sp = stand(site, C.STAND_K)[0] || null;
     I.st().main = { mode: 'fishing', kind: site, name: s.name, level: s.need, anchor: sp ? { x: sp.x, y: sp.y } : null, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, casts: 0, fish: 0, ore: 0, xp: 0, coins: 0 };
     if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(C.IDLE.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.IDLE.SLOT, C.IDLE.TASK + site); LumenCircle.setActive(C.IDLE.SLOT, true); } catch (e) {} }
+    releaseView(); /* again after idle main is set, so a late HUD tick cannot leave #fishInput on */
     if (typeof save === 'function') save(); fire('hd:idle', { main: I.main() }); return { ok: true, site }; }
-  const stopIdle = (why) => (idleMain() ? IC().stop(why || 'stop') : false);
+  const stopIdle = (why) => { const was = idleMain() ? IC().stop(why || 'stop') : false; if (A.on) stopActive(why || 'stop'); else releaseView(); return was; };
   // the timer's payout. Online: each cast is its own fish. Away: ROLL_MAX casts rolled one by one, the rest scaled, landed as grouped stacks (species + rarity + grade)
   function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
     if (r.ok) { const f = (m.frac || 0) + r.castsH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }

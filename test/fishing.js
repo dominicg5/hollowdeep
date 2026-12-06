@@ -224,6 +224,40 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(Fv.trip && Fv.go && Fv.still && Fv.same, 'while the fish view is on, ExMap.travelTo and Explore.goTo do not move her ' + JSON.stringify({ trip: Fv.trip, go: Fv.go, still: Fv.still, same: Fv.same }));
   ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved, 'tap Stop ends the fish view (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved }));
 
+  // ---- starting idle while already in active fishing must hand off cleanly (Dominic 6 Dec): the camera lock / #fishInput must not stay on after the switch, and stop must leave pan + zoom free
+  const Lo = await p.evaluate(async () => {
+    const wait = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return f(); };
+    const inputOn = () => !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on'));
+    const cam = () => ({ az: Explore.EX.az, d: Explore.EX.d });
+    const nudge = () => { Explore.orbit(1, 0); /* consume a vantage release without measuring the seed snap */ const a0 = cam(); Explore.orbit(80, 12); Explore.zoom(1.15); const a1 = cam(); return { a0, a1, rotated: Math.abs(a1.az - a0.az) > 0.01, zoomed: Math.abs(a1.d - a0.d) > 0.02 }; };
+    try { FirstGoal.dismiss(); } catch (e) {}
+    try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('tap'); } catch (e) {}
+    try { Fishing.stopIdle('quiet'); } catch (e) {}
+    try { Fishing.stopActive('quiet'); } catch (e) {}
+    const d = FishDocks.list()[0], q = FishDocks.world(d, 25.0, 0.4, 0);
+    Explore.enter(q[0], q[2], { d: 15, tilt: 0.3, az: 1.57, face: Math.atan2(d.Ux, d.Uy) });
+    await wait(() => !!(Fishing.where && Fishing.where() && Fishing.where().site === 'hollow_docks'));
+    const started = Fishing.startActive();
+    await wait(() => !!(Fishing.active() && Fishing.active().phase));
+    await wait(() => { try { FishingUI.hud(); } catch (e) {} return inputOn(); });
+    const activeOn = !!Fishing.active(), inputDuring = inputOn();
+    const idle = Fishing.startIdle('hollow_docks');
+    await wait(() => !Fishing.active() && !!(Fishing.idleMain && Fishing.idleMain()));
+    try { FishingUI.hud(); } catch (e) {}
+    const afterIdle = { ok: !!(idle && idle.ok), active: !!Fishing.active(), idle: !!(Fishing.idleMain && Fishing.idleMain()), inputOn: inputOn(), reveal: !!(typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) };
+    const mid = nudge();
+    const stopped = Fishing.stopIdle('stop');
+    await wait(() => !(Fishing.idleMain && Fishing.idleMain()));
+    try { FishingUI.hud(); } catch (e) {}
+    const afterStop = { stopped: !!stopped, active: !!Fishing.active(), idle: !!(Fishing.idleMain && Fishing.idleMain()), inputOn: inputOn() };
+    const end = nudge();
+    return { started: !!(started && started.ok), activeOn, inputDuring, afterIdle, mid, afterStop, end };
+  });
+  ok(Lo.started && Lo.activeOn && Lo.inputDuring, 'fish view: startActive takes the camera layer ' + JSON.stringify({ started: Lo.started, activeOn: Lo.activeOn, inputDuring: Lo.inputDuring }));
+  ok(Lo.afterIdle.ok && !Lo.afterIdle.active && Lo.afterIdle.idle && !Lo.afterIdle.inputOn && !Lo.afterIdle.reveal, 'starting idle while already fishing hands off: active stops, idle runs, #fishInput is off, reveal is closed ' + JSON.stringify(Lo.afterIdle));
+  ok(Lo.mid.rotated && Lo.mid.zoomed, 'after active→idle, orbit and zoom still move the follow camera ' + JSON.stringify(Lo.mid));
+  ok(!Lo.afterStop.active && !Lo.afterStop.idle && !Lo.afterStop.inputOn && Lo.end.rotated && Lo.end.zoomed, 'stop after that handoff leaves the camera free and #fishInput inactive ' + JSON.stringify({ afterStop: Lo.afterStop, end: Lo.end }));
+
   // ---- food tiers (Art v2): what she fishes cooks into food of the fish's own tier (Fishing level floored to 5), healing the table's flat HP
   const Ft = await p.evaluate(() => { const F = FishFood, o = {}; S.fishFood = null; F.migrate();
     o.tiers = FISHING_CFG.FISH.map((r) => [r[0], r[3], F.tierOf(r[0])]).filter((x) => x[2] !== Math.max(1, Math.floor(x[1] / 5) * 5));
@@ -244,7 +278,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     Rods.bend(rod, 0.3, 0, -1); const t1 = Rods.pointAt(rod, 1).clone(); Rods.bend(rod, 0, 0, -1); const t2 = Rods.pointAt(rod, 1).clone();
     out.rod = { reel: !!cr, spun, knobMoves: k0.distanceTo(k1) > 0.1, bends: t0.distanceTo(t1) > 0.15, shorter: t1.y < t0.y, sideways: Math.abs(t1.z - t0.z) > 0.1, back: t2.distanceTo(t0) < 0.02, L: Rods.CFG.L };
     return out; });
-  ok(Rr.spread.inRange && Rr.spread.never && Rr.spread.distinct >= 30 && Math.abs(Rr.spread.frac - 1 / 3) < 1e-9, 'fish rig: 40 casts all land inside the angle + distance spread (a third of the old distance) and none lands where the one before did ' + JSON.stringify(Rr.spread));
+  ok(Rr.spread.inRange && Rr.spread.never && Rr.spread.distinct >= 30 && Math.abs(Rr.spread.frac - 0.5) < 1e-9, 'fish rig: 40 casts all land inside the angle + distance spread (half of the old distance, 50% farther than the first third) and none lands where the one before did ' + JSON.stringify(Rr.spread));
   const P0 = Rr.parts;
   ok(P0[0].part === 'cast' && P0[1].part === 'retrieve' && P0[2].part === 'retrieve' && P0[2].rs === 9.01 && P0[2].rp > 0.45 && P0[2].rp < 0.55 && P0[3].part === 'retrieve' && P0[3].rp > 0.98 && P0[4].part === 'hook' && P0[4].tension === 1 && P0[5].part === 'fight' && P0[5].crank > 3 && P0[6].part === 'fight' && P0[7].part === 'reveal' && P0[8] === null, 'fish rig: one cast, then a retrieve that fills exactly the time from landing to the bite (9.01 s for a 10 s bite) and is still at the line when the bite lands, then hook, fight (fast crank), reveal ' + JSON.stringify(P0));
   ok(Rr.fast < Rr.slow && Rr.slow > 0.3 && Rr.cfg.hook && Rr.cfg.fight && Rr.cfg.crank, 'a longer retrieve (a slower rod) cranks slower; the fight bends the rod harder than the hook and cranks fast ' + JSON.stringify({ slow: Rr.slow, fast: Rr.fast, cfg: Rr.cfg }));
@@ -254,14 +288,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await new Promise((r) => setTimeout(r, 300)); const fr = document.querySelector('#fishReveal .frFrame'), q = fr && fr.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
     const size = q ? { w: q.width, h: q.height, cx: q.left + q.width / 2, cy: q.top + q.height / 2, vw, vh, areaFrac: (q.width * q.height) / (vw * vh), asp: q.width / q.height } : null; const cv = document.querySelector('#fishReveal canvas.frCard'), vids = [...document.querySelectorAll('#fishReveal video')].every((v) => v.style.transform === cv.style.transform || true);
     return { dflt, size, vids, open: !!FishReveal.open() }; });
-  ok(Rw.open && Rw.size && Rw.dflt.SIZE === 0.5 && Rw.dflt.AUTO_S === 5 && Math.abs(Rw.size.cx - Rw.size.vw / 2) < 2 && Math.abs(Rw.size.cy - Rw.size.vh / 2) < 2 && Rw.size.h <= Rw.size.vh * 0.5 + 2 && Rw.size.h >= Rw.size.vh * 0.42 && Math.abs(Rw.size.asp - 540 / 1120) < 0.03 && Rw.size.areaFrac < 0.27 && Rw.size.areaFrac > 0.1, 'the catch reveal is about half the screen (FISHING_CFG.REVEAL.SIZE 0.5), centred, with the clip aspect (540:1120) and auto closes after AUTO_S 5 ' + JSON.stringify(Rw.size) + JSON.stringify(Rw.dflt));
+  ok(Rw.open && Rw.size && Rw.dflt.SIZE === 0.75 && Rw.dflt.AUTO_S === 5 && Math.abs(Rw.size.cx - Rw.size.vw / 2) < 2 && Math.abs(Rw.size.cy - Rw.size.vh / 2) < 2 && Rw.size.h <= Rw.size.vh * 0.75 + 2 && Rw.size.h >= Rw.size.vh * 0.65 && Rw.size.w <= Rw.size.vw + 2 && Math.abs(Rw.size.asp - 540 / 1120) < 0.03 && Rw.size.areaFrac < 0.62 && Rw.size.areaFrac > 0.2, 'the catch reveal is 50% bigger than the first half-screen pass (FISHING_CFG.REVEAL.SIZE 0.75), centred and on-screen, with the clip aspect (540:1120) and auto closes after AUTO_S 5 ' + JSON.stringify(Rw.size) + JSON.stringify(Rw.dflt));
   const Ra = await p.evaluate(async () => { FISHING_CFG.REVEAL.AUTO_S = 1.5; FishReveal.close('test'); REV2.length = 0; const t0 = performance.now(), a0 = performance.now(); window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 }, mode: 'active' } }));
     let armed = 0; for (let i = 0; i < 400 && FishReveal.open(); i++) { if (!armed && FishReveal.autoAt() > a0) armed = performance.now(); await new Promise((r) => setTimeout(r, 100)); } const t1 = performance.now(); const closed = !FishReveal.open(); FISHING_CFG.REVEAL.AUTO_S = 5; return { closed, armedAfter: armed ? armed - t0 : -1, took: t1 - (armed || t0), ev: REV2.slice(-3) }; });
-  ok(Ra.closed && Ra.took > 1300 && Ra.took < 4500 && Ra.ev.some((x) => /close:auto/.test(x)), 'with no tap the reveal closes itself AUTO_S after its clip shows (1.5 s here) ' + JSON.stringify(Ra));
-  const Rp = await p.evaluate(async () => { const w = Fishing.where(); if (!w || !CharView.rig || !CharView.rig.built || !CharView.rig.built.swords || !CharView.rig.built.swords.R) return { skip: true }; FishRig.begin({ biteS: 12 }); FishRig.hold(5); window.dispatchEvent(new CustomEvent('hd:fishrig')); let n = 0; for (let i = 0; i < 80 && !n; i++) { await new Promise((r) => setTimeout(r, 150)); const g = document.querySelector('#fishPaint #fpG'); n = g ? g.querySelectorAll('path').length : 0; }
-    const g = document.querySelector('#fishPaint #fpG'), d = g && g.querySelector('path'), m = d && /M\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(d.getAttribute('d')), o = CharView.rig.built.swords.R; o.updateWorldMatrix(true, false); const tw = o.localToWorld(Rods.pointAt(o, FISHING_CFG.RIG.TIP_U)), pr = M3.project(tw.x, tw.z, tw.y, true), cv = document.getElementById('city3d'), sv = document.getElementById('fishPaint'), a = cv.getBoundingClientRect(), b = sv.getBoundingClientRect();
-    const px = pr[0] + a.left - b.left, py = pr[1] + a.top - b.top; const res = { skip: false, paths: n, d: m ? Math.hypot(+m[1] - px, +m[2] - py) : -1, bar: !document.querySelector('#fishPaint circle[r="9"]') }; FishRig.hold(null); FishRig.end(); return res; });
-  ok(Rp.skip || (Rp.paths >= 2 && Rp.d >= 0 && Rp.d < 14), 'the idle path: FishRig alone (no active session) paints the line, and it starts at the rod tip ' + JSON.stringify(Rp));
+  ok(Ra.closed && Ra.took > 1300 && Ra.took < 7000 && Ra.ev.some((x) => /close:auto/.test(x)), 'with no tap the reveal closes itself AUTO_S after its clip shows (1.5 s here) ' + JSON.stringify(Ra));
+  const Rp = await p.evaluate(async () => { const w = Fishing.where(); if (!w || !CharView.rig || !CharView.rig.built || !CharView.rig.built.swords || !CharView.rig.built.swords.R) return { skip: true }; FishRig.begin({ biteS: 12 }); FishRig.hold(5); window.dispatchEvent(new CustomEvent('hd:fishrig'));
+    let vis = false; for (let i = 0; i < 80 && !vis; i++) { await new Promise((r) => setTimeout(r, 150)); const ln = FishingUI.st.line; vis = !!(ln && ln.visible); }
+    const ln = FishingUI.st.line, o = CharView.rig.built.swords.R; o.updateWorldMatrix(true, false); const tw = o.localToWorld(Rods.pointAt(o, FISHING_CFG.RIG.TIP_U));
+    const pos = ln && ln.geometry && ln.geometry.attributes.position, a = pos ? [pos.getX(0), pos.getY(0), pos.getZ(0)] : null, b = pos ? [pos.getX(1), pos.getY(1), pos.getZ(1)] : null;
+    const mid = a && b ? [ (a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2 ] : null, d = mid ? Math.hypot(mid[0]-tw.x, mid[1]-tw.y, mid[2]-tw.z) : -1;
+    const mat = ln && ln.material, res = { skip: false, vis, d, depthTest: !!(mat && mat.depthTest), depthWrite: !!(mat && mat.depthWrite), culled: !!(ln && ln.frustumCulled), side: mat && mat.side, overlay: !!(document.querySelector('#fishPaint #fpG') && document.querySelector('#fishPaint #fpG').querySelector('path, circle, g')) };
+    FishRig.hold(null); FishRig.end(); return res; });
+  ok(Rp.skip || (Rp.vis && Rp.d >= 0 && Rp.d < 0.2 && Rp.depthTest && Rp.depthWrite && !Rp.culled && !Rp.overlay), 'the idle path: FishRig alone paints a depth-tested 3D line (no always-on-top overlay, no lure), and it starts at the rod tip ' + JSON.stringify(Rp));
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })();

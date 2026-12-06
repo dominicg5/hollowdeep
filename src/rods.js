@@ -50,7 +50,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.07, 0.68, 0.16], aim: [0.27, 0.75, 0.64], u: 0.05, uL: 0.43, elbowL: [-1.0, -0.5, 0.1] }, // (Dominic 6 Dec) the butt rests on her right thigh, the rod angled up and out; her left fist on the fore-grip uL (a fraction of L), elbow pole elbowL (out and down: the arm clear of her body)
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.07, 0.68, 0.16], aim: [0.27, 0.75, 0.64], u: 0.05, uL: 0.43, elbowL: [-1.0, -0.85, 0.25] }, // (Dominic 6 Dec) the butt rests on her right thigh, the rod angled up and out; her left fist on the fore-grip uL (a fraction of L), elbow pole elbowL (out and down: the arm clear of her body)
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
@@ -105,7 +105,7 @@ const Rods = (() => {
     return new THREE.Vector3(mz * s * (pz - R.foot[2]), yAt(R.seat) + s * (px - R.foot[0]), rAt(R.seat, g) + zAt(R.seat, g) + s * (py - R.foot[1])); }
   /* ---- the bend: a rod under load (FishRig fight). Rods.bend(rod, amt, dx, dz): the part of the rod above the collar curves by amt m at the tip toward the rod-frame direction (dx, dz) (x, z; the rod's own +y is butt -> tip): each vertex above the
      collar moves sideways by a t^2 (a = amt / span^2, tau = height above the collar) and up by -(2/3) a^2 tau^3 (the rod does not stretch); eyes, whips, bands and the blank all follow (their vertices are baked into the rod's frame on the first bend,
-     the shared reel + crank stay). Rods.pointAt(rod, u) gives the blank's centre line at u as bent, for the line's start (the tip) ---- */
+     the shared reel + crank stay). Rods.pointAt(rod, u, out) gives the blank's centre line at u as bent, for the line's start (the tip); writes into out when given one ---- */
   function bendPrep(rod) { if (rod.userData.bnd) return rod.userData.bnd; const L = [], seen = new Set(), yc = yAt(C.GRIP[1]);
     rod.traverse((m) => { if (!m.isMesh || m.userData.shared || m === rod) return; const M = new THREE.Matrix4(); for (let q = m; q && q !== rod; q = q.parent) { q.updateMatrix(); M.premultiply(q.matrix); } const geo = m.geometry.clone(); geo.applyMatrix4(M); m.geometry = geo; seen.add(geo);
       let ymax = -1e9; const P = geo.attributes.position; for (let i = 0; i < P.count; i++) ymax = Math.max(ymax, P.getY(i)); if (ymax > yc) L.push({ m, geo, p0: P.array.slice(), n0: geo.attributes.normal ? geo.attributes.normal.array.slice() : null }); m.userData.baked = M; });
@@ -118,7 +118,7 @@ const Rods = (() => {
       for (let i = 0; i < P.count; i++) { const x = p0[i * 3], y = p0[i * 3 + 1], z = p0[i * 3 + 2], t = Math.max(0, y - yc), d = a * t * t, sl = 2 * a * t; P.setXYZ(i, x + dx * d, y - (2 / 3) * a * a * t * t * t, z + dz * d);
         if (N && n0) { const nx = n0[i * 3], ny = n0[i * 3 + 1], nz = n0[i * 3 + 2], k = (nx * dx + nz * dz) * sl, X = nx, Y = ny - k, Z = nz, l2 = Math.hypot(X, Y, Z) || 1; N.setXYZ(i, X / l2, Y / l2, Z / l2); } }
       P.needsUpdate = true; if (N) N.needsUpdate = true; } }
-  function pointAt(rod, u) { const g = rod.userData.rod, B = rod.userData.bnd, y = yAt(u), z = zAt(u, g); if (!B || !B.amt) return new THREE.Vector3(0, y, z); const a = B.amt / (B.span * B.span), t = Math.max(0, y - B.yc), d = a * t * t; return new THREE.Vector3(B.dx * d, y - (2 / 3) * a * a * t * t * t, z + B.dz * d); }
+  function pointAt(rod, u, out) { const g = rod.userData.rod, B = rod.userData.bnd, y = yAt(u), z = zAt(u, g), v = out || new THREE.Vector3(); if (!B || !B.amt) return v.set(0, y, z); const a = B.amt / (B.span * B.span), t = Math.max(0, y - B.yc), d = a * t * t; return v.set(B.dx * d, y - (2 / 3) * a * a * t * t * t, z + B.dz * d); }
 
   /* ---- the rod ---- */
   const lin = (c) => new THREE.Color(c).convertSRGBToLinear(), srgb = (t) => { if (t) t.encoding = THREE.sRGBEncoding; return t; };

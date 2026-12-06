@@ -1302,7 +1302,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   const VT = { cfg: null, k: 0, yaw: 0, aim: null, fov: 0, released: false }, vss = (x) => x * x * (3 - 2 * x), vwrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function vantageSeed(q) { if (!q) return; const yaw = q.yaw != null ? q.yaw : VT.yaw, back = q.back || 0, side = q.side || 0, fx = Math.sin(yaw), fz = Math.cos(yaw), sx = -Math.cos(yaw) * side, sz = Math.sin(yaw) * side;
     EX.az = Math.atan2(-fx * back + sx, -fz * back + sz); EX.d = Math.max(2.6, Math.min(60, Math.hypot(back, side))); const e0 = Math.atan2(0.7, EX.d + 1.4); EX.tilt = Math.max(-0.5, Math.min(0.9, (-(q.pitch || 0) * Math.PI / 180) - e0)); EX.fov = q.fov || 0; }
-  function vantageRelease() { if (VT.released) return; if (VT.cfg || VT.last) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
+  function vantageRelease() { if (VT.released) return; if ((VT.cfg || VT.k > 0.001) && (VT.cfg || VT.last)) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
   function vantage(cfg) { if (cfg) { if (!VT.cfg) VT.yaw = cfg.yaw; VT.cfg = cfg; VT.released = false; vantageSeed(cfg); } else { VT.cfg = null; if (VT.released) { VT.k = 0; VT.fov = 0; EX.fov = 0; VT.released = false; } } return !!VT.cfg; }
   function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
     VT.k += ((c ? 1 : 0) - VT.k) * (1 - Math.exp(-Math.max(dt, 1e-3) / ease)); if (c) VT.last = c; const q = c || VT.last; if (!q) return null; if (c) VT.yaw += vwrap(c.yaw - VT.yaw) * (1 - Math.exp(-Math.max(dt, 1e-3) / 0.35));
