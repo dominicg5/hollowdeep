@@ -1,10 +1,16 @@
 /* ---------- MOLE SMITHING, data (src/mole_smith.js). The Mole can be sent to an idle slot to work the Ledge's smithing station: vault -> furnace / anvil -> vault, the same recipes and the same Smithing level locks as her own furnace and anvil
    (Craft.SMELT / Craft.SMITH). No star unlock: a 5-star Pet simply can. Every number here; the words are none (the Idle Menu's own Send / Recall row is the control). ---------- */
 const MOLE_SMITH_CFG = {
-  SAVE: 'smith',                 // S.mole[SAVE] = { on, slot, k, i, acc, last, made }
+  SAVE: 'smith',                 // S.mole[SAVE] = the Mole's own job on a side slot: { on, smither: 'mole', slot, k, i, acc, at, made }
+  // (6 Dec, Dominic: "idle smithing for the main character and the mole being a selection") the CENTRE slot's smithing is her idle task, the same as idle mining / fishing / cooking: S.idle.main = { mode: MODE, smither: 'her' | 'mole', slot: 'c', k, i, acc, at, made, ... }
+  MODE: 'smithing', SLOT: 'c', TASK: 'idle:smith', NAME: 'Smithing',
+  WHO: ['her', 'mole'], WHO_DEFAULT: 'her', PREF: 'smithBy',   // who smiths: S.mole[PREF] is the saved choice (setSmither), the default is her
+  // when SHE smiths: she runs the same cycle clock (CYCLE below) but on her own legs and her own work animations (char3d wkJob: the furnace reach, the anvil's forge strike with her hammer). Stations are the Ledge's tap spots (the vault, furnace and anvil interactables).
+  // JOB: the phases in which she works once she has arrived at the station (a walk phase counts from her arrival); LOOP_S: one work loop (the same 1 s as a manual batch); REPATH_S: how soon she is sent on again if she was moved; ARRIVE_M: how close counts as at the spot; FACE_K: turn rate there
+  HER: { JOB: { furnace: ['carry', 'feed', 'tend'], anvil: ['carry', 'place', 'hopUp', 'swing', 'hopDn'] }, LOOP_S: 1.0, REPATH_S: 1.2, ARRIVE_M: 0.3, FACE_K: 10 },
   ID: 'mole_pet',                // the creature model (NPC_MODELS) and the idle-slot portrait
-  TICK_MS: 1000,                 // the idle timer: real seconds are read from the clock each tick
-  AWAY_S: 90,                    // a gap longer than this counts as time away
+  TICK_MS: 1000,                 // the Mole's side-slot timer: real seconds are read from the clock each tick (the centre task is paid by the one idle timer, IdleCombat.accrue)
+  AWAY_S: 90,                    // a gap longer than this counts as time away (a side slot; the centre task uses the idle timer's AWAY_AFTER_S)
   AWAY_EFF: 0.5, AWAY_H: 8,      // time away pays this share of the cycles, for at most this many hours
   AUTO: ['furnace', 'anvil'],    // with no recipe chosen he takes the best unlocked recipe of the first station he can feed from the vault
   // the Working chip's station names (Art's mole_view_control_v1): the real cycle spots, title-cased. 'top' on the anvil face counts as the anvil.
