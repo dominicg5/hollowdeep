@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='1bc0e581';
+<script>window.HD_BUILD='a26653a3';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1bc0e581</div>
-<script src="assets/vendor/three.min.js?v=1bc0e581"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build a26653a3</div>
+<script src="assets/vendor/three.min.js?v=a26653a3"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23595,21 +23595,54 @@ const BEAST_STATS = {
   lodestone_horse: { name: 'Lodestone Horse', role: 'allrounder', bloom: 'mid', boss: false, base: [32, 3, 5, 25], growth: [1.792, 0.325, 0.335, 0.385] },
 };
 // <<< BEAST_STATS
-/* ---------- TETHER BOND LEVEL, data (Dominic via Art, 4 Dec 2026: pet_bond_v3.md, fish_size_food_v3.md). Every Bond number is here; the rules live in src/beasts/bond.js.
-   Five Bond stars per owned copy (S.beasts.owned[].bond = Bond XP, 0 .. MAX). Five filled stars = a Tethered Pet. Sources: idle tasks (25 XP/h), combat training (50 XP/h) - both uncapped - and feeding fish
-   (capped per beast per day, America/Chicago). A beast's own stars boost only that beast; a species' first pet adds pack tokens that boost every owned beast (never her). ---------- */
+/* ---------- TETHER BOND LEVEL, data (Dominic via Art, 4 Dec 2026: pet_food_v2.md). Every Bond number is here; the rules live in src/beasts/bond.js.
+   Five Bond stars per owned copy (S.beasts.owned[].bond = Bond XP, 0 .. MAX). Five filled stars = a Tethered Pet. Sources: idle tasks and combat training
+   (XP/h from the activity's level, both uncapped) and feeding cooked food items (capped per beast per day, America/Chicago). A beast's own stars boost
+   only that beast; a species' first pet adds pack tokens that boost every owned beast (never her). ---------- */
 const BOND_CFG = {
-  V: 1,
-  // cumulative Bond XP at which star 1..5 is reached (800 / +1,200 / +1,800 / +2,600 / +3,600); the last is the pet
-  STAR_AT: [800, 2000, 3800, 6400, 10000],
-  // sources (XP per hour). idle = an open idle slot whose task is running (idle combat, idle mining, a drill link, a chore); offline uses the same rate. combat = in her ACTIVE party, awake, while she is fighting
-  IDLE_XP_H: 25,
-  COMBAT_XP_H: 50,
-  OFFLINE_CAP_H: 0,         // 0 = none (spec assumption: time away pays in full). Set e.g. 72 to follow the idle-combat away cap (open question 4)
+  V: 2,                     // v2: pet_food_v2 (100,000 XP path, activity-level rates, feed XP by food tier). v1 was the 10,000 XP v3 meter.
+  // cumulative Bond XP at which star 1..5 is reached (8,000 / +12,000 / +18,000 / +26,000 / +36,000); the last is the pet
+  STAR_AT: [8000, 20000, 38000, 64000, 100000],
+  // v1 -> v2: the curve is the same shape at 10x, so Bond XP is multiplied by xpMul (a beast never loses stars). Today's fed XP is scaled the same way (the new cap is 10,000).
+  MIGRATE: { fromV: 1, xpMul: 10, oldMax: 10000 },
+  // idle / combat Bond XP per hour by the activity's level (not the beast's Combat level or Bond stars). Combat is always 2x idle. No daily cap.
+  // idle combat uses the zone/creature level, idle mining the ore's unlock level, idle fishing the site's need, a drill the ore it is on.
+  // a chore (or any task with no level of its own) uses her Combat level. Combat training uses the fight's level.
+  RATE_BANDS: [
+    { lo: 1, hi: 9, idle: 80, combat: 160 },
+    { lo: 10, hi: 19, idle: 90, combat: 180 },
+    { lo: 20, hi: 29, idle: 100, combat: 200 },
+    { lo: 30, hi: 39, idle: 110, combat: 220 },
+    { lo: 40, hi: 49, idle: 120, combat: 240 },
+    { lo: 50, hi: 59, idle: 140, combat: 280 },
+    { lo: 60, hi: 69, idle: 160, combat: 320 },
+    { lo: 70, hi: 79, idle: 180, combat: 360 },
+    { lo: 80, hi: 99, idle: 200, combat: 400 },
+    { lo: 100, hi: 119, idle: 220, combat: 440 },
+    { lo: 120, hi: 159, idle: 240, combat: 480 },
+    { lo: 160, hi: 219, idle: 260, combat: 520 },
+    { lo: 220, hi: 299, idle: 280, combat: 560 },
+    { lo: 300, hi: 300, idle: 300, combat: 600 },
+  ],
+  OFFLINE_CAP_H: 0,         // 0 = none (spec assumption: time away pays in full)
   COMBAT_DT_MAX_S: 2,       // one combat tick counts at most this many seconds (a throttled / hidden page does not bank a long fight)
   CLOCK_MS: 1000,           // how often the Bond clock runs while the page is up
-  // feeding. portionXp = Bond XP per portion by fish rarity; gulp = most portions in one feed action; dailyCap = Bond XP from food per beast per calendar day (after Sweet Tooth)
-  FEED: { portionXp: { common: 2, rare: 6, super: 15 }, order: ['common', 'rare', 'super'], gulp: 10, dailyCap: 500, tz: 'America/Chicago', sweetNode: 'sweet_tooth', sweetPer: 0.10 },
+  // feeding. XP = one cooked food item (food:lvN_rarity) by its food level and rarity (1:2:4, held at the Lv 60 values from 65 up).
+  // No gulp / item-count cap. dailyCap = Bond XP from food per beast per calendar day (applied after Sweet Tooth). An item is spent only when its full XP fits in the remaining cap.
+  FEED: {
+    dailyCap: 10000,
+    tz: 'America/Chicago',
+    sweetNode: 'sweet_tooth',
+    sweetPer: 0.10,
+    holdLv: 60,             // Bond XP for food above this level stays at this level's row
+    // Bond XP per item [Common, Rare, Super] by food level. Matches FISH_FOOD.TIERS[].bond.
+    XP: {
+      1: [1, 2, 4], 5: [2, 3, 6], 10: [2, 4, 8], 15: [3, 6, 12], 20: [4, 8, 16],
+      25: [5, 10, 20], 30: [6, 12, 24], 35: [8, 16, 32], 40: [10, 20, 40], 45: [12, 24, 48],
+      50: [15, 30, 60], 55: [18, 36, 72], 60: [20, 40, 80],
+    },
+    order: ['common', 'rare', 'super'],
+  },
   // a beast's own bonus to its HP / Strength / Defense / Accuracy by filled stars (0..5); star 5 = +10%
   PERSONAL: [0, 0.02, 0.04, 0.06, 0.08, 0.10],
   // pack boost from Tethered Pets (never to her): T = tokens, 1 per regular species with a pet, 3 per boss species.
@@ -23653,6 +23686,7 @@ const Beasts = (() => {
   const bondRow = (q) => (typeof BeastBond !== 'undefined' ? BeastBond.clean(q) : { bond: 0 }); // Tether Bond fields of a row (src/beasts/bond.js): bond XP, today's feed ledger, a pet's name
   const bondFlush = () => { try { if (typeof BeastBond !== 'undefined' && has()) BeastBond.accrue(Date.now()); } catch (e) {} }; // pay the idle Bond earned so far before an assignment changes
   function migrate(s) { s = s || (has() ? S : null); if (!s) return s; let b = s.beasts; if (!b || typeof b !== 'object' || Array.isArray(b)) b = s.beasts = {};
+    if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(s); // scale v1 Bond XP (10x) before bondRow clamps to the new max
     const seen = new Set(); let top = 0, lost = Math.max(0, Math.floor(+b.lost || 0));
     const own = []; for (const q of Array.isArray(b.owned) ? b.owned : []) { if (!q || !T[q.id] || !(q.uid >= 1) || seen.has(q.uid)) { lost++; continue; } seen.add(q.uid); top = Math.max(top, q.uid); own.push(Object.assign({ uid: q.uid | 0, id: q.id, xp: Math.max(0, Math.floor(+q.xp || 0)), at: +q.at || 0 }, bondRow(q))); }
     b.owned = own; b.lost = lost; b.nextUid = Math.max(top + 1, Math.floor(+b.nextUid || 1));
@@ -23668,7 +23702,7 @@ const Beasts = (() => {
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
     return s; }
-  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); return S.beasts; };
+  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); else if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(S); return S.beasts; };
 
   // ---- the roster ----
   const owned = () => st().owned.slice();
@@ -23761,65 +23795,146 @@ const Beasts = (() => {
   return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();
-/* ---------- TETHER BOND LEVEL (pet_bond_v3.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
-   nm (a pet's own name); S.beasts.bondAt = the last idle accrual (ms). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
+/* ---------- TETHER BOND LEVEL (pet_food_v2.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
+   nm (a pet's own name); S.beasts.bondAt = the last idle accrual (ms); S.beasts.bondV = the Bond data version (2 = the 100,000 XP path). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
    Events: window 'hd:bond' { uid, id, stars, gained, src } on every XP gain (quiet: nothing redraws on it); window 'hd:beast' { why: 'star' | 'pet' | 'name', uid, id, stars, from?, src } when stars change.
-   API: stars(x) progress(x) xpOf(uid) starsOf(uid) isPet(uid) | addXp(uid, n, src) accrue(now) combat(dt) hold(on) | feed(uid, rarity, n) feedToCap(uid, pool) fedToday(uid) capLeft(uid) dayKey(now)
-        pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
+   API: stars(x) progress(x) xpOf(uid) starsOf(uid) isPet(uid) | addXp(uid, n, src) accrue(now) combat(dt, force, level) hold(on) | feed(uid, spec, n) feedToCap(uid, pool) fedToday(uid) capLeft(uid) dayKey(now)
+        itemXp(tier, rarity) rateIdle(L) rateCombat(L) activityLevel(task) pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
 const BeastBond = (() => {
   const C = BOND_CFG, F = C.FEED, MAX = C.STAR_AT[C.STAR_AT.length - 1], R = { hold: false, last: 0 };
   const has = () => typeof S !== 'undefined' && !!S && typeof Beasts !== 'undefined';
   const num = (v) => (Number.isFinite(+v) ? +v : 0);
   const fire = (why, extra) => { try { window.dispatchEvent(new CustomEvent('hd:beast', { detail: Object.assign({ why }, extra || {}) })); } catch (e) {} };
   const row = (x) => (typeof x === 'number' ? Beasts.get(x) : x);
-  const xpOf = (x) => { const q = row(x); return q ? Math.max(0, Math.min(MAX, num(q.bond))) : 0; };
+  const xpOf = (x) => { migrate(); const q = row(x); return q ? Math.max(0, Math.min(MAX, num(q.bond))) : 0; };
 
   // ---- stars from XP ----
   const stars = (xp) => { let n = 0; for (const t of C.STAR_AT) if (xp >= t - 1e-9) n++; return n; };
   const starsOf = (x) => stars(xpOf(x)), isPet = (x) => starsOf(x) >= C.STAR_AT.length;
-  // toward the next star: { stars, into, need, next } (for example 400 / 800 toward star 1); a pet reads { stars: 5, into: 0, need: 0, next: 0 }
+  // toward the next star: { stars, into, need, next } (for example 4000 / 8000 toward star 1); a pet reads { stars: 5, into: 0, need: 0, next: 0 }
   function progress(xp) { const s = stars(xp), lo = s ? C.STAR_AT[s - 1] : 0, hi = C.STAR_AT[s]; return hi == null ? { stars: s, into: 0, need: 0, next: 0 } : { stars: s, into: Math.floor(xp - lo + 1e-9), need: hi - lo, next: s + 1 }; }
 
-  // ---- save: clean a row's Bond fields (Beasts.migrate) ----
-  function clean(q) { const o = { bond: Math.max(0, Math.min(MAX, num(q.bond))) }, f = q.feed;
+  // ---- rates by activity level ----
+  function bandOf(L) { L = Math.max(1, Math.floor(num(L) || 1)); const B = C.RATE_BANDS; let hit = B[0]; for (const b of B) if (L >= b.lo) hit = b; return hit; }
+  const rateIdle = (L) => bandOf(L).idle;
+  const rateCombat = (L) => bandOf(L).combat;
+  const herCombat = () => { try { return typeof Combat !== 'undefined' && Combat.level ? Math.max(1, Combat.level()) : 1; } catch (e) { return 1; } };
+  const creatureLevel = (kind) => { try { const D = typeof Creatures !== 'undefined' && Creatures.get ? Creatures.get(kind) : (typeof CREATURE_DATA !== 'undefined' ? CREATURE_DATA[kind] : null); return D && D.level > 0 ? D.level : 0; } catch (e) { return 0; } };
+  const oreLevel = (id) => { try { return typeof Skills !== 'undefined' && Skills.oreUnlock ? Skills.oreUnlock(id) : 1; } catch (e) { return 1; } };
+  const siteLevel = (site) => { try { const k = String(site || '').replace(/^fish_/, ''), SITES = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.SITES : null, row = SITES && (SITES[k] || SITES[site]); return row && row.need > 0 ? row.need : 0; } catch (e) { return 0; } };
+  const drillOre = (id) => { try { const L = typeof S !== 'undefined' && S.drills && S.drills.list ? S.drills.list : []; const d = L.find((q) => q && String(q.id) === String(id)); return d && (d.type || d.ore || d.kind) || ''; } catch (e) { return ''; } };
+  const fightLevel = () => { try { const g = typeof WorldGolems !== 'undefined' && WorldGolems.W && WorldGolems.W.tgt; const L = g && g.C && g.C.level; return L > 0 ? L : 0; } catch (e) { return 0; } };
+  // the level of a LumenCircle task (or a fight). A chore / unknown task uses her Combat level, as pet_food_v2 assumes for pre-pet Tether chores.
+  function activityLevel(task, fallback) {
+    const t = task == null ? '' : String(task), fb = fallback == null ? herCombat() : fallback;
+    if (!t) return fb;
+    if (t.indexOf('idle:combat:') === 0) return creatureLevel(t.slice(12)) || fb;
+    if (t.indexOf('idle:mine:') === 0) return oreLevel(t.slice(10)) || fb;
+    if (t.indexOf('idle:fish:') === 0) return siteLevel(t.slice(10)) || fb;
+    if (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.LINK && t.indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0) { const ore = drillOre(t.slice(LUMEN_CIRCLE_CFG.LINK.PREFIX.length)); return ore ? oreLevel(ore) : fb; }
+    return fb;
+  }
+
+  // ---- v1 -> v2 save: the 10,000 XP curve is the same shape at 10x, so Bond XP (and today's fed XP) is multiplied; a beast never loses stars it already has.
+  // A save with no bondV and any row already above the old max is treated as already on the new scale (do not multiply again).
+  function migrate(s) {
+    s = s || (has() ? S : null); if (!s || !s.beasts || typeof s.beasts !== 'object') return s;
+    const b = s.beasts, M = C.MIGRATE; if ((b.bondV | 0) >= C.V) return s;
+    const own = Array.isArray(b.owned) ? b.owned : [];
+    const already = own.some((q) => num(q && q.bond) > M.oldMax + 1e-9);
+    if (!already) for (const q of own) { if (!q || typeof q !== 'object') continue; q.bond = Math.max(0, num(q.bond) * M.xpMul); if (q.feed && typeof q.feed === 'object') q.feed.x = Math.max(0, num(q.feed.x) * M.xpMul); }
+    b.bondV = C.V; return s;
+  }
+  function ready() { if (has()) migrate(S); }
+
+  // ---- save: clean a row's Bond fields (Beasts.migrate). Call migrate() first so a v1 row is scaled before the new max clamp.
+  function clean(q) { ready(); const o = { bond: Math.max(0, Math.min(MAX, num(q.bond))) }, f = q.feed;
     if (f && typeof f === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(f.d)) && num(f.x) > 0) o.feed = { d: String(f.d), x: Math.min(F.dailyCap, num(f.x)) };
     if (typeof q.nm === 'string' && q.nm.trim() && o.bond >= MAX) o.nm = q.nm.trim().slice(0, C.NAME_MAX); return o; }
 
   // ---- XP in ----
-  function addXp(uid, n, src) { const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
+  function addXp(uid, n, src) { ready(); const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
     q.bond = before + g; const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
      for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
-  // idle: every beast on an OPEN idle slot whose task is running earns IDLE_XP_H per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
+  // idle: every beast on an OPEN idle slot whose task is running earns rateIdle(activity level) per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
   const slotWorking = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return !!(s && s.active); } return id === 'c' && typeof IdleCombat !== 'undefined' && !!IdleCombat.main(); };
+  const slotTask = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return s && s.task || null; } return null; };
   function idleWorkers() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push(q); } } return out; }
-  function accrue(now) { if (!has()) return 0; const b = Beasts.st(); now = now || Date.now(); if (!(b.bondAt > 0)) { b.bondAt = now; return 0; }
+  function idleJobs() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push({ q, level: activityLevel(slotTask(k)) }); } } return out; }
+  function accrue(now) { if (!has()) return 0; ready(); const b = Beasts.st(); now = now || Date.now(); if (!(b.bondAt > 0)) { b.bondAt = now; return 0; }
     let ms = now - b.bondAt; if (ms <= 0) { b.bondAt = now; return 0; } if (C.OFFLINE_CAP_H > 0) ms = Math.min(ms, C.OFFLINE_CAP_H * 3600e3); b.bondAt = now;
-    let t = 0; for (const q of idleWorkers()) t += addXp(q, C.IDLE_XP_H * ms / 3600e3, 'idle'); return t; }
-  // combat training: the active party's awake beasts earn COMBAT_XP_H per hour while she is in a fight (dt seconds per call); a Train session (not built) would call credit() at the same rate
+    let t = 0; for (const j of idleJobs()) t += addXp(j.q, rateIdle(j.level) * ms / 3600e3, 'idle'); return t; }
+  // combat training: the active party's awake beasts earn rateCombat(fight level) per hour while she is in a fight (dt seconds per call); a Train session (not built) would call credit() at the same rate
   const fighting = () => { if (typeof WorldGolems === 'undefined' || !WorldGolems.W) return false; const w = WorldGolems.W; return !!(w.eng && w.tgt && w.fought && !(w.dying > 0) && !(typeof IdleCombat !== 'undefined' && IdleCombat.main()) && Beasts.mode() === 'active'); };
-  function combat(dt, force) { if (!has() || !(dt > 0) || !(force || fighting())) return 0; dt = Math.min(dt, C.COMBAT_DT_MAX_S); let t = 0; for (const q of Beasts.activeBeasts()) if (Beasts.awake(q.uid)) t += addXp(q, C.COMBAT_XP_H * dt / 3600, 'combat'); return t; }
-  const credit = (uid, src, hours) => addXp(uid, (src === 'combat' ? C.COMBAT_XP_H : C.IDLE_XP_H) * hours, src);
+  function combat(dt, force, level) { if (!has() || !(dt > 0) || !(force || fighting())) return 0; ready(); dt = Math.min(dt, C.COMBAT_DT_MAX_S);
+    const L = level != null ? level : (fightLevel() || 1); const rate = rateCombat(L);
+    let t = 0; for (const q of Beasts.activeBeasts()) if (Beasts.awake(q.uid)) t += addXp(q, rate * dt / 3600, 'combat'); return t; }
+  const credit = (uid, src, hours, level) => addXp(uid, (src === 'combat' ? rateCombat(level) : rateIdle(level)) * hours, src);
   function clock() { if (R.hold || !has()) return; const now = Date.now(), dt = R.last ? (now - R.last) / 1000 : 0; R.last = now; try { accrue(now); combat(dt); } catch (e) { console.error(e); } }
-  const hold = (on) => { R.hold = !!on; return R.hold; }; // tests drive accrue(now) / combat(dt, true) by hand
+  const hold = (on) => { R.hold = !!on; return R.hold; }; // tests drive accrue(now) / combat(dt, true, level) by hand
 
-  // ---- feeding ----
+  // ---- feeding (one cooked food item = one feed; XP by the food's level and rarity; cap after Sweet Tooth; an item is spent only when its full XP fits) ----
   const dayKey = (now) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
-  const fedToday = (x, now) => { const q = row(x), f = q && q.feed; return f && f.d === dayKey(now) ? Math.min(F.dailyCap, num(f.x)) : 0; };
+  const fedToday = (x, now) => { ready(); const q = row(x), f = q && q.feed; return f && f.d === dayKey(now) ? Math.min(F.dailyCap, num(f.x)) : 0; };
   const capLeft = (x, now) => Math.max(0, F.dailyCap - fedToday(x, now));
   const sweet = () => (typeof BeastTree !== 'undefined' && BeastTree.rank ? BeastTree.rank(F.sweetNode) * F.sweetPer : 0);
-  const portionXp = (rarity) => (F.portionXp[rarity] || 0) * (1 + sweet());
-  // one feed action: up to `gulp` portions of one rarity. Sweet Tooth first, then the daily cap, so the cap cannot be bypassed. Food that cannot go in is not used: { ok, used, left, gained, capLeft, why }
-  function feed(uid, rarity, n, now) { const q = row(uid), p = portionXp(rarity); n = Math.floor(num(n));
-    if (!q || !(p > 0) || n < 1) return { ok: false, why: 'none', used: 0, left: Math.max(0, n), gained: 0, capLeft: q ? capLeft(q, now) : 0 };
+  const RAR = F.order || ['common', 'rare', 'super'];
+  function xpRow(tier) {
+    const T = F.XP || {}, keys = Object.keys(T).map(Number).sort((a, b) => a - b); if (!keys.length) return [0, 0, 0];
+    let lv = Math.max(1, Math.floor(num(tier) || 1)); if (F.holdLv && lv > F.holdLv) lv = F.holdLv;
+    let hit = keys[0]; for (const k of keys) if (k <= lv) hit = k; return T[hit] || [0, 0, 0];
+  }
+  const baseItemXp = (tier, rarity) => { const i = RAR.indexOf(rarity); return i >= 0 ? (xpRow(tier)[i] || 0) : 0; };
+  // Sweet Tooth is not floored per item (a +10% Dock Fry Common is 1.1 XP). The 10,000 cap is applied after the bonus.
+  const itemXp = (tier, rarity) => baseItemXp(tier, rarity) * (1 + sweet());
+  function parseSpec(spec) {
+    if (spec && typeof spec === 'object') {
+      if (spec.id) { const p = parseSpec(spec.id); return p ? Object.assign({ n: spec.n }, p) : null; }
+      if (spec.rarity && RAR.includes(spec.rarity)) return { tier: spec.tier != null ? +spec.tier : null, rarity: spec.rarity, n: spec.n };
+      return null;
+    }
+    const s = String(spec || '');
+    const m = /^food:lv(\d+)_(common|rare|super)$/.exec(s); if (m) return { tier: +m[1], rarity: m[2] };
+    if (RAR.includes(s)) return { tier: null, rarity: s };
+    return null;
+  }
+  // one feed action: up to n items of one food (tier + rarity). An item is spent only when its full XP fits in the remaining cap and in room to MAX. { ok, used, left, gained, capLeft, why }
+  function feed(uid, spec, n, now) {
+    ready(); const q = row(uid), sp = parseSpec(spec); if (!q || !sp) return { ok: false, why: 'none', used: 0, left: 0, gained: 0, capLeft: q ? capLeft(q, now) : 0 };
+    if (sp.tier == null) return { ok: false, why: 'no-tier', used: 0, left: Math.max(0, Math.floor(num(n != null ? n : sp.n))), gained: 0, capLeft: capLeft(q, now) };
+    const p = itemXp(sp.tier, sp.rarity); n = Math.floor(num(n != null ? n : (sp.n != null ? sp.n : 1)));
+    if (!(p > 0) || n < 1) return { ok: false, why: 'none', used: 0, left: Math.max(0, n), gained: 0, capLeft: capLeft(q, now) };
     const room = Math.min(capLeft(q, now), MAX - xpOf(q)); if (!(room > 1e-9)) return { ok: false, why: xpOf(q) >= MAX ? 'max' : 'cap', used: 0, left: n, gained: 0, capLeft: capLeft(q, now) };
-    const used = Math.min(n, F.gulp, Math.ceil(room / p - 1e-9)), g = Math.min(used * p, room), d = dayKey(now); // (the last portion that overshoots the cap is eaten for what room is left)
-    addXp(q, g, 'feed'); q.feed = { d, x: Math.min(F.dailyCap, fedToday(q, now) + g) }; return { ok: true, used, left: n - used, gained: g, capLeft: capLeft(q, now), why: '' }; }
-  // 'Feed up to cap': gulps of the pool { common, rare, super } (cheapest food first) until the day's cap is full or the food runs out -> { used, left, gained, actions, capLeft }
-  function feedToCap(uid, pool, now) { const left = Object.assign({}, pool), used = {}; let gained = 0, actions = 0;
-    for (const r of F.order) { used[r] = 0; for (let guard = 0; guard < 1000 && (left[r] | 0) > 0; guard++) { const x = feed(uid, r, left[r], now); if (!x.ok) break; left[r] -= x.used; used[r] += x.used; gained += x.gained; actions++; } }
-    return { used, left, gained, actions, capLeft: capLeft(uid, now) }; }
+    const used = Math.min(n, Math.floor((room + 1e-12) / p)); // last item must fully fit (pet_food_v2: 7,692 Dock Fry Commons at +30%)
+    if (!(used > 0)) return { ok: false, why: 'cap', used: 0, left: n, gained: 0, capLeft: capLeft(q, now) };
+    const g = used * p, d = dayKey(now);
+    addXp(q, g, 'feed'); q.feed = { d, x: Math.min(F.dailyCap, fedToday(q, now) + g) }; return { ok: true, used, left: n - used, gained: g, capLeft: capLeft(q, now), why: '', tier: sp.tier, rarity: sp.rarity };
+  }
+  // flatten a pool into { key, tier, rarity, n } rows. Accepts { 'food:lv1_common': n }, [{tier,rarity,n}], or a rarity-keyed map with a default / per-rarity tier.
+  function poolRows(pool) {
+    const rows = []; if (!pool) return rows;
+    if (Array.isArray(pool)) { for (const x of pool) { const sp = parseSpec(x); if (sp && sp.tier != null) rows.push({ tier: sp.tier, rarity: sp.rarity, n: Math.floor(num(sp.n)) }); } return rows; }
+    for (const k of Object.keys(pool)) {
+      const n = Math.floor(num(pool[k])); if (n < 1) continue;
+      const sp = parseSpec(k); if (sp && sp.tier != null) { rows.push({ tier: sp.tier, rarity: sp.rarity, n }); continue; }
+    }
+    return rows;
+  }
+  // 'Feed up to cap': cheapest food first (lowest item XP, then lower tier, then Common / Rare / Super) until the day's cap is full or the food runs out -> { used, left, gained, actions, capLeft }
+  function feedToCap(uid, pool, now) {
+    ready(); const rows = poolRows(pool).map((r) => Object.assign({}, r));
+    rows.sort((a, b) => baseItemXp(a.tier, a.rarity) - baseItemXp(b.tier, b.rarity) || a.tier - b.tier || RAR.indexOf(a.rarity) - RAR.indexOf(b.rarity));
+    const used = {}, left = {}; let gained = 0, actions = 0;
+    for (const r of rows) {
+      const k = 'food:lv' + r.tier + '_' + r.rarity; used[k] = 0; left[k] = r.n;
+      if (r.n < 1) continue;
+      const x = feed(uid, { tier: r.tier, rarity: r.rarity }, r.n, now);
+      if (x.ok) { left[k] = x.left; used[k] = x.used; gained += x.gained; actions++; }
+    }
+    return { used, left, gained, actions, capLeft: capLeft(uid, now) };
+  }
 
   // ---- bonuses ----
   // pack: one token per regular species with a Tethered Pet (first copy at 5 stars counts), three per boss species
@@ -23866,7 +23981,7 @@ const BeastBond = (() => {
     const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
   if (typeof document !== 'undefined' && document.head) css();
-  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, addXp, accrue, combat, credit, hold, fighting, idleWorkers, feed, feedToCap, fedToday, capLeft, portionXp, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, migrate, addXp, accrue, combat, credit, hold, fighting, idleWorkers, idleJobs, feed, feedToCap, fedToday, capLeft, itemXp, baseItemXp, rateIdle, rateCombat, activityLevel, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
 })();
 /* ---------- Owner-only one-shot grants. Dominic's save lives in iPhone Safari localStorage, so a grant has to be applied in-game.
    Open the game with ?owner=<code>&grant=<id> (or ?grant=<id> if the owner flag is already on the device). The code itself is never
@@ -24877,30 +24992,33 @@ const ThreadItemCard = (() => {
   return { CSS, tier, stats, html, TIER_OF, TIER_LABEL };
 })();
 /* ---------- Fish weight, food and the Fishing Stringer: the numbers (design: fish_size_food_v3.md; size odds, Colossal tail and weight display from Art's fish_weight_grades_v2.md, 4 Dec 2026, approved by Dominic).
-   Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species; rarity sets Bond XP per portion; HEAL is a flat HP number from FOOD_TIERS (Art's fish_food_tiers v2, approved by Dominic 4 Dec), by food tier and rarity;
+   Size grade (a catch's position t in its OWN species range) sets PORTIONS, the same table for every species (Cooking still uses this); HEAL is a flat HP number from FOOD_TIERS (Art's fish_food_tiers v2), by food tier and rarity.
+   Bond XP when fed to a beast is TIERS[].bond (pet_food_v2.md): one cooked food item (food:lvN_rarity) pays that row, size does not matter. The 1:2:4 rarity ratio holds at the Lv 60 values from 65 up.
    Fishing level alone sets the size odds (ceiling at level 40); rods stay speed-only and lures rarity-only, so neither is read here. A Colossal re-rolls its spot in the band on a steep tail.
    Logic is src/fish_food.js. The placeholder Stringer screen is not in the build (Art will design the menus, buttons, food icons and rarity trim).
-   Raw fish on the stringer stays raw. Only cooked portions can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
+   Raw fish on the stringer stays raw. Only cooked food can be eaten or fed; FishFood.cook() is the hook a future Cooking skill will call. The skill itself is not built.
    The Fishing skill (src/fishing.js) calls FishFood.roll() + FishFood.catchFish() per catch, and FishFood.catchStack() for an away batch (grouped stacks).
    SITES mirrors the fishing-site ids (spot ids fish_*); the Hollow docks carry the 15 old Hollow rim fish (design lists A and B, one table). ---------- */
 const FISH_FOOD = {
   SAVE: 'fishFood', V: 2, // v2: raw and cooked portions are kept per food tier, then rarity (v1 kept them by rarity alone)
-  RARITY: { // Bond XP when fed to a beast, per PORTION (the heal is FOOD_TIERS, flat HP)
-    common: { id: 'common', name: 'Common', short: 'Common', bond: 2, col: '#cfd8dc' },
-    rare: { id: 'rare', name: 'Rare', short: 'Rare', bond: 6, col: '#79c7ff' },
-    super: { id: 'super', name: 'Super Rare', short: 'Super', bond: 15, col: '#ffd166' },
+  RARITY: { // colours and labels; Bond XP is TIERS[].bond (by food level and rarity), not a flat per-rarity number
+    common: { id: 'common', name: 'Common', short: 'Common', col: '#cfd8dc' },
+    rare: { id: 'rare', name: 'Rare', short: 'Rare', col: '#79c7ff' },
+    super: { id: 'super', name: 'Super Rare', short: 'Super', col: '#ffd166' },
   },
   // FOOD TIERS (Art fish_food_tiers v2, /workspace/mia/concepts/fish_food_tiers_v1/food_tiers_v2.md; Dominic 4 Dec: "level specific food based on the level requirements of the fish that's caught ... increments of 5 levels").
   // A food item's tier is its fish's Fishing level (FISHING_CFG.FISH) floored to the 5-level step (Lv 1-4 are tier 1); FishFood.tierOf(species). It heals a FLAT HP number by tier and rarity: no percentage, no cap, size grade never changes it.
   // Every number is a PLACEHOLDER until Dominic or Dev changes it. hp = [Common, Rare, Super]. name = the short backpack label (tiers past Lv 35 have no name and no icon yet; they show the Lv 35 art).
+  // bond = Bond XP per item [Common, Rare, Super] (pet_food_v2). From Lv 65 up Bond XP stays 20/40/80; HP can keep rising.
   TIERS: [
-    { lv: 1, name: 'Dock Fry', hp: [2, 3, 4], icon: 1 }, { lv: 5, name: 'Skewer Grill', hp: [3, 5, 6], icon: 5 }, { lv: 10, name: 'Tin Cut', hp: [3, 5, 6], icon: 10 },
-    { lv: 15, name: 'Copper Cut', hp: [4, 6, 8], icon: 15 }, { lv: 20, name: 'Lumen Cut', hp: [5, 8, 10], icon: 20 }, { lv: 25, name: 'Gleam Steak', hp: [6, 9, 12], icon: 25 },
-    { lv: 30, name: 'Brass Roast', hp: [7, 11, 14], icon: 30 }, { lv: 35, name: 'Calder Feast', hp: [8, 12, 16], icon: 35 },
-    { lv: 40, name: null, hp: [8, 12, 16], icon: null }, { lv: 45, name: null, hp: [9, 14, 18], icon: null }, { lv: 50, name: null, hp: [10, 15, 20], icon: null },
-    { lv: 65, name: null, hp: [12, 18, 24], icon: null }, { lv: 70, name: null, hp: [14, 21, 28], icon: null }, { lv: 95, name: null, hp: [17, 26, 34], icon: null },
-    { lv: 100, name: null, hp: [19, 29, 38], icon: null }, { lv: 120, name: null, hp: [22, 33, 44], icon: null }, { lv: 160, name: null, hp: [28, 42, 56], icon: null },
-    { lv: 220, name: null, hp: [38, 57, 76], icon: null }, { lv: 300, name: null, hp: [50, 75, 100], icon: null },
+    { lv: 1, name: 'Dock Fry', hp: [2, 3, 4], bond: [1, 2, 4], icon: 1 }, { lv: 5, name: 'Skewer Grill', hp: [3, 5, 6], bond: [2, 3, 6], icon: 5 }, { lv: 10, name: 'Tin Cut', hp: [3, 5, 6], bond: [2, 4, 8], icon: 10 },
+    { lv: 15, name: 'Copper Cut', hp: [4, 6, 8], bond: [3, 6, 12], icon: 15 }, { lv: 20, name: 'Lumen Cut', hp: [5, 8, 10], bond: [4, 8, 16], icon: 20 }, { lv: 25, name: 'Gleam Steak', hp: [6, 9, 12], bond: [5, 10, 20], icon: 25 },
+    { lv: 30, name: 'Brass Roast', hp: [7, 11, 14], bond: [6, 12, 24], icon: 30 }, { lv: 35, name: 'Calder Feast', hp: [8, 12, 16], bond: [8, 16, 32], icon: 35 },
+    { lv: 40, name: null, hp: [8, 12, 16], bond: [10, 20, 40], icon: null }, { lv: 45, name: null, hp: [9, 14, 18], bond: [12, 24, 48], icon: null }, { lv: 50, name: null, hp: [10, 15, 20], bond: [15, 30, 60], icon: null },
+    { lv: 55, name: null, hp: [11, 16, 22], bond: [18, 36, 72], icon: null }, { lv: 60, name: null, hp: [12, 18, 24], bond: [20, 40, 80], icon: null },
+    { lv: 65, name: null, hp: [12, 18, 24], bond: [20, 40, 80], icon: null }, { lv: 70, name: null, hp: [14, 21, 28], bond: [20, 40, 80], icon: null }, { lv: 95, name: null, hp: [17, 26, 34], bond: [20, 40, 80], icon: null },
+    { lv: 100, name: null, hp: [19, 29, 38], bond: [20, 40, 80], icon: null }, { lv: 120, name: null, hp: [22, 33, 44], bond: [20, 40, 80], icon: null }, { lv: 160, name: null, hp: [28, 42, 56], bond: [20, 40, 80], icon: null },
+    { lv: 220, name: null, hp: [38, 57, 76], bond: [20, 40, 80], icon: null }, { lv: 300, name: null, hp: [50, 75, 100], bond: [20, 40, 80], icon: null },
   ],
   STEP: 5,                                          // a fish's level is floored to this step (Lv 1-4 floor to tier 1) before the tier lookup
   ICON: 'assets/ui/items/food__lv{n}.png',          // 128 px item icon (itemSrc('food:lv<n>')), Art's export as-is
@@ -24922,9 +25040,8 @@ const FISH_FOOD = {
     { id: 'trophy', name: 'Trophy', below: 0.99, portions: 7 },
     { id: 'colossal', name: 'Colossal', below: 1.01, portions: 10 },
   ],
-  GULP: 10,                // portions per feed action (a Colossal is exactly one gulp); leftovers are never lost
-  FEED_CAP_XP: 500,        // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth)
-  DAY_TZ: 'America/Chicago', // the daily cap's calendar day (open question 5 in the doc; same clock as the Bond v3 doc)
+  FEED_CAP_XP: 10000,      // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth); no item-count cap (pet_food_v2)
+  DAY_TZ: 'America/Chicago', // the daily cap's calendar day (same clock as BOND_CFG.FEED.tz)
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
   FULL_BELLY: { id: 'full_belly', hp: 1 },      // Beast tree: +hp flat HP per meal per rank (dormant: rank 0); src/beasts/branch_data.js full_belly.per shows the same number
@@ -24969,11 +25086,11 @@ const FISH_FOOD = {
    Numbers: FISH_FOOD (src/fish_food_data.js). State lives on S.fishFood (an unknown top-level key survives load()); it is created lazily by st().
    Raw fish on the stringer (and processed raw portions) stay raw. Only cooked portions can be eaten or fed; feed() and eat() refuse raw with why: 'raw'.
    FOOD TIERS (Art v2, FISH_FOOD.TIERS): a food item is a portion of one TIER (its fish's Fishing level floored to the 5-level step, tierOf) and one RARITY. raw and cooked are kept book[tier][rarity] = portions.
-   Eating heals the tier's FLAT HP for that rarity (hpOf): no percentage of max HP and no per-fight cap. Feeding a beast pays Bond XP by rarity only (tier never changes it) and spends the lowest tier first.
+   Eating heals the tier's FLAT HP for that rarity (hpOf): no percentage of max HP and no per-fight cap. Feeding a beast pays Bond XP by the food's level and rarity (TIERS[].bond / BOND_CFG.FEED.XP), one item per feed, and spends the cheapest food first.
    FishFood.cook() is the hook a future Cooking skill will call (COOK table, cooking level is a placeholder and does not change yield yet). The skill and its UI are not built, so a normal session has nothing cooked, and nothing can be eaten or fed.
    No player-facing UI ships here (the placeholder Stringer screen is out of the build; Art will design it). No toasts.
    The Fishing skill (src/fishing.js) calls roll(species, { level, mode, rarity }) then catchFish(fish) for each landed fish, or catchStack(stack) for an away batch (grouped stacks).
-   Bond XP: when Tether Bond is present, feeding goes through BeastBond.feed (the 500/day cap lives there, not also here). Until then XP is kept on S.fishFood.bondXp[uid] so it can be moved over. ---------- */
+   Bond XP: when Tether Bond is present, feeding goes through BeastBond.feed (the 10,000/day cap lives there, not also here). Until then XP is kept on S.fishFood.bondXp[uid] so it can be moved over. Feeding and eating pull from the backpack, then the vault, then the cooked book. ---------- */
 const FishFood = (() => {
   const C = FISH_FOOD, R = C.RARITY;
   const has = () => typeof S !== 'undefined' && !!S;
@@ -24992,6 +25109,8 @@ const FishFood = (() => {
   function tierAt(L) { L = Math.max(1, Math.floor(+L || 1)); const q = Math.max(TLV[0], Math.floor(L / C.STEP) * C.STEP); let t = TLV[0]; for (const v of TLV) if (v <= q) t = v; return t; }
   const tierOf = (sp) => tierAt(levelOf(sp));
   const hpOf = (tier, rarity) => { const t = TIER[tier], i = C.RARITY_ORDER.indexOf(rarity); return t && i >= 0 ? t.hp[i] : 0; };
+  // Bond XP for one food item of this tier and rarity (size does not matter). From Lv 65 up the row holds the Lv 60 values already stored on the tier.
+  const bondOf = (tier, rarity) => { const i = C.RARITY_ORDER.indexOf(rarity); if (i < 0) return 0; if (typeof BOND_CFG !== 'undefined' && BOND_CFG.FEED && BOND_CFG.FEED.XP) { const keys = Object.keys(BOND_CFG.FEED.XP).map(Number).sort((a, b) => a - b); let lv = Math.max(1, Math.floor(+tier || 1)); if (BOND_CFG.FEED.holdLv && lv > BOND_CFG.FEED.holdLv) lv = BOND_CFG.FEED.holdLv; let hit = keys[0]; for (const k of keys) if (k <= lv) hit = k; const row = BOND_CFG.FEED.XP[hit]; return row ? (row[i] || 0) : 0; } const t = TIER[tier] || TIER[60] || TIER[1]; return t && t.bond ? (t.bond[i] || 0) : 0; };
   const tierName = (tier) => (TIER[tier] ? TIER[tier].name : null);
   // the icon art a tier shows: its own, else the highest one painted at or below it
   const iconLv = (tier) => { let n = null; for (const t of C.TIERS) if (t.lv <= tier && t.icon != null) n = t.icon; return n != null ? n : (C.TIERS.find((t) => t.icon != null) || {}).icon; };
@@ -25053,7 +25172,7 @@ const FishFood = (() => {
   // exact grade odds at a Fishing level: P(t < b) = b^(1/e) since t = u^e
   function odds(L) { const e = exponent(L); let prev = 0; return C.GRADES.map((g) => { const c = Math.min(1, Math.pow(Math.min(g.below, 1), 1 / e)), p = c - prev; prev = c; return { id: g.id, p, portions: g.portions }; }); }
   const expectedPortions = (L) => odds(L).reduce((a, g) => a + g.p * g.portions, 0);
-  const expected = (L, rarity, tier) => { const p = expectedPortions(L), r = R[rarity]; return { portions: p, bond: r ? p * r.bond : 0, heal: r && tier != null ? p * hpOf(tier, rarity) : 0 }; }; // heal = flat HP per catch for a given food tier
+  const expected = (L, rarity, tier) => { const p = expectedPortions(L), r = R[rarity], t = tier != null ? tier : 1; return { portions: p, bond: r ? bondOf(t, rarity) : 0, heal: r && tier != null ? p * hpOf(tier, rarity) : 0 }; }; // bond = one food item of that tier (size does not matter); heal = flat HP per catch if portions were cooked 1:1 with the size table
 
   // ---- the stringer: unlimited, raw fish only
   const nOf = (q) => Math.max(1, Math.floor(+q.n || 1)), wSumOf = (q) => (q.wSum != null ? +q.wSum : q.w * nOf(q));
@@ -25120,48 +25239,66 @@ const FishFood = (() => {
   const dayKey = (ms) => { if (bondMod() && BeastBond.dayKey) return BeastBond.dayKey(ms); try { return new Intl.DateTimeFormat('en-CA', { timeZone: C.DAY_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms == null ? Date.now() : ms)); } catch (e) { return new Date(ms == null ? Date.now() : ms).toISOString().slice(0, 10); } };
   const sweet = () => { try { return typeof BeastTree !== 'undefined' ? Math.max(0, BeastTree.rank(C.SWEET_TOOTH.id) || 0) : 0; } catch (e) { return 0; } };
   const belly = () => { try { return typeof BeastTree !== 'undefined' ? Math.max(0, BeastTree.rank(C.FULL_BELLY.id) || 0) : 0; } catch (e) { return 0; } };
-  const xpPer = (r) => (bondMod() && BeastBond.portionXp ? BeastBond.portionXp(r) : Math.round(R[r].bond * (1 + C.SWEET_TOOTH.per * sweet()) * 100) / 100);
+  const xpPer = (tier, r) => { if (r == null && (tier === 'common' || tier === 'rare' || tier === 'super')) { r = tier; tier = 1; } if (bondMod() && BeastBond.itemXp) return BeastBond.itemXp(tier, r); return bondOf(tier, r) * (1 + C.SWEET_TOOTH.per * sweet()); };
   function room(uid, now) { if (bondMod() && BeastBond.capLeft) return BeastBond.capLeft(uid, now); const f = st(); if (!f) return 0; const e = f.fed[uid], today = dayKey(now); return Math.max(0, C.FEED_CAP_XP - (e && e.day === today ? e.xp : 0)); }
   const fedToday = (uid, now) => { if (bondMod() && BeastBond.fedToday) return BeastBond.fedToday(uid, now); return C.FEED_CAP_XP - room(uid, now); };
   const owned = (uid) => typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
-  const bondXp = (uid) => { if (bondMod() && BeastBond.xpOf) return BeastBond.xpOf(uid); const f = st(); return f ? int(f.bondXp[uid]) : 0; };
+  const bondXp = (uid) => { if (bondMod() && BeastBond.xpOf) return BeastBond.xpOf(uid); const f = st(); return f ? (Number(f.bondXp[uid]) || 0) : 0; };
   function grant(f, uid, xp, now) {
     // used only when BeastBond is not present: keep a ledger so the Bond module can take it over later. Never also called when BeastBond.feed already applied the cap.
     const today = dayKey(now), e = f.fed[uid] && f.fed[uid].day === today ? f.fed[uid] : (f.fed[uid] = { day: today, xp: 0 }); e.xp += xp;
-    f.bondXp[uid] = int(f.bondXp[uid]) + xp;
+    f.bondXp[uid] = (Number(f.bondXp[uid]) || 0) + xp;
   }
+  const itemHave = (id) => { if (typeof Craft === 'undefined' || !id) return 0; try { return int(Craft.get('bag', id)) + int(Craft.get('vault', id)); } catch (e) { return 0; } };
+  const itemTake = (id, n) => { if (!(n > 0) || typeof Craft === 'undefined' || !Craft.take) return 0; const have = itemHave(id), take = Math.min(have, int(n)); if (!take) return 0; return Craft.take(id, take) ? take : 0; };
+  // cooked book + backpack + vault of one food:lvN_rarity (bag first, then vault, then the cooked book)
+  function foodHave(f, tier, r) { return itemHave(foodId(tier, r)) + bookHave(f.cooked, r, tier); }
+  function foodTake(f, tier, r, n) { n = int(n); const fromItems = itemTake(foodId(tier, r), n); return fromItems + bookTake(f.cooked, r, n - fromItems, tier); }
+  function lowestTierWith(f, r) { const ts = new Set(Object.keys(f.cooked).map(Number)); for (const t of TLV) ts.add(t); const L = [...ts].sort((a, c) => a - c); for (const t of L) if (foodHave(f, t, r) > 0) return t; return null; }
   function feed(uid, o) {
     o = o || {}; const f = st(); if (!f) return { ok: false, why: 'no-save' };
     if (isRawReq(o)) return { ok: false, why: 'raw', room: room(uid, o.now) };
     if (!owned(uid)) return { ok: false, why: 'no-beast' };
-    const r = o.rarity; if (!R[r]) return { ok: false, why: 'bad-rarity' };
-    let have = bookHave(f.cooked, r, o.tier); if (o.n != null) have = Math.min(have, int(o.n)); if (have <= 0) return { ok: false, why: 'empty' };
+    let r = o.rarity, tier = o.tier;
+    if (typeof o.id === 'string') { const m = foodOfId(o.id); if (m) { r = m.rarity; tier = m.tier; } }
+    if (!R[r]) return { ok: false, why: 'bad-rarity' };
+    if (tier == null) tier = lowestTierWith(f, r);
+    if (tier == null) return { ok: false, why: 'empty' };
+    let have = foodHave(f, tier, r); if (o.n != null) have = Math.min(have, int(o.n)); if (have <= 0) return { ok: false, why: 'empty' };
     const BB = bondMod();
     if (BB) {
-      const x = BB.feed(uid, r, have, o.now);
-      if (!x.ok) return { ok: false, why: x.why || 'cap', room: x.capLeft, spent: 0, xp: 0 };
-      bookTake(f.cooked, r, x.used, o.tier); save_();
-      const res = { ok: true, uid, rarity: r, spent: x.used, xp: x.gained, leftover: 0, room: x.capLeft }; fire('feed', res); return res;
+      const x = BB.feed(uid, { tier, rarity: r }, have, o.now);
+      if (!x.ok) return { ok: false, why: x.why || 'cap', room: x.capLeft, spent: 0, xp: 0, tier, rarity: r };
+      foodTake(f, tier, r, x.used); save_();
+      const res = { ok: true, uid, rarity: r, tier, spent: x.used, xp: x.gained, leftover: 0, room: x.capLeft }; fire('feed', res); return res;
     }
-    const rm = room(uid, o.now); if (rm <= 0) return { ok: false, why: 'cap', room: 0 };
-    const per = xpPer(r), need = Math.max(1, Math.ceil(rm / per - 1e-9)), spend = Math.min(have, C.GULP, need), xp = Math.min(rm, Math.round(spend * per * 100) / 100);
-    bookTake(f.cooked, r, spend, o.tier); grant(f, uid, xp, o.now); save_();
-    const res = { ok: true, uid, rarity: r, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
+    const rm = room(uid, o.now), per = xpPer(tier, r); if (rm <= 0) return { ok: false, why: 'cap', room: 0 };
+    if (!(per > 0)) return { ok: false, why: 'none', room: rm };
+    const spend = Math.min(have, Math.floor((rm + 1e-12) / per)); if (!(spend > 0)) return { ok: false, why: 'cap', room: rm, spent: 0, xp: 0 };
+    const xp = spend * per;
+    foodTake(f, tier, r, spend); grant(f, uid, xp, o.now); save_();
+    const res = { ok: true, uid, rarity: r, tier, spent: spend, xp, leftover: 0, room: room(uid, o.now) }; fire('feed', res); return res;
   }
-  // "Feed up to cap": gulps from the cooked food (Common first, then Rare, Super; or only o.rarity) until the daily cap or the cooked food runs out
+  // every cooked / carried food of a rarity (or all rarities), lowest Bond XP first
+  function foodPool(f, rarity, tier) {
+    const rows = [], want = rarity ? [rarity] : C.RARITY_ORDER, tiers = (tier != null ? [tier] : TLV.slice());
+    for (const r of want) for (const t of tiers) { const n = foodHave(f, t, r); if (n > 0) rows.push({ tier: t, rarity: r, n }); }
+    return rows;
+  }
+  // "Feed up to cap": cheapest food first until the daily cap or the food runs out. No item-count cap.
   function feedUpToCap(uid, o) {
     o = o || {}; if (isRawReq(o)) return { ok: false, why: 'raw', xp: 0, spent: 0, gulps: 0, room: room(uid, o.now) };
     const f = st(); if (!f) return { ok: false, why: 'no-save', xp: 0, spent: 0, gulps: 0 };
-    const BB = bondMod(), order = o.rarity ? [o.rarity] : C.RARITY_ORDER;
+    const BB = bondMod(), rows = foodPool(f, o.rarity, o.tier);
     if (BB && BB.feedToCap) {
-      const pool = emptyStacks(); for (const r of order) pool[r] = bookHave(f.cooked, r, o.tier);
+      const pool = {}; for (const r of rows) pool['food:lv' + r.tier + '_' + r.rarity] = r.n;
       const x = BB.feedToCap(uid, pool, o.now); let spent = 0;
-      for (const r of C.RARITY_ORDER) if (x.used[r]) { spent += bookTake(f.cooked, r, x.used[r], o.tier); }
+      for (const k of Object.keys(x.used || {})) { const m = foodOfId(k); if (m && x.used[k]) spent += foodTake(f, m.tier, m.rarity, x.used[k]); }
       if (spent) save_();
       return { ok: spent > 0, xp: x.gained, spent, gulps: x.actions, why: spent > 0 ? (x.capLeft <= 0 ? 'cap' : 'done') : (room(uid, o.now) <= 0 ? 'cap' : 'empty'), room: x.capLeft };
     }
     let xp = 0, spent = 0, gulps = 0, why = 'empty';
-    for (const r of order) for (let i = 0; i < 100000; i++) { const x = feed(uid, { rarity: r, tier: o.tier, now: o.now }); if (!x.ok) { if (x.why === 'cap') why = 'cap'; if (x.why === 'cap' || x.why === 'empty' || x.why === 'no-beast') break; return Object.assign({ xp, spent, gulps }, x); } xp += x.xp; spent += x.spent; gulps++; }
+    for (const r of rows) { const x = feed(uid, { rarity: r.rarity, tier: r.tier, n: r.n, now: o.now }); if (!x.ok) { if (x.why === 'cap') why = 'cap'; if (x.why === 'cap' || x.why === 'empty' || x.why === 'no-beast') break; return Object.assign({ xp, spent, gulps }, x); } xp += x.xp; spent += x.spent; gulps++; }
     return { ok: spent > 0, xp, spent, gulps, why: spent > 0 ? (room(uid, o.now) <= 0 ? 'cap' : 'done') : why, room: room(uid, o.now) };
   }
 
@@ -25193,7 +25330,7 @@ const FishFood = (() => {
     ITEMS[foodId(t, r)] = { name: nm, short: nm, emoji: '🍲', col: R[r].col, kind: 'food', cooked: true, rarity: r, tier: t }; } }
   if (typeof Craft !== 'undefined' && Craft.ITEMS) foodItems(Craft.ITEMS);
 
-  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
 /* ---------- THE JOURNAL: the numbers and labels (Art's Journal v2 + Fish Book v2 sheets, approved by Dominic 4 Dec 2026).
