@@ -1,5 +1,5 @@
 /* ---------- IDLE COOKING (Art's idle_menu_*_v2 mockups, approved by Dominic via Art, 6 Dec 2026): her fourth idle activity, through the same centre tether slot of the Lumen Circle and the same Idle Menu as idle combat / mining / fishing.
-   She cooks the raw fish of the species she queued from the Stringer, in the order she picked them, at a fire (the Ledge fireplace when she is home, else the nearest dock campfire; she walks up to it). REWARDS COME FROM THE ONE IDLE TIMER
+   She cooks the raw fish of the species she queued from the Stringer, in the order she picked them, at a fire, and it only STARTS when she is already within reach of the Ledge fireplace or a dock campfire (COOKING_CFG.FIRE; out of reach: the short toast, nothing starts, she never auto-walks). Once running it keeps paying wherever she goes, and for time away. REWARDS COME FROM THE ONE IDLE TIMER
    (IdleCombat.accrue, src/idle_combat.js), exactly like idle mining: every IDLE_CFG.TIMER.TICK_S seconds, and on return from time away (from the saved S.idle.main.at, 72 h cap), the elapsed real time is cooked in ONE batch with the same step
    the fire panel uses (Cooking.cookN): the head species first, its rarities lowest first, one cook per COOKING_CFG.TIME seconds at her Cooking level (a level-up inside a batch speeds the rest up), 1 raw fish -> 1 food in the BACKPACK, the fish's
    Fishing XP per cook. A species the Cooking level does not reach (the gate) is skipped, never cooked. It stops (and tells the timer to switch off) when the backpack has no room for the next food or no raw fish of the queue are left.
@@ -14,12 +14,11 @@ const IdleCook = (() => {
   const WS = () => CK.wsM();
   const here = () => (typeof Explore !== 'undefined' && Explore.on && Explore.here ? Explore.here() : null);
 
-  // ---- which fire: the nearest dock campfire when she is out on the map, else the Ledge fireplace
-  function pickFire() { const h = here(), L = CK.FS(); if (h && L.length) { let bi = 0, bd = Infinity; L.forEach((q, i) => { const d = Math.hypot(q.x - h[0], q.z - h[1]); if (d < bd) { bd = d; bi = i; } }); return { type: 'camp', i: bi }; } return { type: 'hearth', i: 0 }; }
+  // ---- which fire: only one she is already within reach of (Dominic 6 Dec: she has to be close to start). A dock campfire in reach, else the Ledge fireplace when she stands at it, else none
   const fireName = (f) => C.TEXT.FIRE[f && f.type === 'hearth' ? 'hearth' : 'camp'];
   const fireSpot = (f) => { const q = f && f.type === 'camp' ? CK.FS()[f.i] : null; return q ? { x: q.x, y: q.z, r: q.r } : null; };
-
-  const nearFire = (f) => { const sp = fireSpot(f), h = here(); if (!sp) return true; return !!h && Math.hypot(h[0] - sp.x, h[1] - sp.y) <= sp.r + C.FIRE.REACH_M * WS(); }; // (the fireplace: always; a campfire: within the panel's own reach)
+  function nearFire(f) { if (!f) return false; if (f.type === 'hearth') return CK.hearthNear(); const sp = fireSpot(f), h = here(); return !!(sp && h) && Math.hypot(h[0] - sp.x, h[1] - sp.y) <= sp.r + C.FIRE.REACH_M * WS(); }
+  function pickFire() { const h = here(), L = CK.FS(); if (h) { let bi = -1, bd = Infinity; L.forEach((q, i) => { const d = Math.hypot(q.x - h[0], q.z - h[1]); if (nearFire({ type: 'camp', i }) && d < bd) { bd = d; bi = i; } }); if (bi >= 0) return { type: 'camp', i: bi }; } return CK.hearthNear() ? { type: 'hearth', i: 0 } : null; }
 
   // ---- the queue and what the timer pays ----
   const queueOf = (m) => ((m && m.queue) || []).slice();
@@ -34,25 +33,18 @@ const IdleCook = (() => {
 
   // ---- start / stop ----
   function start(list) { if (!has() || typeof Craft === 'undefined') return { ok: false, why: 'noidle' }; if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(I.SLOT)) return { ok: false, why: 'port' };
-    const q = (list || []).filter((sp, i, a) => CK.speciesOf(sp) && a.indexOf(sp) === i), r = rateFor(q); if (!q.length) return { ok: false, why: 'empty' }; if (!r.ok) { if (r.why === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return { ok: false, why: r.why }; }
+    const q = (list || []).filter((sp, i, a) => CK.speciesOf(sp) && a.indexOf(sp) === i), r = rateFor(q); if (!q.length) return { ok: false, why: 'empty' }; const f = pickFire(); if (!f) { CK.tooFar(); return { ok: false, why: 'far' }; } /* (not within reach of a fire: the short toast, nothing starts) */ if (!r.ok) { if (r.why === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return { ok: false, why: r.why }; }
     CK.stop('swap'); if (typeof Fishing !== 'undefined' && Fishing.stopActive) { try { Fishing.stopActive('quiet'); } catch (e) {} } if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
-    const f = pickFire(), now = Date.now(), c = CK.st(); if (c) { c.iq = q.slice(); }
-    IdleCombat.st().main = { mode: I.MODE, kind: I.MODE, name: fireName(f), level: 0, queue: q, fire: f, anchor: null, target: null, state: nearFire(f) ? 'cooking' : 'walking', since: now, at: now, frac: 0, acc: 0, kills: 0, cooked: 0, ore: 0, xp: 0, coins: 0 };
+    const now = Date.now(), c = CK.st(); if (c) { c.iq = q.slice(); }
+    IdleCombat.st().main = { mode: I.MODE, kind: I.MODE, name: fireName(f), level: 0, queue: q, fire: f, anchor: null, target: null, state: 'cooking', since: now, at: now, frac: 0, acc: 0, kills: 0, cooked: 0, ore: 0, xp: 0, coins: 0 };
     if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(I.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(I.SLOT, I.TASK); LumenCircle.setActive(I.SLOT, true); } catch (e) {} }
-    R.walkT = 0; if (typeof save === 'function') save(); evt(); return { ok: true, queue: q, fire: f }; }
+    if (typeof save === 'function') save(); evt(); return { ok: true, queue: q, fire: f }; }
   const stopIdle = (why) => (on() ? IdleCombat.stop(why || 'stop') : false);
-  const R = { walkT: 0 };
   function stop(m, why) { if (why === 'full') { say(C.TEXT.FULL); return true; } return why === 'quiet' || why === 'empty'; }
 
-  // ---- each map frame (IdleCombat.tick routes here): she walks up to the fire and stands there; the cooking itself is paid by the timer ----
+  // ---- each map frame (IdleCombat.tick routes here): only the picture of the state. She does not walk to the fire (she had to be there to start); the cooking itself is paid by the timer, near the fire or not ----
   const setState = (m, s) => { if (m.state === s) return; m.state = s; evt(); };
-  function tick(m, dt) { R.walkT -= dt; const f = m.fire || { type: 'hearth', i: 0 }, sp = fireSpot(f), h = here(); if (!h) return setState(m, 'paused');
-    const ok = rate(m).ok;
-    if (!sp) return setState(m, ok ? 'cooking' : 'waiting'); // the Ledge fireplace: nothing to walk to
-    const ws = WS(), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd, d = Math.hypot(h[0] - sp.x, h[1] - sp.y);
-    if (nearFire(f)) return setState(m, ok ? 'cooking' : 'waiting');
-    if (G && G.goal) return setState(m, 'walking');
-    if (R.walkT > 0) return; R.walkT = I.REPATH_S; const dd = d || 1, sr = sp.r + C.FIRE.STAND_M * ws; Explore.goTo(sp.x + (h[0] - sp.x) / dd * sr, sp.y + (h[1] - sp.y) / dd * sr); setState(m, 'walking'); }
+  function tick(m) { if (!here()) return setState(m, 'paused'); setState(m, rate(m).ok ? 'cooking' : 'waiting'); }
 
   // ---- THE TIMER'S PAYOUT (called by IdleCombat.accrue for a cooking main): cook the elapsed time off the queue, in order ----
   function credit(m, ms, away, extra) { const q = queueOf(m), made = {}, lv0 = CK.level(); let n = 0, xp = 0, why = '', guard = 0; const eff = away ? I.AWAY_EFF : 1; let budget = (ms / 1000) * eff + (m.acc || 0);
