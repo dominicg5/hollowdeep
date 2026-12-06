@@ -95,9 +95,9 @@ const FishDocks = (() => {
       for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
       if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
   // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
-  function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
+  function nav(cls, h, nx, ny, REG, Cc, mask) { if (!C.ON || !ensure()) return 0; let n = 0;
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; if (mask) mask[k] = 1; n++; } }
     return n; }
   // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
   let COLS = null;
@@ -197,5 +197,7 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  // true when (x, y) is on the walk area of any dock: on a plank and NAV_PAD inside its edge (the same test that paints the walk grid), seams between parts open
+  function walkable(x, y) { if (!C.ON || !D) return false; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y); if (innerH(u, v, C.NAV_PAD) != null) return true; } return false; }
+  return { CFG: C, ensure, innerH, walkable, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();

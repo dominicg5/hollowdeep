@@ -69,7 +69,9 @@ const DockSpots = (() => {
       const o = sprite(s.id), go = !!(want && want.id === s.id), kH = sH * (go ? 1.08 : 1), kC = sC * (go ? 1.12 : 1);
       if (o) { o.halo.position.set(s.wx, s.wh, s.wy); o.core.position.set(s.wx, s.wh, s.wy); o.halo.scale.set(kH, kH, 1); o.core.scale.set(kC, kC, 1); o.halo.visible = true; o.core.visible = true; } }
     for (const o of POOL.values()) if (!seen.has(o.id)) { o.halo.visible = false; o.core.visible = false; }
-    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""></div>`).join(''); }
+    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; /* (Dominic t1133u) keyed update: a light that stays keeps its element. innerHTML wiped them all whenever any one light hid or showed (the camera rides the stairs), and a tap whose element was replaced between touch-down and touch-up never fired its click */
+      const keep = new Set(on.map((s) => s.id)); for (const e of [...el.querySelectorAll('.ds')]) if (!keep.has(e.dataset.id)) e.remove();
+      for (const s of on) if (!el.querySelector(`.ds[data-id="${s.id}"]`)) { const e = document.createElement('div'); e.className = 'ds' + (want && want.id === s.id ? ' go' : ''); e.dataset.id = s.id; e.setAttribute('role', 'button'); e.setAttribute('aria-label', ''); el.appendChild(e); } }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { const x = s.x.toFixed(1), y = s.y.toFixed(1); if (d.dataset.x !== x || d.dataset.y !== y) { d.dataset.x = x; d.dataset.y = y; d.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
   function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };

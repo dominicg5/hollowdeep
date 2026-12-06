@@ -10,11 +10,11 @@ const DOCK_SPOTS_CFG = {
       RING_LIFT: 0.06, // m above the plank lip so the follow camera sees the light; the dock depth test only hides it behind a higher deck
       SPOTS: [ // lights sit on the very edge of the planks; stand is ~1 m inside so she stays on the walk grid
         { id: 'end',     edge: [27.5, 0],     stand: [26.4, 0],     at: [30.2, 0] },      // main deck, far end
-        { id: 'endL',    edge: [27.5, -4.5],  stand: [26.4, -3.4],  at: [30.0, -5.4] },  // main deck, far-left corner
+        { id: 'endL',    edge: [27.5, -4.5],  stand: [25.6, -3.6],  at: [30.0, -5.4] },  // main deck, far-left corner (stand clear of the barrel and the lamp post: she was pushed off it, and a stand inside a collider ends the walk early)
         { id: 'endR',    edge: [27.5, 4.5],   stand: [26.4, 3.4],   at: [30.0, 5.4] },   // main deck, far-right corner
         { id: 'left',    edge: [23.0, -4.5],  stand: [23.0, -3.4],  at: [23.0, -6.6] },  // main deck, left side
         { id: 'left2',   edge: [20.0, -4.5],  stand: [20.0, -3.4],  at: [20.0, -6.6] },  // main deck, left side nearer the walk
-        { id: 'right',   edge: [19.5, 4.5],   stand: [19.5, 3.4],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs)
+        { id: 'right',   edge: [19.5, 4.5],   stand: [20.0, 3.3],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs; stand clear of the lamp post at 19.0, 3.7: it sat inside the post's collider, so a walk in from the stair stopped 3 m short)
         { id: 'lowend',  edge: [28.0, 12.3],  stand: [26.8, 12.3],  at: [30.2, 12.3] },  // lower side deck, far end
         { id: 'lowside', edge: [24.0, 15.0],  stand: [24.0, 13.9],  at: [24.0, 17.2] },  // lower side deck, outer side
       ],

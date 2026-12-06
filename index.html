@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='e7b4ac25';
+<script>window.HD_BUILD='7a7574c9';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e7b4ac25</div>
-<script src="assets/vendor/three.min.js?v=e7b4ac25"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 7a7574c9</div>
+<script src="assets/vendor/three.min.js?v=7a7574c9"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1957,6 +1957,19 @@ const FISHING_CFG = {
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
 };
 FISHING_CFG.TEXT = { lvl: FISHING_CFG.NAME + ' level {n}', lock: FISHING_CFG.NAME + ' Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: FISHING_CFG.NAME + ' Lv {n} for this lure' };
+/* ---------- SHORT_WALK_CFG (Dominic t1133u: "when selecting a nearby location to the character to walk to its inconsistently letting the character walk a few steps away"). Data only.
+   ROOT CAUSE: the walk grid is 16 map units = 2.5 m per cell (about 3 to 4 of her steps). Explore.plan() snapped a walk's start and goal to cell CENTRES, and a tap inside her own cell
+   (or one cell over) came back as a route to the cell centre: she walked off to the centre of her cell (up to 1.8 m, often the wrong way) or did not move at all. The fixes below let a
+   short route end exactly on the tapped point and start exactly where she stands. Used by src/explore.js (plan) and src/map_ui.js (the finger slop). ---------- */
+const SHORT_WALK_CFG = {
+  SAME_CELL_DIRECT: true, // a tap inside her own grid cell walks to the tapped point (a straight hop), not to the cell centre
+  START_DIRECT: true,     // a route leaves from where she stands (when the first leg is clear) instead of stepping back to her cell centre first
+  MIN_MOVE_M: 0.05,       // m: a tap this close to her feet counts as already there
+  DOCK_LOS: true,         // a pulled-taut leg that starts or ends on a dock must stay on the planks (FishDocks.walkable): no cutting the stair-mouth corner into the rail
+  DOCK_STEP_T: [0.25, 0.5, 0.75], // where along a grid step between two dock cells the planks are checked (the walk grid's A* in Explore.plan)
+  TAP_SLOP_PX: 10,        // CSS px a finger may wander and still be a tap (was 8: an iPhone fingertip often rolls more, and the tap became a camera orbit)
+  TAP_MAX_MS: 600,        // ms: a press held longer than this is not a tap (unchanged)
+};
 /* Mining and Smithing: one shared XP curve, no max level (Lv 300 is the practical ceiling).
    Numbers follow /workspace/mining_design/v7.py. Post-120 growth is LOCKED at 3% (Dominic, 2026-11-23: x1.5 tiers + 3% is "the perfect balance", about 3.5 years 120->300). */
 const Skills = (() => {
@@ -10170,8 +10183,8 @@ const CityMap = (() => {
   const exP = new Map(); let exG = null, exLP = 0;
   function exDown(e) { try { cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic */ } exP.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t0: performance.now() }); exG = exP.size === 1 ? { tap: true } : { tap: false, d: exPinch() }; clearTimeout(exLP); if (exP.size === 1) { const g0 = exG, x0 = e.offsetX, y0 = e.offsetY; exLP = setTimeout(() => { if (exG === g0 && g0.tap && exP.size === 1 && Explore.longPress && Explore.longPress(x0, y0)) g0.tap = false; }, 550); } } /* long press: deploy / open a drill on an ore node */
   function exPinch() { const p = [...exP.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; }
-  function exMove(e) { const p = exP.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; if (exP.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 8 && exG) exG.tap = false; if (exG && !exG.tap) Explore.orbit(dx, dy); } else if (exG && exG.d) { const d = exPinch(); Explore.zoom(d / Math.max(1, exG.d)); exG.d = d; } }
-  function exUp(e) { const p = exP.get(e.pointerId); exP.delete(e.pointerId); if (p && exG && exG.tap && !exP.size && performance.now() - p.t0 < 600) Explore.tap(e.offsetX, e.offsetY); if (!exP.size) exG = null; }
+  function exMove(e) { const p = exP.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; if (exP.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > SHORT_WALK_CFG.TAP_SLOP_PX && exG) exG.tap = false; if (exG && !exG.tap) Explore.orbit(dx, dy); } else if (exG && exG.d) { const d = exPinch(); Explore.zoom(d / Math.max(1, exG.d)); exG.d = d; } }
+  function exUp(e) { const p = exP.get(e.pointerId); exP.delete(e.pointerId); if (p && exG && exG.tap && !exP.size && performance.now() - p.t0 < SHORT_WALK_CFG.TAP_MAX_MS) Explore.tap(e.offsetX, e.offsetY); if (!exP.size) exG = null; }
   function onUp(e) { if (typeof Explore !== 'undefined' && Explore.on) return exUp(e); const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
     if (p && gesture && gesture.tap && ptrs.size === 0 && performance.now() - p.t0 < 600) { cam.vx = cam.vy = 0; handleTap(e.offsetX, e.offsetY); }
     if (ptrs.size === 1) gesture = { tap: false }; if (ptrs.size === 0) gesture = null; }
@@ -14455,9 +14468,9 @@ const FishDocks = (() => {
       for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
       if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
   // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
-  function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
+  function nav(cls, h, nx, ny, REG, Cc, mask) { if (!C.ON || !ensure()) return 0; let n = 0;
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; if (mask) mask[k] = 1; n++; } }
     return n; }
   // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
   let COLS = null;
@@ -14557,7 +14570,9 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  // true when (x, y) is on the walk area of any dock: on a plank and NAV_PAD inside its edge (the same test that paints the walk grid), seams between parts open
+  function walkable(x, y) { if (!C.ON || !D) return false; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y); if (innerH(u, v, C.NAV_PAD) != null) return true; } return false; }
+  return { CFG: C, ensure, innerH, walkable, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
 /* ---------- DOCK_CLOUDS_CFG (Dominic 6 Dec 2026, t1083u: "Push more rolling clouds up under the docks so it leaves it up to imagination more")
    Extra rolling clouds that rise up under and around the three fishing docks, so the long posts and the void under the planks are hidden and left to the imagination.
@@ -20243,6 +20258,7 @@ const FieldDrill = (() => {
 /* ---------- Explore: Wren on the main map at true scale - tap to run / climb there across one connected core world ---------- */
 const Explore = (() => {
   const WS = 6.35; // map units per metre, set by the doors: every house door is 11.1 units tall (HOUSE_KIT.DOOR_H) and Wren (1.62 m) stands ~13 cm under its frame -> 11.1 / 1.75; her strides cover the map ~1.6x faster than at the old 4/m
+  const SW = SHORT_WALK_CFG; // short tap-to-walk tunables (src/short_walk_data.js)
   const C = 16, REG = { X0: -11920, X1: 11920, Y0: -11920, Y1: 11920 }; // all the land: the summit (Grand Tree, Hollow rim, Colossus, the Silverseam cliff) and every lowland home out to the world's edge peaks
   const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // walkable under ~32 deg; steeper rock up to ~72 deg is climbable if the face is under ~105 m tall
   // sturdy timber-truss bridges on stone abutments across the clefts that break the summit into three (ends on solid ground, both lips)
@@ -20364,7 +20380,7 @@ const Explore = (() => {
     if (typeof Town !== 'undefined' && Town.nav) Town.nav(cls, nx, ny, REG, C); // the beginner town: flat terraces walk, its walls and buildings are solid, the cobble stairs walk
     // the Silverseam climb is a made route: its ledges walk and its rock pitches climb, however tall the cliff around it
     { const R = M3.SSR, [ax, ay] = R.a, dx = R.b[0] - ax, dy = R.b[1] - ay, L2 = dx * dx + dy * dy; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = REG.X0 + i * C, y = REG.Y0 + j * C, t = ((x - ax) * dx + (y - ay) * dy) / L2; if (t < -0.05 || t > 1.05) continue; const tc = clamp(t, 0, 1), d = Math.hypot(x - (ax + dx * tc), y - (ay + dy * tc)); if (d > R.w - 8) continue; const k = j * nx + i; cls[k] = sl[k] < SLOPE_WALK ? 1 : sl[k] < SLOPE_CLIMB ? 2 : 0; } }
-    if (typeof FishDocks !== 'undefined' && FishDocks.nav) NV.docks = FishDocks.nav(cls, h, nx, ny, REG, C); // the three fishing docks round the Hollow rim: walkway, stairs and decks walk at deck height, the bank end joins the rim's own ground
+    if (typeof FishDocks !== 'undefined' && FishDocks.nav) { NV.dockM = new Uint8Array(nx * ny); NV.docks = FishDocks.nav(cls, h, nx, ny, REG, C, NV.dockM); } // the three fishing docks round the Hollow rim: walkway, stairs and decks walk at deck height, the bank end joins the rim's own ground
     // bridge decks (and their abutments) are walkable at deck height
     for (const B0 of BRIDGES) { const B = brSpec(B0); const bw = B.dw || DW; for (let t = -12; t <= B.L + 12; t += C / 3) for (let s = -(bw / 2 - 2); s <= bw / 2 - 2; s += C / 3) { const x = B.a[0] + B.ux * t - B.uy * s, y = B.a[1] + B.uy * t + B.ux * s, i = Math.round((x - REG.X0) / C), j = Math.round((y - REG.Y0) / C); if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (t > 0 && t < B.L) { cls[k] = 3; h[k] = deckH(B, t / B.L); } else if (!cls[k]) cls[k] = 1; }
     // (Dominic t419u) a generated link taken out for having no real gap under it (a hairline crack under ~2 m) or banks ~2 m apart left its regions cut off -
@@ -20418,23 +20434,26 @@ const Explore = (() => {
     for (let R = 1; R < Math.max(nx, ny); R++) { let best = -1, bd = 1e18; for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== R || i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (!ok(k)) continue; const d = (i - i0) ** 2 + (j - j0) ** 2; if (d < bd) { bd = d; best = k; } } if (best >= 0) return best; } return -1; }
   // A* over the grid: running ground costs 1 per metre, climbing 3.5x plus height gained; diagonal moves never cut a blocked corner
   function plan(sx, sy, tx, ty) { build(); const { nx, ny, cls, h, comp, hs } = NV, s = nearest(sx, sy), sc = comp[s]; tx = clamp(tx, REG.X0, REG.X1); ty = clamp(ty, REG.Y0, REG.Y1); const g = nearest(tx, ty, sc); if (s < 0 || g < 0) return null;
+    const DM = SW.DOCK_LOS && NV.dockM && typeof FishDocks !== 'undefined' && FishDocks.walkable ? NV.dockM : null, dockStep = (n, m) => { const a = cxy(n), b = cxy(m); for (const t of SW.DOCK_STEP_T) if (!FishDocks.walkable(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; return true; };
     const snapped = Math.hypot(cxy(g)[0] - tx, cxy(g)[1] - ty) > C * 0.75, N = NV.N, gs = NV.gs || (NV.gs = new Float32Array(N)), par = NV.par || (NV.par = new Int32Array(N)), mark = NV.mark || (NV.mark = new Uint16Array(N)); const stamp = nvStamp();
     const [gx, gy] = [g % nx, (g / nx) | 0], H = (k) => { const dx = Math.abs(k % nx - gx), dy = Math.abs(((k / nx) | 0) - gy); return (dx + dy + (Math.SQRT2 - 2) * Math.min(dx, dy)) * C; };
     let hk = new Float64Array(1024), hn = new Int32Array(1024), hl = 0; const push = (f, n) => { if (hl >= hk.length) { const a = new Float64Array(hk.length * 2), b = new Int32Array(hk.length * 2); a.set(hk); b.set(hn); hk = a; hn = b; } let k = hl++; while (k > 0) { const p = (k - 1) >> 1; if (hk[p] <= f) break; hk[k] = hk[p]; hn[k] = hn[p]; k = p; } hk[k] = f; hn[k] = n; };
     const pop = () => { const n = hn[0], lf = hk[--hl], ln = hn[hl]; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = -1; if (a < hl) m = a; if (b < hl && hk[b] < hk[a]) m = b; if (m < 0 || hk[m] >= lf) break; hk[k] = hk[m]; hn[k] = hn[m]; k = m; } hk[k] = lf; hn[k] = ln; return n; };
     mark[s] = stamp; gs[s] = 0; par[s] = -1; push(H(s), s); const closed = NV.closed || (NV.closed = new Uint16Array(N)); let found = false, it = 0;
     while (hl) { const n = pop(); if (closed[n] === stamp) continue; closed[n] = stamp; it++; if (n === g) { found = true; break; } const i = n % nx, j = (n / nx) | 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue; if (DM && DM[n] && DM[m] && !dockStep(n, m)) continue; /* (t1133u) a step between two dock cells must stay on the planks: the diagonal from the stair into the deck cut the rail corner at the stair mouth */
         const dh = Math.abs(h[m] - h[n]) * hs, cl = cls[m] === 2 || cls[n] === 2; if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
     if (!found) return null; const raw = []; for (let n = g; n !== -1; n = par[n]) raw.push(n); raw.reverse();
     // string pulling on running ground (never across a climb or off a deck); climbs keep every cell so she follows the rock
     // string pulling on running ground (never across a climb); climbs keep every cell so she follows the rock; a bridge is crossed on its
     // centre line from abutment to abutment, so she never cuts a corner off the deck
-    const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5; let prevH = null; for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } const [ci, cj] = cellOf(x, y), ht = (NV.h0 || 0) + h[cj * nx + ci] * hs; if (prevH != null && Math.abs(ht - prevH) > WS * 1.85) return false; prevH = ht; } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { if (c.key === 'dockrail') continue; /* the invisible rail circles keep her on the planks; they must not break string-pull and zigzag the exit */ const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
+    const dockLos = SW.DOCK_LOS && typeof FishDocks !== 'undefined' && FishDocks.walkable; const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5, onDock = dockLos && FishDocks.deckAt(A[0], A[1]) != null && FishDocks.deckAt(B[0], B[1]) != null; let prevH = null; /* (Dominic t1133u) a leg from one dock plank to another must stay on the planks: the stair mouth is a concave corner and a pulled-taut leg cut across it into the invisible rail, where she stalled 3 m short of the fishing spot */ for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; if (onDock && !FishDocks.walkable(x, y)) return false; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } const [ci, cj] = cellOf(x, y), ht = (NV.h0 || 0) + h[cj * nx + ci] * hs; if (prevH != null && Math.abs(ht - prevH) > WS * 1.85) return false; prevH = ht; } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { if (c.key === 'dockrail') continue; /* the invisible rail circles keep her on the planks; they must not break string-pull and zigzag the exit (the dock's own walkable-area test below keeps a leg off the rail corners) */ const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
     const PC = []; { const m = colHash(), S = COLH.S, seenB = new Set(), seen = new Set(); let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; for (const k of raw) { const [x, y] = cxy(k), bi = Math.floor(x / S), bj = Math.floor(y / S); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const key = (bi + di) * 73856093 ^ (bj + dj) * 19349663; if (seenB.has(key)) continue; seenB.add(key); const a = m.get(key); if (a) for (const c of a) if (!seen.has(c)) { seen.add(c); PC.push(c); } } } for (const c of COLH.dyn) if (c.x > bx0 - S * 2 && c.x < bx1 + S * 2 && c.y > by0 - S * 2 && c.y < by1 + S * 2) PC.push(c); } /* the solid scenery along the raw route's corridor */
     const seq = []; for (let q = 0; q < raw.length; q++) { if (cls[raw[q]] !== 3) { seq.push({ p: cxy(raw[q]), c: cls[raw[q]] }); continue; } let e = q; while (e + 1 < raw.length && cls[raw[e + 1]] === 3) e++; const mid = cxy(raw[(q + e) >> 1]), ob = onBridge(mid[0], mid[1], C); if (ob) { const B = ob[0], tt = (k) => { const [x, y] = cxy(k); return (x - B.a[0]) * B.ux + (y - B.a[1]) * B.uy; }, fwd = tt(raw[e]) > tt(raw[q]), P0 = (t) => [B.a[0] + B.ux * t, B.a[1] + B.uy * t]; seq.push({ p: P0(fwd ? -10 : B.L + 10), c: 1, br: 1 }, { p: P0(fwd ? B.L + 10 : -10), c: 1, br: 2 }); } q = e; }
     const pts = [seq[0].p], kinds = [seq[0].c]; let a = 0; while (a < seq.length - 1) { let b = a + 1; if (seq[a].c !== 2 && seq[b].c !== 2 && seq[a].br !== 1) { let lim = Math.min(seq.length - 1, a + 160); while (lim > a + 1 && (seq.slice(a + 1, lim).some((q) => q.c === 2 || q.br) || !los(seq[a].p, seq[lim].p))) lim--; b = lim; } pts.push(seq[b].p); kinds.push(seq[b].c); a = b; }
-    const end = snapped ? cxy(g) : [tx, ty]; if (!snapped && pts.length > 1) pts[pts.length - 1] = end; if (Math.hypot(pts[0][0] - sx, pts[0][1] - sy) < C * 0.7 && clsAt(sx, sy)) { pts.unshift([sx, sy]); kinds.unshift(kinds[0]); } // she steps to the start cell centre first, never cutting from an off-grid spot
+    const end = snapped ? cxy(g) : [tx, ty]; if (!snapped && pts.length > 1) pts[pts.length - 1] = end; else if (!snapped && SW.SAME_CELL_DIRECT && pts.length === 1 && kinds[0] === 1) pts.push(end); /* (Dominic t1133u) a tap inside her own cell (cells are 2.5 m, a few steps) kept the one-point route to the cell CENTRE: she went there, or nowhere, never to the tap */
+    if (Math.hypot(pts[0][0] - sx, pts[0][1] - sy) < C * 0.7 && clsAt(sx, sy)) { const f0 = [sx, sy]; if (SW.START_DIRECT && pts.length > 1 && kinds[0] === 1 && los(f0, pts[1])) pts[0] = f0; else { pts.unshift(f0); kinds.unshift(kinds[0]); } } // she leaves from where she stands when the way is clear; otherwise she steps to the start cell centre first, never cutting from an off-grid spot
+    if (!snapped && raw.length === 1 && pts.length > 1 && Math.hypot(end[0] - sx, end[1] - sy) < SW.MIN_MOVE_M * WS) pts.length = 1; /* the tap is on her feet: already there */
     let len = 0, climb = 0, up = 0; for (let q = 1; q < raw.length; q++) { const [ax, ay] = cxy(raw[q - 1]), [bx, by] = cxy(raw[q]), L = Math.hypot(bx - ax, by - ay); len += L; if (cls[raw[q]] === 2) { climb += L; up += Math.abs(h[raw[q]] - h[raw[q - 1]]); } }
     const bridges = new Set(); for (const k of raw) if (cls[k] === 3) { const [x, y] = cxy(k), ob = onBridge(x, y, 4); if (ob) bridges.add(ob[0].id); }
     return { pts, kinds, raw, goal: end, snapped, len, climb, up, it, bridges: [...bridges] }; }
@@ -27332,11 +27351,11 @@ const DOCK_SPOTS_CFG = {
       RING_LIFT: 0.06, // m above the plank lip so the follow camera sees the light; the dock depth test only hides it behind a higher deck
       SPOTS: [ // lights sit on the very edge of the planks; stand is ~1 m inside so she stays on the walk grid
         { id: 'end',     edge: [27.5, 0],     stand: [26.4, 0],     at: [30.2, 0] },      // main deck, far end
-        { id: 'endL',    edge: [27.5, -4.5],  stand: [26.4, -3.4],  at: [30.0, -5.4] },  // main deck, far-left corner
+        { id: 'endL',    edge: [27.5, -4.5],  stand: [25.6, -3.6],  at: [30.0, -5.4] },  // main deck, far-left corner (stand clear of the barrel and the lamp post: she was pushed off it, and a stand inside a collider ends the walk early)
         { id: 'endR',    edge: [27.5, 4.5],   stand: [26.4, 3.4],   at: [30.0, 5.4] },   // main deck, far-right corner
         { id: 'left',    edge: [23.0, -4.5],  stand: [23.0, -3.4],  at: [23.0, -6.6] },  // main deck, left side
         { id: 'left2',   edge: [20.0, -4.5],  stand: [20.0, -3.4],  at: [20.0, -6.6] },  // main deck, left side nearer the walk
-        { id: 'right',   edge: [19.5, 4.5],   stand: [19.5, 3.4],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs)
+        { id: 'right',   edge: [19.5, 4.5],   stand: [20.0, 3.3],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs; stand clear of the lamp post at 19.0, 3.7: it sat inside the post's collider, so a walk in from the stair stopped 3 m short)
         { id: 'lowend',  edge: [28.0, 12.3],  stand: [26.8, 12.3],  at: [30.2, 12.3] },  // lower side deck, far end
         { id: 'lowside', edge: [24.0, 15.0],  stand: [24.0, 13.9],  at: [24.0, 17.2] },  // lower side deck, outer side
       ],
@@ -27439,7 +27458,9 @@ const DockSpots = (() => {
       const o = sprite(s.id), go = !!(want && want.id === s.id), kH = sH * (go ? 1.08 : 1), kC = sC * (go ? 1.12 : 1);
       if (o) { o.halo.position.set(s.wx, s.wh, s.wy); o.core.position.set(s.wx, s.wh, s.wy); o.halo.scale.set(kH, kH, 1); o.core.scale.set(kC, kC, 1); o.halo.visible = true; o.core.visible = true; } }
     for (const o of POOL.values()) if (!seen.has(o.id)) { o.halo.visible = false; o.core.visible = false; }
-    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""></div>`).join(''); }
+    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; /* (Dominic t1133u) keyed update: a light that stays keeps its element. innerHTML wiped them all whenever any one light hid or showed (the camera rides the stairs), and a tap whose element was replaced between touch-down and touch-up never fired its click */
+      const keep = new Set(on.map((s) => s.id)); for (const e of [...el.querySelectorAll('.ds')]) if (!keep.has(e.dataset.id)) e.remove();
+      for (const s of on) if (!el.querySelector(`.ds[data-id="${s.id}"]`)) { const e = document.createElement('div'); e.className = 'ds' + (want && want.id === s.id ? ' go' : ''); e.dataset.id = s.id; e.setAttribute('role', 'button'); e.setAttribute('aria-label', ''); el.appendChild(e); } }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { const x = s.x.toFixed(1), y = s.y.toFixed(1); if (d.dataset.x !== x || d.dataset.y !== y) { d.dataset.x = x; d.dataset.y = y; d.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
   function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };
