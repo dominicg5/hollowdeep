@@ -4,8 +4,9 @@
    API: list(), tap(id), here(), pending(). (Idle-fishing auto-engage on the dock is wired in after the rod-hold branch lands.) ---------- */
 const DockSpots = (() => {
   const C = DOCK_SPOTS_CFG; let L = null, sig = '', want = null, last = null; const SHOWN = new Map();
+  let lay = { ox: 0, oy: 0, vw: 0, vh: 0, t: 0 }, camSig = '', coverAt = new Map();
   const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
-#dockSpots .ds{position:absolute;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#dockSpots .ds{position:absolute;left:0;top:0;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;will-change:transform}
 #dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(${C.COL},0.45) 0%,rgba(${C.COL},0.18) 45%,rgba(${C.COL},0) 72%);box-shadow:0 0 ${Math.round(C.RING_PX[1] * 0.5)}px ${Math.round(C.RING_PX[1] * 0.2)}px rgba(${C.COL},0.35);opacity:${C.ALPHA[0]};animation:dsHalo ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
 #dockSpots .ds i+i{animation-delay:${(C.PULSE_S * 0.5).toFixed(2)}s;width:${C.RING_PX[0] + 10}px;height:${C.RING_PX[0] + 10}px;margin:-${(C.RING_PX[0] + 10) / 2}px 0 0 -${(C.RING_PX[0] + 10) / 2}px;box-shadow:0 0 10px 4px rgba(${C.COL},0.2)}
 #dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,250,1) 0%,rgba(${C.COL},0.85) 42%,rgba(${C.COL},0) 74%);box-shadow:0 0 12px 4px rgba(${C.COL},0.5),0 0 0 1px ${C.SHADE};animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
@@ -41,12 +42,19 @@ const DockSpots = (() => {
   // a ring hidden when the dock's own planks stand between the camera and it
   function covered(s) { if (!C.HIDE_BEHIND || typeof FishDocks === 'undefined' || !FishDocks.ray || typeof M3 === 'undefined' || !M3.st || !M3.st.camOv) return false; const P = M3.st.camOv.P, dx = s.wx - P.x, dy = s.wh - P.y, dz = s.wy - P.z, L = Math.hypot(dx, dy, dz) || 1;
     try { return !!FishDocks.ray(P.x, P.y, P.z, dx / L, dy / L, dz / L, L - 4); } catch (e) { return false; } }
+  // the canvas-to-layer offset is stable unless the layout changes; getBoundingClientRect every frame was forcing a layout on iPhone
+  function layout(el) { const vw = el.clientWidth, vh = el.clientHeight; if (lay.t && lay.vw === vw && lay.vh === vh && (performance.now() - lay.t) < 500) return lay;
+    const cv = document.getElementById('city3d'), cr = cv ? cv.getBoundingClientRect() : null, lr = el.getBoundingClientRect();
+    lay = { ox: cr ? cr.left - lr.left : 0, oy: cr ? cr.top - lr.top : 0, vw, vh, t: performance.now() }; return lay; }
+  function camMoved() { const P = M3.st && M3.st.camOv && M3.st.camOv.P; if (!P) return true; const k = (P.x * 2 | 0) + ',' + (P.y * 2 | 0) + ',' + (P.z * 2 | 0); if (k === camSig) return false; camSig = k; return true; }
+  if (typeof addEventListener === 'function') addEventListener('resize', () => { lay.t = 0; }, { passive: true });
   function frame() { requestAnimationFrame(frame); try { drive(); } catch (e) {} let H = null; try { H = here(); } catch (e) { H = null; }
-    const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); } return; }
-    const vw = el.clientWidth, vh = el.clientHeight, on = [], cv = document.getElementById('city3d'), cr = cv ? cv.getBoundingClientRect() : null, lr = el.getBoundingClientRect(), ox = cr ? cr.left - lr.left : 0, oy = cr ? cr.top - lr.top : 0; // (M3.project is in the map canvas's pixels; the layer may sit above / beside it: the lights were drawn that far off the planks)
-    for (const s of H.spots) { const p0 = M3.project(s.wx, s.wy, s.wh, true), p = p0 && [p0[0] + ox, p0[1] + oy]; if (!p || covered(s) || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
+    const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); coverAt.clear(); } return; }
+    const box = layout(el), vw = box.vw, vh = box.vh, ox = box.ox, oy = box.oy, moved = camMoved(), on = [];
+    for (const s of H.spots) { const p0 = M3.project(s.wx, s.wy, s.wh, true), p = p0 && [p0[0] + ox, p0[1] + oy]; if (!p || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue;
+      let hid; if (!moved && coverAt.has(s.id)) hid = coverAt.get(s.id); else { hid = covered(s); coverAt.set(s.id, hid); } if (hid) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
     const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
-    SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { d.style.left = s.x.toFixed(1) + 'px'; d.style.top = s.y.toFixed(1) + 'px'; d.classList.toggle('go', !!(want && want.id === s.id)); } } }
+    SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { const x = s.x.toFixed(1), y = s.y.toFixed(1); if (d.dataset.x !== x || d.dataset.y !== y) { d.dataset.x = x; d.dataset.y = y; d.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
   function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };
     const site = (here() || {}).site; want = { id, site };
