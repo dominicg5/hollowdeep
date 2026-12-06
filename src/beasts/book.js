@@ -1,5 +1,5 @@
 /* ---------- THE TETHER BEAST BOOK (Art's Beast book v2, Dominic approved 3 Dec 2026). The Beasts tab (in place of the Backpack tab; the Backpack stays one tap
-   away: the map's round Bag button and the Character screen's Backpack button). Pages: the cover (4 marks + the 10 chapter rows), one page per region chapter
+   away: the map's round Bag button and the Character screen's Backpack button). Pages: the cover (4 marks + the 10 chapter rows; a back button returns to the Journal home, the same brass ‹ control as the chapter and species pages), one page per region chapter
    (bookmark strip, progress pills, the grid: unseen / seen / killed / captured, bosses in a double brass frame, chapter rewards - display only for now), a species
    page (stats at its best copy's level, kills, owned, the pity meter, Bind into Beast Knots + its confirm sheet), and the beast picker for the Character screen's
    three beast slots. Data + labels: BEAST_BOOK (src/beasts/book_data.js); every rule lives in Beasts (src/beasts/beasts.js). Placeholder portraits: the creature icons.
@@ -108,7 +108,7 @@ const BeastBook = (() => {
   const best = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length ? L.reduce((a, q) => (B().level(q) > B().level(a) ? q : a), L[0]) : null; };
   // ---- pages ----
   function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.n], bosses: [t.bosses, t.nb] };
-    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span></div>`
+    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span><button class="kX" data-bk="home" aria-label="${X.back}">‹</button></div>`
       + `<div class="lab">${X.cover}</div><div class="cover">` + Bk.COVER.map((m) => { const [a, b] = of[m.of], on = a >= b && b > 0; return `<div data-cover="${m.k}">${im(art(`cover_${m.k}_${on ? 'on' : 'off'}`))}<b>${esc(m.name)}</b><i>${a}/${b}</i></div>`; }).join('') + `</div>`
       + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
         return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.n} captured</span></span>`
@@ -159,6 +159,7 @@ const BeastBook = (() => {
       + `<button class="pb${on ? ' un' : ''}" data-bk="${on ? 'uneq' : 'eq'}" data-slot="${i}" data-uid="${q.uid}">${on ? X.unequip : cur != null ? X.swap : X.equip}</button></div>`; }).join('');
     showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button class="x" data-bk="x" aria-label="${X.back}">✕</button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
   function onClick(e) { const t = e.target.closest('[data-bk]'); if (!t || t.disabled) return; const a = t.dataset.bk, id = t.dataset.id;
+    if (a === 'home') { if (typeof Journal !== 'undefined' && Journal.home) return Journal.home(); if (typeof setTab === 'function') return setTab('city'); return; }
     if (a === 'cover') return open('cover'); if (a === 'ch') return open(+t.dataset.n);
     if (a === 'sp') { if (t.dataset.st === 'unseen') { if (typeof toast === 'function') toast('Not seen yet'); return; } return detail(id); }
     if (a === 'bindq') return bindSheet(id); if (a === 'x') return close();
