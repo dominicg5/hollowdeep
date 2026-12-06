@@ -76,13 +76,15 @@ const FISHING_CFG = {
   // (Dominic 4 Dec) the cast, from the cast beat's start on the real clock (seconds; ~1 s in all): wind-up (rod tilted back over her shoulder), pause, forward whip, follow-through (overshoot), settle into the resting hold
   // (ROD_CFG.HOLD.two). POSE = the rod's target in her own frame (m; her right is -x, forward +z): at = where the grip's middle is held, aim = the butt-to-tip line. The line leaves the TIP at RELEASE_S (into the whip)
   // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
-  CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, DANGLE_PX: 16, LAG: 0.22,
-    POSE: { wind: { at: [-0.10, 0.95, 0.10], aim: [-0.10, 0.92, -0.38] }, whip: { at: [-0.06, 0.92, 0.40], aim: [-0.15, 0.38, 0.91] }, follow: { at: [-0.06, 0.80, 0.50], aim: [-0.18, -0.05, 1.0] } } },
+  CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, HANG_ROD: 0.16, LAG: 0.22, ARC_FRAC: 0.3,
+    POSE: { wind: { at: [-0.10, 0.90, 0.10], aim: [0.10, 0.92, -0.38] }, whip: { at: [-0.08, 0.88, 0.38], aim: [0.05, 0.40, 0.91] }, follow: { at: [-0.08, 0.78, 0.48], aim: [0.05, -0.02, 1.0] },
+      hook: { at: [-0.10, 0.82, 0.10], aim: [0.12, 0.96, 0.28] }, fightLo: { at: [-0.10, 0.72, 0.16], aim: [0.12, 0.80, 0.58] }, fightHi: { at: [-0.10, 0.80, 0.14], aim: [0.12, 0.95, 0.30] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
   // hook set (a sharp pull back), the reel beat the fight (fast reel, the rod bent hard, the line darting). TIP_U: the line leaves the rod's tip (a fraction of its length: 1 = the very end)
-  RIG: { TIP_U: 1, LURE_R: 2.6, SAG_PX: 22, IN_FRAC: 0.88, NEAR_M: 1.2,
+  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
+   
     SPREAD: { DIST_FRAC: 1 / 3, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
     LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
     RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04 },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m)

@@ -13,8 +13,8 @@ const FishRig = (() => {
       if (!G.last || Math.abs(a - G.last.a) >= S.MIN_DA_DEG || Math.abs(k - G.last.k) >= S.MIN_DK) { best = q; break; } best = best || q; }
     if (best && G.last && Math.abs(best.a - G.last.a) < S.MIN_DA_DEG && Math.abs(best.k - G.last.k) < S.MIN_DK) best = { a: G.last.a > 0 ? -S.ANG_DEG * 0.6 : S.ANG_DEG * 0.6, k: G.last.k }; // (the safe fallback: the other side)
     return best; }
-  const clock = () => (performance.now() - G.t0) / 1000;
-  function begin(o) { o = o || {}; const Rg = R(); G.o = { biteS: Math.max(Rg.LAND_S + 0.2, +o.biteS || 22), hookS: +o.hookS || 0.8, fightS: +o.fightS || 3, revealS: +o.revealS || 2.5 }; G.land = roll(); G.last = G.land; G.n++; G.t0 = performance.now(); G.on = true; return G.land; }
+  const clock = () => (G.hold != null ? G.hold : (performance.now() - G.t0) / 1000); // (hold(t): freeze the clock at t seconds for tests and stills; hold(null) lets it run on)
+  function begin(o) { o = o || {}; const Rg = R(); G.o = { biteS: Math.max(Rg.LAND_S + 0.2, +o.biteS || 22), hookS: +o.hookS || 0.8, fightS: +o.fightS || 3, revealS: +o.revealS || 2.5 }; G.land = roll(); G.last = G.land; G.n++; G.t0 = performance.now(); G.on = true; try { window.dispatchEvent(new CustomEvent('hd:fishrig', { detail: { phase: 'begin' } })); } catch (e) {} return G.land; }
   function end() { G.on = false; }
   function sync(part) { if (!G.on) return; const O = G.o, at = { bite: O.biteS, reel: O.biteS + O.hookS, reveal: O.biteS + O.hookS + O.fightS }[part]; if (at != null) G.t0 = performance.now() - at * 1000; }
   function now() { if (!G.on) return null; const O = G.o, Rg = R(), t = clock(), L = Rg.LAND_S, T1 = O.biteS, T2 = T1 + O.hookS, T3 = T2 + O.fightS, F = Rg.FIGHT, H = Rg.HOOK;
@@ -26,5 +26,5 @@ const FishRig = (() => {
       out.dart = (Math.sin(2 * Math.PI * F.DART_HZ * fs) * 0.75 + Math.sin(2 * Math.PI * F.DART_HZ * 2.3 * fs + 1.3) * 0.25) * Math.min(1, fs / 0.3) * (1 - 0.6 * out.fp); out.crank = F.CRANK_HZ; return out; }
     if (t < T3 + O.revealS) { out.part = 'reveal'; out.ht = O.hookS; out.ft = O.fightS; out.rt = t - T3; out.rp = 1; out.fp = 1; return out; }
     return null; }
-  return { begin, end, sync, now, active: () => G.on, CFG: R, last: () => G.last };
+  return { begin, end, sync, now, hold: (t) => { G.hold = t == null ? null : +t; if (t == null && G.on) { /* resume from the frozen time */ } },  active: () => G.on, CFG: R, last: () => G.last };
 })();
