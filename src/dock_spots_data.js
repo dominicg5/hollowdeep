@@ -38,9 +38,9 @@ const DOCK_SPOTS_CFG = {
   // Second pass (the painting, and the fishing panel covering the bottom ~29% of the game frame): farther back and higher, offset to her right, so she sits small in the lower-left third, full-length with her boots above the panel, and a wide wedge of deck shows. A 50 deg lens. yawOff stays slightly toward her left so the Heartwood trunk stays out of the right of the frame; the rod still reads diagonally up and right.
   VANTAGE: {
     ease: 0.9,
-    default: { aim: 'face', back: 8, up: 6.2, pitch: -33, yawOff: -4, side: 1.8, fov: 50, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    default: { aim: 'face', back: 6, up: 5, pitch: -26, yawOff: -4, side: 1.3, fov: 45, bobber: { fwd: 235, right: 0, layer: 'crown' } },
     sites: {
-      hollow_docks: { aim: 'face', back: 8, up: 6.2, pitch: -33, yawOff: -4, side: 1.8, fov: 50, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+      hollow_docks: { aim: 'face', back: 6, up: 5, pitch: -26, yawOff: -4, side: 1.3, fov: 45, bobber: { fwd: 235, right: 0, layer: 'crown' } },
     },
   },
   HIDE_BEHIND: true, // a ring the dock's planks would cover (the camera's ray to it hits the dock first) is hidden, so rings never show through the planks
