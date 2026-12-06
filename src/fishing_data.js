@@ -78,9 +78,16 @@ const FISHING_CFG = {
   // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
   CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, DANGLE_PX: 16, LAG: 0.22,
     POSE: { wind: { at: [-0.10, 0.95, 0.10], aim: [-0.10, 0.92, -0.38] }, whip: { at: [-0.06, 0.92, 0.40], aim: [-0.15, 0.38, 0.91] }, follow: { at: [-0.06, 0.80, 0.50], aim: [-0.18, -0.05, 1.0] } } },
-  // (Dominic 4 Dec, rod hold) the rig she fishes with: the line starts at the rod's TIP every frame (TIP_U = where on the rod, a fraction of its length: 1 = the very end, projected from the live rod in her hands),
-  // and the bobber is drawn at BOB_K x Art's paint size (its ripple ring and splash at RIPPLE_K). The rod's own hold (angle, handle on the thigh) is ROD_CFG.HOLD.two in src/rods.js
-  RIG: { TIP_U: 1, BOB_K: 0.42, RIPPLE_K: 0.6 },
+  // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out
+  // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
+  // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
+  // hook set (a sharp pull back), the reel beat the fight (fast reel, the rod bent hard, the line darting). TIP_U: the line leaves the rod's tip (a fraction of its length: 1 = the very end)
+  RIG: { TIP_U: 1, LURE_R: 2.6, SAG_PX: 22, IN_FRAC: 0.88, NEAR_M: 1.2,
+    SPREAD: { DIST_FRAC: 1 / 3, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
+    LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
+    RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04 },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m)
+    HOOK: { SET_S: 0.25, BEND: 0.24, SNAP: 1 },     // the pull back takes SET_S; the rod flexes to BEND m at the tip
+    FIGHT: { CRANK_HZ: 3.4, DART_M: 1.5, DART_HZ: 1.6, PULSE_HZ: 2.3, BEND: 0.36, BEND_PULSE: 0.1, PUMP_HZ: 0.85, LEAN: 1, NEAR_FRAC: 0.97 } },
   // (Dominic 4 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (centred, aspect kept, the rays and card scale with it; the game shows around it, dimmed by DIM),
   // and it closes itself AUTO_S seconds after the clip is on screen if she does not tap (a tap still closes it early)
   REVEAL: { SIZE: 0.5, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },

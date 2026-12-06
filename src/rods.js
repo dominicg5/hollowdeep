@@ -53,7 +53,8 @@ const ROD_CFG = {
   HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.06, 0.74, 0.24], aim: [-0.2, 0.55, 0.81], u: 0.05 }, rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
-  REEL: { url: 'assets/models/fishing_reel.glb', tris: 56300, foot: [-0.194, -0.306, -0.195], plate: 0.6, plateL: 0.072, roll: 0, seat: 0.39, mirror: true },
+  // CRANK (model units, measured on the GLB's two handle knobs, the only geometry above z 0.31): the crank bar turns about the spool axis (model z) through hub [x, y], knobs at radius r and height z, one at a0 deg; her left fist turns it (FishRig)
+  REEL: { CRANK: { hub: [0.15, -0.025], r: 0.418, z: 0.43, a0: 58, cut: 0.31 }, url: 'assets/models/fishing_reel.glb', tris: 56300, foot: [-0.194, -0.306, -0.195], plate: 0.6, plateL: 0.072, roll: 0, seat: 0.39, mirror: true },
 };
 const Rods = (() => {
   const C = ROD_CFG, H = {}; // H: the char3d helpers (bind), used while building
@@ -91,7 +92,32 @@ const Rods = (() => {
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll || 0); _q.premultiply(roll); // (a small roll about the rod so the reel shows beside the blank in the front view, pivoting on its foot)
     const foot = _v.set(mz * R.foot[2], R.foot[0], R.foot[1]).multiplyScalar(s).applyQuaternion(roll); // (rod coords of the foot: x = +-z_m, y = x_m, z = y_m, scaled, then rolled)
     m.scale.set(s, s, mz * s); m.quaternion.copy(_q); m.position.set(-foot.x, yAt(u) - foot.y, rAt(u, g) + zAt(u, g) - foot.z); m.updateMatrix(); }
-  function addReel(g) { if (!RL.geo || g.userData.reel) return; const m = new THREE.Mesh(RL.geo, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m; }
+  // the reel mesh is split once: the crank bar + its two knobs (every triangle wholly above CRANK.cut in the spool axis) become a second geometry about the hub, so the crank can turn (Rods.crank); the rest is Fal's mesh as it came
+  function splitReel() { if (RL.split) return RL.split; const Cc = C.REEL.CRANK, P = RL.geo.attributes.position, ix = RL.geo.index.array, keepB = [], keepC = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; (P.getZ(a) > Cc.cut && P.getZ(b) > Cc.cut && P.getZ(c) > Cc.cut ? keepC : keepB).push(a, b, c); }
+    const mk = (idx, sh) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) { const at = RL.geo.attributes[n]; if (!at) continue; const arr = at.array.slice(); if (sh && n === 'position') for (let i = 0; i < arr.length; i += 3) { arr[i] -= Cc.hub[0]; arr[i + 1] -= Cc.hub[1]; } g.setAttribute(n, new THREE.BufferAttribute(arr, at.itemSize)); } g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.computeBoundingSphere(); return g; };
+    return (RL.split = keepC.length > 30 ? { body: mk(keepB, false), crank: mk(keepC, true) } : { body: RL.geo, crank: null }); }
+  function addReel(g) { if (!RL.geo || g.userData.reel) return; const sp = splitReel(), m = new THREE.Mesh(sp.body, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m;
+    if (sp.crank) { const Cc = C.REEL.CRANK, pv = new THREE.Group(); pv.name = 'crank'; pv.position.set(Cc.hub[0], Cc.hub[1], 0); const cm = new THREE.Mesh(sp.crank, RL.mat); cm.userData.shared = true; cm.castShadow = true; pv.add(cm); m.add(pv); g.userData.crank = pv; } }
+  // turn the crank to angle a (rad, model z), and where the gripped knob is (rod frame, m): the knob at a0 + a on the bar's circle, mapped through the reel's placement (reelPlace: model x -> rod y, y -> z, z -> -x mirrored)
+  function crank(rod, a) { if (rod.userData.crank) rod.userData.crank.rotation.z = a; rod.userData.crankA = a; }
+  function knob(rod, a) { const R = C.REEL, Cc = R.CRANK, s = R.plateL * C.L / R.plate, g = rod.userData.rod, mz = R.mirror ? -1 : 1, ph = Cc.a0 * Math.PI / 180 + a, px = Cc.hub[0] + Math.cos(ph) * Cc.r, py = Cc.hub[1] + Math.sin(ph) * Cc.r, pz = Cc.z;
+    return new THREE.Vector3(mz * s * (pz - R.foot[2]), yAt(R.seat) + s * (px - R.foot[0]), rAt(R.seat, g) + zAt(R.seat, g) + s * (py - R.foot[1])); }
+  /* ---- the bend: a rod under load (FishRig fight). Rods.bend(rod, amt, dx, dz): the part of the rod above the collar curves by amt m at the tip toward the rod-frame direction (dx, dz) (x, z; the rod's own +y is butt -> tip): each vertex above the
+     collar moves sideways by a t^2 (a = amt / span^2, tau = height above the collar) and up by -(2/3) a^2 tau^3 (the rod does not stretch); eyes, whips, bands and the blank all follow (their vertices are baked into the rod's frame on the first bend,
+     the shared reel + crank stay). Rods.pointAt(rod, u) gives the blank's centre line at u as bent, for the line's start (the tip) ---- */
+  function bendPrep(rod) { if (rod.userData.bnd) return rod.userData.bnd; const L = [], seen = new Set(), yc = yAt(C.GRIP[1]);
+    rod.traverse((m) => { if (!m.isMesh || m.userData.shared || m === rod) return; const M = new THREE.Matrix4(); for (let q = m; q && q !== rod; q = q.parent) { q.updateMatrix(); M.premultiply(q.matrix); } const geo = m.geometry.clone(); geo.applyMatrix4(M); m.geometry = geo; seen.add(geo);
+      let ymax = -1e9; const P = geo.attributes.position; for (let i = 0; i < P.count; i++) ymax = Math.max(ymax, P.getY(i)); if (ymax > yc) L.push({ m, geo, p0: P.array.slice(), n0: geo.attributes.normal ? geo.attributes.normal.array.slice() : null }); m.userData.baked = M; });
+    // the baked meshes sit in the rod's own frame: identity local transforms (their parents may be groups with their own)
+    for (const q of L) { const m = q.m; if (m.parent !== rod) { rod.add(m); } m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix(); m.frustumCulled = false; }
+    return (rod.userData.bnd = { L, amt: 0, dx: 0, dz: 1, yc, span: yAt(1) - yc }); }
+  function bend(rod, amt, dx, dz) { const B = rod.userData.bnd; if (!B && amt < 1e-4) return; const b = bendPrep(rod); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (Math.abs(amt - b.amt) < 2e-4 && Math.abs(dx - b.dx) < 2e-3 && Math.abs(dz - b.dz) < 2e-3) return; b.amt = amt; b.dx = dx; b.dz = dz;
+    const a = amt / (b.span * b.span), yc = b.yc;
+    for (const q of b.L) { const P = q.geo.attributes.position, N = q.geo.attributes.normal, p0 = q.p0, n0 = q.n0;
+      for (let i = 0; i < P.count; i++) { const x = p0[i * 3], y = p0[i * 3 + 1], z = p0[i * 3 + 2], t = Math.max(0, y - yc), d = a * t * t, sl = 2 * a * t; P.setXYZ(i, x + dx * d, y - (2 / 3) * a * a * t * t * t, z + dz * d);
+        if (N && n0) { const nx = n0[i * 3], ny = n0[i * 3 + 1], nz = n0[i * 3 + 2], k = (nx * dx + nz * dz) * sl, X = nx, Y = ny - k, Z = nz, l2 = Math.hypot(X, Y, Z) || 1; N.setXYZ(i, X / l2, Y / l2, Z / l2); } }
+      P.needsUpdate = true; if (N) N.needsUpdate = true; } }
+  function pointAt(rod, u) { const g = rod.userData.rod, B = rod.userData.bnd, y = yAt(u), z = zAt(u, g); if (!B || !B.amt) return new THREE.Vector3(0, y, z); const a = B.amt / (B.span * B.span), t = Math.max(0, y - B.yc), d = a * t * t; return new THREE.Vector3(B.dx * d, y - (2 / 3) * a * a * t * t * t, z + B.dz * d); }
 
   /* ---- the rod ---- */
   const lin = (c) => new THREE.Color(c).convertSRGBToLinear(), srgb = (t) => { if (t) t.encoding = THREE.sRGBEncoding; return t; };
@@ -232,5 +258,5 @@ const Rods = (() => {
     rod.userData.grip = { y0, y1, top: gTop }; if (o && o.reel === false) rod.userData.noReel = true; else if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
     return rod; }
   const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
-  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace };
+  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace, crank, knob, bend, pointAt };
 })();
