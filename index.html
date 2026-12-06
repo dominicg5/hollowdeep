@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='a26653a3';
+<script>window.HD_BUILD='e1c5be16';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build a26653a3</div>
-<script src="assets/vendor/three.min.js?v=a26653a3"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build e1c5be16</div>
+<script src="assets/vendor/three.min.js?v=e1c5be16"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -14227,40 +14227,54 @@ const FishDocks = (() => {
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
   return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
-/* ---------- SKY FISH (Dominic 4 Dec 2026, t1026u: "a cool addition would be if you made a few distant flying fish jumping in and out of the clouds")
-   Ambience only: a few far-off flying fish leap out of the Hollow's cloud ocean (CreviceMist), arc over it with their wings spread and a little flutter,
-   and dive back in. Each leap breaks the cloud top with a soft cloud puff on the way out and again on the way in.
+/* ---------- SKY FISH (Dominic 4 Dec 2026, t1026u; flight pass 6 Dec, t1067u: slightly smaller, closer to her, a brief flight instead of a jump, lower to the clouds)
+   Ambience while she fishes at the Hollow: a few flying fish break the cloud ocean (CreviceMist) just off the dock, climb with a flap, glide and hover in a short
+   curve near the cloud tops, then dive back in. Each flight breaks the cloud top with a soft puff on the way out and again on the way in.
    Look: the fish are Art's approved fish (fish_catch_anim_v1 rigs: Pipwing, Lumenkite, Heartfin, Glasslance, Rimsprite), baked by
    tools/skyfish/bake_skyfish.py into one flap atlas (assets/fx/skyfish_atlas.png: a row per species, a seamless 8-frame wing beat). In game each fish is a
-   camera-facing card that turns to follow its arc (nose up on the way out, level over the top, nose down into the dive), flips to face the way it travels,
-   flutters on take-off, glides with its wings spread over the top and flutters again before the dive. Art's colours are kept (no tone mapping on the card);
-   only the night dim and a little of the scene's haze are applied, as for anything that far away.
-   Distance: every leap starts and ends at least MIN_DIST from the camera (beyond the Hollow's middle, toward the far wall), so they read as ambience,
-   never as something to tap. Leaps happen in the camera's view (mostly), staggered: every slot waits its own random gap, so they are never in sync.
+   camera-facing card that turns to follow its path (nose up on the climb, level on the glide and hover, nose down into the dive), flips to face the way it travels,
+   and flaps on the climb, during the glide, and again into the dive, with wings held open on the hover. Art's colours are kept (no tone mapping on the card);
+   only the night dim and a little of the scene's haze are applied.
+   Distance: flights start and end at least MIN_DIST from the camera, in the near cloud field in front of her (never out by the far wall or through the Lumen Tree).
+   They stay off trees, docks and terrain at every fishing site. Flights happen in the camera's view (mostly), staggered: every slot waits its own random gap.
    Cost (iPhone): POOL fish cards + PUFFS puff cards, all built once (one shared 1x1 plane, one shared atlas, one shared puff texture), no lights, no per-frame
    allocation; a frame does a little arithmetic per airborne fish / live puff and sets a few uniforms. Hidden (and the slots reset) whenever the camera is
-   not on her Explore view at the Hollow, a menu or another tab is open, or the camera is under the ground.
+   not on her Explore view at the Hollow, a menu or another tab is open, or the camera is under the ground. Scene cards only: nothing is added to #fishInput.
    Every number is in SKYFISH_CFG. Public API: SkyFish.tick({ scene, camera, sky, night, meshH }) once per frame from M3.render; .setEnabled(bool); .info();
-   .force(n) (tests / review: start n leaps now). ---------- */
+   .force(n) (tests / review: start n flights now). ---------- */
 const SKYFISH_CFG = {
   ON: true,
   POOL: 4,                 // fish cards (the hard cap on fish in the air at once)
   PUFFS: 12,               // cloud-puff cards (shared by all fish)
-  SIGHT_N: 10, SIGHT_CLEAR: 60, // a leap is only started where its apex clears the cloud hills in front of it (samples along the sight line, margin in world units)
-  PATH_CLEAR: 60,           // along its own path the arc may not sit more than this far under a mid-path cloud top (world units; leaves room for the clouds to drift during the leap)
-  GAP_S: [3.5, 9.0],       // each slot's random wait between its leaps (seconds)
+  SIGHT_N: 10, SIGHT_CLEAR: 40, // a flight is only started where its path clears the cloud hills in front of it (samples along the sight line, margin in world units)
+  PATH_CLEAR: 40,           // along its own path the fish may not sit more than this far under a mid-path cloud top (world units; leaves room for the clouds to drift)
+  GAP_S: [3.5, 9.0],       // each slot's random wait between its flights (seconds)
   FIRST_S: [0.6, 5.0],     // first wait after the view comes back
-  DUR_S: [1.9, 2.8],       // time in the air (seconds; the part above the cloud top)
-  HEIGHT: [150, 420],      // apex above the cloud top (world units; 6.35 = 1 m)
-  RUN: [520, 1100],        // horizontal distance covered per leap (world units)
-  SIZE: [150, 220],        // card width (world units): about 30-35 px on an iPhone at the far side
-  SUB: 70,                 // the arc starts and ends this far under the cloud top
-  MIN_DIST: 3700, MAX_DIST: 6400, // distance from the camera, world units: past the Hollow's middle (the cloud sea is ~4800 across; she stands ~3300 from its centre)
-  IN_VIEW: 0.85,           // share of leaps placed inside the current view
-  VIEW_MARGIN: 0.82,       // ...within this fraction of the half field of view
-  CROSS: 0.75,             // heading: within this many radians of square-on to the view line (so the arc reads side-on)
-  PIT_R: 0.86,             // leap ends stay within this fraction of the cloud sea's wall radius
-  TREE_R: 1700,            // and this far from the Lumen Tree trunk (inside its cloud keep-out the clouds sink)
+  // scale, distance, height and flight timing (t1067u)
+  SIZE: [32, 44],          // card width (world units; 6.35 = 1 m): slightly smaller on screen than the old far leaps at this nearer range
+  MIN_DIST: 1200, MAX_DIST: 3400, // distance from the camera, world units: the near-mid cloud vista, closer than the old far wall / tree band (3700-6400)
+  VISTA_SX: [0.08, 0.92],  // a flight is only started if its cruise sits in this screen fraction (so it is not hidden behind the dock lip)
+  VISTA_SY: [0.11, 0.50],  // ...the cloud field above the dock edge and below the header, on an iPhone portrait view
+  HEIGHT: [50, 90],        // cruise height above the cloud top (world units; ~8-14 m), low in the cloud layer but clear of the billows
+  DUR_S: [2.8, 4.0],       // total time in the air (seconds), long enough for a short flight to read
+  CLIMB_U: 0.20,           // 0..1: flap and climb out of the cloud
+  GLIDE_U: [0.20, 0.52],   // short glide with slower wing / fin flaps
+  HOVER_U: [0.52, 0.70],   // a brief hover and side curve before the dive
+  DIVE_U: 0.70,            // flap and dive back in
+  HOVER_HOLD: 0.65,        // how much the hover slows forward travel (0 = no slow, 1 = a stall)
+  HOVER_AMP: 8,            // hover float, world units
+  GLIDE_BOB: 3,            // gentle glide undulation, world units
+  CURVE: [18, 36],         // sideways curve amplitude, world units (sign picked per flight)
+  RUN: [80, 180],          // horizontal distance covered per flight (world units; ~13-28 m)
+  SUB: 16,                 // the path starts and ends this far under the cloud top
+  IN_VIEW: 0.90,           // share of flights placed inside the current view
+  VIEW_MARGIN: 0.78,       // ...within this fraction of the half field of view
+  CROSS: 0.70,             // heading: within this many radians of square-on to the view line (so the flight reads side-on)
+  PIT_R: 0.98,             // flight ends stay inside the cloud sea's wall (near the dock is the outer ring; 0.86 hid every close flight)
+  TREE_R: 2400,            // keep-out from the Lumen Tree trunk (world units; covers the lower crown so a path cannot fly through it)
+  SITE_TREE_R: 80,         // extra radius added to each map tree / pine near a fishing site (world units)
+  SITE_TREE_K: 3.2,        // map-tree keep-out = r * SITE_TREE_K + SITE_TREE_R
+  GROUND_CLEAR: 30,        // path must stay this far above meshH (docks, rim, terrain)
   SPECIES: [               // row in the atlas, pick weight, size factor
     { id: 'pipwing', row: 0, w: 3, s: 0.85 },
     { id: 'lumenkite', row: 1, w: 3, s: 1.0 },
@@ -14269,24 +14283,25 @@ const SKYFISH_CFG = {
     { id: 'rimsprite', row: 4, w: 2, s: 0.95 }
   ],
   ATLAS: 'assets/fx/skyfish_atlas.png', FRAMES: 8, ROWS: 5, CELL: [128, 96], TEX: [1024, 512],
-  GLIDE_FRAME: 6,          // the atlas frame with the wings spread widest (held while gliding)
-  FLAP_FPS: [18, 13],      // wing-beat frame rate on take-off / before the dive
-  GLIDE: [0.30, 0.66],     // the stretch of the arc (0..1) spent gliding
+  GLIDE_FRAME: 6,          // the atlas frame with the wings spread widest (held on the hover; mixed into the glide)
+  FLAP_FPS: [16, 8, 13],   // wing-beat frame rate on the climb / glide / dive
   SQUASH: 0.06,            // card squash with the beat
-  PITCH_MAX: 1.15,         // radians: the steepest the nose turns
-  DRAG: 0.16,              // horizontal ease: a little quicker out of the cloud than into it
-  FOG_K: 0.55,             // share of the scene haze applied (the cloud sea itself is unfogged)
-  PUFF: { SIZE: 1.25, GROW: 1.7, LIFE: 1.5, RISE: 30, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 1.0 }, // size x the fish card; wisps trail the fish briefly
+  PITCH_MAX: 0.95,         // radians: the steepest the nose turns (shallower than a jump)
+  DRAG: 0.10,              // horizontal ease: a little quicker out of the cloud than into it
+  FOG_K: 0.22,             // share of the scene haze applied (lower than the far leaps, they sit closer)
+  PUFF: { SIZE: 1.15, GROW: 1.6, LIFE: 1.3, RISE: 12, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 0.9 }, // size x the fish card; wisps trail the fish briefly
   SHOW_R: 12000,           // camera within this of the Hollow centre
-  RENDER_ORDER: 2,         // fish before the mist banks (so a nearer bank veils them); puffs after
+  RENDER_ORDER: 4,         // fish after the mist sheets (order 3) so a flight above the cloud top is not painted over by a transparent bank
   SEED: 0, T0: 0           // tests pin these
 };
 const SkyFish = (() => {
   const C = SKYFISH_CFG, TAU = Math.PI * 2;
-  let on = C.ON, built = false, root = null, plane = null, atlas = null, puffTex = null, fish = [], puffs = [], shown = false, lastT = 0, frameN = 0, under = false, leaps = 0, maxAir = 0;
+  let on = C.ON, built = false, root = null, plane = null, atlas = null, puffTex = null, fish = [], puffs = [], shown = false, lastT = 0, frameN = 0, under = false, leaps = 0, maxAir = 0, tries = 0, why = {}; const note = (k) => { why[k] = (why[k] || 0) + 1; };
+  let siteTrees = null;
   const U = { fogC: null, fogN: { value: 1e5 }, fogF: { value: 2e5 }, fogK: { value: C.FOG_K }, tint: { value: 1 }, lit: null, shade: null };
   let seed = (C.SEED >>> 0) || ((Math.random() * 4294967296) >>> 0); const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const rr = (a) => a[0] + (a[1] - a[0]) * rnd(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOut = (t) => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); }, easeIn = (t) => { t = clamp(t, 0, 1); return t * t; };
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 + (C.T0 || 0);
   const VS = `uniform vec4 uUV; uniform vec2 uSize; uniform float uRot, uFlip; varying vec2 vUv; varying float vDist;
     void main() { vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 p = position.xy * uSize; p.x *= uFlip; float c = cos(uRot), s = sin(uRot);
@@ -14320,7 +14335,7 @@ const SkyFish = (() => {
     for (let i = 0; i < C.POOL; i++) { const u = common(); u.tA = { value: atlas };
       const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_FISH, transparent: true, depthWrite: true, toneMapped: false, fog: false });
       const mesh = new THREE.Mesh(plane, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = C.RENDER_ORDER; mesh.name = 'skyFish_' + i; root.add(mesh);
-      fish.push({ mesh, u, st: 0, wait: rr(C.FIRST_S), t: 0, T: 1, sx: 0, sz: 0, ex: 0, ez: 0, y0: 0, y1: 0, top0: 0, top1: 0, H: 0, size: 100, row: 0, ph: 0, above: false, wisps: 0, id: '' }); }
+      fish.push({ mesh, u, st: 0, wait: rr(C.FIRST_S), t: 0, T: 1, sx: 0, sz: 0, ex: 0, ez: 0, y0: 0, y1: 0, top0: 0, top1: 0, H: 0, curve: 0, size: 100, row: 0, ph: 0, above: false, wisps: 0, id: '' }); }
     for (let i = 0; i < C.PUFFS; i++) { const u = common(); u.tP = { value: puffTex }; u.uOp = { value: 0 }; u.uLit = U.lit; u.uShade = U.shade; u.uUV.value.set(0, 0, 1, 1);
       const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_PUFF, transparent: true, depthWrite: false, toneMapped: false, fog: false });
       const mesh = new THREE.Mesh(plane, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 12; mesh.name = 'skyPuff_' + i; root.add(mesh);
@@ -14329,37 +14344,91 @@ const SkyFish = (() => {
   // the cloud ocean's wall radius at an angle (CreviceMist's sea sheet), and the highest visible cloud top at a point
   function wallR(x, z) { const S = CreviceMist.sheets && CreviceMist.sheets[0]; if (!S) return 0; const n = S.Rs.length, a = ((Math.atan2(z, x) + TAU) % TAU) / TAU * n, i0 = Math.floor(a) % n, i1 = (i0 + 1) % n, f = a - Math.floor(a); return S.Rs[i0] * (1 - f) + S.Rs[i1] * f; }
   function topY(x, z) { if (typeof CreviceMist.topY === 'function') { const y = CreviceMist.topY(x, z); if (y != null) return y; } const y = CreviceMist.surfaceY(x, z); return y == null ? null : y; }
-  function okSpot(x, z) { const R = wallR(x, z); if (!R || Math.hypot(x, z) > R * C.PIT_R) return false; const T = typeof W !== 'undefined' && W && W.heartwood; if (T && Math.hypot(x - T.x, z - T.y) < C.TREE_R) return false; return true; }
+  // map trees / pines near the Hollow rim or any fishing site, cached once (W.objs is large)
+  function treesNearSites() {
+    if (siteTrees) return siteTrees; siteTrees = [];
+    const sites = [];
+    if (typeof FishSites !== 'undefined' && FishSites.list) { const L = FishSites.list() || []; for (const s of L) if (s && s.x != null) sites.push({ x: s.x, z: s.z != null ? s.z : s.y, r: 220 }); }
+    if (typeof FishDocks !== 'undefined' && FishDocks.list) { const L = FishDocks.list() || []; for (const d of L) { try { const p = FishDocks.world(d, 0, 0, 0); sites.push({ x: p[0], z: p[2], r: 500 }); } catch (e) {} } }
+    const inBand = (x, z) => { const r = Math.hypot(x, z); if (r < 4200) return true; for (const s of sites) if (Math.hypot(x - s.x, z - s.z) < s.r + 80) return true; return false; };
+    if (typeof W !== 'undefined' && W && W.objs) for (const o of W.objs) {
+      if (!o || (o.type !== 'tree' && o.type !== 'pine')) continue;
+      if (!inBand(o.x, o.y)) continue;
+      siteTrees.push({ x: o.x, y: o.y, r: (o.r || 14) * C.SITE_TREE_K + C.SITE_TREE_R });
+    }
+    return siteTrees;
+  }
+  function hitTree(x, z) {
+    const T = typeof W !== 'undefined' && W && W.heartwood; if (T && Math.hypot(x - T.x, z - T.y) < C.TREE_R) return true;
+    const list = treesNearSites(); for (let i = 0; i < list.length; i++) { const o = list[i]; if (Math.hypot(x - o.x, z - o.y) < o.r) return true; }
+    return false;
+  }
+  function hitGround(x, y, z, meshH) {
+    const fn = meshH || (typeof M3 !== 'undefined' && M3 && M3.meshH); if (!fn) return false;
+    const h = fn(x, z); return h != null && y < h + C.GROUND_CLEAR;
+  }
+  function okSpot(x, z) { const R = wallR(x, z); if (!R || Math.hypot(x, z) > R * C.PIT_R) return false; if (hitTree(x, z)) return false; if (topY(x, z) == null) return false; return true; }
   function pickSpecies() { let tot = 0; for (const s of C.SPECIES) tot += s.w; let k = rnd() * tot; for (const s of C.SPECIES) { k -= s.w; if (k <= 0) return s; } return C.SPECIES[0]; }
-  // place a leap: start and end on the cloud tops, far from the camera, mostly inside the view, heading roughly square-on to the view line
-  function launch(F, cam) { const cp = cam.position, e = cam.matrixWorld.elements; let fx = -e[8], fz = -e[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+  // time u (0..1) -> path parameter p, lingering in the hover window, then a drag ease onto s (0..1 along the run)
+  function pathU(u) {
+    const h0 = C.HOVER_U[0], h1 = C.HOVER_U[1], r = Math.max(0.08, 1 - C.HOVER_HOLD);
+    const hoverSpan = (h1 - h0) * r, pHoverEnd = h0 + hoverSpan, remP = 1 - pHoverEnd, remU = Math.max(1e-6, 1 - h1);
+    let p; if (u <= h0) p = u; else if (u <= h1) p = h0 + (u - h0) / Math.max(1e-6, h1 - h0) * hoverSpan; else p = pHoverEnd + (u - h1) / remU * remP;
+    return p + C.DRAG * p * (1 - p);
+  }
+  function altAt(u, H) {
+    const c0 = C.CLIMB_U, d0 = C.DIVE_U, rise = H + C.SUB;
+    if (u <= c0) return easeOut(u / Math.max(1e-6, c0)) * rise;
+    if (u >= d0) return (1 - easeIn((u - d0) / Math.max(1e-6, 1 - d0))) * rise;
+    let alt = rise; const h0 = C.HOVER_U[0], h1 = C.HOVER_U[1];
+    if (u > h0 && u < h1) alt += C.HOVER_AMP * Math.sin(Math.PI * (u - h0) / Math.max(1e-6, h1 - h0));
+    else if (u > c0 && u < h0) alt += C.GLIDE_BOB * Math.sin(Math.PI * (u - c0) / Math.max(1e-6, h0 - c0));
+    return alt;
+  }
+  const pose = { x: 0, y: 0, z: 0, s: 0 };
+  function poseAt(sx, sz, ex, ez, y0, y1, H, curve, u) {
+    const s = pathU(u), hx = ex - sx, hz = ez - sz, len = Math.hypot(hx, hz) || 1, px = -hz / len, pz = hx / len, k = Math.sin(Math.PI * s) * curve;
+    pose.s = s; pose.x = sx + hx * s + px * k; pose.z = sz + hz * s + pz * k; pose.y = y0 + (y1 - y0) * u + altAt(u, H); return pose;
+  }
+  const ndc = { x: 0, y: 0, z: 0 };
+  function inVista(x, y, z, cam) {
+    if (!cam || typeof cam.project !== 'function') return true;
+    const q = ndc; /* project into this object if THREE.Vector3, else a temp */
+    const v = (inVista._v || (inVista._v = new THREE.Vector3()));
+    v.set(x, y, z).project(cam);
+    if (v.z < 0 || v.z > 1) return false;
+    const sx = (v.x + 1) * 0.5, sy = (1 - v.y) * 0.5;
+    return sx > C.VISTA_SX[0] && sx < C.VISTA_SX[1] && sy > C.VISTA_SY[0] && sy < C.VISTA_SY[1];
+  }
+  // place a flight: start and end on the cloud tops, close to her, mostly inside the view, heading roughly square-on, clear of trees and terrain
+  function launch(F, cam, meshH) { tries++; const cp = cam.position, e = cam.matrixWorld.elements; let fx = -e[8], fz = -e[10]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
     const halfH = Math.atan(Math.tan((cam.fov || 40) * Math.PI / 360) * (cam.aspect || 0.5));
-    for (let k = 0; k < 16; k++) { const inV = rnd() < C.IN_VIEW, a = inV ? (rnd() * 2 - 1) * halfH * C.VIEW_MARGIN : rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a), dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
-      let dHi = C.MAX_DIST; while (dHi > C.MIN_DIST && !okSpot(cp.x + dx * dHi, cp.z + dz * dHi)) dHi -= 200; if (dHi <= C.MIN_DIST) continue; // the far wall along this line
-      const d = C.MIN_DIST + (dHi - C.MIN_DIST) * (0.25 + 0.75 * rnd()), mx = cp.x + dx * d, mz = cp.z + dz * d;
+    for (let k = 0; k < 24; k++) { const inV = rnd() < C.IN_VIEW, a = inV ? (rnd() * 2 - 1) * halfH * C.VIEW_MARGIN : rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a), dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
+      let dHi = C.MAX_DIST; while (dHi > C.MIN_DIST && !okSpot(cp.x + dx * dHi, cp.z + dz * dHi)) dHi -= 80; if (dHi <= C.MIN_DIST) { note('dHi'); continue; }
+      const d = C.MIN_DIST + (dHi - C.MIN_DIST) * (0.05 + 0.70 * rnd()), mx = cp.x + dx * d, mz = cp.z + dz * d;
       const hd = Math.atan2(dz, dx) + (rnd() < 0.5 ? 1 : -1) * (Math.PI / 2 + (rnd() * 2 - 1) * C.CROSS), run = rr(C.RUN), hx = Math.cos(hd) * run * 0.5, hz = Math.sin(hd) * run * 0.5;
-      const sx = mx - hx, sz = mz - hz, ex = mx + hx, ez = mz + hz;
-      if (Math.hypot(sx - cp.x, sz - cp.z) < C.MIN_DIST || Math.hypot(ex - cp.x, ez - cp.z) < C.MIN_DIST || !okSpot(sx, sz) || !okSpot(ex, ez)) continue;
-      const t0 = topY(sx, sz), t1 = topY(ex, ez); if (t0 == null || t1 == null) continue;
-      // raise the apex so the arc itself does not tunnel through a taller bank between its start and end (the test flags anything more than 300 wu under the local top)
-      const y0 = t0 - C.SUB, y1 = t1 - C.SUB; let H = rr(C.HEIGHT);
-      for (let i = 1; i <= 8; i++) { const u = i / 9, sm = u + C.DRAG * u * (1 - u), x = sx + (ex - sx) * sm, z = sz + (ez - sz) * sm, tp = topY(x, z); if (tp == null) continue;
-        const need = (tp - C.PATH_CLEAR - (y0 + (y1 - y0) * u)) / (4 * u * (1 - u)) - C.SUB; if (need > H) H = need; }
-      if (H > C.HEIGHT[1] * 1.6) continue;
-      // the apex has to clear the cloud hills between the camera and the leap (else the whole leap hides behind a ridge and only the puffs show): raise it a little if not
-      let seen = false; const my = (t0 + t1) / 2 - C.SUB / 2;
-      for (let tries = 0; tries < 4 && !seen; tries++, H *= 1.25) { const ay = my + H; seen = true;
-        for (let i = 1; i <= C.SIGHT_N; i++) { const f = i / (C.SIGHT_N + 1), x = cp.x + (mx - cp.x) * f, z = cp.z + (mz - cp.z) * f, y = cp.y + (ay - cp.y) * f, tp = topY(x, z); if (tp != null && y < tp + C.SIGHT_CLEAR) { seen = false; break; } } }
-      if (!seen) continue;
-      const sp = pickSpecies(); F.sx = sx; F.sz = sz; F.ex = ex; F.ez = ez; F.top0 = t0; F.top1 = t1; F.y0 = t0 - C.SUB; F.y1 = t1 - C.SUB; F.H = H / 1.25; F.size = rr(C.SIZE) * sp.s; F.row = sp.row; F.id = sp.id;
-      // airtime above the cloud top is DUR_S; the arc starts SUB under it, so stretch the total to keep that
-      F.T = rr(C.DUR_S) * 1.18; F.t = 0; F.st = 1; F.ph = rnd() * C.FRAMES; F.above = false; F.wisps = 0; F.mesh.visible = true; leaps++; return true; }
+      const sx = mx - hx, sz = mz - hz, ex = mx + hx, ez = mz + hz, curve = (rnd() < 0.5 ? 1 : -1) * rr(C.CURVE);
+      if (Math.hypot(sx - cp.x, sz - cp.z) < C.MIN_DIST || Math.hypot(ex - cp.x, ez - cp.z) < C.MIN_DIST) { note('endDist'); continue; } if (!okSpot(sx, sz) || !okSpot(ex, ez)) { note('endSpot'); continue; }
+      const t0 = topY(sx, sz), t1 = topY(ex, ez); if (t0 == null || t1 == null) { note('topY'); continue; }
+      const y0 = t0 - C.SUB, y1 = t1 - C.SUB, H = rr(C.HEIGHT);
+      let clear = true, fail = 'path';
+      for (let i = 0; i <= 8 && clear; i++) { const u = i / 8, p = poseAt(sx, sz, ex, ez, y0, y1, H, curve, u);
+        if (!okSpot(p.x, p.z)) { clear = false; fail = 'pathSpot'; break; }
+        if (hitGround(p.x, p.y, p.z, meshH)) { clear = false; fail = 'ground'; break; }
+        const tp = topY(p.x, p.z); if (tp != null && p.y < tp - C.PATH_CLEAR) { clear = false; fail = 'underCloud'; break; }
+        if (tp != null && p.y > tp + C.HEIGHT[1] + C.HOVER_AMP + C.SUB) { clear = false; fail = 'tooHigh'; break; } }
+      if (!clear) { note(fail); continue; }
+      // the cruise must sit in the visible cloud field, not behind the dock lip (near troughs project over the boards)
+      const mid = poseAt(sx, sz, ex, ez, y0, y1, H, curve, (C.CLIMB_U + C.DIVE_U) * 0.5);
+      if (!inVista(mid.x, mid.y, mid.z, cam)) { note('vista'); continue; }
+      // the fish itself must sit above its own cloud top (already checked). Do not raise the flight or reject it
+      // because a sight line from the dock clips a nearer swell — that was what forced the old high jump arcs.
+      const sp = pickSpecies(); F.sx = sx; F.sz = sz; F.ex = ex; F.ez = ez; F.top0 = t0; F.top1 = t1; F.y0 = y0; F.y1 = y1; F.H = H; F.curve = curve; F.size = rr(C.SIZE) * sp.s; F.row = sp.row; F.id = sp.id;
+      F.T = rr(C.DUR_S); F.t = 0; F.st = 1; F.ph = rnd() * C.FRAMES; F.above = false; F.wisps = 0; F.mesh.visible = true; leaps++; return true; }
     return false; }
   function puffAt(x, y, z, size, life, rise, op) { let P = null; for (const q of puffs) if (!q.live) { P = q; break; } if (!P) { let o = -1; for (const q of puffs) if (q.t / q.life > o) { o = q.t / q.life; P = q; } }
     P.live = true; P.t = 0; P.life = life; P.x = x; P.y = y; P.z = z; P.s = size; P.rise = rise; P.op = op; P.mesh.visible = true; P.u.uRot.value = (rnd() - 0.5) * 0.3; P.u.uFlip.value = rnd() < 0.5 ? 1 : -1; }
-  // arc position at u (0..1): horizontal with a little drag, vertical a ballistic parabola through the two cloud tops
-  const arc = { x: 0, y: 0, z: 0, s: 0 };
-  function at(F, u) { const s = u + C.DRAG * u * (1 - u); arc.s = s; arc.x = F.sx + (F.ex - F.sx) * s; arc.z = F.sz + (F.ez - F.sz) * s; arc.y = F.y0 + (F.y1 - F.y0) * u + 4 * (F.H + C.SUB) * u * (1 - u); return arc; }
+  function at(F, u) { return poseAt(F.sx, F.sz, F.ex, F.ez, F.y0, F.y1, F.H, F.curve, u); }
   function hideAll() { for (const F of fish) { F.mesh.visible = false; F.st = 0; F.wait = rr(C.FIRST_S); } for (const P of puffs) { P.live = false; P.mesh.visible = false; } }
   function visibleNow(o) { if (!on || !C.ON || typeof CreviceMist === 'undefined' || !CreviceMist.enabled || !CreviceMist.group || !CreviceMist.group.visible) return false;
     if (typeof ui !== 'undefined' && ui && (ui.modal || (ui.tab && ui.tab !== 'city'))) return false;
@@ -14372,15 +14441,15 @@ const SkyFish = (() => {
     const vis = visibleNow(o);
     if (!vis) { if (shown) { hideAll(); if (root) root.visible = false; shown = false; } return; }
     if (!built) { try { build(o.scene); } catch (e) { console.warn('SkyFish: build failed', e); on = false; return; } }
-    if (!root.parent) o.scene.add(root);
-    if (!shown) { root.visible = true; shown = true; }
-    // shared look: haze, night dim, the cloud sea's live light colours for the puffs
-    const fg = o.scene.fog; if (fg) { U.fogC.value.copy(fg.color); U.fogN.value = fg.near; U.fogF.value = fg.far; } else if (o.sky) U.fogC.value.copy(o.sky); U.tint.value = 1 - 0.55 * (o.night || 0);
+    if (!shown) { root.visible = true; shown = true; for (const F of fish) F.wait = rr(C.FIRST_S); }
+    const sky = o.sky, night = o.night || 0; U.tint.value = 1 - 0.42 * night;
+    if (sky && sky.fogColor) U.fogC.value.copy(sky.fogColor); if (sky && sky.fogNear != null) { U.fogN.value = sky.fogNear; U.fogF.value = sky.fogFar; }
+    U.fogK.value = C.FOG_K;
     const S0 = CreviceMist.sheets[0]; if (S0) { const mu = S0.m.uniforms; U.lit.value.copy(mu.uLit.value); U.shade.value.copy(mu.uShade.value); }
     const cam = o.camera, e = cam.matrixWorld.elements, rx = e[0], ry = e[1], rz = e[2], ux = e[4], uy = e[5], uz = e[6];
     let air = 0;
     for (const F of fish) {
-      if (F.st === 0) { F.wait -= dt; if (F.wait <= 0 && !launch(F, cam)) F.wait = 0.3; if (F.st === 0) continue; }
+      if (F.st === 0) { F.wait -= dt; if (F.wait <= 0 && !launch(F, cam, o.meshH)) F.wait = 0.3; if (F.st === 0) continue; }
       F.t += dt; const u = F.t / F.T; if (u >= 1) { F.st = 0; F.mesh.visible = false; F.wait = rr(C.GAP_S); continue; }
       air++;
       const p = at(F, u), x = p.x, y = p.y, z = p.z, s = p.s, surf = F.top0 + (F.top1 - F.top0) * s;
@@ -14389,13 +14458,16 @@ const SkyFish = (() => {
       // break the cloud top: a puff and a couple of trailing wisps on the way out, a puff on the way in
       const above = y > surf; if (above !== F.above) { if (F.t > 0.05) puffAt(x, surf, z, F.size * C.PUFF.SIZE * (above ? 1 : 1.15), C.PUFF.LIFE, C.PUFF.RISE, C.PUFF.OP); F.above = above; }
       if (above && F.wisps < C.PUFF.WISPS && y - surf > F.size * (0.35 + 0.55 * F.wisps)) { puffAt(x, y - F.size * 0.25, z, F.size * C.PUFF.WISP_SIZE * (1 - 0.25 * F.wisps), C.PUFF.WISP_LIFE, C.PUFF.RISE * 0.4, C.PUFF.OP * 0.7); F.wisps++; }
-      // face the way it travels (the art faces left) and pitch with the arc
-      const sg = vx >= 0 ? 1 : -1, rot = clamp(Math.atan2(vy * sg, Math.abs(vx) + 1e-6), -C.PITCH_MAX, C.PITCH_MAX); F.u.uFlip.value = -sg; F.u.uRot.value = rot;
-      // wings: flutter out of the cloud, glide spread over the top, flutter again into the dive
-      const g0 = C.GLIDE[0], g1 = C.GLIDE[1]; let fr;
-      if (u < g0) { F.ph += dt * C.FLAP_FPS[0]; fr = Math.floor(F.ph) % C.FRAMES; if (u > g0 - 0.06) fr = C.GLIDE_FRAME; }
-      else if (u < g1) { fr = C.GLIDE_FRAME; F.ph = C.GLIDE_FRAME; }
-      else { F.ph += dt * C.FLAP_FPS[1]; fr = Math.floor(F.ph) % C.FRAMES; }
+      // face the way it travels (the art faces left) and pitch with the path; flatten the nose on the hover
+      const sg = vx >= 0 ? 1 : -1; let rot = clamp(Math.atan2(vy * sg, Math.abs(vx) + 1e-6), -C.PITCH_MAX, C.PITCH_MAX);
+      const h0 = C.HOVER_U[0], h1 = C.HOVER_U[1], hk = (u > h0 && u < h1) ? sstep(h0, h0 + 0.04, u) * (1 - sstep(h1 - 0.04, h1, u)) : 0;
+      rot = rot * (1 - 0.85 * hk); F.u.uFlip.value = -sg; F.u.uRot.value = rot;
+      // wings: flap out of the cloud, slower flaps on the glide, wings held open on the hover, flap again into the dive
+      let fr; const c0 = C.CLIMB_U, g1 = C.GLIDE_U[1], d0 = C.DIVE_U;
+      if (u < c0) { F.ph += dt * C.FLAP_FPS[0]; fr = Math.floor(F.ph) % C.FRAMES; }
+      else if (u < g1) { F.ph += dt * C.FLAP_FPS[1]; fr = Math.floor(F.ph) % C.FRAMES; if ((F.ph % C.FRAMES) > 3.2) fr = C.GLIDE_FRAME; }
+      else if (u < d0) { fr = C.GLIDE_FRAME; F.ph = C.GLIDE_FRAME; }
+      else { F.ph += dt * C.FLAP_FPS[2]; fr = Math.floor(F.ph) % C.FRAMES; }
       const beat = fr === C.GLIDE_FRAME ? 0 : Math.sin((F.ph / C.FRAMES) * TAU), sq = 1 + C.SQUASH * beat;
       const cw = C.CELL[0] / C.TEX[0], ch = C.CELL[1] / C.TEX[1]; F.u.uUV.value.set(fr * cw, 1 - (F.row + 1) * ch, cw, ch);
       F.u.uSize.value.set(F.size / sq, F.size * (C.CELL[1] / C.CELL[0]) * sq);
@@ -14405,7 +14477,7 @@ const SkyFish = (() => {
       const gr = 1 - Math.pow(1 - k, 2.2), sc = P.s * (0.45 + (C.PUFF.GROW - 0.45) * gr); P.mesh.position.set(P.x, P.y + P.rise * gr + sc * 0.30, P.z);
       P.u.uSize.value.set(sc, sc * 0.78); P.u.uOp.value = P.op * sstep(0, 0.07, k) * (1 - sstep(0.35, 1, k)); }
   }
-  const info = () => ({ built, on: on && C.ON, shown, pool: fish.length, puffs: puffs.length, air: fish.filter((F) => F.st === 1).length, live: puffs.filter((P) => P.live).length, leaps, maxAir, species: fish.filter((F) => F.st === 1).map((F) => F.id) });
+  const info = () => ({ built, on: on && C.ON, shown, pool: fish.length, puffs: puffs.length, air: fish.filter((F) => F.st === 1).length, live: puffs.filter((P) => P.live).length, leaps, tries, why: Object.assign({}, why), maxAir, species: fish.filter((F) => F.st === 1).map((F) => F.id) });
   function force(n) { let k = 0; for (const F of fish) { if (k >= (n || 1)) break; if (F.st === 0) { F.wait = 0.001 + k * 0.6; k++; } } return k; }
   return { tick, info, force, CFG: C, setEnabled: (b) => { on = !!b; if (!on) { hideAll(); if (root) root.visible = false; shown = false; } }, get enabled() { return on && C.ON; }, get group() { return root; } };
 })();
