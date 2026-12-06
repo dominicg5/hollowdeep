@@ -142,7 +142,7 @@ const FishingUI = (() => {
     if (!s) { setInput(false); if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } if (!(typeof FishRig !== 'undefined' && FishRig.active())) stopRaf(); return; }
     const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade, strN()].join('|');
     if (sig !== U.sig) { const ph0 = U.ph; U.sig = sig; U.ph = s.run ? s.a.phase : ''; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); if (ph0 !== U.ph) hudRefresh(); }
-    setInput(!!s.run); live(s); if (s.run) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } }
+    setInput(!!s.run); live(s); if (s.run || (typeof FishRig !== 'undefined' && FishRig.active())) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } } /* (the idle fishing path runs FishRig with no active session: the rig keeps painting) */
   function callout(s) { const ph = s.run ? s.a.phase : null; U.call.className = ''; if (ph === 'bite') { U.call.textContent = T.callBite; U.call.className = 'on hot'; } else if (ph === 'reel') { U.call.textContent = T.callReel; U.call.className = 'on'; } }
   function live(s) { const now = U.bar.querySelector('.now'); if (!s.run) { if (now) now.textContent = ''; return; } const B = Fishing.beats(Fishing.rod().speed || 1), b = B.find((q) => q.id === s.a.phase), i = U.bar.querySelector('.beats b.on i');
     if (b && i) i.style.width = Math.round(Math.max(0, Math.min(1, (s.a.t - b.at) / Math.max(0.001, b.s))) * 100) + '%'; if (now) now.textContent = nowTxt(s.a.phase, B, s.a.t); }
@@ -150,7 +150,7 @@ const FishingUI = (() => {
   const stopRaf = () => { if (U.raf) cancelAnimationFrame(U.raf); U.raf = 0; };
   // one loop while a catch's rig is live (active fishing, or the idle path via FishRig): the rod's bend every frame, and the line + lure paint
   function frame() { U.raf = 0; const s = playOk() ? state() : null, N = typeof FishRig !== 'undefined' ? FishRig.now() : null; if ((!s || !s.run) && !N && !(U.bamt > 1e-4)) { rigTick(null); return tick(); }
-    if (s && s.run) live(s); try { rigTick(N); } catch (e) {} try { const ps = s && s.run ? s : N ? ((w) => (w ? { site: w.site, dock: w.dock, run: false } : null))(Fishing.where()) : null; if (ps && playOk()) paint(ps, N); else U.paint.querySelector('#fpG').innerHTML = ''; } catch (e) {} U.raf = requestAnimationFrame(frame); }
+    if (s && s.run) live(s); try { rigTick(N); } catch (e) {} try { const ps = s && s.run ? s : N ? ((w) => (w ? { site: w.site, dock: w.dock, run: false } : null))(Fishing.where()) : null; if (ps && playOk()) paint(ps, N); else { U.why = 'noPs'; U.paint.querySelector('#fpG').innerHTML = ''; } } catch (e) { U.err = String(e && e.stack || e); } U.raf = requestAnimationFrame(frame); }
   window.addEventListener('hd:fishrig', () => startRaf());
 
   // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
@@ -223,7 +223,7 @@ const FishingUI = (() => {
   const P = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
   // the line from the rod's tip to the lure: slack (retrieve, cast) sags under its own weight, taut (hook, fight) is nearly straight with a slight bow that follows the darts
   const lineD = (T, Lp, slack, bow) => { const mx = (T[0] + Lp[0]) / 2 + (bow || 0), my = (T[1] + Lp[1]) / 2 + C.RIG.SAG_PX * slack; return `M${P(T)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${P(Lp)}`; };
-  function paint(s, N) { const g = U.paint.querySelector('#fpG'); if (!N || N.part === 'reveal') { g.innerHTML = ''; return; } const A = anchors(s, N); if (!A) { g.innerHTML = ''; return; }
+  function paint(s, N) { const g = U.paint.querySelector('#fpG'); if (!N || N.part === 'reveal') { g.innerHTML = ''; return; } const A = anchors(s, N); if (!A) { U.why = 'noAnchors'; g.innerHTML = ''; return; }
     const T = A.tip, Lp = A.lure, now = performance.now() / 1000; let svg = '';
     if (N.part === 'cast') { const ang = Math.atan2(Lp[0] - T[0], -(Lp[1] - T[1])) * 180 / Math.PI * 0; svg = line(lineD(T, Lp, A.slack, 0)) + lureSvg(Lp[0], Lp[1], ang) + (!A.air && N.fl >= 1 ? ripple(Lp[0], Lp[1], 2, 0.9 * (1 - _cl((N.ct - C.CAST.RELEASE_S - C.CAST.FLY_S) / 0.5, 0, 1))) : ''); }
     else if (N.part === 'retrieve') { svg = line(lineD(T, Lp, A.slack, 0), 1.4) + ripple(Lp[0], Lp[1], 1, 0.55) + lureSvg(Lp[0], Lp[1], 0); }

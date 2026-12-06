@@ -77,7 +77,7 @@ const FISHING_CFG = {
   // (ROD_CFG.HOLD.two). POSE = the rod's target in her own frame (m; her right is -x, forward +z): at = where the grip's middle is held, aim = the butt-to-tip line. The line leaves the TIP at RELEASE_S (into the whip)
   // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
   CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, HANG_ROD: 0.16, LAG: 0.22, ARC_FRAC: 0.3,
-    POSE: { wind: { at: [-0.10, 0.90, 0.10], aim: [0.10, 0.92, -0.38] }, whip: { at: [-0.08, 0.88, 0.38], aim: [0.05, 0.40, 0.91] }, follow: { at: [-0.08, 0.78, 0.48], aim: [0.05, -0.02, 1.0] },
+    POSE: { wind: { at: [-0.10, 0.90, 0.10], aim: [0.10, 0.80, -0.62] }, whip: { at: [-0.08, 0.88, 0.38], aim: [0.05, 0.40, 0.91] }, follow: { at: [-0.08, 0.78, 0.48], aim: [0.05, -0.02, 1.0] },
       hook: { at: [-0.10, 0.82, 0.10], aim: [0.12, 0.96, 0.28] }, fightLo: { at: [-0.10, 0.72, 0.16], aim: [0.12, 0.80, 0.58] }, fightHi: { at: [-0.10, 0.80, 0.14], aim: [0.12, 0.95, 0.30] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the

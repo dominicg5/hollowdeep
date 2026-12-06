@@ -9,7 +9,7 @@ const FISHING_UI = {
   STATE_COL: '#2a6f86',                             // the Fishing state (running line, badge disc)
   // the beat track: drawn widths (px) of cast / wait / bite / reel / catch. Not to scale: the wait is long and the short beats stay readable
   BEAT_W: { cast: 14, wait: 150, bite: 14, reel: 26, reveal: 22 },
-  BEAT_LAB: { cast: 'Cast', wait: 'Wait', bite: 'Bite', reel: 'Reel', reveal: 'Catch' },
+  BEAT_LAB: { cast: 'Cast', wait: 'Retrieve', bite: 'Bite', reel: 'Reel', reveal: 'Catch' },
   // line + bobber (screen px, from Art's paint-over): the hand is HAND_M metres up from her feet; the bobber lands CAST_IN_M inside the opening's near edge on the cloud deck SEA_DZ x the site depth down (map3d fishClouds), or off a Hollow dock at (u, v) = (DOCK_U, DOCK_V) m in the dock's frame on the top of the Hollow's DOCK_LAYER cloud layer (CreviceMist.band()): fitted so the bobber lands where Art painted it in the dock shot
   HAND_M: 1.25, CAST_IN_M: 4, SEA_DZ: 0.10, DOCK_U: 212, DOCK_V: -82, DOCK_LAYER: 'crown', ARC_PX: 60, REEL_IN: 0.55, BOB_HZ: 0.5, BOB_PX: 1.6,
   BITE_SINK: 7, BANG_UP: 44, REEL_MARK: [22, -32], XP_AT: [-60, -66],
@@ -18,7 +18,7 @@ const FISHING_UI = {
   PICKER_H: 478,
   TEXT: {
     title: 'Fishing · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
-    now: { cast: 'Casting…', wait: 'Waiting · {s} s', bite: 'Bite!', reel: 'Reeling · {s} s', reveal: 'Catch!' },
+    now: { cast: 'Casting…', wait: 'Retrieving · {s} s', bite: 'Bite!', reel: 'Reeling · {s} s', reveal: 'Catch!' },
     callBite: 'Bite!', callReel: 'Reeling in…',
     stop: 'Stop', cast: 'Cast', spot: 'Spot', stringer: 'Stringer {n}',
     toast: '{fish} · {w} lb · {grade} → Stringer', xp: '+{n} XP',
