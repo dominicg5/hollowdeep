@@ -1,7 +1,7 @@
 /* ---------- FishGear: the Fishing Stringer and the Reel as items (numbers / ids / words: FISH_GEAR, src/fish_gear_data.js; Dominic 4 Dec, t1051u).
    - Stringer: one per save, a backpack item (Craft.ITEMS['fish:stringer']); tapping it in the backpack offers Open, which opens the Stringer menu (src/stringer_menu.js).
    - Reel: ONE shared reel for every rod (Craft.ITEMS['tool:reel']). The rod stays in Tool 1; the Reel equips into Tool 2 (Equip.equipReel) while a rod is held, completing the set.
-     S.reel = true while it is equipped. The rod model on her shows its reel only then (char3d). With a rod and no reel she fishes at the bare Twig x1.00 (Fishing.rod()).
+     S.reel = true while it is equipped. The rod model on her shows its reel only then (char3d). She needs both the rod and the Reel equipped to fish (Fishing.canCast).
    - ensure(): the one-time grant (S.fishGearV): everyone gets a Stringer; anyone who owns a rod (backpack, vault or in hand) gets one Reel, and a rod already in hand keeps its set up
      (the Reel goes into Tool 2) so nothing changes for a save that was fishing. It also runs whenever a rod is gained (a purchase, the anvil, a grant), so a new rod owner has a Reel.
    API: ensure(), reelOwned(), stringerOwned(), id.stringer / id.reel. ---------- */

@@ -57,15 +57,15 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
     const X = loc(dir(w, new V(1, 0, 0))), Y = loc(dir(w, new V(0, 1, 0))), Z = loc(dir(w, new V(0, 0, 1))), hR = by.handR.getWorldPosition(new V()), hL = by.handL.getWorldPosition(new V()), right = loc(hR.clone().sub(hL)).normalize();
     const reel = w.userData.reel, U = w.userData.rod, gm = reel.geometry, fp = new V(-0.194, -0.306, -0.195).applyMatrix4(reel.matrix), hd = new V(0, 0, 1).transformDirection(reel.matrix), fw = new V(1, 0, 0).transformDirection(reel.matrix), up = new V(0, 1, 0).transformDirection(reel.matrix);
     const hp = new V().setFromMatrixPosition(w.matrixWorld), tip = new V(0, w.userData.L * 0.6, 0).applyMatrix4(w.matrixWorld);
-    return { rod: U, right: [X.dot(right), Y.y, Z.y], handle: hd.toArray(), fwd: fw.toArray(), upv: up.toArray(), foot: fp.toArray(), seatY: Rods.yAt(Rods.CFG.REEL.seat), seatR: Rods.rAt(Rods.CFG.REEL.seat), tris: gm.index.count / 3, verts: gm.attributes.position.count, shared: reel.userData.shared, ctris: (() => { let n = 0; if (w.userData.crank) w.userData.crank.traverse((o) => { if (o.geometry && o.geometry.index) n += o.geometry.index.count / 3; }); return n; })(), vis: w.visible && reel.visible, det: reel.matrix.determinant(), reelH: new THREE.Box3().setFromBufferAttribute(gm.attributes.position).getSize(new V()).y * reel.scale.y, gripD: 2 * Rods.CFG.R_GRIP, tipUp: tip.y - hp.y, tipFwd: loc(tip.clone().sub(hp)).z, reelS: reel.scale.y, two: c._rodT && c._rodT.ok, tdev: c._rodT && c._rodT.dev, ...(() => { const a = new V(0, 0, 0).applyMatrix4(w.matrixWorld), d = new V(0, 1, 0).transformDirection(w.matrixWorld), ax = (h) => { const v = h.clone().sub(a), t = v.dot(d); return [v.sub(d.clone().multiplyScalar(t)).length(), t]; }, k = c.root.getWorldScale(new V()).x, [dR, tR] = ax(hR), [dL, tL] = ax(hL); return { dR: dR / k, dL: dL / k, hu: (tR - tL) / k }; })() }; });
+    return { rod: U, right: [X.dot(right), Y.y, Z.y], handle: hd.toArray(), fwd: fw.toArray(), upv: up.toArray(), foot: fp.toArray(), seatY: Rods.yAt(Rods.CFG.REEL.seat), seatR: Rods.rAt(Rods.CFG.REEL.seat), tris: gm.index.count / 3, verts: gm.attributes.position.count, shared: reel.userData.shared, ctris: (() => { let n = 0; if (w.userData.crank) w.userData.crank.traverse((o) => { if (o.geometry && o.geometry.index) n += o.geometry.index.count / 3; }); return n; })(), vis: w.visible && reel.visible, det: reel.matrix.determinant(), reelH: new THREE.Box3().setFromBufferAttribute(gm.attributes.position).getSize(new V()).y * reel.scale.y, gripD: 2 * Rods.CFG.R_GRIP, tipUp: tip.y - hp.y, tipFwd: loc(tip.clone().sub(hp)).z, tipBack: -loc(tip.clone().sub(hp)).z, leftY: c.root.worldToLocal(hL.clone()).y, carry: !!(c._rodT && c._rodT.carry), one: !!(c._rodT && c._rodT.one), reelS: reel.scale.y, two: c._rodT && c._rodT.ok, tdev: c._rodT && c._rodT.dev, ...(() => { const a = new V(0, 0, 0).applyMatrix4(w.matrixWorld), d = new V(0, 1, 0).transformDirection(w.matrixWorld), ax = (h) => { const v = h.clone().sub(a), t = v.dot(d); return [v.sub(d.clone().multiplyScalar(t)).length(), t]; }, k = c.root.getWorldScale(new V()).x, [dR, tR] = ax(hR), [dL, tL] = ax(hL); return { dR: dR / k, dL: dL / k, hu: (tR - tL) / k }; })() }; });
   const P1 = await pose();
-  ok(P1.rod === 'twig' && P1.right[0] > 0.2, 'the rod\'s +x points to her RIGHT in the world (so the mirrored reel\'s handle, on -x, is on her LEFT): ' + P1.right[0].toFixed(2));
-  ok(P1.right[2] > 0.5, 'the eyes and the reel sit on top of the blank (the rod\'s +z faces up): ' + P1.right[2].toFixed(2));
-  ok(P1.tipUp > 0.15 && P1.tipFwd > 0.1, 'the rod is held with the tip up and forward (up ' + P1.tipUp.toFixed(2) + ', forward ' + P1.tipFwd.toFixed(2) + ')');
+  ok(P1.rod === 'twig' && P1.right[2] > 0.5, 'the eyes and the reel sit on top of the blank during the shoulder carry (the rod\'s +z faces up): ' + P1.right[2].toFixed(2));
+  ok(P1.carry && P1.one && P1.tipUp > 0.15 && P1.tipBack > 0.15, 'standing, she carries the rod over her right shoulder like the pickaxe (tip up ' + P1.tipUp.toFixed(2) + ', back ' + P1.tipBack.toFixed(2) + ', carry ' + !!P1.carry + ')');
   ok(P1.handle[0] < -0.9 && Math.abs(P1.fwd[1] - 1) < 1e-6 && P1.upv[2] > 0.9 && P1.det < 0, 'the reel on the rod, mirrored for her left hand: its handle on the rod\'s left (-x), its front toward the tip (+y), its top up (+z), a mirror transform (det < 0) ' + JSON.stringify([P1.handle, P1.fwd, P1.upv].map((v) => v.map((n) => +n.toFixed(2)))));
   ok(Math.abs(P1.foot[0]) < 0.006 && Math.abs(P1.foot[1] - P1.seatY) < 0.006 && Math.abs(P1.foot[2] - P1.seatR) < 0.006, 'the reel rests on its foot on the reel seat (foot ' + P1.foot.map((n) => n.toFixed(3)) + ' vs seat y ' + P1.seatY.toFixed(3) + ' r ' + P1.seatR.toFixed(3) + ')');
   ok(Math.abs(P1.reelS - 0.072 * 1.43 / 0.6) < 1e-9 && P1.reelH > 0.12 && P1.reelH < 0.18, 'the reel, a little smaller for the slim v6 rod (plates 0.072 L, scale ' + P1.reelS.toFixed(4) + ', ' + P1.reelH.toFixed(3) + ' m tall, ' + (P1.reelH / P1.gripD).toFixed(2) + 'x the grip)');
-  ok(P1.tdev && P1.tdev[0] < 12 && P1.tdev[1] < 12 && P1.dR < 0.17 && P1.dL < 0.17 && Math.abs(P1.hu) > 0.08, 'she holds the rod with both hands: the right fist on the grip, the left on the fore-grip (wrist bone to rod axis, palm + grip radius ' + [P1.dR, P1.dL].map((n) => n.toFixed(3)) + ' m, ' + P1.hu.toFixed(2) + ' m apart along it)');
+  ok(P1.tdev && P1.tdev[0] < 12 && P1.dR < 0.17, 'her right fist is on the grip (wrist bone to rod axis, palm + grip radius ' + P1.dR.toFixed(3) + ' m, tdev ' + (P1.tdev && P1.tdev[0] != null ? P1.tdev[0].toFixed(1) : '?') + ')');
+  ok(P1.dL > 0.20 && P1.leftY < 0.85, 'her left arm is off the rod, relaxed at her side (wrist to rod ' + P1.dL.toFixed(3) + ' m, left hand y ' + P1.leftY.toFixed(2) + ')');
   ok(P1.tris + P1.ctris === 56300 && P1.ctris > 500 && P1.shared === true && P1.vis, 'the reel is the GLB as it came, split into the body + the turning crank (rod hold): ' + P1.tris + ' + ' + P1.ctris + ' tris');
   // ---- every grade builds + shares one reel geometry and material
   const SH = await p.evaluate((ORDER) => { const geo = new Set(), mat = new Set(), tex = new Set(), bad = []; for (const g of ORDER) { const r = Rods.make(g); if (!r.userData.reel) bad.push(g); else { geo.add(r.userData.reel.geometry.uuid); mat.add(r.userData.reel.material.uuid); } let tri = 0; r.traverse((o) => { if (o.isMesh && o !== r.userData.reel && o.geometry) tri += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); if (tri < 500 || tri > 40000) bad.push(g + ':' + tri); } return { geo: geo.size, mat: mat.size, bad, st: Rods.stats() }; }, ORDER);
@@ -73,7 +73,7 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   // ---- each grade in her hand, equip chain
   const GR = []; for (const g of ORDER) { await p.evaluate((g) => { Equip.equipRod(g); }, g); GR.push([g, await held(g)]); }
   ok(GR.every((x) => x[1]), 'all nine rods build in her hand with the reel when equipped: ' + GR.map((x) => x[0] + (x[1] ? '+' : '-')).join(' '));
-  const P2 = await pose(); ok(P2.rod === 'onyx' && P2.right[0] > 0.2 && P2.right[2] > 0.5, 'Ember Onyx: rod +x to her right (reel handle on her left), reel on top (' + P2.right.map((n) => n.toFixed(2)) + ')');
+  const P2 = await pose(); ok(P2.rod === 'onyx' && P2.carry && P2.right[2] > 0.5 && P2.tipBack > 0.15, 'Ember Onyx: still the shoulder carry, reel on top, tip up and back (' + P2.right.map((n) => n.toFixed(2)) + ', back ' + (P2.tipBack && P2.tipBack.toFixed(2)) + ')');
   // swords and the rod share the hands
   const E2 = await p.evaluate(() => { Craft.add('bag', 'tool:sword_bronze', 1); window.__toasts.length = 0; const a = Equip.equipSword('bronze', 'L'); const s = Equip.state(); const o = { a, t1: s.t1 && s.t1.kind, t2: s.t2 && s.t2.kind, rod: S.rod || null, L: S.swordL || null, t: window.__toasts.slice(), opt: (Equip.options ? Equip.options('t2') : []).filter((x) => x.kind === 'sword').map((x) => x.block) };
     const b = Equip.equipSword('bronze', 'R'); const s2 = Equip.state(); o.b = b; o.t1b = s2.t1 && s2.t1.kind; o.rodb = S.rod || null; return o; });
@@ -84,8 +84,59 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   const E4 = await p.evaluate(() => { Equip.unequipPick(); Equip.equipRod('gold'); const u = Equip.unequipSlot('t1'); const a = [(Equip.state().t1 || {}).kind, S.rod || null, Craft.rodOwned('gold')]; Equip.equipRod('steel'); Craft.take('tool:rod_steel', 1); const b = [(Equip.state().t1 || {}).kind, S.rod || null]; return { u, a, b }; });
   ok(E4.u && E4.a[0] !== 'rod' && !E4.a[1] && E4.a[2] && E4.b[0] !== 'rod' && !E4.b[1], 'unequip from the slot works; a rod you no longer own is cleared from the hand: ' + JSON.stringify(E4));
   { const o = await p.evaluate(() => { Craft.take('tool:rod_mithril', 1); return [Equip.equipRod('mithril'), Craft.rodOwned('mithril')]; }); ok(o[1] === false && o[0] === false, 'a rod you do not own is not equipped'); }
+  await p.evaluate(() => { Equip.unequipAll(); if (!Craft.have('tool:rod_twig')) Craft.add('bag', 'tool:rod_twig', 1); if (!Craft.have('tool:reel')) Craft.add('bag', 'tool:reel', 1); Equip.equipRod('twig'); Equip.equipReel(); setTab('me'); });
+  ok(await held('twig'), 'the Twig rod is back in her hand for the clearance check');
+  // ---- clearance: fight arms vs torso; cast rod vs torso / head / pack; one-handed carry and cast, both arms
+  const Cl = await p.evaluate(() => {
+    const V3 = THREE.Vector3;
+    const loc = (c, o) => { const v = o.isVector3 ? o.clone() : o.getWorldPosition(new V3()); return c.root.worldToLocal(v); };
+    const bones = (c) => { const by = {}; for (const b of (c.art && c.art.bones) || []) by[b.name] = b; const B = c.B || {}, pick = (n, alt) => by[n] || B[alt];
+      return { hips: pick('hips', 'hips'), chest: pick('chest', 'chest'), neck: pick('neck', 'neck'), head: pick('head', 'head'),
+        uaR: pick('upperArmR', 'uaR'), faR: pick('forearmR', 'faR'), hdR: pick('handR', 'hdR'), uaL: pick('upperArmL', 'uaL'), faL: pick('forearmL', 'faL'), hdL: pick('handL', 'hdL') }; };
+    const capDist = (p, a, b, r) => { const ab = b.clone().sub(a), l2 = ab.lengthSq() || 1e-8, t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / l2)); return p.clone().sub(a).sub(ab.multiplyScalar(t)).length() - r; };
+    const measure = (c) => {
+      c.root.updateMatrixWorld(true); const B = bones(c);
+      const hips = loc(c, B.hips), chest = loc(c, B.chest), neck = loc(c, B.neck), head = loc(c, B.head);
+      const tR = 0.12, headR = 0.13, packZ1 = chest.z - 0.08, packZ0 = chest.z - 0.32, packX = 0.16, packY0 = hips.y + 0.08, packY1 = chest.y + 0.12;
+      const packDist = (p) => { const qx = Math.max(-packX, Math.min(packX, p.x)), qy = Math.max(packY0, Math.min(packY1, p.y)), qz = Math.max(packZ0, Math.min(packZ1, p.z));
+        const d = Math.hypot(p.x - qx, p.y - qy, p.z - qz); const inside = p.x >= -packX && p.x <= packX && p.y >= packY0 && p.y <= packY1 && p.z >= packZ0 && p.z <= packZ1;
+        return inside ? -Math.min(packX - Math.abs(p.x), Math.min(p.y - packY0, packY1 - p.y), Math.min(p.z - packZ0, packZ1 - p.z)) : d; };
+      const bodyDist = (p) => Math.min(capDist(p, hips, neck, tR), p.distanceTo(head) - headR, packDist(p));
+      const arm = (ua, fa, hd) => { const A = loc(c, ua), E = loc(c, fa), W = loc(c, hd); let min = 1e9;
+        for (let i = 1; i <= 4; i++) min = Math.min(min, bodyDist(new V3().lerpVectors(A, E, i / 4))); /* i from 1: the shoulder joint sits on the torso capsule by design */
+        for (let i = 0; i <= 4; i++) min = Math.min(min, bodyDist(new V3().lerpVectors(E, W, i / 4))); return min; };
+      const aR = arm(B.uaR, B.faR, B.hdR), aL = arm(B.uaL, B.faL, B.hdL);
+      const o = c.built && c.built.swords && c.built.swords.R; let rod = 1e9, where = 'none';
+      if (o) { o.updateMatrixWorld(true); const tmp = new V3();
+        for (let i = 0; i <= 16; i++) { Rods.pointAt(o, i / 16, tmp); o.localToWorld(tmp); const p = loc(c, tmp), dT = capDist(p, hips, neck, tR), dH = p.distanceTo(head) - headR, dP = packDist(p), d = Math.min(dT, dH, dP);
+          if (d < rod) { rod = d; where = d === dH ? 'head' : d === dP ? 'pack' : 'torso'; } } }
+      const N = typeof FishRig !== 'undefined' ? FishRig.now() : null;
+      return { part: N && N.part, sub: N && N.sub, arm: Math.min(aR, aL), aR, aL, rod, where, carry: !!(c._rodT && c._rodT.carry), one: !!(c._rodT && c._rodT.one) };
+    };
+    const poseAt = (t) => { if (t == null) { FishRig.hold(null); FishRig.end(); } else FishRig.hold(t);
+      const c = CharView.rig; CharView.st.paused = false; CharView.setAnim('idle'); CharView.st.paused = true; CharView.sim(1 / 60, 90); return measure(c); };
+    FishRig.begin({ biteS: 10, hookS: 0.8, fightS: 3, revealS: 2.5 });
+    const rows = [];
+    const idle = poseAt(null);
+    FishRig.begin({ biteS: 10, hookS: 0.8, fightS: 3, revealS: 2.5 });
+    for (let t = 0; t <= 1.05; t += 0.05) rows.push(Object.assign({ tag: 'cast', t: +t.toFixed(2) }, poseAt(t)));
+    rows.push(Object.assign({ tag: 'ret', t: 5 }, poseAt(5)));
+    for (const t of [10.1, 10.25, 10.5]) rows.push(Object.assign({ tag: 'hook', t }, poseAt(t)));
+    for (let t = 10.85; t <= 13.7; t += 0.2) rows.push(Object.assign({ tag: 'fight', t: +t.toFixed(2) }, poseAt(t)));
+    FishRig.hold(null); FishRig.end();
+    const minOf = (tag, key) => rows.filter((r) => r.tag === tag).reduce((a, r) => Math.min(a, r[key]), 1e9);
+    const worst = (tag, key) => rows.filter((r) => r.tag === tag).reduce((a, r) => (!a || r[key] < a[key] ? r : a), null);
+    return { idle, minCastArm: minOf('cast', 'arm'), minCastRod: minOf('cast', 'rod'), minRetArm: minOf('ret', 'arm'), minHookArm: minOf('hook', 'arm'), minFightArm: minOf('fight', 'arm'),
+      worstCastRod: worst('cast', 'rod'), worstFight: worst('fight', 'arm'), worstCastArm: worst('cast', 'arm') };
+  });
+  const LIM = 0;
+  ok(Cl.idle.carry && Cl.idle.arm > LIM && Cl.idle.rod > LIM, 'carry clearance: both arms and the rod stay off her torso, head, hair and pack (arm ' + Cl.idle.arm.toFixed(3) + ', rod ' + Cl.idle.rod.toFixed(3) + ' at ' + Cl.idle.where + ')');
+  ok(Cl.minCastArm > LIM && Cl.minCastRod > LIM, 'cast clearance: arms and the rod stay off her body on a one-handed overhead backswing (arm ' + Cl.minCastArm.toFixed(3) + (Cl.worstCastArm ? ' t=' + Cl.worstCastArm.t + ' sub=' + Cl.worstCastArm.sub : '') + ', rod ' + Cl.minCastRod.toFixed(3) + (Cl.worstCastRod ? ' at ' + Cl.worstCastRod.where + ' t=' + Cl.worstCastRod.t : '') + ')');
+  ok(Cl.minHookArm > LIM && Cl.minFightArm > LIM, 'fight / hook clearance: neither arm enters her torso, chest or hip (hook ' + Cl.minHookArm.toFixed(3) + ', fight ' + Cl.minFightArm.toFixed(3) + ')');
+
   // ---- no page errors
   await p.waitForTimeout(500);
+
   ok(errs.length === 0, 'no page errors / console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
   await b.close(); console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

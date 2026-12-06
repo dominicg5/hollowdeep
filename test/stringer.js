@@ -45,7 +45,7 @@ const SAMPLE = [['pipwing', [2, 1, 0, 0, 1]], ['glowlure', [2, 1, 1, 0, 0]], ['r
 
   // ---- fishing with and without the reel
   const F = await p.evaluate(() => { Equip.unequipAll(); const n0 = Fishing.rod(); Craft.add('bag', 'tool:rod_bronze', 1); Equip.equipRod('bronze'); const nr = Fishing.rod(); Equip.equipReel(); const wr = Fishing.rod(); Equip.unequipAll(); return { n0: [n0.grade, n0.speed], nr: [nr.ok, nr.grade, nr.speed, !!nr.noReel], wr: [wr.ok, wr.grade, wr.speed, !!wr.noReel], bronze: Fishing.CFG.ROD_SPEED.bronze }; });
-  ok(F.nr[0] === true && F.nr[1] === 'twig' && F.nr[2] === 1 && F.nr[3] === true && F.wr[1] === 'bronze' && F.wr[2] === F.bronze && F.bronze > 1 && F.wr[3] === false, 'a rod with no reel fishes as a bare Twig x1.00 (never blocked); with the Reel it uses its own grade speed: ' + JSON.stringify(F));
+  ok(F.nr[0] === false && F.nr[3] === true && F.nr[1] === 'twig' && F.wr[0] === true && F.wr[1] === 'bronze' && F.wr[2] === F.bronze && F.bronze > 1 && F.wr[3] === false, 'a rod with no reel is not a fishing set (ok: false, noReel); with the Reel it uses its own grade speed: ' + JSON.stringify(F));
 
   // ---- the rod on her: the reel model shows only when the Reel is equipped
   await p.evaluate(() => { Equip.unequipAll(); Equip.equipRod('twig'); Equip.equipReel(); setTab('me'); });

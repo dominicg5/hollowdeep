@@ -1,8 +1,7 @@
 /* ---------- FISHING: the skill's logic (numbers: FISHING_CFG in src/fishing_data.js; weight / grade / stringer: FishFood; XP: Skills.awardFish).
    A cast rolls a rarity tier (the lure's odds; idle and offline Rare / Super at FISHING_CFG.IDLE_RS of active), then a species from the site's fish the player's Fishing level has
    unlocked (below a fish's level it can never bite; past its prime band a Common or Rare weighs ABOVE_BAND_W), then FishFood.roll (Fishing level alone sets size) and
-   FishFood.catchFish (stringer, record, seen), and pays Skills.awardFish (base x (1 + 3 t^10)). Rods never gate a fish: Fishing.rod() only gives the speed (a Twig x1.00 until
-   ROD_CFG from branch fishing-rods is merged). Sites gate by FISHING_CFG.SITES[].need; the three Hollow docks fish the rim's table.
+   FishFood.catchFish (stringer, record, seen), and pays Skills.awardFish (base x (1 + 3 t^10)). A cast needs the rod in Tool 1 and the Reel in Tool 2 (Fishing.rod() / canCast; the same no-tool toast). Fishing.rod() also gives the set's speed. Sites gate by FISHING_CFG.SITES[].need; the three Hollow docks fish the rim's table.
    ACTIVE: Fishing.startActive(site) runs the beat clock (cast, wait, bite, reel, reveal) while she stands at the site and lands one catch per cycle; it never banks time away.
    IDLE / OFFLINE: Fishing.startIdle(site) is an IdleCombat timer mode ('fishing', the centre slot like idle mining): 5 s batches online, one batch on return (72 h cap). Same XP per hour
    as active. An away batch lands on the stringer as grouped stacks (FishFood.catchStack), not one object per fish.
@@ -23,13 +22,16 @@ const Fishing = (() => {
   function st() { if (!has()) return { v: C.V, lure: C.LURE_DEFAULT, last: null, skins: {}, wr: {} }; let f = S.fishing; if (!f || typeof f !== 'object' || Array.isArray(f)) f = S.fishing = { v: C.V, lure: C.LURE_DEFAULT };
     f.v = C.V; if (!LURE[f.lure]) f.lure = C.LURE_DEFAULT; f.skins = obj(f.skins); f.wr = obj(f.wr); if (f.last && !ROW[f.last]) f.last = null; if (f.last === undefined) f.last = null; return f; }
 
-  // ---- the rod hook: speed only, rods never gate a cast. Without ROD_CFG every cast is a Twig x1.00. With it (src/rods.js on main): the rod in her hand (S.rod), its speed;
-  // with no rod in hand (or a rod with no Reel: noReel) she still fishes at Twig x1.00 (bare: true) so nothing blocks fishing silently
+  // ---- the rod hook: speed, and the set that lets her fish. Without ROD_CFG every cast is a Twig x1.00. With it (src/rods.js on main): she needs the rod in Tool 1
+  // and the Reel in Tool 2 (FISH_GEAR.REEL, Equip.reelNow) to start a cast or idle fishing; canCast reuses TEXT.noRod when either is missing. rod() still reports a
+  // fallback speed / grade for the HUD when the set is off (ok: false).
   function rod() {
     if (typeof ROD_CFG === 'undefined' || !ROD_CFG || !ROD_CFG.GRADES) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, stub: true };
-    const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null; if (!g) return { ok: true, grade: 'twig', speed: C.ROD_SPEED.twig, bare: true };
-    // (Dominic 4 Dec, t1051u) a rod only works as a set: with no Reel in Tool 2 she still fishes, at the bare Twig x1.00 like with no rod (FISH_GEAR.NO_REEL_SPEED); the rod's own speed needs the Reel
-    if (typeof Equip !== 'undefined' && Equip.reelNow && typeof FISH_GEAR !== 'undefined' && !Equip.reelNow()) return { ok: true, grade: FISH_GEAR.NO_REEL_SPEED, speed: C.ROD_SPEED[FISH_GEAR.NO_REEL_SPEED], bare: true, noReel: true, held: g };
+    const g = has() && S.rod && ROD_CFG.GRADES[S.rod] ? S.rod : null;
+    const reelOn = typeof Equip !== 'undefined' && Equip.reelNow ? !!Equip.reelNow() : false;
+    if (!g) return { ok: false, why: 'norod', grade: 'twig', speed: C.ROD_SPEED.twig, bare: true };
+    // (Dominic 6 Dec) both the rod and the Reel must be equipped to fish, active or idle; a rod with no Reel in Tool 2 is not a set (why: 'noreel')
+    if (typeof FISH_GEAR !== 'undefined' && !reelOn) return { ok: false, why: 'noreel', grade: FISH_GEAR.NO_REEL_SPEED, speed: C.ROD_SPEED[FISH_GEAR.NO_REEL_SPEED], bare: true, noReel: true, held: g };
     const G = ROD_CFG.GRADES[g]; return { ok: true, grade: g, speed: +(G.speed || C.ROD_SPEED[g] || 1) };
   }
   const FIXED = C.BEATS.reduce((a, b) => a + b[1], 0);
@@ -155,13 +157,16 @@ const Fishing = (() => {
   // each map frame while idle fishing: walk her to a standing spot at the site (the visible part only; the timer pays either way, like idle mining)
   const R = { walkT: 0 };
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
-  function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
+  function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); const rr = rate(m); if (!rr.ok && (rr.why === 'norod' || rr.why === 'noreel')) { stopIdle(rr.why); return; } if (!rr.ok) return setState(m, 'waiting');
     const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
     if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = stand(m.kind, C.STAND_K); if (!h || !P.length) return setState(m, 'waiting');
     P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
   function stop(m, why) { return why === 'quiet'; }
   if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
 
+  // if the rod or the Reel comes off mid-fish, stop the active / idle session cleanly and release the camera (same path as Stop)
+  const onEquip = () => { const r = rod(); if (r.ok) return; if (A.on) stopActive(r.why); if (idleMain()) stopIdle(r.why); };
+  try { window.addEventListener('hd:equip', onEquip); } catch (e) {}
   return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, stand, dist, castOne,
     startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
 })();

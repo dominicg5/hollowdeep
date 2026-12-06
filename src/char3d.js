@@ -1340,42 +1340,70 @@ const CharView = (() => {
     for (const h of [c.artB && c.artB.hdR, c.B.hdR]) { if (!h) continue; h.parent.updateWorldMatrix(true, false); const pw = h.parent.getWorldQuaternion(_rh.d); h.quaternion.premultiply(pw.clone().invert().multiply(qdc).multiply(pw)); }
     c.root.updateMatrixWorld(true); const qr = o.getWorldQuaternion(_rh.b), yw = V(0, 1, 0).applyQuaternion(qr), zw = V(0, 0, 1).applyQuaternion(qr), zt = up.clone().addScaledVector(yw, -yw.dot(up)).normalize(); if (HD.roll) zt.applyAxisAngle(yw, HD.roll);
     const ang = Math.atan2(yw.dot(V(0, 0, 0).crossVectors(zw, zt)), zw.dot(zt)); o.quaternion.multiply(_rh.d.setFromAxisAngle(V(0, 1, 0), ang * w)); c.root.updateMatrixWorld(true); }
-  /* (rods v5, Dominic: 'rods are 2H items') the two-handed hold: the rod's own pose in her frame (ROD_CFG.HOLD.two: at = where the grip's middle sits (character space, m), aim = its
-     line from the butt to the tip, eyes and reel up), her RIGHT fist on the grip wrap there and her LEFT fist lower, near the butt (two.u, a fraction of L), both arms solved onto it
-     like the pickaxe's two fists (shaftArm: two-bone, rotations only, her wrists as her own); the left fingers close with fingerGrip.rod.close.L. Arm, hand and finger bones only:
-     her mesh and body are untouched. Her idle and walk keep it (no swing). c._rodL = how far the hold is on (0..1), for fingerPose; c._rodT = the solve, for the tests. */
-  /* (Dominic 4-6 Dec) the fishing rig on the rod: FishRig.now() says which part of the catch it is (cast, retrieve, hook, fight, reveal) and the two-handed hold's target (at, aim) follows FISHING_CFG.CAST / .RIG:
-     CAST: wind-up (the rod tilted back over her shoulder), a short pause, the forward whip (accelerating), the follow-through (eased out with an overshoot), the settle into ROD_CFG.HOLD.two; RETRIEVE: that hold, her
-     left fist on the reel's crank, turning it slowly; HOOK: a sharp pull back (the rod snaps up and back); FIGHT: pumping between two poses, the rod pulled back, the crank turning fast; REVEAL: eases back to the hold.
-     The same arm solve holds the rod; only the rod's target and the left fist's (rod shaft or crank knob) move, so the arms and hands do the work and nothing about her body changes.
-     rigPose returns { at, aim, wl (how far her left fist is on the crank, 0..1), hz (crank turns/s) } or null when no catch is running. */
+  /* (rods v5 / Dominic 6 Dec) the rod in her hands. Standing or walking (not fishing): one-handed pickaxe-style carry (motion.carry / artCarry numbers): the right fist on the
+     grip, the blank resting on her right shoulder angled up and back, the left arm her own Idle / Walk, clear of her body. Fishing: CAST is one-handed, an overhead swing back
+     over her right shoulder (the left arm stays at her side until the settle); RETRIEVE and FIGHT / HOOK keep the two-handed grip (HOLD.two: right on the wrap, left on the
+     fore-grip or the crank), with a small outward / forward retrieve offset and a torso-clearance elbow solve so the arms never pass into her torso, chest or hip. Arm, hand
+     and finger bones only: her mesh and body are untouched. c._rodL = how far the left fist is on the rod (0..1), for fingerPose; c._rodT = the solve, for the tests. */
+  /* (Dominic 4-6 Dec) the fishing rig on the rod: FishRig.now() says which part of the catch it is (cast, retrieve, hook, fight, reveal) and the rod's target (at, aim) follows
+     FISHING_CFG.CAST / .RIG. rigPose returns { at, aim, wl (how far her left fist is on the crank, 0..1), hz (crank turns/s), elbowL / elbowR } or null when no catch is running. */
   const _ce = { out: (x) => 1 - Math.pow(1 - x, 3), in: (x) => x * x * x, io: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), back: (x, k) => { const c1 = k == null ? 1.7 : k, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); } };
-  const _mix = (a, b, k) => ({ at: a.at.map((v, i) => v + (b.at[i] - v) * k), aim: a.aim.map((v, i) => v + (b.aim[i] - v) * k) });
-  function rigPose(T2) { const CC = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.CAST : null, N = CC && typeof FishRig !== 'undefined' ? FishRig.now() : null; if (!N) return null; const P = CC.POSE, RG = FISHING_CFG.RIG, cl = (x) => Math.max(0, Math.min(1, x)), ss3 = (x) => x * x * (3 - 2 * x);
-    let q, wl = 1, hz = 0; const part = N.part;
+  const _mix = (a, b, k) => { const o = { at: a.at.map((v, i) => v + (b.at[i] - v) * k), aim: a.aim.map((v, i) => v + (b.aim[i] - v) * k) };
+    if (a.elbowL || b.elbowL) o.elbowL = (a.elbowL && b.elbowL) ? a.elbowL.map((v, i) => v + (b.elbowL[i] - v) * k) : (b.elbowL || a.elbowL);
+    if (a.elbowR || b.elbowR) o.elbowR = (a.elbowR && b.elbowR) ? a.elbowR.map((v, i) => v + (b.elbowR[i] - v) * k) : (b.elbowR || a.elbowR);
+    return o; };
+  // the pickaxe shoulder-carry target (PLAYER_MODELS motion.carry) in her character frame: at = the right fist, aim = butt -> tip, so a long rod can reuse the same pose and attach
+  function carryTarget(c) { const CY = c.pm && c.pm.motion && c.pm.motion.carry, A = c.artB; if (!CY || !A || !A.chest || !A.uaR) return null;
+    c.root.updateMatrixWorld(true); const CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), kW = A.hdR.getWorldScale(V(0, 0, 0)).x;
+    const gp = A.uaR.getWorldPosition(V(0, 0, 0)).add(V(...CY.at).multiplyScalar(kW).applyQuaternion(CQ)), sY = V(...CY.dir).normalize().applyQuaternion(CQ);
+    const at = c.root.worldToLocal(gp.clone()), aim = sY.clone().applyQuaternion(RQ.clone().invert()); return { at: [at.x, at.y, at.z], aim: [aim.x, aim.y, aim.z] }; }
+  function rigPose(T2, C0) { const CC = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.CAST : null, N = CC && typeof FishRig !== 'undefined' ? FishRig.now() : null; if (!N) return null; const P = CC.POSE, RG = FISHING_CFG.RIG, cl = (x) => Math.max(0, Math.min(1, x)), ss3 = (x) => x * x * (3 - 2 * x);
+    let q, wl = 1, hz = 0; const part = N.part, hold = (C0 && C0.at && C0.aim) ? C0 : T2;
     if (part === 'cast') { const t = N.ct; wl = ss3(cl((t - (RG.LAND_S - 0.2)) / 0.5));
-      const seg = [['wind', CC.WIND_S, T2, P.wind, _ce.out], ['pause', CC.PAUSE_S, P.wind, P.wind, null], ['whip', CC.WHIP_S, P.wind, P.whip, _ce.in], ['follow', CC.FOLLOW_S, P.whip, P.follow, (x) => _ce.back(x, CC.OVERSHOOT)], ['settle', CC.SETTLE_S, P.follow, T2, (x) => _ce.back(x, CC.SETTLE_OVERSHOOT)]];
-      let t0 = 0; q = T2; for (const [ph, d, a, b, e] of seg) { if (t <= t0 + d || ph === 'settle') { const f = d > 0 ? cl((t - t0) / d) : 1; q = _mix(a, b, e ? e(f) : 0); N.sub = ph; break; } t0 += d; } }
-    else if (part === 'retrieve') { q = T2; hz = N.crank; }
+      const mid = P.windMid || P.wind, W1 = CC.WIND_S * 0.5, W2 = CC.WIND_S - W1;
+      const seg = [['wind1', W1, hold, mid, _ce.out], ['wind2', W2, mid, P.wind, _ce.out], ['pause', CC.PAUSE_S, P.wind, P.wind, null], ['whip', CC.WHIP_S, P.wind, P.whip, null], ['follow', CC.FOLLOW_S, P.whip, P.follow, (x) => _ce.back(x, CC.OVERSHOOT)], ['settle', CC.SETTLE_S, P.follow, T2, (x) => _ce.back(x, CC.SETTLE_OVERSHOOT)]];
+      let t0 = 0; q = hold; for (const [ph, d, a, b, e] of seg) { if (t <= t0 + d || ph === 'settle') { const f = d > 0 ? cl((t - t0) / d) : 1; q = _mix(a, b, e ? e(f) : f); N.sub = ph; break; } t0 += d; } }
+    else if (part === 'retrieve') { const off = (RG.RETRIEVE && RG.RETRIEVE.AT_OFF) || [0, 0, 0]; q = { at: T2.at.map((v, i) => v + (off[i] || 0)), aim: T2.aim.slice(), elbowL: T2.elbowL, elbowR: T2.elbowR }; hz = N.crank; }
     else if (part === 'hook') { const f = cl(N.ht / RG.HOOK.SET_S); q = _mix(T2, P.hook, _ce.back(f, RG.HOOK.SNAP)); hz = 0; }
     else if (part === 'fight') { const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2), base = _mix(P.fightLo, P.fightHi, pump); q = _mix(P.hook, base, ss3(cl(N.ft / 0.3))); hz = RG.FIGHT.CRANK_HZ; }
-    else { const f = ss3(cl(N.rt / 0.45)); const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2); q = _mix(_mix(P.fightLo, P.fightHi, pump), T2, f); wl = 1 - f; }
-    return { at: q.at, aim: q.aim, wl, hz, part, N }; }
+    else { const f = ss3(cl(N.rt / 0.45)); const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2); q = _mix(_mix(P.fightLo, P.fightHi, pump), hold, f); wl = 1 - f; }
+    return { at: q.at, aim: q.aim, wl, hz, part, N, elbowL: q.elbowL, elbowR: q.elbowR }; }
+  // one-handed shoulder carry (not fishing): reuse motion.carry (the pickaxe's at / dir / wrist / uaTw) and shaftArm; the rod's +y follows dir (tip up and back over her right shoulder), +z up; the left arm is left alone
+  function rodShoulderCarry(c, o, w) { const CY = c.pm && c.pm.motion && c.pm.motion.carry, A = c.artB, G = handGrip(c, 'R', 'rod'); if (!CY || !G || w < 0.001) return false;
+    const root = c.root; root.updateMatrixWorld(true); const CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), kW = A.hdR.getWorldScale(V(0, 0, 0)).x;
+    const sY = V(...CY.dir).normalize().applyQuaternion(CQ), gp = A.uaR.getWorldPosition(V(0, 0, 0)).add(V(...CY.at).multiplyScalar(kW).applyQuaternion(CQ));
+    const keep = ['ua', 'fa', 'hd'].map((n) => A[n + 'R'].quaternion.clone());
+    const h = shaftArm(c, 'R', gp, sY, G, CY.uaTw, CY.wrist); A.uaR.quaternion.copy(h.ua); A.faR.quaternion.copy(h.fa); A.hdR.quaternion.copy(h.hd);
+    if (w < 0.999) ['ua', 'fa', 'hd'].forEach((n, j) => A[n + 'R'].quaternion.copy(keep[j].clone().slerp(A[n + 'R'].quaternion, w)));
+    for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
+    const up = V(0, 1, 0), zt = up.clone().addScaledVector(sY, -sY.dot(up)).normalize(), xt = V(0, 0, 0).crossVectors(sY, zt);
+    const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, sY, zt));
+    const pw = o.parent.getWorldQuaternion(new THREE.Quaternion()), q0 = o.getWorldQuaternion(new THREE.Quaternion()), p0 = o.getWorldPosition(V(0, 0, 0)), qw = q0.slerp(Q, w), pwp = p0.lerp(gp, w);
+    o.quaternion.copy(pw.invert().multiply(qw)); o.position.copy(o.parent.worldToLocal(pwp)); o.updateMatrixWorld(true);
+    c._rodL = 0; c._rodCast = null; c._rodT = { Q, wl: 0, ok: [h.ok, true], dev: [h.dev, 0], gR: gp.clone(), gL: null, one: true, carry: true }; return true; }
   function rodTwo(c) { const o = c.built && c.built.swords && c.built.swords.R, A = c.artB; c._rodL = 0; if (!o || !o.userData.rod || !o.visible || o.parent !== c.B.hdR || typeof Rods === 'undefined' || !A || !c.artBindQ) return false;
-    const T2 = Rods.CFG.HOLD.two; if (!T2 || Rods.CFG.TWO_HAND === false) return false; const CP = rigPose(T2), HT = CP ? Object.assign({}, T2, { at: CP.at, aim: CP.aim }) : T2; c._rodCast = CP ? CP.part : null; const w = ss(0, 1, SWG.w); if (w < 0.001) return true; const GR = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR || !GL) return false;
+    const T2 = Rods.CFG.HOLD.two; if (!T2 || Rods.CFG.TWO_HAND === false) return false; const C0 = carryTarget(c), CP = rigPose(T2, C0), w = ss(0, 1, SWG.w); if (w < 0.001) return true;
+    if (!CP) { if (c._rodTag !== 'carry') { c._shR = null; c._rodTag = 'carry'; } return rodShoulderCarry(c, o, w); }
+    const tag = (CP.part === 'cast' && CP.N && CP.N.sub) ? 'cast:' + String(CP.N.sub).replace(/[12]$/, '') : CP.part;
+    if (c._rodTag !== tag) { c._shR = null; c._rodTag = tag; }
+    c._rodCast = CP.part; const HT = Object.assign({}, T2, { at: CP.at, aim: CP.aim, elbowL: CP.elbowL || T2.elbowL, elbowR: CP.elbowR || T2.elbowR });
+    const GR = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR || !GL) return false;
     const root = c.root; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), D = V(...HT.aim).normalize().applyQuaternion(RQ), up = V(0, 1, 0), zt = up.clone().addScaledVector(D, -D.dot(up)).normalize(), xt = V(0, 0, 0).crossVectors(D, zt);
     const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, D, zt)), gR = root.localToWorld(V(...HT.at)), sR = o.getWorldScale(V(0, 0, 0)).y;
-    // her left fist: on the rod's fore-grip (uL, a fraction of its length: out in front, the arm clear of her body) or, while she reels (CP.wl), on the reel's crank knob, which turns at CP.hz turns/s (Rods.crank turns the bar, Rods.knob says where the gripped knob is)
     const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) + (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
-    const gFore = gR.clone().addScaledVector(D, Rods.yAt(T2.uL ?? T2.u) * sR), wl = CP && o.userData.crank ? CP.wl : 0, kW = gR.clone().add(Rods.knob(o, c._crankA).multiplyScalar(sR).applyQuaternion(Q)), gL = gFore.clone().lerp(kW, wl), upR = V(0, 0, 1).applyQuaternion(Q), sL = wl > 0.001 ? D.clone().multiplyScalar(1 - wl).addScaledVector(upR, wl).normalize() : D; /* (the crank hand: G.y, the fist's thumb channel, follows the reel's up (rod +z), not the spool (rod +x), so the wrist is not twisted inverted) */
-    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {};
-    for (const [k, gp, G] of [['R', gR, GR], ['L', gL, GL]]) { const h = hs[k] = shaftArm(c, k, gp, k === 'L' ? sL : D, G, uaTw, null, k === 'L' ? T2.elbowL : T2.elbowR); A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); root.updateMatrixWorld(true); }
-    if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => A[n + k].quaternion.copy(keep[i][j].clone().slerp(A[n + k].quaternion, w))));
+    const gFore = gR.clone().addScaledVector(D, Rods.yAt(T2.uL ?? T2.u) * sR), wl = CP && o.userData.crank ? CP.wl : 0, kWkn = gR.clone().add(Rods.knob(o, c._crankA).multiplyScalar(sR).applyQuaternion(Q)), gL = gFore.clone().lerp(kWkn, wl), upR = V(0, 0, 1).applyQuaternion(Q), sL = wl > 0.001 ? D.clone().multiplyScalar(1 - wl).addScaledVector(upR, wl).normalize() : D;
+    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {}, clear = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
+    const CY = c.pm && c.pm.motion && c.pm.motion.carry, nearCarry = C0 && Math.hypot(HT.at[0] - C0.at[0], HT.at[1] - C0.at[1], HT.at[2] - C0.at[2]) < 0.12;
+    const hR = hs.R = shaftArm(c, 'R', gR, D, GR, (nearCarry && CY && CY.uaTw != null) ? CY.uaTw : uaTw, (nearCarry && CY && CY.wrist) ? CY.wrist : null, HT.elbowR, clear); A.uaR.quaternion.copy(hR.ua); A.faR.quaternion.copy(hR.fa); A.hdR.quaternion.copy(hR.hd); root.updateMatrixWorld(true);
+    const useL = (CP.part === 'retrieve' || CP.part === 'hook' || CP.part === 'fight' || wl > 0.02);
+    if (useL) { const hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clear); const lw = Math.max(wl, (CP.part === 'hook' || CP.part === 'fight') ? 1 : 0);
+      A.uaL.quaternion.copy(keep[1][0].clone().slerp(hL.ua, lw)); A.faL.quaternion.copy(keep[1][1].clone().slerp(hL.fa, lw)); A.hdL.quaternion.copy(keep[1][2].clone().slerp(hL.hd, lw)); }
+    if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { if (k === 'L' && !useL) return; A[n + k].quaternion.copy(keep[i][j].clone().slerp(A[n + k].quaternion, w)); }));
     for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) if (c.B[n + k]) c.B[n + k].quaternion.copy(A[n + k].quaternion); root.updateMatrixWorld(true);
-    // the rod itself: exactly on its hold (its grip in her right fist), eased from its lie in the fist by w
     const pw = o.parent.getWorldQuaternion(new THREE.Quaternion()), q0 = o.getWorldQuaternion(new THREE.Quaternion()), p0 = o.getWorldPosition(V(0, 0, 0)), qw = q0.slerp(Q, w), pwp = p0.lerp(gR, w);
     o.quaternion.copy(pw.invert().multiply(qw)); o.position.copy(o.parent.worldToLocal(pwp)); o.updateMatrixWorld(true);
-    c._rodL = w; c._rodT = { Q, gKnob: kW, wl, ok: [hs.R.ok, hs.L.ok], dev: [hs.R.dev, hs.L.dev], gR: gR.clone(), gL: gL.clone() }; return true; }
+    c._rodL = useL ? w * Math.max(wl, (CP.part === 'hook' || CP.part === 'fight') ? 1 : wl) : 0;
+    c._rodT = { Q, gKnob: kWkn, wl, ok: [hs.R.ok, useL ? !!(hs.L && hs.L.ok) : true], dev: [hs.R.dev, useL && hs.L ? hs.L.dev : 0], gR: gR.clone(), gL: useL ? gL.clone() : null, one: !useL, carry: false, part: CP.part }; return true; }
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
     // original timing, so the pick lands on the game's 0.52 hit), Idle the rest of the time; weights sum to 1 (nothing of the bind pose leaks in)
@@ -1605,7 +1633,15 @@ const CharView = (() => {
      elbow sits where her upper arm reaches it (two fits: the one nearest last frame's, else toward motion.shaftHold.elbowPref); the upper arm then aims at that
      elbow, twisted so the elbow bends as a hinge (no twist at the elbow). Out of a fit: the hand stays on the shaft (two-bone onto its wrist point) at the turn needing the least wrist bend, the wrist takes that. Returns the arm's local turns */
   const _qI = new THREE.Quaternion();
-  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
+  // hook / fight only: reward elbow (and the upper-arm / forearm midpoints) that stay outside a cheap hips-to-neck capsule plus her head, so the arms do not pass into her torso
+  function _armClear(c, sh, el, ho) { const B = c.B; if (!B || !B.hips || !B.neck || !B.head) return 0;
+    const hips = B.hips.getWorldPosition(V(0, 0, 0)), neck = B.neck.getWorldPosition(V(0, 0, 0)), head = B.head.getWorldPosition(V(0, 0, 0)), kW = (B.hdR && B.hdR.getWorldScale(V(0, 0, 0)).x) || 1, tR = 0.13 * kW, hR = 0.12 * kW;
+    const cap = (p, a, b, r) => { const ab = b.clone().sub(a), l2 = ab.lengthSq() || 1e-8, t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / l2)); return p.clone().sub(a).sub(ab.multiplyScalar(t)).length() - r; };
+    const midU = sh.clone().lerp(el, 0.5), midF = el.clone().lerp(ho, 0.5);
+    const d = Math.min(cap(el, hips, neck, tR), cap(midU, hips, neck, tR), cap(midF, hips, neck, tR), el.distanceTo(head) - hR);
+    if (d < 0) return d * 40 - 6; /* penetration beats the elbow-keep bonus, so a fast whip cannot drag the elbow through her head */
+    return Math.min(2, d * 18); }
+  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv, clear) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
     const kW = hd.getWorldScale(V(0, 0, 0)).x, S = ua.getWorldPosition(V(0, 0, 0)), Lua = fa.position.length() * kW, hp = hd.position.clone().multiplyScalar(kW), BHi = BQ['hd' + k].clone().invert(), at = G.at.clone().multiplyScalar(kW);
     const H0 = new THREE.Quaternion().setFromUnitVectors(G.y, s), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), pr = elbowOv || SH.elbowPref || [-0.45, -1, -0.25], pref = V(pr[0] * (k === 'R' ? 1 : -1), pr[1], pr[2]).normalize().applyQuaternion(RQ);
     const WQi = wristD ? new THREE.Quaternion().setFromEuler(new THREE.Euler(wristD[0] * D2R, wristD[1] * D2R, wristD[2] * D2R, 'XYZ')).invert() : null; /* (pickgrip) wristD: a small, natural wrist turn on top of her bind turn (deg about the hand's x, y, z) - a hand holding a shaft that leans forward bends the wrist a little instead of lifting the elbow out */
@@ -1613,7 +1649,7 @@ const CharView = (() => {
     const N = 72, EV = []; for (let i = 0; i <= N; i++) EV.push(ev(i / N * TAU)); const last = c._shR && c._shR[k], adiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), keep = (SH.keep ?? 40) * D2R;
     let best = null, bs = -1e9;
     for (let i = 0; i < N; i++) { const a = EV[i], b = EV[i + 1]; if ((a.f <= 0) === (b.f <= 0)) continue; let lo = a.r, hi = b.r; for (let j = 0; j < 22; j++) { const m = (lo + hi) / 2; if ((ev(m).f <= 0) === (a.f <= 0)) lo = m; else hi = m; }
-      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0); if (sc > bs) { bs = sc; best = e; } }
+      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0) + (clear ? _armClear(c, S, e.el, e.ho) : 0); if (sc > bs) { bs = sc; best = e; } }
     const Lfa = hp.length(), solve = (e) => { const Dv = e.ho.clone().sub(S), dl = clamp(Dv.length(), Math.abs(Lua - Lfa) + 1e-4, (Lua + Lfa) * 0.9995), n = Dv.normalize(), aa = (Lua * Lua - Lfa * Lfa + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, Lua * Lua - aa * aa));
         const pp = e.el.clone().sub(S); pp.addScaledVector(n, -pp.dot(n)); if (pp.lengthSq() < 1e-10) pp.copy(pref).addScaledVector(n, -pref.dot(n)); pp.normalize(); const el = S.clone().addScaledVector(n, aa).addScaledVector(pp, hh), fd = e.ho.clone().sub(el).normalize(), fd0 = hp.clone().applyQuaternion(e.faW).normalize();
         return { e, el, fd, fd0, dev: Math.acos(clamp(fd.dot(fd0), -1, 1)), miss: Math.max(0, e.ho.distanceTo(S) - (Lua + Lfa) * 0.9995) }; };

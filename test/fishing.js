@@ -10,7 +10,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => !!window.HD_READY && typeof S !== 'undefined' && S && typeof Fishing !== 'undefined' && typeof IdleCombat !== 'undefined', null, { timeout: 180000 });
-  await p.evaluate(() => { window.TOASTS = []; const t0 = window.toast; window.toast = function (m) { TOASTS.push(String(m)); try { return t0.apply(this, arguments); } catch (e) {} }; IdleCombat.hold(true); });
+  await p.evaluate(() => { window.TOASTS = []; const t0 = window.toast; window.toast = function (m) { TOASTS.push(String(m)); try { return t0.apply(this, arguments); } catch (e) {} }; IdleCombat.hold(true);
+    try { Equip.unequipAll(); if (!Craft.have('tool:rod_twig')) Craft.add('bag', 'tool:rod_twig', 1); if (!Craft.have('tool:reel')) Craft.add('bag', 'tool:reel', 1); Equip.equipRod('twig'); Equip.equipReel(); } catch (e) {} });
 
   // ---- data + Skills wiring
   const D = await p.evaluate(() => { const C = FISHING_CFG, ff = {}; for (const r of FISH_FOOD.FISH) ff[r[0]] = r[3];
@@ -32,17 +33,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const T = await p.evaluate(() => { TOASTS.length = 0; S.skills.fishing = Skills.xpToReach(7); Skills.awardFish({ sp: 'pipwing', t: 0, xp: Skills.xpToReach(8) - Skills.xpToReach(7) + 1 }); return TOASTS.slice(); });
   ok(T.some((m) => /Fishing level 8/.test(m) && /Hushwing/.test(m) && /Hushwood/.test(m) && /unlocked/.test(m)), 'level-up toast carries the unlock tail (Lv 8: Hushwing, Hushwood) ' + JSON.stringify(T));
 
-  // ---- gates: sites by level, fish by level, rods never gate
+  // ---- gates: sites by level, fish by level; the rod + Reel set is required to fish
   const G = await p.evaluate(() => { const F = Fishing, at = (L) => (S.skills.fishing = Skills.xpToReach(L)); at(7); const hw7 = F.canCast('hushwood'); at(8); const hw8 = F.canCast('hushwood'); const em = F.canCast('emberwound'); at(18); const em18 = F.canCast('emberwound');
     let s = 99; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }, bad = [], tally = {};
     for (const L of [1, 5, 12, 16, 30]) for (let i = 0; i < 3000; i++) { const q = F.pick('hollow_docks', { level: L, rnd, mode: 'active' }); if (F.ROW[q.sp].level > L) bad.push(q.sp + '@' + L); if (L === 1) tally[q.sp] = 1; }
     const r11 = F.tierOdds('mirrorlake_docks', 11, 'active'), r12 = F.tierOdds('mirrorlake_docks', 12, 'active'), rim40 = F.tierOdds('hollow_docks', 40, 'active'), idle40 = F.tierOdds('hollow_docks', 40, 'idle'), hush = F.tierOdds('hushwood', 30, 'active');
-    return { hw7, hw8, em, em18, bad: bad.slice(0, 5), only1: Object.keys(tally), r11, r12, rim40, idle40, hush, rod: F.rod(), c1: F.cycle(1), c37: F.cycle(3.7), beats: F.beats(1).map((x) => x.id + ':' + x.s.toFixed(1)).join(',') }; });
+    Equip.unequipAll(); const bare = F.rod(); if (!Craft.have('tool:rod_twig')) Craft.add('bag', 'tool:rod_twig', 1); if (!Craft.have('tool:reel')) Craft.add('bag', 'tool:reel', 1); Equip.equipRod('twig'); Equip.equipReel();
+    return { hw7, hw8, em, em18, bad: bad.slice(0, 5), only1: Object.keys(tally), r11, r12, rim40, idle40, hush, rod: bare, armed: F.rod(), c1: F.cycle(1), c37: F.cycle(3.7), beats: F.beats(1).map((x) => x.id + ':' + x.s.toFixed(1)).join(',') }; });
   ok(!G.hw7.ok && G.hw7.why === 'level' && G.hw7.need === 8 && G.hw8.ok && !G.em.ok && G.em.need === 18 && G.em18.ok, 'site locks: Hushwood Lv 8, Emberwound Lv 18 (Hollow docks and Mirrorlake Docks Lv 1)');
   ok(G.bad.length === 0 && JSON.stringify(G.only1) === '["pipwing"]', 'below its level a fish never bites (15,000 seeded casts); at Lv 1 the Hollow docks give only Pipwing ' + G.bad.join(','));
   ok(G.r11.rare === 0 && Math.abs(G.r12.rare - 0.008) < 1e-9 && Math.abs(G.rim40.rare - 0.008) < 1e-9 && Math.abs(G.rim40.super - 0.0025) < 1e-9 && Math.abs(G.idle40.rare - 0.002) < 1e-9 && Math.abs(G.idle40.super - 0.000625) < 1e-9 && G.hush.rare === 0 && G.hush.super === 0,
     'rarity (lures_v3, Thread Fly): Rare 0.80% / Super 0.25% active, 1/4 idle; Rare from Lv 12; a site with no Rare / Super rolls Common ' + JSON.stringify([G.r12, G.idle40]));
-  ok(G.rod.ok && (G.rod.stub || G.rod.bare) && G.rod.grade === 'twig' && G.rod.speed === 1 && Math.abs(G.c1 - 30) < 1e-9 && Math.abs(G.c37 - 30 / 3.7) < 1e-9 && G.beats === 'cast:1.5,wait:22.2,bite:0.8,reel:3.0,reveal:2.5', 'rod hook: no ROD_CFG or no rod in hand = Twig x1.00; 30 s cycle (Ember Onyx 8.1 s), only the wait shrinks ' + G.beats);
+  ok(!G.rod.ok && G.rod.bare && G.rod.grade === 'twig' && G.rod.speed === 1 && G.armed && G.armed.ok && G.armed.grade === 'twig' && Math.abs(G.c1 - 30) < 1e-9 && Math.abs(G.c37 - 30 / 3.7) < 1e-9 && G.beats === 'cast:1.5,wait:22.2,bite:0.8,reel:3.0,reveal:2.5', 'rod hook: without the set, rod() is blocked (Twig x1.00 reported for the HUD); with the set the cycle is 30 s on a Twig (Ember Onyx 8.1 s), only the wait shrinks ' + G.beats);
 
   // ---- lures (Dominic 4 Dec): unlock by Fishing level only, unlimited (no stacks / charges); affinity x3 Common / x2 Rare + Super inside the rolled tier; never size or speed
   const Lu = await p.evaluate(() => { const C = FISHING_CFG; S.skills.fishing = Skills.xpToReach(9); const chum9 = Fishing.setLure('chum_bait'); S.skills.fishing = Skills.xpToReach(10); const chum = Fishing.setLure('chum_bait'), cast10 = (Fishing.castOne('hollow_docks', { mode: 'active', noXp: true, quiet: true }), Fishing.lure());
@@ -301,5 +303,34 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     FishRig.hold(null); FishRig.end(); return res; });
   ok(Rp.skip || (Rp.vis && Rp.d >= 0 && Rp.d < 0.2 && Rp.depthTest && Rp.depthWrite && !Rp.culled && !Rp.overlay), 'the idle path: FishRig alone paints a depth-tested 3D line (no always-on-top overlay, no lure), and it starts at the rod tip ' + JSON.stringify(Rp));
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
+  // ---- rod + reel required to fish (active or idle); mid-fish unequip stops cleanly and releases the camera
+  const Gear = await p.evaluate(() => {
+    const drain = () => { const t = window.TOASTS.slice(); window.TOASTS.length = 0; return t; };
+    Fishing.stopActive('quiet'); Fishing.stopIdle && Fishing.stopIdle('quiet'); window.TOASTS.length = 0;
+    Equip.unequipAll();
+    const noAll = { can: Fishing.canCast('hollow_docks'), start: Fishing.startActive('hollow_docks', { anywhere: true }), idle: Fishing.startIdle('hollow_docks'), toasts: drain(), rod: Fishing.rod() };
+    if (!Craft.have('tool:rod_twig')) Craft.add('bag', 'tool:rod_twig', 1);
+    if (!Craft.have('tool:reel')) Craft.add('bag', 'tool:reel', 1);
+    Equip.equipRod('twig');
+    const rodOnly = { can: Fishing.canCast('hollow_docks'), start: Fishing.startActive('hollow_docks', { anywhere: true }), idle: Fishing.startIdle('hollow_docks'), toasts: drain(), rod: Fishing.rod() };
+    Equip.equipReel();
+    const both = { can: Fishing.canCast('hollow_docks'), start: Fishing.startActive('hollow_docks', { anywhere: true }), rod: Fishing.rod() };
+    const on = !!Fishing.active();
+    Equip.unequipReel();
+    const afterReel = { active: !!Fishing.active(), idle: !!(Fishing.idleMain && Fishing.idleMain()), vantage: (typeof Explore !== 'undefined' && Explore.vantageOn) ? +Explore.vantageOn() : 0 };
+    Equip.equipReel();
+    Fishing.startActive('hollow_docks', { anywhere: true });
+    Equip.unequipRod();
+    const afterRod = { active: !!Fishing.active(), idle: !!(Fishing.idleMain && Fishing.idleMain()), vantage: (typeof Explore !== 'undefined' && Explore.vantageOn) ? +Explore.vantageOn() : 0 };
+    Equip.equipRod('twig'); Equip.equipReel(); Fishing.stopActive('quiet');
+    return { noAll, rodOnly, both, on, afterReel, afterRod, noRod: FISHING_CFG.TEXT.noRod };
+  });
+  const toastHas = (t) => (t.toasts || []).some((m) => m === Gear.noRod || /Needs a rod/.test(m));
+  ok(!Gear.noAll.can.ok && Gear.noAll.can.why === 'norod' && !Gear.noAll.start.ok && !Gear.noAll.idle.ok && toastHas(Gear.noAll), 'no rod and no reel: canCast / startActive / startIdle refuse with the existing no-tool toast ' + JSON.stringify(Gear.noAll));
+  ok(!Gear.rodOnly.can.ok && Gear.rodOnly.can.why === 'noreel' && !Gear.rodOnly.start.ok && !Gear.rodOnly.idle.ok && toastHas(Gear.rodOnly) && Gear.rodOnly.rod.noReel, 'a rod with no Reel in Tool 2 cannot start a cast or idle fishing (same no-tool toast) ' + JSON.stringify(Gear.rodOnly));
+  ok(Gear.both.can.ok && Gear.both.start.ok && Gear.both.rod.ok && Gear.on, 'with the rod and the Reel equipped, startActive is allowed ' + JSON.stringify(Gear.both));
+  ok(!Gear.afterReel.active && !Gear.afterReel.idle && !Gear.afterReel.vantage && !Gear.afterRod.active && !Gear.afterRod.idle && !Gear.afterRod.vantage, 'unequipping the Reel or the rod mid-fish stops fishing and releases the camera ' + JSON.stringify({ afterReel: Gear.afterReel, afterRod: Gear.afterRod }));
+
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
+
 })();
