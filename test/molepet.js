@@ -1,4 +1,4 @@
-// (t979u) the Mole companion shows in the Character tab's Pet slot as equipped, can be unequipped (he stops following / is hidden) and re-equipped.
+// (t979u) the Mole companion shows in the Character tab's merged open slot (Beast slot 1) as equipped, can be unequipped (he stops following / is hidden) and re-equipped.
 // Also: v1 saves migrate him on unless S.mole.out was already false; a reload keeps the choice. No screenshots.
 // (4 Dec) the Pet picker is an icon grid (the Mole + every tamed beast, equipped one highlighted, an Unequip tile) and an unequipped Mole stands in the Basement meadow (src/basement_pets.js), gone when equipped.
 const { chromium } = require('playwright-core');
@@ -25,10 +25,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       beasts: (st.pets || []).map((q) => ({ locked: !!q.locked, id: q.id || null })).length
     };
   });
-  ok(A.on && A.out && A.vis && A.companion === 'mole' && A.eqc === 'mole' && A.eqv === 2 && A.beasts === 3,
-    'fresh save: the Mole is equipped (S.eq.v 2, companion mole) and out beside her on the map ' + JSON.stringify(A));
+  ok(A.on && A.out && A.vis && A.companion === 'mole' && A.eqc === 'mole' && A.eqv === 3 && A.beasts === 3,
+    'fresh save: the Mole is equipped (S.eq.v 3, companion mole) and out beside her on the map ' + JSON.stringify(A));
 
-  // Character tab: the Pet slot shows him equipped (icon + label), beast slots unchanged
+  // Character tab: the merged open slot shows him equipped (icon + Beast label), two locked slots beside it
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('me'); });
   await p.waitForFunction(() => document.querySelector('#charWrap.me #meEq [data-mecmp]'), null, { timeout: 120000 }).catch(() => {});
   await p.waitForFunction(() => [...document.querySelectorAll('#meEq img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 30000 }).catch(() => {});
@@ -46,8 +46,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       locked: pets.filter((s) => /locked/i.test(s)).length
     };
   });
-  ok(UI.lab === 'Pet' && /Mole/.test(UI.aria) && UI.full && /mole_pet\.webp$/.test(UI.ico || '') && UI.icoOk && UI.pets === 3 && UI.locked === 2,
-    'Character tab: Pet slot shows the Mole equipped (placeholder icon), three beast slots still there (two locked) ' + JSON.stringify(UI));
+  ok(UI.lab === 'Beast' && /Mole/.test(UI.aria) && UI.full && /mole_pet\.webp$/.test(UI.ico || '') && UI.icoOk && UI.pets === 3 && UI.locked === 2,
+    'Character tab: the merged open slot (label Beast) shows the Mole equipped, plus two locked beast slots ' + JSON.stringify(UI));
 
   // Unequip through the slot chooser
   await p.click('#meEq [data-mecmp]');
@@ -64,7 +64,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     };
   });
   ok(!U.companion && !U.eqc && !U.on && U.out === false && !U.vis && U.st === 'off' && !U.full && /empty/i.test(U.aria || '') && !U.modal,
-    'Unequip: Pet slot empty, Mole.off, hidden, S.mole.out false ' + JSON.stringify(U));
+    'Unequip: merged slot empty, Mole.off, hidden, S.mole.out false ' + JSON.stringify(U));
 
   // Back on the map he stays gone
   await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} setTab('city'); });
@@ -86,7 +86,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       vis: !!(M.g && M.g.visible), st: M.st, full: !!(slot && slot.classList.contains('full')), aria: slot && slot.getAttribute('aria-label') };
   });
   ok(R.companion === 'mole' && R.on && R.out && R.vis && R.st === 'follow' && R.full && /Mole/.test(R.aria || ''),
-    'Re-equip: Pet slot shows the Mole, he is out and following again ' + JSON.stringify(R));
+    'Re-equip: merged slot shows the Mole, he is out and following again ' + JSON.stringify(R));
 
   // Reload keeps him equipped
   await p.evaluate(() => save());
@@ -94,7 +94,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.waitForFunction(() => typeof Equip !== 'undefined' && typeof Mole !== 'undefined' && Explore.on, null, { timeout: 180000 }).catch(() => {});
   await p.waitForFunction(() => Mole.on && Mole.M && Mole.M.g, null, { timeout: 60000 }).catch(() => {});
   const RL = await p.evaluate(() => ({ c: S.eq && S.eq.companion, v: S.eq && S.eq.v, on: Mole.on, out: !!(S.mole && S.mole.out) }));
-  ok(RL.c === 'mole' && RL.v === 2 && RL.on && RL.out, 'reload: the equipped Mole is still equipped and out ' + JSON.stringify(RL));
+  ok(RL.c === 'mole' && RL.v === 3 && RL.on && RL.out, 'reload: the equipped Mole is still equipped and out ' + JSON.stringify(RL));
 
   // Unequip, reload: stays home
   await p.evaluate(() => Equip.unequipCompanion());
@@ -118,7 +118,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const v2on = run({ out: true }, { v: 2, pick: true, pets: [null, null, null], tether: null, companion: 'mole' });
     return { none, outTrue, dismissed, v2keep, v2on };
   });
-  ok(MG.none.c === 'mole' && MG.none.v === 2 && MG.none.out,
+  ok(MG.none.c === 'mole' && MG.none.v === 3 && MG.none.out,
     'v1 save with no S.mole: Mole migrates in as equipped ' + JSON.stringify(MG.none));
   ok(MG.outTrue.c === 'mole' && MG.outTrue.out,
     'v1 save with S.mole.out true: Mole migrates in as equipped ' + JSON.stringify(MG.outTrue));
@@ -150,7 +150,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('#modalBody .cpTile[data-id="beast:' + uid + '"]').catch(() => {});
   await p.waitForFunction(() => /^beast:/.test(S.eq.companion || ''), null, { timeout: 15000 }).catch(() => {});
   const PK3 = await p.evaluate(() => { const slot = document.querySelector('#meEq [data-mecmp]'), ico = slot && slot.querySelector('img.bkIc'); return { c: S.eq.companion, name: Equip.state().companion && Equip.state().companion.name, moleOn: Mole.on, out: !!(S.mole && S.mole.out), ico: ico && ico.getAttribute('src'), lab: slot && slot.getAttribute('aria-label') }; });
-  ok(PK3.c === 'beast:' + uid && PK3.name === 'Ledge Lynx' && !PK3.moleOn && PK3.out === false && /ledge_lynx\.webp$/.test(PK3.ico || ''), 'Pet picker: a tamed beast tile equips it into the Pet slot (icon shown), the Mole steps down ' + JSON.stringify(PK3));
+  ok(PK3.c === 'beast:' + uid && PK3.name === 'Ledge Lynx' && !PK3.moleOn && PK3.out === false && /ledge_lynx\.webp$/.test(PK3.ico || ''), 'Pet picker: a tamed beast tile equips it into the merged slot (icon shown), the Mole steps down ' + JSON.stringify(PK3));
   await p.click('#meEq [data-mecmp]'); await p.waitForSelector('#modalBody .cpTile.un', { timeout: 10000 }).catch(() => {});
   await p.click('#modalBody .cpTile.un').catch(() => {});
   await p.waitForFunction(() => !S.eq.companion, null, { timeout: 15000 }).catch(() => {});
@@ -177,7 +177,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // equip a beast as the Pet: it leaves the meadow; unequip: it returns. Equip the Mole: he leaves.
   const lynxUid = await BS(() => Beasts.owned().find((q) => q.id === 'galehare').uid);
   const B1 = await BS((u) => { Equip.equipCompanion('beast:' + u); CharView.sim(1 / 30, 6); return { names: BasementPets.list().map((e) => e.name), mapPins: BasementMap.beasts().map((q) => q.name), moleBack: BasementPets.list().some((e) => e.key === 'pet:mole') }; }, lynxUid);
-  ok(B1.names.filter((n) => n === 'Galehare').length === 0 && B1.moleBack && B1.names.includes('Pebblepuff') && B1.mapPins.length === B1.names.length, 'Basement: a beast equipped in the Pet slot leaves the meadow, the Mole is back ' + JSON.stringify(B1));
+  ok(B1.names.filter((n) => n === 'Galehare').length === 0 && B1.moleBack && B1.names.includes('Pebblepuff') && B1.mapPins.length === B1.names.length, 'Basement: a beast equipped in the merged slot leaves the meadow, the Mole is back ' + JSON.stringify(B1));
   const B1b = await BS(() => { Equip.unequipCompanion(); CharView.sim(1 / 30, 6); const g = BasementPets.list().filter((e) => e.name === 'Galehare').length; Equip.equipCompanion('mole'); CharView.sim(1 / 30, 6); return { galehare: g, mole: BasementPets.list().some((e) => e.key === 'pet:mole'), moleVis: BasementPets.state('pet:mole').visible }; });
   ok(B1b.galehare === 1 && !B1b.mole && !B1b.moleVis, 'Basement: unequipping returns the beast, equipping the Mole takes him out ' + JSON.stringify(B1b));
   // capture, a second copy, release, and the cap (all from the roster, no waiting on the world)

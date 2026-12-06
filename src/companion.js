@@ -1,8 +1,8 @@
 /* ---------- Companions on the Explore map (Dominic 4 Dec 2026: "whatever beast or pet is equipped to my character should be following me around the map").
    Who follows (COMPANION_CFG.FOLLOW), in this order, at most FOLLOW.max, one copy of each:
-     - the Pet slot (S.eq.companion, the Character tab's Pet slot): 'beast:<uid>' = a tamed Tether Beast, drawn here. 'mole' = the Mole, who already follows through src/pet_mole.js
+     - the merged open slot (S.eq.companion): 'beast:<uid>' = a tamed Tether Beast, drawn here (kept in sync with Beasts.activeUid(0)). 'mole' = the Mole, who already follows through src/pet_mole.js
        (it is listed here with mole: true so the roster reads whole, but this module never draws or moves him);
-     - the Beast slots (Beasts.activeUid, the Character tab's three Beast slots, only the open ones);
+     - the open Beast slots (Beasts.activeUid: slot 1 always, slots 2 and 3 at Combat Lv 100 / 220; a beast in the merged slot is the same as active[0], one copy);
      - idle slots only when FOLLOW.idleSlots is true (off: they are at work, not at her side).
    A follower keeps its beast's own model (Creatures.load / make / clone: one template per species, a clone per beast, fetched lazily, LOAD.fetches at a time) and its own clips
    (Walk / Run when it has one / Idle), sized to SIZE metres. It stays within TRAIL.leashM of her; past that it paths over the Explore nav grid (Explore.plan) to a spot TRAIL.gapM from
@@ -86,7 +86,7 @@ const Companion = (() => {
     const sl = (T.slotDeg[i % T.slotDeg.length] || 0) * Math.PI / 180, extra = T.slotExtraM[i % T.slotExtraM.length] || 0, settle = T.gapM + extra, run = Explore.runSpeed();
     if (!r.chase && d > T.leashM + extra) { r.chase = true; r.replan = 0; } else if (r.chase && d <= settle + T.restM) { r.chase = false; r.path = null; }
     r.replan -= dt; let moved = 0, want = 0;
-    if (r.chase) { if (r.replan <= 0 || !r.path || r.pi >= r.path.length) { const lx = h[0] + herVx * S2.leadS, ly = h[1] + herVy * S2.leadS, a = Math.atan2(r.y - ly, r.x - lx) + sl; goTo(r, lx + Math.cos(a) * settle * w, ly + Math.sin(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
+    if (r.chase) { if (r.replan <= 0 || !r.path || r.pi >= r.path.length) { const lx = h[0] + herVx * S2.leadS, ly = h[1] + herVy * S2.leadS, a = face + Math.PI + sl; goTo(r, lx + Math.sin(a) * settle * w, ly + Math.cos(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
       want = clamp(herV / w + Math.max(0, d - settle) * S2.gain, run * S2.walkMin, run * S2.runMax); moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle';
       r.stuck = moved < want * w * dt * 0.15 ? r.stuck + dt : 0; if (r.stuck > TP.stuckS) { teleportNear(r, h, face); return; } }
     else if (d < T.personalM) { const a = Math.atan2(r.y - h[1], r.x - h[0]); want = run * S2.walkMin; r.path = [[r.x + Math.cos(a) * w * 0.8, r.y + Math.sin(a) * w * 0.8]]; r.pi = 0; moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle'; }

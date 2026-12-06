@@ -1,6 +1,6 @@
 // (t791u / t793u, Dominic) the player Character tab + equip-only gear. Waits on the game's own events (hd:ready, hd:equip) and her animation frames, no
 // screenshots. Checks: five tabs (no Portaledges), the Character tab = the Character view without its options + Art's slots (Tool 1 / Tool 2 / Tether left,
-// 3 pets (2 locked) + Backpack right), the two-handed pickaxe (Tool 2 taken + the 2H bracket, swords blocked), swords in Tool 1 / Tool 2 from the backpack,
+// 3 companion slots (the merged open Pet/Beast slot + 2 locked) + Backpack right), the two-handed pickaxe (Tool 2 taken + the 2H bracket, swords blocked), swords in Tool 1 / Tool 2 from the backpack,
 // nothing on her back (no sheaths, no stowed pickaxe), running with the pickaxe (one hand, on her shoulder) and with swords (both in her hands), mining with the
 // two-hand grip, no pickaxe = no mining, old-save migration (lossless) and a reload, her GLB unchanged (t796u).
 const { chromium } = require('playwright-core');
@@ -33,8 +33,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       t1: src('[data-meslot=t1]'), t2: src('[data-meslot=t2]'), teth: src('[data-meslot=tether]'), pets: [...document.querySelectorAll('#meEq [data-mepet] img')].map((i) => i.getAttribute('src').split('/').pop()), bag: src('[data-mebag]'), bracket: vis('#meEq .me2h'),
       imgs: [...document.querySelectorAll('#meEq img')].map((i) => i.naturalWidth), pos: { title: r('#charTop b'), cs: r('#csBtn'), t2lab: r('[data-meslot=t2] .meLab'), t2br: (() => { const e = document.querySelector('[data-meslot=t2] .meLab'), q = e && e.getBoundingClientRect(); return q ? Math.round(q.bottom) : null; })(), t1: r('[data-meslot=t1]'), t2: r('[data-meslot=t2]'), teth: r('[data-meslot=tether]'), pet0: r('[data-mepet="0"]'), bag: r('[data-mebag]') }, W: innerWidth }; });
   ok(UI.me && UI.solo && UI.tab === 'me' && !UI.hidden.length && UI.title === 'Your Character' && UI.hint, 't793u: the Character tab is the Character view without its options (no Try gear, animations, equip / sex / pickaxe choosers), titled Your Character ' + JSON.stringify({ me: UI.me, hidden: UI.hidden, title: UI.title }));
-  ok(/slot_empty_256\.png$/.test(UI.t1 || '') && /slot_weapon_2h_taken_256\.png$/.test(UI.t2 || '') && /slot_tether_empty_256\.png$/.test(UI.teth || '') && UI.pets.join() === 'slot_pet_empty_256.png,slot_pet_locked_256.png,slot_pet_locked_256.png' && /btn_backpack_256\.png$/.test(UI.bag || '') && UI.bracket && UI.imgs.every((w) => w > 0),
-    't791u/t793u: Art\'s slots as-is - Tool 1 holds her starting Stickaxe, Tool 2 shows the 2H-taken slot with the bracket, Tether empty (placeholder), one open + two locked pet slots, the Backpack button ' + JSON.stringify(UI));
+  ok(/slot_empty_256\.png$/.test(UI.t1 || '') && /slot_weapon_2h_taken_256\.png$/.test(UI.t2 || '') && /slot_tether_empty_256\.png$/.test(UI.teth || '') && UI.pets.join() === 'slot_empty_256.png,mole_pet.webp,slot_pet_locked_256.png,slot_pet_locked_256.png' && /btn_backpack_256\.png$/.test(UI.bag || '') && UI.bracket && UI.imgs.every((w) => w > 0),
+    't791u/t793u: Art\'s slots as-is - Tool 1 holds her starting Stickaxe, Tool 2 shows the 2H-taken slot with the bracket, Tether empty (placeholder), one merged open slot (the Mole, new-game default) + two locked beast slots, the Backpack button ' + JSON.stringify(UI));
   ok(UI.pos.t1 && UI.pos.t1[0] < UI.W / 3 && UI.pos.t2[1] > UI.pos.t1[1] && UI.pos.teth[1] > UI.pos.t2[1] && UI.pos.pet0[0] > UI.W * 2 / 3 && UI.pos.bag[0] > UI.W * 2 / 3 && UI.pos.bag[1] > UI.pos.pet0[1], 'layout: Tool 1 / Tool 2 / Tether down the left, pets down the right, the Backpack button bottom right ' + JSON.stringify(UI.pos));
   ok(UI.pos.title && UI.pos.cs && UI.pos.cs[1] >= UI.pos.title[1] + 10 && UI.pos.cs[1] - UI.pos.title[1] < 60 && Math.abs(UI.pos.cs[0] - UI.pos.title[0]) < 12 && UI.pos.cs[1] + UI.pos.cs[2] <= UI.pos.t1[1] - 15, 't800u: the Combat stats button sits just below the Your Character title, above Tool 1 ' + JSON.stringify(UI.pos));
   ok(UI.pos.t2lab && UI.pos.t2br <= UI.pos.t2[1] + 2 && UI.pos.t2lab[1] < UI.pos.t2[1], 't800u: the Tool 2 label sits above its box ' + JSON.stringify(UI.pos));
@@ -103,7 +103,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     't791u: old saves migrate safely - a real pickaxe in hand stays equipped (its swords come off; they never left the backpack), a Stickaxe-only save with swords keeps the swords, a plain save keeps her Stickaxe; sheath / stow flags cleared; nothing lost ' + JSON.stringify(MG));
   await p.evaluate(() => { Equip.equipItem('tool:pick_bronze'); save(); }); await p.reload({ waitUntil: 'commit' }); await ready();
   const RL = await p.evaluate(() => ({ eq: S.eq && S.eq.v, pick: Equip.pickOn(), worn: Craft.worn().pick, st: Equip.state().t2 && Equip.state().t2.kind }));
-  ok(RL.eq === 1 && RL.pick && RL.worn === 'tool:pick_bronze' && RL.st === 'taken', 'the equipment survives a reload ' + JSON.stringify(RL));
+  ok(RL.eq === 3 && RL.pick && RL.worn === 'tool:pick_bronze' && RL.st === 'taken', 'the equipment survives a reload ' + JSON.stringify(RL));
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs.slice(0, 4)));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('FAIL crashed: ' + (e && e.stack || e)); process.exit(1); });
