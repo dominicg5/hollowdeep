@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='bec36526';
+<script>window.HD_BUILD='b3a7c583';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build bec36526</div>
-<script src="assets/vendor/three.min.js?v=bec36526"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build b3a7c583</div>
+<script src="assets/vendor/three.min.js?v=b3a7c583"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -24218,7 +24218,7 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { if (BS()) BS().unassignIdle(M.sel); const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }
@@ -28241,7 +28241,7 @@ const MOLE_SMITH_CFG = {
    Ingredients leave the vault and the product goes back into it (Craft.moleDraw). No unlock gate: a 5-star Pet simply can. While he works he is off her side (sending him unequips him; equipping him recalls him).
    Time: the idle timer reads the clock each second (TICK_MS); time away pays AWAY_EFF of the cycles for at most AWAY_H hours. The same cycle clock (S.mole.smith.acc) drives his animation in the Ledge room (CharView home scene):
    small paws carrying the ore / bar from the vault to the furnace, or the bar to the anvil, where he hops on top and swings Theus' forge hammer scaled down; a View shows him there (MoleSmith.view()).
-   Numbers: src/mole_smith_data.js. Public API: on() slotOf() send(slot, opts) recall() view() unview() frame(HM, dt) dist() state() at(phase, f) manual cfg.
+   Numbers: src/mole_smith_data.js. Public API: on() slotOf() send({ slot, k, i }) (slot: 'c' or a side slot id once its Combat level is reached; { ok: false, why: 'locked' } before) recall() view() unview() frame(HM, dt) dist() state() at(phase, f) manual cfg.
    State: S.mole.smith = { on, slot, k: 'furnace' | 'anvil', i, acc, last, made }. Events: window 'hd:molesmith' { why }. ---------- */
 const MoleSmith = (() => {
   const C = MOLE_SMITH_CFG, TAU = Math.PI * 2;
@@ -28266,7 +28266,7 @@ const MoleSmith = (() => {
     s.acc = (+s.acc || 0) + dt * (away ? C.AWAY_EFF : 1); const L = cyc(s.k); let n = Math.floor(s.acc / L); if (n <= 0) return 0; s.acc -= n * L;
     if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) stop('short'); return m; }
   function step() { if (!has()) return; const s = st(); if (!s.on) return; if (S.eq && S.eq.companion === 'mole') return stop('equipped'); const now = Date.now(), dt = (now - (+s.last || now)) / 1000; s.last = now; if (dt > 0) advance(dt, dt > C.AWAY_S); }
-  function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' }; const s = st(); if (s.on) { if (opts.slot != null) s.slot = opts.slot; return { ok: true, again: true }; }
+  function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' }; if (opts.slot != null && typeof IdleSlots !== 'undefined' && !IdleSlots.open(opts.slot)) return { ok: false, why: 'locked' }; /* (a side slot keeps its Combat level lock: IDLE_SLOTS.UNLOCK_LV) */ const s = st(); if (s.on) { if (opts.slot != null) s.slot = opts.slot; return { ok: true, again: true }; }
     const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
     Object.assign(s, { on: true, slot: opts.slot == null ? 'c' : opts.slot, k: p.k, i: p.i, acc: 0, last: Date.now(), made: 0 }); persist(); fire('start'); return { ok: true, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const s = st(); if (!s.on) return false; s.on = false; persist(); fire(why || 'stop'); return false; }

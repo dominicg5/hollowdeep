@@ -346,7 +346,7 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { if (BS()) BS().unassignIdle(M.sel); const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }

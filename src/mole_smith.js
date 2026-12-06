@@ -3,7 +3,7 @@
    Ingredients leave the vault and the product goes back into it (Craft.moleDraw). No unlock gate: a 5-star Pet simply can. While he works he is off her side (sending him unequips him; equipping him recalls him).
    Time: the idle timer reads the clock each second (TICK_MS); time away pays AWAY_EFF of the cycles for at most AWAY_H hours. The same cycle clock (S.mole.smith.acc) drives his animation in the Ledge room (CharView home scene):
    small paws carrying the ore / bar from the vault to the furnace, or the bar to the anvil, where he hops on top and swings Theus' forge hammer scaled down; a View shows him there (MoleSmith.view()).
-   Numbers: src/mole_smith_data.js. Public API: on() slotOf() send(slot, opts) recall() view() unview() frame(HM, dt) dist() state() at(phase, f) manual cfg.
+   Numbers: src/mole_smith_data.js. Public API: on() slotOf() send({ slot, k, i }) (slot: 'c' or a side slot id once its Combat level is reached; { ok: false, why: 'locked' } before) recall() view() unview() frame(HM, dt) dist() state() at(phase, f) manual cfg.
    State: S.mole.smith = { on, slot, k: 'furnace' | 'anvil', i, acc, last, made }. Events: window 'hd:molesmith' { why }. ---------- */
 const MoleSmith = (() => {
   const C = MOLE_SMITH_CFG, TAU = Math.PI * 2;
@@ -28,7 +28,7 @@ const MoleSmith = (() => {
     s.acc = (+s.acc || 0) + dt * (away ? C.AWAY_EFF : 1); const L = cyc(s.k); let n = Math.floor(s.acc / L); if (n <= 0) return 0; s.acc -= n * L;
     if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) stop('short'); return m; }
   function step() { if (!has()) return; const s = st(); if (!s.on) return; if (S.eq && S.eq.companion === 'mole') return stop('equipped'); const now = Date.now(), dt = (now - (+s.last || now)) / 1000; s.last = now; if (dt > 0) advance(dt, dt > C.AWAY_S); }
-  function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' }; const s = st(); if (s.on) { if (opts.slot != null) s.slot = opts.slot; return { ok: true, again: true }; }
+  function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' }; if (opts.slot != null && typeof IdleSlots !== 'undefined' && !IdleSlots.open(opts.slot)) return { ok: false, why: 'locked' }; /* (a side slot keeps its Combat level lock: IDLE_SLOTS.UNLOCK_LV) */ const s = st(); if (s.on) { if (opts.slot != null) s.slot = opts.slot; return { ok: true, again: true }; }
     const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
     Object.assign(s, { on: true, slot: opts.slot == null ? 'c' : opts.slot, k: p.k, i: p.i, acc: 0, last: Date.now(), made: 0 }); persist(); fire('start'); return { ok: true, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const s = st(); if (!s.on) return false; s.on = false; persist(); fire(why || 'stop'); return false; }

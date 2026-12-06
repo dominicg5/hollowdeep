@@ -1,7 +1,7 @@
 // (Dominic 6 Dec 2026) Mole idle smithing (src/mole_smith.js, src/mole_smith_data.js): the Mole, a 5-star Pet, is sent to an idle slot from the Idle Menu's own Beast row and works the Ledge's vault / furnace / anvil loop.
 //  1. Send from the Idle Menu (the Beast row's Send / Recall): he comes off her side, one item per cycle comes out of the vault's ore and goes back into it, time away pays half, Recall stops it
 //  2. the vault carry, the furnace feed (stills), 3. the hop onto the anvil and the swing with Theus' forge hammer scaled down (stills; the head lands on the work piece, on the anvil face),
-//  4. View: the Ledge camera follows him and a tap on the scene releases it, 5. the Idle Menu slot (still). Waits on game state (no fixed delays). Stills: SHOTS=dir (default /workspace/hd-notes/screens/mole_smith); EXTRA=1 adds more phases.
+//  4. View: the Ledge camera follows him and a tap on the scene releases it, 5. the Idle Menu slot (still), 6. the 8 side slots (Send / Recall / lock / one slot at a time, a still, the loop from a side slot). Waits on game state (no fixed delays). Stills: SHOTS=dir (default /workspace/hd-notes/screens/mole_smith); EXTRA=1 adds more phases.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html', SHOTS = process.env.SHOTS || '/workspace/hd-notes/screens/mole_smith', EXTRA = !!process.env.EXTRA;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -36,6 +36,23 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(L1.v2[2] - L1.v1[2] > 3 && L1.v2[2] - L1.v1[2] <= Math.floor(8 * 3600 * 0.5 / L1.cy) && !L1.still, 'three hours away pay half the cycles, up to the ingredients, then he stops when the vault runs dry ' + JSON.stringify({ v1: L1.v1, v2: L1.v2 }));
     ok(!L1.off && !L1.row && L1.after.ok && L1.back, 'Recall / running dry take him off the slot and his row; sending him again works ' + JSON.stringify(L1.after));
     await E(() => { MoleSmith.recall(); Craft.add('vault', 'ore:copper', 400); Craft.add('vault', 'ore:tin', 200); });
+    // ---- 1b. (Dominic 6 Dec 2026) the 8 side slots: the same Send / Recall / loop / unequip-from-companion as the centre, each side slot keeps its Combat level lock (IDLE_SLOTS.UNLOCK_LV)
+    const SD = await E(() => { const q = (s) => document.querySelector('#idleMenu ' + s), U = IDLE_SLOTS.UNLOCK_LV, lv0 = Combat.level(S), out = { lv0, U: JSON.stringify(U) };
+      Equip.state(); if (!(Equip.state().companion && Equip.state().companion.id === 'mole') && Equip.equipCompanion) Equip.equipCompanion('mole'); out.eq0 = Equip.state().companion && Equip.state().companion.id;
+      Combat.setLevel(35, S); out.open = Object.keys(U).filter((id) => id !== 'c').map((id) => id + ':' + IdleSlots.open(id)).join(',');
+      IdleMenu.open(); IdleMenu.select('e'); IdleMenu.view('task'); out.none = !!q('[data-beast-row].none') && !!q('[data-act=bsend]') && !q('[data-act=bsend]').disabled;
+      q('[data-act=bsend]').click(); out.pick = !!q('[data-beast-pick] .imRow[data-uid=mole]'); q('[data-beast-pick] .imRow[data-uid=mole] [data-act=bgo]').click();
+      out.e = MoleSmith.state(); out.eq1 = Equip.state().companion && Equip.state().companion.id; out.rowE = !!q('[data-beast-row][data-uid=mole] .wk') && !!q('[data-beast-row] [data-act=brecall]');
+      IdleMenu.select('n'); IdleMenu.view('task'); out.rowN = !!q('[data-beast-row][data-uid=mole]'); out.pickN = (q('[data-act=bsend]') || {}).tagName; q('[data-act=bsend]').click(); out.moveOffer = !!q('[data-beast-pick] .imRow[data-uid=mole]'); q('[data-beast-pick] .imRow[data-uid=mole] [data-act=bgo]').click(); out.n = MoleSmith.slotOf();
+      IdleMenu.select('e'); IdleMenu.view('task'); out.rowEgone = !q('[data-beast-row][data-uid=mole]');
+      IdleMenu.select('nw'); out.lockTxt = (q('.imPanel .imLock') || {}).textContent; out.lockBtn = !!q('.imPanel [data-act=bsend]'); out.lockStart = MoleSmith.start({ slot: 'nw' }); IdleMenu.select('se'); out.lockSe = MoleSmith.start({ slot: 'se' }); out.still = MoleSmith.slotOf();
+      Combat.setLevel(80, S); out.nw = MoleSmith.start({ slot: 'nw' }); out.slotNw = MoleSmith.slotOf(); IdleMenu.select('nw'); IdleMenu.view('task'); out.rowNw = !!q('[data-beast-row][data-uid=mole] .wk'); q('[data-act=brecall]').click(); out.off = !MoleSmith.on() && !q('[data-beast-row][data-uid=mole]'); IdleMenu.close(); return out; });
+    ok(SD.open === 'n:true,ne:true,e:true,se:false,s:false,sw:false,w:false,nw:false' && /"n":10,"ne":20,"e":30,"se":40,"s":50,"sw":60,"w":70,"nw":80/.test(SD.U), 'the side slots open at Combat Lv 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 (Lv 35: n, ne, e open) ' + SD.open);
+    ok(SD.none && SD.pick && SD.e.on && SD.e.slot === 'e' && SD.eq0 === 'mole' && SD.eq1 == null && SD.rowE, 'side slot E: its Idle Task Beast row offers the Mole, Send puts him on that slot (unequipped as companion), the row shows Working + Recall ' + JSON.stringify([SD.eq0, SD.eq1, SD.e.slot]));
+    ok(!SD.rowN && SD.moveOffer && SD.n === 'n' && SD.rowEgone, 'he works one slot at a time: Send from slot N moves him there and slot E\'s row clears ' + JSON.stringify([SD.rowN, SD.moveOffer, SD.n]));
+    ok(/Combat Lv 80/.test(SD.lockTxt || '') && !SD.lockBtn && SD.lockStart.why === 'locked' && SD.lockSe.why === 'locked' && SD.still === 'n', 'locked side slots keep their lock: no Send row, MoleSmith.start refuses with why "locked", he stays where he was ' + JSON.stringify([SD.lockTxt, SD.lockStart, SD.lockSe, SD.still]));
+    ok(SD.nw.ok && SD.slotNw === 'nw' && SD.rowNw && SD.off, 'once the slot opens (Lv 80) he can take NW; Recall clears the row and takes him off the job ' + JSON.stringify([SD.nw, SD.slotNw]));
+    await E(() => { MoleSmith.recall(); Craft.add('vault', 'ore:copper', 400); Craft.add('vault', 'ore:tin', 200); });
     // ---- the Ledge room: the actor, the vault carry and the furnace
     const J = await E(() => { MoleSmith.manual = true; MoleSmith.hold = true; IdleMenu.close(); const V = CharView, st = V.st, HM = V.HM; document.querySelector('nav#tabs [data-tab=home]').click(); st.paused = true; V.sim(1 / 30, 30); if (HM.mode !== 'in') V.setHomeMode('in'); V.sim(1 / 30, 10); if (HM.area === 'basement') V.bsTo('ledge');
       const r = MoleSmith.start({ slot: 'c', k: 'furnace', i: 0 }); return { r, mode: HM.mode, area: HM.area }; });
@@ -64,6 +81,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await E(() => { MoleSmith.hold = true; document.querySelector('nav#tabs [data-tab=home]').click(); IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'); if (r) r.scrollIntoView({ block: 'center' }); });
     const rowOk = await E(() => !!document.querySelector('#idleMenu [data-beast-row][data-uid=mole] .wk')); await shot('mole_smith_e_idle_slot'); await E(() => { IdleMenu.close(); MoleSmith.recall(); });
     ok(rowOk, 'the Idle Menu slot shows the Mole Working in the Beast row');
+    // ---- a side slot: the loop is the same, only the slot differs
+    await E(() => { MoleSmith.recall(); MoleSmith.start({ slot: 'e', k: 'anvil', i: 0 }); MoleSmith.view(); });
+    const Sw = await at('swing', 0.14, 'mole_smith_g_side_slot_working');
+    await E(() => { MoleSmith.unview(); MoleSmith.hold = true; IdleMenu.open(); IdleMenu.select('e'); IdleMenu.view('task'); const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'); if (r) r.scrollIntoView({ block: 'center' }); });
+    const sideRow = await E(() => !!document.querySelector('#idleMenu [data-beast-row][data-uid=mole] .wk') && document.querySelector('#idleMenu .imSlot.sel').dataset.slot === 'e'); await shot('mole_smith_f_side_slot');
+    await E(() => { IdleMenu.close(); MoleSmith.recall(); Combat.setLevel(1, S); });
+    ok(Sw.phase === 'swing' && Sw.hammer && Sw.slot === 'e' && sideRow, 'side slot E: the same loop (anvil swing with the hammer) and the slot shows him Working ' + JSON.stringify([Sw.phase, Sw.hammer, Sw.slot]));
     ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs.slice(0, 3)));
   } catch (e) { console.error(e); fails++; } finally { await b.close(); }
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
