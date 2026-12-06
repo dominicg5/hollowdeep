@@ -102,14 +102,16 @@ const Fishing = (() => {
   // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)
   function haltWalk() { try { const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G) { G.path = null; G.goal = null; }
       if (typeof Explore !== 'undefined' && Explore.markOff) Explore.markOff(); if (typeof ExMap !== 'undefined' && ExMap.cancel) ExMap.cancel(); } catch (e) {} }
-  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
   function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
     const c = canCast(A.site); if (!c.ok) return stopActive(c.why);
     const B = beats(c.rod.speed), T = B[B.length - 1].at + B[B.length - 1].s; A.t += Math.max(0, dt);
     while (A.on) { const reveal = B.find((b) => b.id === 'reveal').at; if (!A.landed && A.t >= reveal) { A.landed = true; const r = castOne(A.site, { mode: 'active' }); if (r) { A.casts++; A.xp += r.xp; } }
       if (A.t < T) break; A.t -= T; A.landed = false; }
-    const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
+    const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; rig(ph, B); fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
+  // the rod rig (src/fish_rig.js) follows the beat clock: a cycle's cast beat starts the one cast + retrieve (the bite lands at the end of the wait beat), the later beats snap it to the hook set, the fight and the reveal
+  function rig(ph, B) { if (typeof FishRig === 'undefined') return; const g = (id) => (B.find((q) => q.id === id) || { at: 0, s: 0 }); if (ph === 'cast') FishRig.begin({ biteS: g('bite').at, hookS: g('bite').s, fightS: g('reel').s, revealS: g('reveal').s }); else if (ph === 'bite' || ph === 'reel' || ph === 'reveal') FishRig.sync(ph); }
   const active = () => (A.on ? { site: A.site, dock: A.dock, phase: A.phase, t: A.t, casts: A.casts, xp: A.xp } : null);
 
   // ---- IDLE / OFFLINE: an IdleCombat timer mode
