@@ -80,9 +80,9 @@ const FISHING_CFG = {
     // (Dominic 6 Dec) one-handed overhead cast: the right hand lifts the rod up and back over her right shoulder (windMid splits WIND_S, total 0.30 unchanged); the tip arcs
     // above and behind her head, never through her torso, head or pack. The left arm stays off the rod at her side until the settle into the two-handed retrieve.
     POSE: { windMid: { at: [-0.24, 1.20, 0.02], aim: [0.08, 0.96, -0.18], elbowR: [-1.15, -0.35, -0.40] }, wind: { at: [-0.26, 1.30, -0.08], aim: [0.10, 0.42, -0.90], elbowR: [-1.20, -0.30, -0.45] }, whipMid: { at: [-0.26, 1.14, 0.18], aim: [0.08, 0.55, 0.82], elbowR: [-1.15, -0.45, 0.15] }, whip: { at: [-0.20, 1.00, 0.34], aim: [0.05, 0.28, 0.96], elbowR: [-1.10, -0.55, 0.45] }, follow: { at: [-0.18, 0.88, 0.44], aim: [0.05, 0.08, 0.99], elbowR: [-1.00, -0.55, 0.40] },
-      hook: { at: [-0.02, 0.88, 0.29], aim: [0.15, -0.18, 0.98], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] },
-      fightLo: { at: [-0.02, 0.84, 0.34], aim: [0.15, -0.24, 0.97], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] },
-      fightHi: { at: [-0.02, 0.88, 0.34], aim: [0.15, -0.18, 0.98], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] } } },
+      hook: { at: [-0.07, 0.92, 0.15], aim: [0.10, 0.05, 1.0], elbowL: [-0.8, -1, -0.45], elbowR: [-0.8, -1, -0.6] },
+      fightLo: { at: [-0.07, 0.91, 0.17], aim: [0.10, 0.16, 0.98], elbowL: [-0.8, -1, -0.45], elbowR: [-0.8, -1, -0.6] },
+      fightHi: { at: [-0.07, 0.95, 0.17], aim: [0.10, 0.32, 0.94], elbowL: [-0.8, -1, -0.45], elbowR: [-0.8, -1, -0.6] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out (0.5: half of the old far point, 50% farther than the first third-distance pass)
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
