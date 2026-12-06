@@ -24,9 +24,11 @@ const BEAST_BOOK = {
     { k: 'rim', name: 'Rim Stamp', of: 'seen' }, { k: 'seal', name: 'Written Seal', of: 'killed' },
     { k: 'knot', name: "Beastcaller's Knot", of: 'captured' }, { k: 'crown', name: 'Three Crowns', of: 'bosses' },
   ],
+  // the Pets row above the 10 chapters (Art's beastbook_pets_v1, Dominic approved 6 Dec 2026): starter pets (BEAST_PETS) are not species, so they are not in a chapter, not in the 41 and have no seen / killed / captured line. The row shows their icons; a tap opens the pet's entry page (portrait, role, Bond stars, Combat Lv pill, live stats).
+  PETS: { ids: ['mole_pet'], emblem: 'assets/ui/bond/badge_pet@3x.png', page: 'pets:', starSize: 18 },
   DARK: ['obsidian_jackal', 'firedamp_tick'], // dark icons: a warm rim light in seen / killed / captured cells
   TEXT: {
-    tab: 'Beasts', title: 'Tether Beasts', cover: 'Cover', chapters: 'Chapters', chapterOf: 'Chapter {n} of 10', back: 'Back',
+    tab: 'Beasts', title: 'Tether Beasts', cover: 'Cover', pets: 'Pets', petCombat: 'Combat Lv {n}', chapters: 'Chapters', chapterOf: 'Chapter {n} of 10', back: 'Back',
     sub: '{k} killed · {s} seen of {n}', captured: '{n}/{t} captured', seen: 'seen', killed: 'killed', unseen: '???', boss: 'BOSS',
     rewards: 'Chapter rewards', soon: 'not active yet', seenAll: 'Seen all', killedAll: 'Killed all', capAll: 'Captured all', stamp: 'Page stamp',
     kills: 'Kills', owned: 'Owned', pity: 'Pity {p}%', pityCaps: 'Full at Active {a} · Idle {i}', noPity: 'Bosses have no pity', lv: 'Lv {n}',

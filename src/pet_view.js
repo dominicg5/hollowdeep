@@ -56,13 +56,22 @@ const PetView = (() => {
   const secHtml = (k, m) => SEC[k](m);
   function picture(m) { const art = m.mole && typeof Mole !== 'undefined' && Mole.preview ? null : C.ART.beast.replace('{id}', m.mole ? C.MOLE.id : m.creature);
     return art ? `<div class="mprev"><div class="gr"></div><img class="art" src="${art}" alt="" draggable="false"></div>` : `<div class="mprev" id="molePrev"><small>${X.hint}</small></div>`; }
-  function viewHtml(m) { return `<div class="cxp moleScr petv" data-cxv="pet"><div class="row between"><h2>${fill(X.title, { name: esc(m.name) })}</h2><span class="tag${m.cat === 'pet' ? ' good' : ''}" data-pv-sec="cat">${X[m.cat]}</span></div>${picture(m)}`
+  function viewHtml(m) { return `<div class="cxp moleScr petv" data-cxv="pet"><div class="row between"><h2>${fill(X.title, { name: esc(m.name) })}</h2><div class="hdrR"><button class="bkbtn" type="button" data-pv="book" aria-label="${X.book}"><img src="${C.BOOK.ICON}" alt="" draggable="false"></button><span class="tag${m.cat === 'pet' ? ' good' : ''}" data-pv-sec="cat">${X[m.cat]}</span></div></div>${picture(m)}`
     + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
     + `<button class="btn ghost" data-pv="close">${X.close}</button></div>`; }
   function rowsHtml(m) { const U = typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.UI : null, H = typeof CookingPanel !== 'undefined' ? CookingPanel.H : null;
     return m.foods.map((f) => { const ic = U && H ? H.food(U, f.tier, f.rarity).replace(' class="ckFood"', '') : '🍲', xp = Number.isInteger(f.xp) ? f.xp : f.xp.toFixed(1);
       return `<div class="pr"><span class="ic">${ic}</span><div class="tx"><b>${esc(f.name)}</b><div class="l2"><i class="chip ${C.RARITY_CHIP[f.rarity]}">${esc(FISH_FOOD.RARITY[f.rarity].short)}</i><span class="cnt" style="margin:0">${fill(X.lvCount, { lv: f.tier, n: fmt(f.n) })}</span></div><div class="l2"><i class="chip xp">${fill(X.bondChip, { n: xp })}</i></div></div><button class="pb" data-pv="eat" data-id="${f.id}">${X.pickBtn}</button></div>`; }).join(''); }
   const pickerHtml = (m) => `<div class="cs pick" style="bottom:70px;max-height:70%"><div class="ph"><h3>${fill(X.pickTitle, { name: esc(m.name) })}</h3><button class="x" data-bk="x" aria-label="${X.close}">✕</button></div><div class="lst" data-pv-sec="rows">${rowsHtml(m)}</div></div>`;
+  // ---- the stats book: the star boosts (BOND_CFG) and the raw HP / Str / Def / Acc every STEP levels (Beasts.stats, { raw: true }), a sheet over the view
+  const bookLevels = () => { const K = C.BOOK, cap = (typeof Combat !== 'undefined' && Combat.LV_MAX) || K.CAP, o = [K.FIRST]; for (let L = K.STEP; L <= cap; L += K.STEP) o.push(L); return o; };
+  function bookHtml(m) { const K = BOND_CFG, n = K.PERSONAL.length - 1, top = m.creature;
+    const boosts = K.PERSONAL.map((pct, i) => i === 0 ? '' : `<div class="sr${i === n ? ' s5' : ''}"><i>${BeastBond.artImg(i === n ? 'badge' : 'filled')}</i><span class="sn">${fill(X.boostStar, { n: i })}</span><span class="xp">${fill(X.boostXp, { n: fmt(K.STAR_AT[i - 1]) })}</span><span class="bf">${fill(X.boostFx, { n: Math.round(pct * 100) })}${i === n ? `<em>${X.petNote}</em>` : ''}</span></div>`).join('');
+    const lv = bookLevels(), rows = lv.map((L) => { const s = Beasts.stats(top, L, { raw: true }); return `<tr><td>${fill(X.lvRow, { n: L })}</td><td>${s.hp}</td><td>${s.str}</td><td>${s.def}</td><td>${s.acc}</td></tr>`; }).join('');
+    return `<div class="cs book" role="dialog" aria-label="${esc(fill(X.bookTitle, { name: m.name }))}"><div class="ph"><h3>${fill(X.bookTitle, { name: esc(m.name) })}</h3><button class="x" data-bk="x" aria-label="${X.closeBook}">✕</button></div>`
+      + `<div class="boosts"><h4>${X.boosts}<small>${X.boostsSub}</small></h4>${boosts}</div>`
+      + `<div class="tblwrap"><h4>${X.tableTitle}<small>${fill(X.tableSub, { a: lv[0], b: lv[lv.length - 1] })}</small></h4><div class="sc"><table><thead><tr>${X.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div></div>`; }
+  function openBook() { const m = cur && model(cur); if (!m || typeof BeastBook === 'undefined') return false; BeastBook.showSheet(bookHtml(m), C.BOOK.KIND); return true; }
   const pickerOpen = () => typeof BeastBook !== 'undefined' && BeastBook.sheet === 'pvfeed';
 
   // ---- open / refresh / close
@@ -85,7 +94,7 @@ const PetView = (() => {
   function openPicker() { const m = cur && model(cur); if (!m) return false; if (!m.near) { say(X.toast.far); return false; } if (!m.foods.length) { say(X.toast.none); return false; }
     BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
-    if (a === 'close') return close(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
+    if (a === 'close') return close(); if (a === 'book') return void openBook(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
   const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
-  return { CFG: C, petRow, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
+  return { CFG: C, petRow, open, openBook, bookHtml, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();

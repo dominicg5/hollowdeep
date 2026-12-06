@@ -11,6 +11,8 @@ const PET_VIEW_CFG = {
   MOLE: { id: 'mole_pet', name: 'Mole', save: 'pv', bondStars: 5, xp: 0 },
   KEYS: { mole: 'pet:mole', beast: 'beast:' },
   STARS: 5,
+  // the stats book (Art's pet_view_v2, Dominic approved 6 Dec 2026): the Journal tab art as a button left of the Pet / Beast label; opens the star boosts (BOND_CFG.PERSONAL / STAR_AT) and the raw combat stats every STEP levels up to Combat.LV_MAX (CAP when it is missing)
+  BOOK: { ICON: 'assets/ui/tabs/tab_journal.webp', KIND: 'pvbook', STEP: 10, CAP: 300, FIRST: 1 },
   ART: { beast: 'assets/ui/creatures/{id}.webp' },
   FOOD_RE: /^food:lv(\d+)_(common|rare|super)$/,
   RARITY_CHIP: { common: 'rc', rare: 'rr', super: 'rs' }, RARITY_ORDER: ['super', 'rare', 'common'], // picker order: highest food level first, then Super, Rare, Common
@@ -18,6 +20,8 @@ const PET_VIEW_CFG = {
     pet: 'Pet', beast: 'Beast', title: '🐾 {name}', hint: 'Drag to turn him', bondOf: '<b>{n}</b> / {t} Bond', bondXp: 'Bond XP', max: 'Max', capped: 'Capped',
     combatLv: 'Combat Lv {n}', combatXp: 'Combat XP', daily: 'Daily Bond XP', today: '{n} today', feeding: 'Feeding', idle: 'Idle', combat: 'Combat', uncapped: 'Uncapped',
     feed: '🍲 Feed', nearby: 'Nearby', notNearby: 'Not nearby', close: 'Close', pickTitle: 'Feed {name}', pickBtn: 'Feed', lvCount: 'Lv {lv} · ×{n}', bondChip: '+{n} Bond XP', starsAria: '{n} of {t} Bond stars',
+    book: 'Stats book', bookTitle: '{name} · Stats', boosts: 'Star boosts', boostsSub: 'on all four combat stats', boostFx: '+{n}% HP, Str, Def, Acc', boostXp: '{n} XP', boostStar: '{n}★',
+    petNote: 'Tethered Pet. First pet of a species adds pack tokens that boost every owned beast.', tableTitle: 'Combat stats', tableSub: 'Lv {a}–{b} · base, before star boosts', lvRow: 'Lv {n}', cols: ['Lv', 'HP', 'Str', 'Def', 'Acc'], closeBook: 'Close',
     toast: { max: 'Bond is full', cap: 'Daily feeding cap reached', far: 'Not nearby', none: 'No cooked food' },
   },
   CSS: `
@@ -53,5 +57,29 @@ const PET_VIEW_CFG = {
 #bkSheet .chip.xp{background:#e7f0da;border:1px solid #7fae6a;color:#2f5a1e}
 #bkSheet .pr .tx .l2{display:flex;align-items:center;gap:5px;margin-top:4px}
 #bkSheet .pr .cnt{font:700 12px Georgia,serif;color:#5f4a33}
+#bkSheet .cs.book{top:70px;bottom:12px;max-height:none;display:flex;flex-direction:column;padding:12px 14px 18px;overflow:hidden}
+#bkSheet .cs.book .ph{flex:none}
+#bkSheet .cs.book .boosts{flex:none;margin:8px 0 10px}
+#bkSheet .cs.book h4{margin:0 0 6px;font:700 14px Georgia,serif;color:#2b1a10;display:flex;justify-content:space-between;align-items:baseline}
+#bkSheet .cs.book h4 small{font:12px Georgia,serif;font-weight:400;color:#5f4a33}
+#bkSheet .cs.book .sr{display:grid;grid-template-columns:22px 32px 78px 1fr;align-items:center;gap:6px;min-height:28px;padding:3px 4px;border-bottom:1px solid rgba(122,90,46,.25);font:12.5px Georgia,serif;color:#2b1a10}
+#bkSheet .cs.book .sr i{display:block;line-height:0;font-style:normal}
+#bkSheet .cs.book .sr img{width:20px;height:20px;display:block;object-fit:contain}
+#bkSheet .cs.book .sr .sn{font:700 13px Georgia,serif;color:#2b1a10}
+#bkSheet .cs.book .sr .xp{color:#5f4a33;font:12px Georgia,serif;white-space:nowrap}
+#bkSheet .cs.book .sr .bf{font:700 12.5px Georgia,serif;color:#2b1a10;line-height:1.25}
+#bkSheet .cs.book .sr .bf em{display:block;margin-top:2px;font:12px Georgia,serif;font-style:normal;font-weight:400;color:#5f4a33;line-height:1.3}
+#bkSheet .cs.book .sr.s5{background:rgba(79,169,156,.14);border-radius:8px;border-bottom:0;align-items:start;padding:6px 6px 7px;margin-top:2px}
+#bkSheet .cs.book .tblwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#bkSheet .cs.book .sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+#bkSheet .cs.book table{width:100%;border-collapse:collapse;font:13px Georgia,serif;color:#2b1a10}
+#bkSheet .cs.book thead th{position:sticky;top:0;background:#efe0bd;z-index:1;font:700 12px Georgia,serif;color:#5f4a33;text-align:right;padding:6px 8px;border-bottom:1.5px solid #a98454}
+#bkSheet .cs.book thead th:first-child{text-align:left}
+#bkSheet .cs.book td{text-align:right;padding:5px 8px;border-bottom:1px solid rgba(122,90,46,.25);font:700 13.5px Georgia,serif;color:#2b1a10}
+#bkSheet .cs.book td:first-child{text-align:left;color:#5f4a33}
+#bkSheet .cs.book tr:last-child td{border-bottom:0}
+.petv .hdrR{display:flex;align-items:center;gap:8px;flex:none}
+.petv .bkbtn{flex:none;width:36px;height:36px;padding:3px;border:0;border-radius:10px;cursor:pointer;background:radial-gradient(circle at 50% 46%,#f7ead0 0 54%,#6e4a1c 57%,#f0cd82 64%,#b07a34 80%,#5e3c14 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.petv .bkbtn img{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none}
 `,
 };
