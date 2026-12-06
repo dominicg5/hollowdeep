@@ -276,9 +276,10 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
+  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
-  const itemSrc = (id) => id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png';
+  const itemSrc = (id) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.itemSrc(id) : (id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png'));
+  const unlockSrc = (u) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.unlockSrc(u) : itemSrc(u && u.id));
 
   // Soonest unlock above L. Mining: ores + drill slots (ore wins a tie). If the soonest is not an ore, also return the next ore as "then".
   function nextUnlock(skill, L) {
@@ -310,8 +311,8 @@ const Skills = (() => {
   }
 
   // Detail screen: stand gates and milestone perks are Page proposals, so this list only uses tables already in Skills.
-  const TYPE_ORDER = { ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2, fish: 0, site: 1, lure: 2 };
-  const TYPE_TAG = { ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
+  const TYPE_ORDER = { role: -1, ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2, fish: 0, site: 1, lure: 2 };
+  const TYPE_TAG = { role: 'ROLE', ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
   const TOOL_MAKE = [
     { key: 'pick', name: 'pickaxe', icon: (k) => 'tool:pick_' + k },
     { key: 'bit', name: 'drill bit', icon: () => 'tool:bit' } // (the winch is fixed Iron: no Ledge Tether tool is made)
@@ -358,6 +359,14 @@ const Skills = (() => {
         });
       }
     }
+    if (typeof SKILL_SCREEN_CFG !== 'undefined' && SKILL_SCREEN_CFG.ROLES) {
+      for (const r of SKILL_SCREEN_CFG.ROLES) {
+        if (r.skill !== skill) continue;
+        const id = r.id || null;
+        const icon = r.icon || (id && SKILL_SCREEN_CFG.roleIcon ? SKILL_SCREEN_CFG.roleIcon(id) : null);
+        E.push({ level: r.level, kind: r.kind || 'role', name: r.name, id, icon });
+      }
+    }
     E.sort((a, b) => a.level - b.level || (TYPE_ORDER[a.kind] - TYPE_ORDER[b.kind]) || a.name.localeCompare(b.name));
     return E;
   }
@@ -372,7 +381,7 @@ const Skills = (() => {
   }
 
   let onDetail = null, detailSkill = null;
-  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0 }, hist: false };
+  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0 }, hist: false };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function pinSkillsScroll(on) {
@@ -383,7 +392,7 @@ const Skills = (() => {
   }
   function chipHTML(st) {
     if (!st.next) return `<div class="skChip skChipDone"><span class="skChipLab">NEXT UNLOCK</span><span class="skChipName">All unlocks reached</span></div>`;
-    const ico = (u, cls) => `<i class="skChipIco ${cls || ''}" style="background-image:url(${itemSrc(u.id)})"></i>`;
+    const ico = (u, cls) => { const src = unlockSrc(u); return `<i class="skChipIco ${cls || ''}"${src ? ` style="background-image:url(${src})"` : ''}></i>`; };
     return `<div class="skChip${st.then ? ' skHasThen' : ''}">${ico(st.next)}<div class="skChipBody"><span class="skChipLab">NEXT UNLOCK</span><span class="skChipName">${esc(st.next.name)} · Lv ${st.next.level}</span>`
       + (st.then ? `<span class="skChipThen">${ico(st.then, 'skThenIco')} then ${esc(st.then.name)} · Lv ${st.then.level}</span>` : '')
       + `</div></div>`;
@@ -412,7 +421,8 @@ const Skills = (() => {
     return `<div class="skMedal skBadge" data-d="${String(L).length}" role="img" aria-label="Level ${L}"><b>${L}</b></div>`;
   }
   function cardHTML(e, st, prize) {
-    return `<article class="skCard skCard-${st}${prize ? ' skCardPrize' : ''}"><i class="skCardIco" style="background-image:url(${itemSrc(e.id)})"></i>`
+    const src = unlockSrc(e);
+    return `<article class="skCard skCard-${st}${prize ? ' skCardPrize' : ''}"><i class="skCardIco"${src ? ` style="background-image:url(${src})"` : ''}></i>`
       + `<span class="skCardTag skCardTag-${e.kind}">${TYPE_TAG[e.kind] || e.kind}</span>`
       + `<span class="skCardName">${esc(e.name)}</span><i class="skCardMark" aria-hidden="true"></i></article>`;
   }
@@ -447,10 +457,7 @@ const Skills = (() => {
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     return `<div class="skDetHead"><button type="button" class="kX skBack back" data-sk="back" aria-label="Back"></button>`
       + `<h2>${esc(st.name)} unlocks</h2>`
-      + `<div class="skTabs"><button type="button" data-sk-tab="mining"${skill === 'mining' ? ' class="on"' : ''}>Mining</button>`
-      + `<button type="button" data-sk-tab="smithing"${skill === 'smithing' ? ' class="on"' : ''}>Smithing</button>`
-      + (MILL_ON ? `<button type="button" data-sk-tab="tethercraft"${skill === 'tethercraft' ? ' class="on"' : ''}>Tethercraft</button>` : '')
-      + `<button type="button" data-sk-tab="combat"${skill === 'combat' ? ' class="on"' : ''}>Combat</button></div>`
+      + `<div class="skTabs">${BOOK_KEYS.map((k) => `<button type="button" data-sk-tab="${k}"${skill === k ? ' class="on"' : ''}>${esc(NAMES[k])}</button>`).join('')}</div>`
       + `<button type="button" class="kX skClose" data-sk="close" aria-label="Close">✕</button></div>`
       + `<div class="skSum"><div class="skIco" aria-hidden="true"><img src="${itemSrc(st.icon)}" alt=""></div>`
       + `<div class="skSumId"><div class="skName">${esc(st.name)}</div><div class="skSumMeta"><span>Total ${fmtXp(st.total)} XP</span><span>${st.max ? `Lv ${st.level} · MAX` : `${fmtXp(st.into)} / ${fmtXp(st.need)} XP · ${st.pct}%`}</span></div>`
@@ -527,14 +534,14 @@ const Skills = (() => {
   }
   function bindSheet(el) {
     el.addEventListener('wheel', (e) => {
-      const list = e.target.closest('.skUnlocks');
+      const list = e.target.closest('.skUnlocks, .skList');
       if (list) {
         const atTop = list.scrollTop <= 0 && e.deltaY < 0, atBot = list.scrollTop + list.clientHeight >= list.scrollHeight - 1 && e.deltaY > 0;
         if (atTop || atBot) e.preventDefault();
       } else e.preventDefault();
     }, { passive: false });
     el.addEventListener('touchmove', (e) => {
-      if (!e.target.closest('.skUnlocks')) e.preventDefault();
+      if (!e.target.closest('.skUnlocks, .skList')) e.preventDefault();
     }, { passive: false });
     el.addEventListener('scroll', (e) => { if (e.target && e.target.classList && e.target.classList.contains('skUnlocks')) applyFades(); }, true);
     el.addEventListener('click', (e) => {
@@ -554,6 +561,9 @@ const Skills = (() => {
     if (!el && on) {
       el = document.createElement('div'); el.id = 'skillsSheet'; el.className = 'kLeather kKit';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Skills');
+      if (typeof SKILL_SCREEN_CSS === 'string' && !document.getElementById('skillScreenCss')) {
+        const s = document.createElement('style'); s.id = 'skillScreenCss'; s.textContent = SKILL_SCREEN_CSS; document.head.appendChild(s);
+      }
       (document.getElementById('cityWrap') || document.body).appendChild(el); bindSheet(el);
     }
     if (!el) return false;
@@ -577,7 +587,7 @@ const Skills = (() => {
     yieldChance, levelSpeedBonus, swingBonus, characterOrePerHour, drillOrePerHour, characterXpPerHour, drillXpPerHour,
     bestPickTier, bestAct, tessDrillQuestDone, slotsUnlocked, nextSlotLevel, hoursToLevel, bitBurn, BIT_BURN, bitTier, pickTierFromGrade,
     equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, cookGate, cookXp, cookEntries, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
-    nextUnlock, skillState, itemSrc, unlockEntries, openDetail,
+    nextUnlock, skillState, itemSrc, unlockSrc, unlockEntries, openDetail,
     get onDetail() { return onDetail; }, set onDetail(fn) { onDetail = fn; },
     get detailSkill() { return detailSkill; },
     get view() { return ui.view; },
