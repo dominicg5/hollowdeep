@@ -43,8 +43,8 @@ const DockSpots = (() => {
     try { return !!FishDocks.ray(P.x, P.y, P.z, dx / L, dy / L, dz / L, L - 4); } catch (e) { return false; } }
   function frame() { requestAnimationFrame(frame); try { drive(); } catch (e) {} let H = null; try { H = here(); } catch (e) { H = null; }
     const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); } return; }
-    const vw = el.clientWidth, vh = el.clientHeight, on = [];
-    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || covered(s) || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
+    const vw = el.clientWidth, vh = el.clientHeight, on = [], cv = document.getElementById('city3d'), cr = cv ? cv.getBoundingClientRect() : null, lr = el.getBoundingClientRect(), ox = cr ? cr.left - lr.left : 0, oy = cr ? cr.top - lr.top : 0; // (M3.project is in the map canvas's pixels; the layer may sit above / beside it: the lights were drawn that far off the planks)
+    for (const s of H.spots) { const p0 = M3.project(s.wx, s.wy, s.wh, true), p = p0 && [p0[0] + ox, p0[1] + oy]; if (!p || covered(s) || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
     const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { d.style.left = s.x.toFixed(1) + 'px'; d.style.top = s.y.toFixed(1) + 'px'; d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
