@@ -43,6 +43,7 @@ const MoleSmith = (() => {
   const hasMole = () => who(cur()) === 'mole';
   function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' };
     const slot = opts.slot == null ? C.SLOT : opts.slot, centre = slot === C.SLOT, wh = C.WHO.indexOf(opts.smither) >= 0 ? opts.smither : pref();
+    if (C.WHO.indexOf(wh) >= 0) { const m0 = S.mole = S.mole || {}; m0[C.PREF] = wh; } /* the idle row shows who is selected */
     if (!centre && wh !== 'mole') return { ok: false, why: 'slot' }; // (a side slot is a beast's: only the Mole smiths from one)
     if (opts.slot != null && typeof IdleSlots !== 'undefined' && !IdleSlots.open(opts.slot)) return { ok: false, why: 'locked' }; /* (a side slot keeps its Combat level lock: IDLE_SLOTS.UNLOCK_LV) */
     if (centre && typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return { ok: false, why: 'port' }; /* (no idle task on a locked tether port) */

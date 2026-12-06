@@ -1,9 +1,12 @@
-/* ---------- MOLE SMITHING, data (src/mole_smith.js). The Mole can be sent to an idle slot to work the Ledge's smithing station: vault -> furnace / anvil -> vault, the same recipes and the same Smithing level locks as her own furnace and anvil
-   (Craft.SMELT / Craft.SMITH). No star unlock: a 5-star Pet simply can. Every number here; the words are none (the Idle Menu's own Send / Recall row is the control). ---------- */
+/* ---------- IDLE SMITHING, data (src/mole_smith.js, src/smithing_idle_ui.js). The Ledge's smithing station as her idle task (centre slot), the Mole an optional pick. Vault -> furnace / anvil -> vault, Craft.SMELT / Craft.SMITH, the same Smithing level locks, Smithing XP to her.
+   Words and art paths for Art's idle_smithing_row_v1 are UI / TEXT below (short labels only). ---------- */
 const MOLE_SMITH_CFG = {
   SAVE: 'smith',                 // S.mole[SAVE] = the Mole's own job on a side slot: { on, smither: 'mole', slot, k, i, acc, at, made }
   // (6 Dec, Dominic: "idle smithing for the main character and the mole being a selection") the CENTRE slot's smithing is her idle task, the same as idle mining / fishing / cooking: S.idle.main = { mode: MODE, smither: 'her' | 'mole', slot: 'c', k, i, acc, at, made, ... }
   MODE: 'smithing', SLOT: 'c', TASK: 'idle:smith', NAME: 'Smithing',
+  // Art's idle_smithing_row_v1 (approved 6 Dec 2026): the Idle Task row under Idle cooking, the You / Mole picker, and the two working rows. Short labels only.
+  UI: { GLYPH: 'assets/ui/idle/g_smith.png', GLYPH2X: 'assets/ui/idle/g_smith_2x.png', YOU: 'assets/ui/idle/you.png', MOLE: 'assets/ui/creatures/mole_pet.webp' },
+  TEXT: { NAME: 'Idle smithing', YOU: 'You', MOLE: 'Mole', START: 'Start', BACK: 'Back', CHANGE: 'Change', STOP: 'Stop', VIEW: 'View', WORKING: 'Working', WORKING_AT: 'Working \u00B7 {n}' },
   WHO: ['her', 'mole'], WHO_DEFAULT: 'her', PREF: 'smithBy',   // who smiths: S.mole[PREF] is the saved choice (setSmither), the default is her
   // when SHE smiths: she runs the same cycle clock (CYCLE below) but on her own legs and her own work animations (char3d wkJob: the furnace reach, the anvil's forge strike with her hammer). Stations are the Ledge's tap spots (the vault, furnace and anvil interactables).
   // JOB: the phases in which she works once she has arrived at the station (a walk phase counts from her arrival); LOOP_S: one work loop (the same 1 s as a manual batch); REPATH_S: how soon she is sent on again if she was moved; ARRIVE_M: how close counts as at the spot; FACE_K: turn rate there

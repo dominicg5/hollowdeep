@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='17456c0c';
+<script>window.HD_BUILD='bc285ee8';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 17456c0c</div>
-<script src="assets/vendor/three.min.js?v=17456c0c"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build bc285ee8</div>
+<script src="assets/vendor/three.min.js?v=bc285ee8"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23871,6 +23871,130 @@ const IdleCookUI = (() => {
 
   return { CSS, task, glyph, enter, setupHTML, onAct, runHTML, runBits, awayHTML, lastAwayHTML, state: U };
 })();
+/* ---------- IDLE SMITHING, data (src/mole_smith.js, src/smithing_idle_ui.js). The Ledge's smithing station as her idle task (centre slot), the Mole an optional pick. Vault -> furnace / anvil -> vault, Craft.SMELT / Craft.SMITH, the same Smithing level locks, Smithing XP to her.
+   Words and art paths for Art's idle_smithing_row_v1 are UI / TEXT below (short labels only). ---------- */
+const MOLE_SMITH_CFG = {
+  SAVE: 'smith',                 // S.mole[SAVE] = the Mole's own job on a side slot: { on, smither: 'mole', slot, k, i, acc, at, made }
+  // (6 Dec, Dominic: "idle smithing for the main character and the mole being a selection") the CENTRE slot's smithing is her idle task, the same as idle mining / fishing / cooking: S.idle.main = { mode: MODE, smither: 'her' | 'mole', slot: 'c', k, i, acc, at, made, ... }
+  MODE: 'smithing', SLOT: 'c', TASK: 'idle:smith', NAME: 'Smithing',
+  // Art's idle_smithing_row_v1 (approved 6 Dec 2026): the Idle Task row under Idle cooking, the You / Mole picker, and the two working rows. Short labels only.
+  UI: { GLYPH: 'assets/ui/idle/g_smith.png', GLYPH2X: 'assets/ui/idle/g_smith_2x.png', YOU: 'assets/ui/idle/you.png', MOLE: 'assets/ui/creatures/mole_pet.webp' },
+  TEXT: { NAME: 'Idle smithing', YOU: 'You', MOLE: 'Mole', START: 'Start', BACK: 'Back', CHANGE: 'Change', STOP: 'Stop', VIEW: 'View', WORKING: 'Working', WORKING_AT: 'Working \u00B7 {n}' },
+  WHO: ['her', 'mole'], WHO_DEFAULT: 'her', PREF: 'smithBy',   // who smiths: S.mole[PREF] is the saved choice (setSmither), the default is her
+  // when SHE smiths: she runs the same cycle clock (CYCLE below) but on her own legs and her own work animations (char3d wkJob: the furnace reach, the anvil's forge strike with her hammer). Stations are the Ledge's tap spots (the vault, furnace and anvil interactables).
+  // JOB: the phases in which she works once she has arrived at the station (a walk phase counts from her arrival); LOOP_S: one work loop (the same 1 s as a manual batch); REPATH_S: how soon she is sent on again if she was moved; ARRIVE_M: how close counts as at the spot; FACE_K: turn rate there
+  HER: { JOB: { furnace: ['carry', 'feed', 'tend'], anvil: ['carry', 'place', 'hopUp', 'swing', 'hopDn'] }, LOOP_S: 1.0, REPATH_S: 1.2, ARRIVE_M: 0.3, FACE_K: 10 },
+  ID: 'mole_pet',                // the creature model (NPC_MODELS) and the idle-slot portrait
+  TICK_MS: 1000,                 // the Mole's side-slot timer: real seconds are read from the clock each tick (the centre task is paid by the one idle timer, IdleCombat.accrue)
+  AWAY_S: 90,                    // a gap longer than this counts as time away (a side slot; the centre task uses the idle timer's AWAY_AFTER_S)
+  AWAY_EFF: 0.5, AWAY_H: 8,      // time away pays this share of the cycles, for at most this many hours
+  AUTO: ['furnace', 'anvil'],    // with no recipe chosen he takes the best unlocked recipe of the first station he can feed from the vault
+  // the Working chip's station names (Art's mole_view_control_v1): the real cycle spots, title-cased. 'top' on the anvil face counts as the anvil.
+  STATION: { vault: 'Vault', furnace: 'Furnace', anvil: 'Anvil' },
+  // one item per cycle. Each phase: s seconds. walk: [from, to] between named spots; arms: [fwd deg, down deg] for the left and right arm (rest = [0, 15]); item: what is in his paws ('in' = the recipe's input, 'out' = its product)
+  CYCLE: {
+    furnace: [
+      { n: 'take',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'in', itemFrom: 0.45 },
+      { n: 'carry', s: 2.4, walk: ['vault', 'furnace'], arms: [[130, 25], [130, 25]], item: 'in' },
+      { n: 'feed',  s: 1.6, at: 'furnace', face: 'furnace', arms: [[130, 20], [130, 20]], item: 'in', itemTo: 0.6, push: 0.7 },
+      { n: 'tend',  s: 2.0, at: 'furnace', face: 'furnace', arms: [[115, 20], [115, 20]], stir: 0.5 },
+      { n: 'bring', s: 2.4, walk: ['furnace', 'vault'], arms: [[130, 25], [130, 25]], item: 'out' },
+      { n: 'drop',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'out', itemTo: 0.5 },
+    ],
+    anvil: [
+      { n: 'take',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'in', itemFrom: 0.45 },
+      { n: 'carry', s: 1.8, walk: ['vault', 'anvil'], arms: [[130, 25], [130, 25]], item: 'in' },
+      { n: 'place', s: 0.7, at: 'anvil',   face: 'anvil',   arms: [[125, 25], [125, 25]], item: 'in', itemTo: 0.7, toAnvil: true },
+      { n: 'hopUp', s: 0.7, hop: ['anvil', 'top'], hammer: true, arms: [[130, 25], [130, 20]], wrist: 75 },
+      { n: 'swing', s: 3.0, at: 'top',     face: 'top',     swings: 5, hammer: true },
+      { n: 'hopDn', s: 0.7, hop: ['top', 'anvil'], hammer: true, arms: [[130, 25], [130, 20]], wrist: 75 },
+      { n: 'bring', s: 1.8, walk: ['anvil', 'vault'], arms: [[130, 25], [130, 25]], item: 'out', itemFrom: 0.0 },
+      { n: 'drop',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'out', itemTo: 0.5 },
+    ],
+  },
+  // where he stands, in the Ledge room's metres: x, z and the way he faces (radians, 0 = +z). 'furnace' / 'anvil' z are in front of the stations (the stand is offset from the station group's position)
+  SPOTS: {
+    vault:   { x: -3.0, z: -0.85, face: -Math.PI / 2 },
+    furnace: { dx: 0.0, dz: 1.3, face: Math.PI },          // from HM.furnace (x, z)
+    anvil:   { dx: 0.1, dz: 0.66, face: Math.PI },           // from HM.anvil
+    top:     { ly: 0.528, face: Math.PI / 2 - 0.25, hit: { lx: -0.04, lz: 0 } },  // on the anvil face (anvil-body local), facing the horn, his right paw toward the camera: he stands where the hammer's strike (HAMMER.strike) lands on `hit`, and the work piece lies there
+  },
+  WALK: { mps: 0.95, bounce: 0.05, len: 0.34, rate: 3 },      // metres a second; the little bound's height / length; Walk clip speed
+  HOP: { h: 0.32 },                                           // the leap onto / off the anvil: apex above the straight line (m)
+  // Theus' forge hammer scaled by k. Right paw poses are [fwd, down, wrist] degrees (wrist = the haft's lift off the arm): held, cocked, struck; the strike falls between hit[0] and hit[1] of each swing and eases back over back[0..1]
+  HAMMER: { k: 0.8, hold: [130, 20, 75], cock: [75, -50, 80], strike: [118, 28, 20], steady: [130, 25], hit: [0.55, 0.65], back: [0.78, 1.0] },
+  ITEM: { ore: 0.075, ingot: [0.2, 0.09, 0.12], col: 0x9aa3ab },
+  VIEW: { furnace: { d: 3.5, h: 1.55, az: 0.95 }, anvil: { d: 3.0, h: 1.2, az: 0.2 }, vault: { d: 3.4, h: 1.3, az: 0.05 } }, // the camera: metres off him, eye height, azimuth
+};
+/* ---------- IDLE SMITHING in the Idle Menu (Art's idle_smithing_row_v1, approved by Dominic 6 Dec 2026): the pieces src/idle_menu.js asks for.
+   The loop, the timer and who-smiths live in src/mole_smith.js (MoleSmith). This file draws the Idle Task row under Idle cooking, the You / Mole picker, and the two working rows (You: Working + Change / Stop; Mole: Working · station + View / Stop). The Mole is off the Beast row.
+   Words and art: MOLE_SMITH_CFG.TEXT / UI. Short labels only. ---------- */
+const IdleSmithUI = (() => {
+  const C = MOLE_SMITH_CFG, X = C.TEXT, U = C.UI, I = C;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  const MS = () => (typeof MoleSmith !== 'undefined' ? MoleSmith : null);
+  const glyph = (cls) => `<img class="${cls || 'g'}" src="${U.GLYPH}" alt="" draggable="false">`;
+  const task = { id: 'smithing', act: 'slist', mode: I.MODE, med: 'smith', name: () => X.NAME, ready: () => !!MS(), ico: () => glyph('') };
+
+  const CSS = `
+#idleMenu .imCard{padding:10px 12px}
+#idleMenu .imRow{min-height:47px;padding:3px 2px;gap:8px}
+#idleMenu .imBeast{margin-top:2px;min-height:44px}
+#idleMenu .imRow .who{display:flex;align-items:center;gap:6px;margin-top:1px;color:#5f4a33;font:12.5px/1.25 Georgia,serif;white-space:nowrap}
+#idleMenu .imRow .whoMed{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:#12302f;display:block}
+#idleMenu .imRow .whoMed img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+#idleMenu .imRow[data-task=smithing] .dl{white-space:normal;overflow:visible;text-overflow:unset}
+#idleMenu .imRow[data-task=smithing] .imActs{display:flex;gap:6px;flex:none;align-items:center}
+#idleMenu .imRow[data-task=smithing] .imActs .imB.row{padding:0 9px}
+#idleMenu .imRow[data-task=smithing] .wk{white-space:nowrap}
+#idleMenu .imRow[data-task=smithing].on{align-items:center;min-height:56px}
+#idleMenu .imRow[data-task=smithing].on .txt .wk{display:inline-block;margin:3px 0 0}
+#idleMenu .imRow .med.smith img{width:34px;height:34px;object-fit:contain}
+#idleMenu .imSlot .por.smith{object-fit:contain;padding:6px;box-sizing:border-box}
+`;
+
+  const whoOf = () => { const m = MS(); return m && m.smither ? m.smither() : I.WHO_DEFAULT; };
+  const labOf = (w) => (w === 'mole' ? X.MOLE : X.YOU);
+  const whoSrc = (w) => (w === 'mole' ? U.MOLE : U.YOU);
+  const whoMed = (w) => `<span class="whoMed"><img src="${whoSrc(w)}" alt="" draggable="false"></span>`;
+  const wkChip = (stn) => `<span class="wk">${esc(stn ? fill(X.WORKING_AT, { n: stn }) : X.WORKING)}</span>`;
+
+  function row() { const m = MS(), run = !!(m && m.running()), w = whoOf(), lab = labOf(w);
+    if (run && w === 'her') {
+      return `<div class="imRow on" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed('her')}${esc(lab)}${wkChip(null)}</div></div></div>`
+        + `<div class="imBtns"><button class="imB" data-act="slist" style="flex:1.4">${esc(X.CHANGE)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.STOP)}</button></div>`;
+    }
+    if (run && w === 'mole') {
+      const stn = m.stationName && m.stationName();
+      return `<div class="imRow on" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed('mole')}${esc(lab)}</div>${wkChip(stn)}</div>`
+        + `<div class="imActs"><button class="imB ghost row" data-act="sview">${esc(X.VIEW)}</button><button class="imB ghost row" data-act="sstop">${esc(X.STOP)}</button></div></div>`;
+    }
+    return `<div class="imRow" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed(w)}${esc(lab)}</div></div><button class="imB teal row" data-act="slist">${esc(X.START)}</button></div>`; }
+
+  function pickerHTML() {
+    const rowOf = (w, name, src) => `<div class="imRow" data-who="${w}"><span class="med">${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span><div class="txt"><div class="nm">${esc(name)}</div></div><button class="imB teal row" data-act="sgo" data-who="${w}">${esc(X.START)}</button></div>`;
+    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button class="imB ghost sm" data-act="sback">${esc(X.BACK)}</button></div>`
+      + `<div class="imList" data-smith-pick>` + rowOf('her', X.YOU, U.YOU) + rowOf('mole', X.MOLE, U.MOLE) + `</div>`; }
+
+  // slist opens the picker; sgo starts or hands the task over (setSmither); sback returns to the list; sview frames the Mole and closes the menu; sstop ends the task
+  // returns false | 'redraw' | 'view' | 'task' | 'close'
+  function onAct(a, b) {
+    if (a === 'slist') return 'view';
+    if (a === 'sback') return 'task';
+    if (a === 'sview') { const m = MS(); if (m && m.view()) return 'close'; return 'redraw'; }
+    if (a === 'sstop') { const m = MS(); if (m) m.stop('stop'); return 'task'; }
+    if (a === 'sgo') { const m = MS(), w = (b && b.dataset.who) === 'mole' ? 'mole' : 'her'; if (!m) return false;
+      if (m.running()) { const r = m.setSmither(w); return r && r.ok ? 'task' : 'redraw'; }
+      const r = m.start({ smither: w }); return r && r.ok ? 'task' : 'redraw'; }
+    return false; }
+
+  // the centre panel's running line (fixes the old "Idle combat · Smithing"): the same short words as the row, no extra description
+  function runHTML(m) { const w = (m && m.smither) || whoOf(), lab = labOf(w), stn = w === 'mole' && MS() && MS().stationName ? MS().stationName() : null;
+    return `<div class="imState" style="color:#2c7f74" data-idle-run="smithing">${glyph('')}${esc(X.NAME)} · ${esc(lab)} · ${esc(stn ? fill(X.WORKING_AT, { n: stn }) : X.WORKING)}</div>`; }
+
+  return { CSS, task, glyph, row, pickerHTML, onAct, runHTML };
+})();
 /* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
    (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
    once its Combat level is reached (IDLE_SLOTS in src/idle_combat.js). The look is Art's v2 (/workspace/mia/ui/idle_menu_v2): sprites exported from Art's own kit
@@ -23893,8 +24017,8 @@ const IDLE_MENU = {
   CARD: { top: 392, bottom: 52 },
   DRILL: { tileGap: 6, tileMt: 4, btnMt: 6, btnPt: 2 },  // tighter gaps so Pause / Change / Unlink / Tethers / Idle Task sit up under the Running tile
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
-  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', fishing: '#2a6f86', cooking: '#2a6f86', dead: '#7a2a2a', paused: '#6a6a66' }, // (fishing: Art's fishing UI v1, lumen blue-teal)
-  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', fishing: 'running', cooking: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', fishing: '#2a6f86', cooking: '#2a6f86', smithing: '#2c7f74', working: '#2c7f74', dead: '#7a2a2a', paused: '#6a6a66' }, // (fishing: Art's fishing UI v1, lumen blue-teal)
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', fishing: 'running', cooking: 'running', smithing: 'running', working: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', slotHint: 'Link a drill', killsH: '≈ {n} kills/h', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
@@ -23904,7 +24028,7 @@ const IDLE_MENU = {
     oreHr: '{n} ore/hr',  // (Dominic 4 Dec) one plain rate on the drill panel, not the old two-number 'rate → vault' tile
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', view: 'View', working: 'Working', workingAt: 'Working · {n}', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: FISHING_CFG.NAME, cooking: 'Cooking', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: FISHING_CFG.NAME, cooking: 'Cooking', smithing: 'Smithing', working: 'Working', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -23992,7 +24116,7 @@ const IdleMenu = (() => {
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
-  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : '') + (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.CSS ? IdleCombatSettings.CSS : '') + (typeof IdleCookUI !== 'undefined' ? IdleCookUI.CSS : ''); document.head.appendChild(s); }
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : '') + (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.CSS ? IdleCombatSettings.CSS : '') + (typeof IdleCookUI !== 'undefined' ? IdleCookUI.CSS : '') + (typeof IdleSmithUI !== 'undefined' ? IdleSmithUI.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
   const TUI = () => (typeof ThreadUI !== 'undefined' && typeof ThreadKit !== 'undefined' ? ThreadUI : null);
   const thRows = (id, o) => (TUI() ? TUI().rows(id, o) : '');
@@ -24012,6 +24136,7 @@ const IdleMenu = (() => {
   const oreImg = (t, cls) => `<img class="${cls}" src="${Q.ORE_ICON.replace('{id}', encodeURIComponent(t || 'tin'))}" alt="" draggable="false">`;
   // ---- fishing (Art's fishing UI v1: FISHING_UI in src/fishing_ui_data.js). The fish glyph replaces the crossed swords everywhere fishing shows
   const CK = () => (typeof IdleCookUI !== 'undefined' && IdleCookUI.task.ready() ? IdleCookUI : null); /* (Idle cooking: src/cooking_idle_ui.js) */
+  const SM = () => (typeof IdleSmithUI !== 'undefined' && IdleSmithUI.task.ready() ? IdleSmithUI : null); /* (Idle smithing: src/smithing_idle_ui.js) */
   const ckO = (m) => ({ color: Q.STATE_COL[m.state] || '#2b1a10', state: T.states[m.state] || cap(m.state), img: img('g_xp', ''), change: T.change });
   const FU = () => (typeof FISHING_UI !== 'undefined' && typeof Fishing !== 'undefined' ? FISHING_UI : null);
   const FT = () => FISHING_UI.TEXT;
@@ -24046,7 +24171,7 @@ const IdleMenu = (() => {
       return { cls: k === 'running' ? 'c on' : k === 'paused' ? 'c on idlepaused' : 'c dead', st: k, inner: img('centre_' + k + sel, 'art') + oreImg(cd.type, 'por') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(cd.type)} · ${T.drill[k]}` }; }
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
-    const por = m.mode === 'cooking' && CK() ? CK().glyph('por cook') : m.mode === 'mining' ? oreImg(m.kind, 'por') : m.mode === 'fishing' && FU() ? (Fishing.last() ? fishImg(Fishing.last(), 'por fish') : gFish('por fish')) : m.mode === 'smithing' ? '' : creatureImg(m.kind, 'por'); /* (smithing: no creature portrait until its row art lands) (fishing: the last fish caught is the portrait) */
+    const por = m.mode === 'cooking' && CK() ? CK().glyph('por cook') : m.mode === 'mining' ? oreImg(m.kind, 'por') : m.mode === 'fishing' && FU() ? (Fishing.last() ? fishImg(Fishing.last(), 'por fish') : gFish('por fish')) : m.mode === 'smithing' && SM() ? SM().glyph('por smith') : creatureImg(m.kind, 'por'); /* (fishing: the last fish caught is the portrait) */
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + por + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
@@ -24066,7 +24191,7 @@ const IdleMenu = (() => {
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
-  const bdg = (st, cls) => (st === 'mining' || st === 'cooking' ? '' : img('badge_' + (st === 'dead' ? 'ko' : Q.STATE_COL[st] ? st : 'fighting'), cls));
+  const bdg = (st, cls) => (st === 'mining' || st === 'cooking' || st === 'smithing' || st === 'working' ? '' : img('badge_' + (st === 'dead' ? 'ko' : Q.STATE_COL[st] ? st : 'fighting'), cls));
   const mineTotals = (o) => `<span class="chip">${oreImg(o.kind, '')}${T.oreChip.replace('{n}', fmt(o.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} Mining XP</span>`;
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
@@ -24078,10 +24203,12 @@ const IdleMenu = (() => {
     if (last.mode === 'mining') return (last.ore > 0 || last.reason) ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span>${last.ore > 0 ? `<span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span>` : ''}</div>` : '';
     if (last.mode === 'cooking' && CK()) return CK().lastAwayHTML(last, { dur, img: img('g_xp', ''), lastAway: T.lastAway });
     if (last.mode === 'fishing') { const n = (last.ext && last.ext.casts) || 0; return n > 0 && FU() ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${gFish('')}${FT().casts.replace('{n}', fmt(n))}</span><span class="chip">${img('g_xp', '')}${FT().xpGain.replace('{n}', fmt(last.xp))}</span></div>` : ''; }
+    if (last.mode === 'smithing') return ''; /* (Art's row v1 has no away summary; do not fall through to the combat card) */
     if (!(last.kills >= 0)) return '';
     return `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`; }
   function runningChip(m) { if (!m) return '';
     if (m.mode === 'cooking' && CK()) return CK().runHTML(m, ckO(m));
+    if (m.mode === 'smithing' && SM()) return SM().runHTML(m);
     if (m.mode === 'fishing' && FU()) return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="fishing">${gFish('')}${esc(FT().idle)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
     const nm = m.mode === 'mining' ? T.mine : T.combat;
     return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
@@ -24094,7 +24221,7 @@ const IdleMenu = (() => {
   function rateChips(m) { if (m && m.mode === 'fishing' && FU()) return fishChips(m); let r = null; try { r = IdleCombat.mainRate(m); } catch (e) {} if (!r || !r.ok) return '';
     const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
     return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
-  const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
+  const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : m.mode === 'smithing' && SM() ? SM().task.name() : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
   function listHTML() { const L = IdleCombat.nearby();
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -24123,6 +24250,7 @@ const IdleMenu = (() => {
     { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => gFish('') },
   ];
   if (typeof IdleCookUI !== 'undefined') IDLE_TASKS.push(IdleCookUI.task); // (Idle cooking: its own row, card and timer mode live in src/cooking_idle*.js)
+  if (typeof IdleSmithUI !== 'undefined') IDLE_TASKS.push(IdleSmithUI.task); // (Idle smithing: its own row, picker and working rows live in src/smithing_idle_ui.js)
   const idleTasks = () => IDLE_TASKS.filter((t) => t.ready());
   function taskIsOn(t, m) { if (!m) return false; const mode = m.mode || 'combat'; return mode === t.mode; }
   function taskRunBits(t, m) { if (t.mode === 'cooking' && CK()) return CK().runBits(m, ckO(m)); if (t.mode === 'fishing') { const F = FT();
@@ -24136,7 +24264,7 @@ const IdleMenu = (() => {
     return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}${m.level ? ` · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span>` : ''}</div>`,
       chips: `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `${r.killsH != null ? `<span class="chip rate">${img('g_swords', '')}≈ ${fmt(r.killsH)} kills/h</span>` : ''}<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`,
       change: 'list', changeLab: T.change }; }
-  function taskRow(t) { const m = IdleCombat.main(), on = taskIsOn(t, m);
+  function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); const m = IdleCombat.main(), on = taskIsOn(t, m);
     if (!on) return `<div class="imRow" data-task="${t.id}"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}</div></div><button class="imB teal row" data-act="${t.act}">${T.start}</button></div>`;
     const x = taskRunBits(t, m);
     const gear = (t.mode === 'combat' && typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.gearHTML) ? IdleCombatSettings.gearHTML() : '';
@@ -24147,6 +24275,7 @@ const IdleMenu = (() => {
     if (M.view === 'mlist') return mineListHTML();
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
     if (M.view === 'clist' && CK()) return CK().setupHTML();
+    if (M.view === 'slist' && SM()) return SM().pickerHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
@@ -24170,14 +24299,12 @@ const IdleMenu = (() => {
   // ---- Beast Send / Recall on the Idle Task view for this slot, including the centre (Beasts.assignIdle). The empty-row subtitle under No beast is gone. The Beast book still equips active combat slots on the Character screen. ----
   const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
   const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
-  // the Mole (a 5-star Pet) can take a slot too: he runs the Ledge's smithing station (src/mole_smith.js); his row is the same Beast row, Send / Recall and all
+  // (Art's idle_smithing_row_v1, approved 6 Dec: "the Mole off the Beast row") this row is only other beasts (No beast / Send). The Mole is a pick on the Idle smithing row.
   const MSM = () => (typeof MoleSmith !== 'undefined' && typeof PetView !== 'undefined' ? MoleSmith : null);
-  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null, ms = MSM(), mr = ms && ms.slotOf() === id ? PetView.moleRow() : null;
-    if (mr) { const stn = ms.stationName ? ms.stationName() : null, wk = stn ? T.workingAt.replace('{n}', stn) : T.working;
-      return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="mole"><span class="med">${creatureImg(mr.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(mr.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(mr))} · ${esc(roleOf(mr.id))}<span class="wk">${wk}</span></div></div><div class="imActs"><button class="imB ghost row" data-act="bview">${T.view}</button><button class="imB ghost row" data-act="brecall">${T.recall}</button></div></div>`; }
+  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
-    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length || MSM() ? '' : ' disabled'}>${T.send}</button></div>`; }
-  function beastPickHTML(id) { const b = BS(), ms = MSM(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).concat(ms && ms.slotOf() !== id ? [PetView.moleRow()] : []).sort((x, y) => b.level(y) - b.level(x) || (typeof x.uid === 'number' && typeof y.uid === 'number' ? x.uid - y.uid : typeof x.uid === 'number' ? 1 : -1)) : [];
+    return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
+  function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
@@ -24193,7 +24320,7 @@ const IdleMenu = (() => {
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
-    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist') return taskHTML();
+    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
@@ -24204,7 +24331,7 @@ const IdleMenu = (() => {
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
     if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
-  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
+  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close();
@@ -24213,6 +24340,7 @@ const IdleMenu = (() => {
     if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
+    if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop')) { const r = SM().onAct(a, b); if (r === 'view') return view('slist'); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (a === 'fgo') { if (FU() && Fishing.startIdle(b.dataset.kind).ok) close(); else { M.sig = ''; render(); } return; }
     if (a === 'flure') { if (typeof FishingUI !== 'undefined') FishingUI.picker(); return; } if (a === 'back') return backView();
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
@@ -24241,7 +24369,7 @@ const IdleMenu = (() => {
         + `<div class="imChips"><span class="chip rar c"><i></i>${F.rar.common.replace('{n}', fmt(R.common))}</span><span class="chip rar r"><i></i>${F.rar.rare.replace('{n}', fmt(R.rare))}</span><span class="chip rar s"><i></i>${F.rar.super.replace('{n}', fmt(R.super))}</span></div>` : '')
       + (fresh.length || x.L1 > x.L0 ? `<div class="imChips">${fresh.map((sp) => `<span class="chip new">${fishImg(sp, 'sp')}${esc(F.fresh.replace('{f}', typeof FishFood !== 'undefined' && FishFood.SP[sp] ? FishFood.SP[sp].name : sp))}</span>`).join('')}${x.L1 > x.L0 ? `<span class="chip lvup">${F.lvUp.replace('{a}', x.L0).replace('{b}', x.L1)}</span>` : ''}</div>` : '')
       + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }
-  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0) || (L.mode === 'cooking' && L.ext && L.ext.cooked > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || L.mode === 'smithing' || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0) || (L.mode === 'cooking' && L.ext && L.ext.cooked > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       if (fishing) { c.innerHTML = fishAwayHTML(L); return; }
       if (L.mode === 'cooking' && CK()) { c.innerHTML = CK().awayHTML(L, { title: IDLE_CFG.TEXT.away, dur, max: T.max, ok: T.ok, img: img('g_xp', '') }); return; }
       const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
@@ -28233,58 +28361,6 @@ const PetView = (() => {
   const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
   return { CFG: C, petRow, open, openBook, bookHtml, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();
-/* ---------- MOLE SMITHING, data (src/mole_smith.js). The Mole can be sent to an idle slot to work the Ledge's smithing station: vault -> furnace / anvil -> vault, the same recipes and the same Smithing level locks as her own furnace and anvil
-   (Craft.SMELT / Craft.SMITH). No star unlock: a 5-star Pet simply can. Every number here; the words are none (the Idle Menu's own Send / Recall row is the control). ---------- */
-const MOLE_SMITH_CFG = {
-  SAVE: 'smith',                 // S.mole[SAVE] = the Mole's own job on a side slot: { on, smither: 'mole', slot, k, i, acc, at, made }
-  // (6 Dec, Dominic: "idle smithing for the main character and the mole being a selection") the CENTRE slot's smithing is her idle task, the same as idle mining / fishing / cooking: S.idle.main = { mode: MODE, smither: 'her' | 'mole', slot: 'c', k, i, acc, at, made, ... }
-  MODE: 'smithing', SLOT: 'c', TASK: 'idle:smith', NAME: 'Smithing',
-  WHO: ['her', 'mole'], WHO_DEFAULT: 'her', PREF: 'smithBy',   // who smiths: S.mole[PREF] is the saved choice (setSmither), the default is her
-  // when SHE smiths: she runs the same cycle clock (CYCLE below) but on her own legs and her own work animations (char3d wkJob: the furnace reach, the anvil's forge strike with her hammer). Stations are the Ledge's tap spots (the vault, furnace and anvil interactables).
-  // JOB: the phases in which she works once she has arrived at the station (a walk phase counts from her arrival); LOOP_S: one work loop (the same 1 s as a manual batch); REPATH_S: how soon she is sent on again if she was moved; ARRIVE_M: how close counts as at the spot; FACE_K: turn rate there
-  HER: { JOB: { furnace: ['carry', 'feed', 'tend'], anvil: ['carry', 'place', 'hopUp', 'swing', 'hopDn'] }, LOOP_S: 1.0, REPATH_S: 1.2, ARRIVE_M: 0.3, FACE_K: 10 },
-  ID: 'mole_pet',                // the creature model (NPC_MODELS) and the idle-slot portrait
-  TICK_MS: 1000,                 // the Mole's side-slot timer: real seconds are read from the clock each tick (the centre task is paid by the one idle timer, IdleCombat.accrue)
-  AWAY_S: 90,                    // a gap longer than this counts as time away (a side slot; the centre task uses the idle timer's AWAY_AFTER_S)
-  AWAY_EFF: 0.5, AWAY_H: 8,      // time away pays this share of the cycles, for at most this many hours
-  AUTO: ['furnace', 'anvil'],    // with no recipe chosen he takes the best unlocked recipe of the first station he can feed from the vault
-  // the Working chip's station names (Art's mole_view_control_v1): the real cycle spots, title-cased. 'top' on the anvil face counts as the anvil.
-  STATION: { vault: 'Vault', furnace: 'Furnace', anvil: 'Anvil' },
-  // one item per cycle. Each phase: s seconds. walk: [from, to] between named spots; arms: [fwd deg, down deg] for the left and right arm (rest = [0, 15]); item: what is in his paws ('in' = the recipe's input, 'out' = its product)
-  CYCLE: {
-    furnace: [
-      { n: 'take',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'in', itemFrom: 0.45 },
-      { n: 'carry', s: 2.4, walk: ['vault', 'furnace'], arms: [[130, 25], [130, 25]], item: 'in' },
-      { n: 'feed',  s: 1.6, at: 'furnace', face: 'furnace', arms: [[130, 20], [130, 20]], item: 'in', itemTo: 0.6, push: 0.7 },
-      { n: 'tend',  s: 2.0, at: 'furnace', face: 'furnace', arms: [[115, 20], [115, 20]], stir: 0.5 },
-      { n: 'bring', s: 2.4, walk: ['furnace', 'vault'], arms: [[130, 25], [130, 25]], item: 'out' },
-      { n: 'drop',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'out', itemTo: 0.5 },
-    ],
-    anvil: [
-      { n: 'take',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'in', itemFrom: 0.45 },
-      { n: 'carry', s: 1.8, walk: ['vault', 'anvil'], arms: [[130, 25], [130, 25]], item: 'in' },
-      { n: 'place', s: 0.7, at: 'anvil',   face: 'anvil',   arms: [[125, 25], [125, 25]], item: 'in', itemTo: 0.7, toAnvil: true },
-      { n: 'hopUp', s: 0.7, hop: ['anvil', 'top'], hammer: true, arms: [[130, 25], [130, 20]], wrist: 75 },
-      { n: 'swing', s: 3.0, at: 'top',     face: 'top',     swings: 5, hammer: true },
-      { n: 'hopDn', s: 0.7, hop: ['top', 'anvil'], hammer: true, arms: [[130, 25], [130, 20]], wrist: 75 },
-      { n: 'bring', s: 1.8, walk: ['anvil', 'vault'], arms: [[130, 25], [130, 25]], item: 'out', itemFrom: 0.0 },
-      { n: 'drop',  s: 1.0, at: 'vault',   face: 'vault',   arms: [[125, 25], [125, 25]], item: 'out', itemTo: 0.5 },
-    ],
-  },
-  // where he stands, in the Ledge room's metres: x, z and the way he faces (radians, 0 = +z). 'furnace' / 'anvil' z are in front of the stations (the stand is offset from the station group's position)
-  SPOTS: {
-    vault:   { x: -3.0, z: -0.85, face: -Math.PI / 2 },
-    furnace: { dx: 0.0, dz: 1.3, face: Math.PI },          // from HM.furnace (x, z)
-    anvil:   { dx: 0.1, dz: 0.66, face: Math.PI },           // from HM.anvil
-    top:     { ly: 0.528, face: Math.PI / 2 - 0.25, hit: { lx: -0.04, lz: 0 } },  // on the anvil face (anvil-body local), facing the horn, his right paw toward the camera: he stands where the hammer's strike (HAMMER.strike) lands on `hit`, and the work piece lies there
-  },
-  WALK: { mps: 0.95, bounce: 0.05, len: 0.34, rate: 3 },      // metres a second; the little bound's height / length; Walk clip speed
-  HOP: { h: 0.32 },                                           // the leap onto / off the anvil: apex above the straight line (m)
-  // Theus' forge hammer scaled by k. Right paw poses are [fwd, down, wrist] degrees (wrist = the haft's lift off the arm): held, cocked, struck; the strike falls between hit[0] and hit[1] of each swing and eases back over back[0..1]
-  HAMMER: { k: 0.8, hold: [130, 20, 75], cock: [75, -50, 80], strike: [118, 28, 20], steady: [130, 25], hit: [0.55, 0.65], back: [0.78, 1.0] },
-  ITEM: { ore: 0.075, ingot: [0.2, 0.09, 0.12], col: 0x9aa3ab },
-  VIEW: { furnace: { d: 3.5, h: 1.55, az: 0.95 }, anvil: { d: 3.0, h: 1.2, az: 0.2 }, vault: { d: 3.4, h: 1.3, az: 0.05 } }, // the camera: metres off him, eye height, azimuth
-};
 /* ---------- IDLE SMITHING (Dominic 6 Dec 2026: "idle smithing for the main character and the mole being a selection"). Her fifth idle activity, in the CENTRE slot of the Lumen Circle with idle combat / mining / fishing / cooking: the Ledge's smithing station loop,
    vault -> furnace or anvil -> vault, one item per cycle (10.4 s at the furnace), with Craft.SMELT / Craft.SMITH recipes, the same Smithing level locks, and the Smithing XP of a made item (Skills.awardCraft) to HER. Ingredients leave the vault and the product goes back into it (Craft.moleDraw).
    WHO SMITHS is a selection: smither 'her' (the default) or 'mole' (a 5-star Pet takes her place; sending him unequips him, equipping him recalls him). Same loop, same numbers, same XP either way; only the actor differs.
@@ -28330,6 +28406,7 @@ const MoleSmith = (() => {
   const hasMole = () => who(cur()) === 'mole';
   function start(opts) { opts = opts || {}; if (!has()) return { ok: false, why: 'nogame' };
     const slot = opts.slot == null ? C.SLOT : opts.slot, centre = slot === C.SLOT, wh = C.WHO.indexOf(opts.smither) >= 0 ? opts.smither : pref();
+    if (C.WHO.indexOf(wh) >= 0) { const m0 = S.mole = S.mole || {}; m0[C.PREF] = wh; } /* the idle row shows who is selected */
     if (!centre && wh !== 'mole') return { ok: false, why: 'slot' }; // (a side slot is a beast's: only the Mole smiths from one)
     if (opts.slot != null && typeof IdleSlots !== 'undefined' && !IdleSlots.open(opts.slot)) return { ok: false, why: 'locked' }; /* (a side slot keeps its Combat level lock: IDLE_SLOTS.UNLOCK_LV) */
     if (centre && typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return { ok: false, why: 'port' }; /* (no idle task on a locked tether port) */

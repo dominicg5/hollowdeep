@@ -1,0 +1,69 @@
+/* ---------- IDLE SMITHING in the Idle Menu (Art's idle_smithing_row_v1, approved by Dominic 6 Dec 2026): the pieces src/idle_menu.js asks for.
+   The loop, the timer and who-smiths live in src/mole_smith.js (MoleSmith). This file draws the Idle Task row under Idle cooking, the You / Mole picker, and the two working rows (You: Working + Change / Stop; Mole: Working · station + View / Stop). The Mole is off the Beast row.
+   Words and art: MOLE_SMITH_CFG.TEXT / UI. Short labels only. ---------- */
+const IdleSmithUI = (() => {
+  const C = MOLE_SMITH_CFG, X = C.TEXT, U = C.UI, I = C;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  const MS = () => (typeof MoleSmith !== 'undefined' ? MoleSmith : null);
+  const glyph = (cls) => `<img class="${cls || 'g'}" src="${U.GLYPH}" alt="" draggable="false">`;
+  const task = { id: 'smithing', act: 'slist', mode: I.MODE, med: 'smith', name: () => X.NAME, ready: () => !!MS(), ico: () => glyph('') };
+
+  const CSS = `
+#idleMenu .imCard{padding:10px 12px}
+#idleMenu .imRow{min-height:47px;padding:3px 2px;gap:8px}
+#idleMenu .imBeast{margin-top:2px;min-height:44px}
+#idleMenu .imRow .who{display:flex;align-items:center;gap:6px;margin-top:1px;color:#5f4a33;font:12.5px/1.25 Georgia,serif;white-space:nowrap}
+#idleMenu .imRow .whoMed{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:#12302f;display:block}
+#idleMenu .imRow .whoMed img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+#idleMenu .imRow[data-task=smithing] .dl{white-space:normal;overflow:visible;text-overflow:unset}
+#idleMenu .imRow[data-task=smithing] .imActs{display:flex;gap:6px;flex:none;align-items:center}
+#idleMenu .imRow[data-task=smithing] .imActs .imB.row{padding:0 9px}
+#idleMenu .imRow[data-task=smithing] .wk{white-space:nowrap}
+#idleMenu .imRow[data-task=smithing].on{align-items:center;min-height:56px}
+#idleMenu .imRow[data-task=smithing].on .txt .wk{display:inline-block;margin:3px 0 0}
+#idleMenu .imRow .med.smith img{width:34px;height:34px;object-fit:contain}
+#idleMenu .imSlot .por.smith{object-fit:contain;padding:6px;box-sizing:border-box}
+`;
+
+  const whoOf = () => { const m = MS(); return m && m.smither ? m.smither() : I.WHO_DEFAULT; };
+  const labOf = (w) => (w === 'mole' ? X.MOLE : X.YOU);
+  const whoSrc = (w) => (w === 'mole' ? U.MOLE : U.YOU);
+  const whoMed = (w) => `<span class="whoMed"><img src="${whoSrc(w)}" alt="" draggable="false"></span>`;
+  const wkChip = (stn) => `<span class="wk">${esc(stn ? fill(X.WORKING_AT, { n: stn }) : X.WORKING)}</span>`;
+
+  function row() { const m = MS(), run = !!(m && m.running()), w = whoOf(), lab = labOf(w);
+    if (run && w === 'her') {
+      return `<div class="imRow on" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed('her')}${esc(lab)}${wkChip(null)}</div></div></div>`
+        + `<div class="imBtns"><button class="imB" data-act="slist" style="flex:1.4">${esc(X.CHANGE)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.STOP)}</button></div>`;
+    }
+    if (run && w === 'mole') {
+      const stn = m.stationName && m.stationName();
+      return `<div class="imRow on" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed('mole')}${esc(lab)}</div>${wkChip(stn)}</div>`
+        + `<div class="imActs"><button class="imB ghost row" data-act="sview">${esc(X.VIEW)}</button><button class="imB ghost row" data-act="sstop">${esc(X.STOP)}</button></div></div>`;
+    }
+    return `<div class="imRow" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed(w)}${esc(lab)}</div></div><button class="imB teal row" data-act="slist">${esc(X.START)}</button></div>`; }
+
+  function pickerHTML() {
+    const rowOf = (w, name, src) => `<div class="imRow" data-who="${w}"><span class="med">${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span><div class="txt"><div class="nm">${esc(name)}</div></div><button class="imB teal row" data-act="sgo" data-who="${w}">${esc(X.START)}</button></div>`;
+    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button class="imB ghost sm" data-act="sback">${esc(X.BACK)}</button></div>`
+      + `<div class="imList" data-smith-pick>` + rowOf('her', X.YOU, U.YOU) + rowOf('mole', X.MOLE, U.MOLE) + `</div>`; }
+
+  // slist opens the picker; sgo starts or hands the task over (setSmither); sback returns to the list; sview frames the Mole and closes the menu; sstop ends the task
+  // returns false | 'redraw' | 'view' | 'task' | 'close'
+  function onAct(a, b) {
+    if (a === 'slist') return 'view';
+    if (a === 'sback') return 'task';
+    if (a === 'sview') { const m = MS(); if (m && m.view()) return 'close'; return 'redraw'; }
+    if (a === 'sstop') { const m = MS(); if (m) m.stop('stop'); return 'task'; }
+    if (a === 'sgo') { const m = MS(), w = (b && b.dataset.who) === 'mole' ? 'mole' : 'her'; if (!m) return false;
+      if (m.running()) { const r = m.setSmither(w); return r && r.ok ? 'task' : 'redraw'; }
+      const r = m.start({ smither: w }); return r && r.ok ? 'task' : 'redraw'; }
+    return false; }
+
+  // the centre panel's running line (fixes the old "Idle combat · Smithing"): the same short words as the row, no extra description
+  function runHTML(m) { const w = (m && m.smither) || whoOf(), lab = labOf(w), stn = w === 'mole' && MS() && MS().stationName ? MS().stationName() : null;
+    return `<div class="imState" style="color:#2c7f74" data-idle-run="smithing">${glyph('')}${esc(X.NAME)} · ${esc(lab)} · ${esc(stn ? fill(X.WORKING_AT, { n: stn }) : X.WORKING)}</div>`; }
+
+  return { CSS, task, glyph, row, pickerHTML, onAct, runHTML };
+})();
