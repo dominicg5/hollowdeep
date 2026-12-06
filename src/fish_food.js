@@ -101,6 +101,19 @@ const FishFood = (() => {
   }
   // an away batch: a grouped stack { sp, r, g, n, w (its heaviest), wSum, t (that fish's t), L, m, at, max? } lands as ONE stringer entry (no per-fish objects for a 72 h haul)
   function catchStack(q, o) { if (!q || !(q.n >= 1)) return null; q.n = Math.floor(q.n); if (q.n === 1) delete q.n; if (q.wSum != null) q.wSum = precW(q.wSum); return catchFish(q, o); }
+  // raw fish of species sp at rarity r on the stringer (a grouped stack counts its n)
+  const rawCount = (sp, r) => { const f = st(); return f ? f.stringer.reduce((a, q) => a + (q.sp === sp && q.r === r ? nOf(q) : 0), 0) : 0; };
+  // take ONE raw fish of species sp and rarity r (the Cooking skill): the lightest first, so the big ones stay. A grouped stack gives up one of its n at its average weight. Returns the fish { sp, r, w, g } or null. The caller saves.
+  function takeRaw(sp, r) { const f = st(); if (!f) return null; let best = null, bw = Infinity;
+    for (const q of f.stringer) { if (q.sp !== sp || q.r !== r) continue; const a = wSumOf(q) / nOf(q); if (a < bw) { bw = a; best = q; } } if (!best) return null;
+    const n = nOf(best), out = { sp, r, w: precW(bw), g: best.g };
+    if (n <= 1) f.stringer.splice(f.stringer.indexOf(best), 1); else { best.wSum = precW(wSumOf(best) - bw); best.n = n - 1; if (best.n === 1) delete best.n; }
+    fire('take', out); return out; }
+  // take up to n raw fish of species sp and rarity r in one go (Idle cooking's away batch), lightest first like takeRaw. Returns how many were taken. The caller saves.
+  function takeRawN(sp, r, n) { const f = st(); n = Math.floor(+n || 0); if (!f || n < 1) return 0; const qs = f.stringer.filter((q) => q.sp === sp && q.r === r).sort((a, b) => wSumOf(a) / nOf(a) - wSumOf(b) / nOf(b)); let took = 0;
+    for (const q of qs) { if (took >= n) break; const m = nOf(q), t = Math.min(m, n - took), a = wSumOf(q) / m; took += t;
+      if (t >= m) f.stringer.splice(f.stringer.indexOf(q), 1); else { q.wSum = precW(wSumOf(q) - a * t); q.n = m - t; if (q.n === 1) delete q.n; } }
+    if (took) fire('take', { sp, r, n: took }); return took; }
   const seen = (sp) => { const f = st(); return f && f.seen[sp] ? Object.assign({}, f.seen[sp]) : null; };
   const seenAll = () => { const f = st(), o = {}; if (f) for (const k of Object.keys(f.seen)) o[k] = Object.assign({}, f.seen[k]); return o; };
   const gradeMix = (L) => { const m = {}; for (const q of L) m[q.g] = (m[q.g] || 0) + nOf(q); return C.GRADES.filter((g) => m[g.id]).map((g) => ({ id: g.id, name: g.name, n: m[g.id] })); };
@@ -158,7 +171,7 @@ const FishFood = (() => {
   const xpPer = (tier, r) => { if (r == null && (tier === 'common' || tier === 'rare' || tier === 'super')) { r = tier; tier = 1; } if (bondMod() && BeastBond.itemXp) return BeastBond.itemXp(tier, r); return bondOf(tier, r) * (1 + C.SWEET_TOOTH.per * sweet()); };
   function room(uid, now) { if (bondMod() && BeastBond.capLeft) return BeastBond.capLeft(uid, now); const f = st(); if (!f) return 0; const e = f.fed[uid], today = dayKey(now); return Math.max(0, C.FEED_CAP_XP - (e && e.day === today ? e.xp : 0)); }
   const fedToday = (uid, now) => { if (bondMod() && BeastBond.fedToday) return BeastBond.fedToday(uid, now); return C.FEED_CAP_XP - room(uid, now); };
-  const owned = (uid) => typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
+  const owned = (uid) => (!!uid && typeof uid === 'object') /* a pet row that is not in the Beast roster (the Mole: src/pet_view.js) */ || typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
   const bondXp = (uid) => { if (bondMod() && BeastBond.xpOf) return BeastBond.xpOf(uid); const f = st(); return f ? (Number(f.bondXp[uid]) || 0) : 0; };
   function grant(f, uid, xp, now) {
     // used only when BeastBond is not present: keep a ledger so the Bond module can take it over later. Never also called when BeastBond.feed already applied the cap.
@@ -246,6 +259,6 @@ const FishFood = (() => {
     ITEMS[foodId(t, r)] = { name: nm, short: nm, emoji: '🍲', col: R[r].col, kind: 'food', cooked: true, rarity: r, tier: t }; } }
   if (typeof Craft !== 'undefined' && Craft.ITEMS) foodItems(Craft.ITEMS);
 
-  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, rawCount, takeRaw, takeRawN, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();

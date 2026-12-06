@@ -57,6 +57,8 @@ const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan 
 #bkBook .bind .pl{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;font:700 13px ${SER}}#bkBook .bind .pl img{width:18px;height:18px}
 #bkBook .bind:disabled{background:linear-gradient(#8a7a66,#6a5c4c);border-color:#a8977a;color:#ddd0bc;cursor:default}#bkBook .bind:disabled .pl{opacity:.6}
 #bkBook .note{margin-top:6px;text-align:center;font:italic 12px ${SER};color:#4a3420}
+#bkBook .row.pets{min-height:44px}#bkBook .row.pets .emb img{width:26px;height:26px;object-fit:contain;display:block;border-radius:50%}#bkBook .row.pets .mk{gap:4px}#bkBook .row.pets .mk img{width:28px;height:28px;object-fit:contain;display:block}
+#bkBook .big .lvb.cm{background:linear-gradient(#fcf2da,#e6cfa0);color:#2a160a;white-space:nowrap}#bkBook .big.pet img.pic{width:120px;height:120px}
 #bkSheet{position:fixed;inset:0;z-index:72;display:none;background:rgba(10,6,2,.5)}#bkSheet.on{display:block}
 #bkSheet .cs{position:absolute;left:12px;right:12px;max-width:420px;margin:0 auto;border-radius:16px;background:linear-gradient(#f8eed6,#efe0bd);box-shadow:0 0 0 2px #b0803e,0 10px 24px rgba(0,0,0,.55);color:#2b1a10;font:13px Georgia,serif;padding:14px 16px 16px;box-sizing:border-box}
 #bkSheet .cs::before{content:'';position:absolute;inset:6px;border-radius:12px;border:1.2px dashed rgba(120,80,30,.45);pointer-events:none}
@@ -106,11 +108,19 @@ const BeastBook = (() => {
   const mark = (c, k, on) => im(art(on ? `mark_${c.n}_${k}` : `mark_${c.n}_off`), '');
   const BB = () => (typeof BeastBond !== 'undefined' ? BeastBond : null), bondBest = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length && BB() ? L.reduce((a, q) => (BB().xpOf(q) > BB().xpOf(a) ? q : a), L[0]) : null; }; // (Tether Bond: the species page shows the most-raised copy)
   const best = (id) => { const L = B().owned().filter((q) => q.id === id); return L.length ? L.reduce((a, q) => (B().level(q) > B().level(a) ? q : a), L[0]) : null; };
+  // ---- the Pets row + entry (starter pets from BEAST_PETS; their rows live outside S.beasts, PetView.petRow) ----
+  const petRow = (id) => (typeof PetView !== 'undefined' && PetView.petRow ? PetView.petRow(id) : null), petIds = () => Bk.PETS.ids.filter((id) => petRow(id));
+  function petsRowHTML() { const ids = petIds(); if (!ids.length) return '';
+    return `<div class="lab">${X.pets}</div><div class="rows"><button class="row well pets" data-bk="pets" data-id="${ids[0]}" type="button"><span class="emb">${im(Bk.PETS.emblem)}</span><span class="tx"><span class="nm">${X.pets}</span></span><span class="mk">${ids.map((id) => im(icon(id))).join('')}</span><span class="ch">›</span></button></div>`; }
+  function petHTML(id) { const q = petRow(id), d = info(id); if (!q) return coverHTML(); const L = B().level(q), S = B().stats(q, L);
+    return `<div class="bkP" data-page="${Bk.PETS.page}${id}"><div class="bkHd"><div class="t"><h2>${esc(B().name(id))}</h2><div class="sub">${X.pets}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>`
+      + `<div class="det"><div class="big well pet">${im(icon(id), 'pic')}<span class="lvb cm">${sub(X.petCombat, { n: L })}</span>${BB() ? BB().starsHtml(BB().xpOf(q), { size: Bk.PETS.starSize }) : ''}</div>`
+      + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div></div>`; }
   // ---- pages ----
   function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.n], bosses: [t.bosses, t.nb] };
     return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span><button class="kX" data-bk="home" aria-label="${X.back}">‹</button></div>`
       + `<div class="lab">${X.cover}</div><div class="cover">` + Bk.COVER.map((m) => { const [a, b] = of[m.of], on = a >= b && b > 0; return `<div data-cover="${m.k}">${im(art(`cover_${m.k}_${on ? 'on' : 'off'}`))}<b>${esc(m.name)}</b><i>${a}/${b}</i></div>`; }).join('') + `</div>`
-      + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
+      + petsRowHTML() + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
         return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.n} captured</span></span>`
           + `<span class="mk">${mark(c, 'stamp', p.stamp)}${mark(c, 'knot', p.knot)}${mark(c, 'seal', p.seal)}</span><span class="ch">›</span></button>`; }).join('') + `</div></div>`; }
   function strip(sel) { const dots = (c) => { const p = prog(c); return `<span class="dots"><i class="${p.stamp ? 's' : ''}"></i><i class="${p.knot ? 'k' : ''}"></i><i class="${p.seal ? 'c' : ''}"></i></span>`; };
@@ -137,7 +147,7 @@ const BeastBook = (() => {
       + (d.boss ? `<div class="pity"><div class="h"><span>${X.noPity}</span></div></div>` : `<div class="pity"><div class="h"><span>${sub(X.pity, { p: pity })}</span><small>${sub(X.pityCaps, { a: fmtN(C.PITY.active), i: fmtN(C.PITY.idle) })}</small></div><div class="bar well"><i style="width:calc(${pity}% - 6px)"></i>${ticks}</div></div>`)
       + (n >= 1 ? `<button class="bind" data-bk="bindq" data-id="${id}"${bindOn ? '' : ' disabled'}><span>${X.bind}</span><span class="pl">+${fmtN(C.KNOTS[d.boss ? 'boss' : 'regular'])} ${im(art('knot'))}</span></button>${why ? `<div class="note">${why}</div>` : ''}` : `<div class="note">${X.notCaught}</div>`) + `</div>`; }
   function html() { css(); if (typeof Beasts === 'undefined') return ''; const p = P.page; let h;
-    if (typeof p === 'number') h = chapterHTML(p); else if (typeof p === 'string' && p.startsWith('sp:')) h = detailHTML(p.slice(3)); else h = coverHTML();
+    if (typeof p === 'number') h = chapterHTML(p); else if (typeof p === 'string' && p.startsWith('sp:')) h = detailHTML(p.slice(3)); else if (typeof p === 'string' && p.startsWith(Bk.PETS.page)) h = petHTML(p.slice(Bk.PETS.page.length)); else h = coverHTML();
     return `<div id="bkBook">${h}</div>`; }
   function rerender_() { if (typeof ui !== 'undefined' && ui.tab === 'beasts' && typeof rerender === 'function') rerender(true); }
   function open(page) { P.page = page == null ? 'cover' : page; rerender_(); const v = typeof document !== 'undefined' && document.getElementById('view'); if (v) window.scrollTo(0, 0); fire('page', { page: P.page }); }
@@ -160,7 +170,7 @@ const BeastBook = (() => {
     showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button class="x" data-bk="x" aria-label="${X.back}">✕</button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
   function onClick(e) { const t = e.target.closest('[data-bk]'); if (!t || t.disabled) return; const a = t.dataset.bk, id = t.dataset.id;
     if (a === 'home') { if (typeof Journal !== 'undefined' && Journal.home) return Journal.home(); if (typeof setTab === 'function') return setTab('city'); return; }
-    if (a === 'cover') return open('cover'); if (a === 'ch') return open(+t.dataset.n);
+    if (a === 'cover') return open('cover'); if (a === 'pets') return open(Bk.PETS.page + t.dataset.id); if (a === 'ch') return open(+t.dataset.n);
     if (a === 'sp') { if (t.dataset.st === 'unseen') { if (typeof toast === 'function') toast('Not seen yet'); return; } return detail(id); }
     if (a === 'bindq') return bindSheet(id); if (a === 'x') return close();
     if (a === 'bind') { const uid = +t.dataset.uid, q = B().spare(id), r = q && q.uid === uid ? B().release(uid) : { ok: false }; close(); if (r.ok) { if (typeof toast === 'function') toast(sub(B().CFG.TEXT.release, { name: info(id).name, n: fmtN(r.knots) })); fire('bound', { id, uid, knots: r.knots }); } rerender_(); return; }
@@ -168,5 +178,5 @@ const BeastBook = (() => {
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#bkSheet')) return; if (e.target.closest('#bkBook [data-bk]')) onClick(e); });
   if (typeof window !== 'undefined') window.addEventListener('hd:beast', () => { if (typeof ui !== 'undefined' && ui.tab === 'beasts') rerender_(); if (typeof Equip !== 'undefined' && Equip.render) Equip.render(); });
   if (typeof document !== 'undefined' && document.head) css(); // (the Character screen's filled beast slots use these styles too)
-  return { html, open, detail, bindSheet, picker, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
+  return { html, open, detail, bindSheet, picker, showSheet, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
 })();
