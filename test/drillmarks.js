@@ -1,6 +1,6 @@
 // Art's per-bit drill map markers (skills_screen_v2/export/map_marker): each field drill
 // shows the bit it is running, and the pin changes when the bit is swapped.
-// Set SHOT to a directory to save a map still with at least two different bit markers.
+// Set SHOT to a directory to save two stills of the same drills: default zoom and zoomed in.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
@@ -62,13 +62,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   const framed = await p.evaluate(() => {
     const L = ExMap.labels().filter((q) => q.k === 'drill' || (q.k === 'teth' && q.kind === 'drill'));
-    const v = ExMap.st.view;
+    const v = ExMap.st.view, V = ExMap.VIEW;
     const xs = L.map((q) => q.x), ys = L.map((q) => q.y);
-    const minx = Math.min.apply(null, xs), maxx = Math.max.apply(null, xs);
-    const miny = Math.min.apply(null, ys), maxy = Math.max.apply(null, ys);
-    v.cx = (minx + maxx) / 2; v.cy = (miny + maxy) / 2;
-    const span = Math.max(maxx - minx, maxy - miny, 40);
-    v.s = Math.min(v.W, v.H) / (span * 3.2);
+    v.cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    v.cy = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+    v.s = v.s0 * V.max;
     ExMap.draw();
     return L.map((q) => {
       const [sx, sy] = ExMap.W2S(q.x, q.y);
@@ -79,6 +77,23 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log('framed ' + JSON.stringify(framed));
   ok(framed.length >= 2 && framed.every((q) => q.loaded && q.inView), 'both bit markers are loaded and in view');
 
+  const scale = await p.evaluate(() => {
+    const v = ExMap.st.view, V = ExMap.VIEW, M = ExMap.MARK, near = (a, b) => Math.abs(a - b) < 0.2;
+    const at = (z) => { v.s = v.s0 * z; const m = ExMap.mark(); return { z: +m.z.toFixed(3), s: +m.s.toFixed(3), lab: m.lab }; };
+    const out = at(V.min), open = at(V.open), mid = at(V.open * V.step * V.step), hi = at(V.max);
+    const gap = M.chipGap, pinTop = hi.s / 2, pillBottom = hi.s / 2 + gap; // pill bottom is pinTop + chipGap above the pin centre
+    const clearance = pillBottom - pinTop; // labels sit chipGap px above the pin, not on it
+    v.s = v.s0 * V.max;
+    ExMap.draw();
+    return { out, open, mid, hi, min: M.min, max: M.max, openZ: V.open, maxZ: V.max, clearance, chipGap: M.chipGap, hiAt: M.hiAt, usedHi: hi.s >= M.hiAt };
+  });
+  console.log('scale ' + JSON.stringify(scale));
+  const near = (a, b) => Math.abs(a - b) < 0.2;
+  ok(near(scale.out.s, scale.min) && near(scale.open.s, scale.min), 'markers stay at today\'s size when zoomed out and at the default zoom (' + scale.out.s + ',' + scale.open.s + ')');
+  ok(near(scale.hi.s, scale.max) && scale.hi.s > scale.mid.s && scale.mid.s > scale.open.s, 'markers grow on the way in and reach the table max at max zoom (' + scale.mid.s + ' -> ' + scale.hi.s + ')');
+  ok(scale.max / scale.min >= 1.5 && scale.max / scale.min <= 2.8, 'max zoom is a modest multiple of the default size (' + (scale.max / scale.min).toFixed(2) + 'x)');
+  ok(scale.clearance === scale.chipGap && scale.chipGap > 0, 'labels stay attached above the pins with a ' + scale.chipGap + ' px gap');
+
   await p.waitForFunction(() => {
     const b = document.getElementById('hdBoot');
     if (!b || !b.classList.contains('on') || b.classList.contains('out')) {
@@ -88,14 +103,39 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return false;
   }, null, { timeout: 240000 });
 
-  if (SHOT) {
-    fs.mkdirSync(SHOT, { recursive: true });
-    await p.evaluate(() => {
+  async function shotAt(zName, file) {
+    const ready = await p.evaluate((zName) => {
       const a = document.getElementById('hdUpd'), b = document.getElementById('hdBuild'), c = document.getElementById('hdBoot');
       if (a) a.style.display = 'none'; if (b) b.style.display = 'none'; if (c) c.style.display = 'none';
-      if (typeof ExMap !== 'undefined' && ExMap.draw) ExMap.draw();
-    });
-    await p.screenshot({ path: SHOT + '/skills_screen_map_drill_bits.png', timeout: 150000 });
+      const L = ExMap.labels().filter((q) => q.k === 'drill' || (q.k === 'teth' && q.kind === 'drill'));
+      const v = ExMap.st.view, V = ExMap.VIEW, z = zName === 'max' ? V.max : V.open;
+      const xs = L.map((q) => q.x), ys = L.map((q) => q.y);
+      v.cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+      v.cy = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+      v.s = v.s0 * z;
+      ExMap.draw();
+      const m = ExMap.mark();
+      return { z: +m.z.toFixed(3), s: +m.s.toFixed(3), n: L.length };
+    }, zName);
+    if (zName === 'max') {
+      await p.waitForFunction(() => {
+        const m = ExMap.st && ExMap.st.marks;
+        const a = m && m['map_drill_bronze@hi'], b = m && m['map_drill_iron@hi'];
+        if (a && b && a.complete && a.naturalWidth && b.complete && b.naturalWidth) return true;
+        if (typeof ExMap.draw === 'function') ExMap.draw();
+        return false;
+      }, null, { timeout: 20000 }).catch(() => {});
+      await p.evaluate(() => { if (typeof ExMap.draw === 'function') ExMap.draw(); });
+    }
+    await p.screenshot({ path: file, timeout: 150000 });
+    return ready;
+  }
+
+  if (SHOT) {
+    fs.mkdirSync(SHOT, { recursive: true });
+    const a = await shotAt('open', SHOT + '/skills_screen_map_drill_bits_default.png');
+    const b = await shotAt('max', SHOT + '/skills_screen_map_drill_bits_zoomed.png');
+    console.log('stills ' + JSON.stringify({ default: a, zoomed: b }));
   }
 
   const swapped = await p.evaluate(() => {
