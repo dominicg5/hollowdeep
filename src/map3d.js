@@ -1215,7 +1215,7 @@ diffuseColor *= sdc;
     const o = camera.position.clone(), d = v3().set((sx / cssW) * 2 - 1, -(sy / cssH) * 2 + 1, 0.5).unproject(camera).sub(o).normalize();
     let t = 0, prev = 0; const maxT = camera.far, step0 = Math.max(10, o.y / 300);
     // the fishing docks' planks and stairs stand over the drop, off the terrain mesh: the ray meets them first (src/fishing_docks.js FishDocks.ray), else a tap on a deck fell through to the clouds
-    const dk = (!ground && typeof FishDocks !== 'undefined' && FishDocks.ray) ? FishDocks.ray(o.x, o.y, o.z, d.x, d.y, d.z, maxT) : null;
+    const dk = (!ground && typeof FishDocks !== 'undefined' && FishDocks.ray) ? FishDocks.ray(o.x, o.y, o.z, d.x, d.y, d.z, maxT, (FishDocks.CFG && FishDocks.CFG.TAP_PAD_WALK) || 1.4) : null;
     for (let i = 0; i < 600 && t < maxT; i++) { const step = step0 * (1 + t / 4000); t += step; const p = o.clone().addScaledVector(d, t); if (p.y <= meshH(p.x, p.z)) { let a = prev, b = t; for (let k = 0; k < 14; k++) { const m = (a + b) / 2, q = o.clone().addScaledVector(d, m); if (q.y <= meshH(q.x, q.z)) b = m; else a = m; } if (dk && dk.t < b) return [dk.x, dk.z]; const q = o.clone().addScaledVector(d, b); return [q.x, q.z]; } if (dk && dk.t <= t) return [dk.x, dk.z]; prev = t; }
     if (dk) return [dk.x, dk.z];
     if (d.y < 0) { const tt = (o.y - P_H * 0) / -d.y; const q = o.clone().addScaledVector(d, tt); return [q.x, q.z]; } return [T.x, T.y];

@@ -148,7 +148,11 @@ const Fishing = (() => {
   const R = { walkT: 0 };
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
   function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
-    const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
+    const w = where(); if (w && w.site === m.kind) {
+      // On a dock: walk to an edge light and start the live sequence (Fishing.startActive: walk is already done, then cast / wait / bite / reel / catch). The idle credit() shortcut is not used here. Cast and reel animation live on the rod-hold branch (Fishing.castT / CharView.castPose) — we call startActive, we don't reimplement them.
+      if (w.dock != null && typeof DockSpots !== 'undefined' && DockSpots.idleArrive) { const stt = DockSpots.idleArrive(); if (stt) return setState(m, stt); }
+      return setState(m, 'fishing');
+    } const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
     if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = stand(m.kind, C.STAND_K); if (!h || !P.length) return setState(m, 'waiting');
     P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
   function stop(m, why) { return why === 'quiet'; }

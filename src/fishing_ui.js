@@ -109,7 +109,9 @@ const FishingUI = (() => {
   // ---- where the HUD should be: fishing by hand, or standing at a spot with no idle task running
   function state() { if (typeof Fishing === 'undefined') return null; const a = Fishing.active(); if (a) return { run: true, site: a.site, dock: a.dock, a };
     if (Fishing.idleMain && Fishing.idleMain()) return null; if (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main()) return null;
-    const w = Fishing.where(); return w ? { run: false, site: w.site, dock: w.dock } : null; }
+    const w = Fishing.where(); if (!w) return null;
+    if (w.dock != null) return null; // Dominic t1067u: the Cast button does not show while she is on the deck; it only appears in fish view (active(), above) or at a non-dock site
+    return { run: false, site: w.site, dock: w.dock }; }
   const siteName = (id) => (C.SITES[id] ? C.SITES[id].name : id);
   const nowTxt = (ph, B, t) => { const b = B.find((q) => q.id === ph); if (!b) return ''; const left = Math.max(0, b.at + b.s - t).toFixed(1); return (T.now[ph] || '').replace('{s}', left); };
   function cycleTxt() { const r = Fishing.rod(), c = Fishing.cycle(r.speed || 1), cs = Math.abs(c - Math.round(c)) < 0.05 ? String(Math.round(c)) : c.toFixed(1);

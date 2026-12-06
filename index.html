@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='1bc0e581';
+<script>window.HD_BUILD='42ac32ce';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 1bc0e581</div>
-<script src="assets/vendor/three.min.js?v=1bc0e581"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 42ac32ce</div>
+<script src="assets/vendor/three.min.js?v=42ac32ce"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -9878,7 +9878,7 @@ diffuseColor *= sdc;
   function targetH(x, y) { let th = Math.max(meshH(x, y), P_H * (1 - clamp((Math.hypot(x, y) - CITY.hollowR) / 600, 0, 1)) - 200);
     return th; }
   function place(cam, snap) {
-    const OV = st.camOv; if (OV) { camera.position.copy(OV.P); camera.lookAt(OV.L); T.x = OV.L.x; T.h = OV.L.y; T.y = OV.L.z; camera.near = OV.near || 1.5; camera.far = OV.far || 32000; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } // Explore: the shared follow camera drives the view (and every screen projection)
+    const OV = st.camOv; if (OV) { camera.position.copy(OV.P); camera.lookAt(OV.L); T.x = OV.L.x; T.h = OV.L.y; T.y = OV.L.z; camera.near = OV.near || 1.5; camera.far = OV.far || 32000; if (camera.fov !== (OV.fov || FOV)) camera.fov = OV.fov || FOV; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } // Explore: the shared follow camera drives the view (and every screen projection)
     const th = targetH(cam.x, cam.y);
     if (snap === 'keep') snap = Math.hypot(T.x - cam.x, T.y - cam.y) > 300 ? true : null;
     T.x = cam.x; T.y = cam.y; T.h = snap === null ? T.h : snap ? th : T.h + (th - T.h) * 0.12;
@@ -9923,7 +9923,7 @@ diffuseColor *= sdc;
     const o = camera.position.clone(), d = v3().set((sx / cssW) * 2 - 1, -(sy / cssH) * 2 + 1, 0.5).unproject(camera).sub(o).normalize();
     let t = 0, prev = 0; const maxT = camera.far, step0 = Math.max(10, o.y / 300);
     // the fishing docks' planks and stairs stand over the drop, off the terrain mesh: the ray meets them first (src/fishing_docks.js FishDocks.ray), else a tap on a deck fell through to the clouds
-    const dk = (!ground && typeof FishDocks !== 'undefined' && FishDocks.ray) ? FishDocks.ray(o.x, o.y, o.z, d.x, d.y, d.z, maxT) : null;
+    const dk = (!ground && typeof FishDocks !== 'undefined' && FishDocks.ray) ? FishDocks.ray(o.x, o.y, o.z, d.x, d.y, d.z, maxT, (FishDocks.CFG && FishDocks.CFG.TAP_PAD_WALK) || 1.4) : null;
     for (let i = 0; i < 600 && t < maxT; i++) { const step = step0 * (1 + t / 4000); t += step; const p = o.clone().addScaledVector(d, t); if (p.y <= meshH(p.x, p.z)) { let a = prev, b = t; for (let k = 0; k < 14; k++) { const m = (a + b) / 2, q = o.clone().addScaledVector(d, m); if (q.y <= meshH(q.x, q.z)) b = m; else a = m; } if (dk && dk.t < b) return [dk.x, dk.z]; const q = o.clone().addScaledVector(d, b); return [q.x, q.z]; } if (dk && dk.t <= t) return [dk.x, dk.z]; prev = t; }
     if (dk) return [dk.x, dk.z];
     if (d.y < 0) { const tt = (o.y - P_H * 0) / -d.y; const q = o.clone().addScaledVector(d, tt); return [q.x, q.z]; } return [T.x, T.y];
@@ -14051,7 +14051,7 @@ const DOCKS_CFG = {
   COUNT: 3, START_DEG: 32,    // dock k stands at START_DEG + k * 360 / COUNT degrees round the Hollow: 120 deg apart; 32 / 152 / 272 clear of every house, the Lumen Tree's trunk and every one of its roots
   KEEP: { TREE_MIN_U: 1400, ROOT_MIN_U: 300, HOME_MIN_U: 260 }, // the closest a dock may come to the Heartwood's trunk and to a house (map units); test/docks.js checks both
   BUILD_R: 4200, SHOW_R: 6500, // map units: built when the camera is nearer than BUILD_R to a dock, hidden past SHOW_R
-  NAV_PAD: 0.3, TAP_PAD: 0.35, // TAP_PAD m: a tap this close outside a plank's edge still counts as on it (FishDocks.ray)
+  NAV_PAD: 0.3, TAP_PAD: 0.35, TAP_PAD_WALK: 1.4, SNAP_M: 14, // TAP_PAD m: depth-test / tight hits; TAP_PAD_WALK: generous tap picking (Dominic t1067u); SNAP_M: clamp a near-miss / void tap onto the nearest walkable plank
             // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
   DECK_T: 0.3, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
   POST_BOTTOM_Y: 845,         // world height the posts end at (inside the cloud sea: CreviceMist sea top ~ 834)
@@ -14112,7 +14112,14 @@ const FishDocks = (() => {
   // ---- taps: the nearest walkable plank a camera ray meets (Dominic 4 Dec: "I can't seem to tap on the dock to walk on it" - M3.unproject marched the ray against the terrain only,
   //      so a tap on a deck over the drop fell straight through to the cloud / crevice floor far below and she walked somewhere else). Only docks that are built and shown catch taps.
   //      Analytic: each deck is a level plane and each stair a sloped plane in the dock's local frame; TAP_PAD (m) forgives taps just past a plank's edge. Returns { t, x, z, y, dock, part } or null.
-  function ray(ox, oy, oz, dx, dy, dz, tMax) { if (!C.ON || !D) return null; let best = null; const pad = C.TAP_PAD || 0;
+  // nearest walkable point on a plank within maxD world units of (x, y), or null. A tap just past an edge or into the pad strip is pulled onto the walk grid (NAV_PAD inside the part) so goTo does not snap to the ground under the lip.
+  function snapWalk(x, y, maxD) { if (!C.ON || !ensure()) return null; maxD = maxD != null ? maxD : (C.SNAP_M || 14) * WS; let best = null, bestD = maxD;
+    for (const d of D) { if (Math.abs(x - d.cx) > d.reach + maxD || Math.abs(y - d.cy) > d.reach + maxD) continue; const [u, v] = local(d, x, y);
+      if (innerH(u, v, C.NAV_PAD) != null) return [x, y];
+      for (const P of C.PARTS) { const pad = C.NAV_PAD + 0.2, uc = Math.max(P.u[0] + pad, Math.min(P.u[1] - pad, u)), vc = Math.max(P.v[0] + pad, Math.min(P.v[1] - pad, v));
+        if (innerH(uc, vc, C.NAV_PAD) == null) continue; const [wx, , wz] = world(d, uc, vc, 0), dd = Math.hypot(wx - x, wz - y); if (dd < bestD) { bestD = dd; best = [wx, wz]; } } }
+    return best; }
+    function ray(ox, oy, oz, dx, dy, dz, tMax, pad) { if (!C.ON || !D) return null; let best = null; pad = pad != null ? pad : (C.TAP_PAD || 0);
     for (const d of D) { if (!d.g || !d.g.visible) continue; const [u0, v0] = local(d, ox, oz), y0 = (oy - d.h0) / WS, du = (dx * d.Ux + dz * d.Uy) / WS, dv = (dx * d.Vx + dz * d.Vy) / WS, dyl = dy / WS;
       for (const P of C.PARTS) { let t; if (P.kind === 'deck') { if (dyl >= 0) continue; t = (P.h[0] - y0) / dyl; } else { const s0 = P.axis === 'v' ? v0 : u0, ds = P.axis === 'v' ? dv : du, a0 = P.axis === 'v' ? P.v[0] : P.u[0], a1 = P.axis === 'v' ? P.v[1] : P.u[1], b = (P.h[1] - P.h[0]) / (a1 - a0), den = dyl - b * ds; if (Math.abs(den) < 1e-9) continue; t = (P.h[0] + b * (s0 - a0) - y0) / den; }
         if (!(t > 0) || (tMax != null && t > tMax) || (best && t >= best.t)) continue; const u = u0 + du * t, v = v0 + dv * t; if (u < P.u[0] - pad || u > P.u[1] + pad || v < P.v[0] - pad || v > P.v[1] + pad) continue;
@@ -14225,7 +14232,7 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
 /* ---------- SKY FISH (Dominic 4 Dec 2026, t1026u: "a cool addition would be if you made a few distant flying fish jumping in and out of the clouds")
    Ambience only: a few far-off flying fish leap out of the Hollow's cloud ocean (CreviceMist), arc over it with their wings spread and a little flutter,
@@ -19778,12 +19785,12 @@ const Explore = (() => {
     mark[s] = stamp; gs[s] = 0; par[s] = -1; push(H(s), s); const closed = NV.closed || (NV.closed = new Uint16Array(N)); let found = false, it = 0;
     while (hl) { const n = pop(); if (closed[n] === stamp) continue; closed[n] = stamp; it++; if (n === g) { found = true; break; } const i = n % nx, j = (n / nx) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue;
-        const L = (di && dj ? Math.SQRT2 : 1) * C, cl = cls[m] === 2 || cls[n] === 2, dh = Math.abs(h[m] - h[n]) * hs, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
+        const dh = Math.abs(h[m] - h[n]) * hs, cl = cls[m] === 2 || cls[n] === 2; if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
     if (!found) return null; const raw = []; for (let n = g; n !== -1; n = par[n]) raw.push(n); raw.reverse();
     // string pulling on running ground (never across a climb or off a deck); climbs keep every cell so she follows the rock
     // string pulling on running ground (never across a climb); climbs keep every cell so she follows the rock; a bridge is crossed on its
     // centre line from abutment to abutment, so she never cuts a corner off the deck
-    const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5; for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
+    const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5; let prevH = null; for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } const [ci, cj] = cellOf(x, y), ht = (NV.h0 || 0) + h[cj * nx + ci] * hs; if (prevH != null && Math.abs(ht - prevH) > WS * 1.85) return false; prevH = ht; } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { if (c.key === 'dockrail') continue; /* the invisible rail circles keep her on the planks; they must not break string-pull and zigzag the exit */ const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
     const PC = []; { const m = colHash(), S = COLH.S, seenB = new Set(), seen = new Set(); let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; for (const k of raw) { const [x, y] = cxy(k), bi = Math.floor(x / S), bj = Math.floor(y / S); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const key = (bi + di) * 73856093 ^ (bj + dj) * 19349663; if (seenB.has(key)) continue; seenB.add(key); const a = m.get(key); if (a) for (const c of a) if (!seen.has(c)) { seen.add(c); PC.push(c); } } } for (const c of COLH.dyn) if (c.x > bx0 - S * 2 && c.x < bx1 + S * 2 && c.y > by0 - S * 2 && c.y < by1 + S * 2) PC.push(c); } /* the solid scenery along the raw route's corridor */
     const seq = []; for (let q = 0; q < raw.length; q++) { if (cls[raw[q]] !== 3) { seq.push({ p: cxy(raw[q]), c: cls[raw[q]] }); continue; } let e = q; while (e + 1 < raw.length && cls[raw[e + 1]] === 3) e++; const mid = cxy(raw[(q + e) >> 1]), ob = onBridge(mid[0], mid[1], C); if (ob) { const B = ob[0], tt = (k) => { const [x, y] = cxy(k); return (x - B.a[0]) * B.ux + (y - B.a[1]) * B.uy; }, fwd = tt(raw[e]) > tt(raw[q]), P0 = (t) => [B.a[0] + B.ux * t, B.a[1] + B.uy * t]; seq.push({ p: P0(fwd ? -10 : B.L + 10), c: 1, br: 1 }, { p: P0(fwd ? B.L + 10 : -10), c: 1, br: 2 }); } q = e; }
     const pts = [seq[0].p], kinds = [seq[0].c]; let a = 0; while (a < seq.length - 1) { let b = a + 1; if (seq[a].c !== 2 && seq[b].c !== 2 && seq[a].br !== 1) { let lim = Math.min(seq.length - 1, a + 160); while (lim > a + 1 && (seq.slice(a + 1, lim).some((q) => q.c === 2 || q.br) || !los(seq[a].p, seq[lim].p))) lim--; b = lim; } pts.push(seq[b].p); kinds.push(seq[b].c); a = b; }
@@ -20018,7 +20025,8 @@ const Explore = (() => {
   function viewSave() { if (!EX.on || typeof CityMap === 'undefined' || !CityMap.mapViewSave) return; const h = here(), G = CharView.st.gnd; if (!h || !G) return; CityMap.mapViewSave({ char: { x: Math.round(h[0]), y: Math.round(h[1]), face: +G.face.toFixed(3), az: +EX.az.toFixed(3), d: +EX.d.toFixed(2), tilt: +EX.tilt.toFixed(3) } }); }
   function here() { const G = CharView.worldGnd !== undefined ? CharView.worldGnd : CharView.st.gnd; /* (t584u: her world spot while the Character tab is open) */ if (G && EX.ride) { const v = toMap(G); return [v.x, v.z]; } return G ? [EX.O.x + G.x * WS, EX.O.y + G.z * WS] : null; }
   const fishView = () => { try { return !!(typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()); } catch (e) { return false; } };
-  function goTo(x, y, done, opt) { const G = CharView.st.gnd; if (!EX.on || !G || EX.ride || (fishView() && !(opt && opt.fish))) return null; /* aboard Mosby: no ground walks; the fish view pins her until Stop or a tap-away */ const [hx, hy2] = here(), P = plan(hx, hy2, x, y); if (!P) return null; EX.trips++;
+  function goTo(x, y, done, opt) { const G = CharView.st.gnd; if (!EX.on || !G || EX.ride || (fishView() && !(opt && opt.fish))) return null; /* aboard Mosby: no ground walks; the fish view pins her until Stop or a tap-away */ const h = here(); if (!h) return null; const [hx, hy2] = h, P = plan(hx, hy2, x, y); if (!P) return null; if (!P.pts || P.pts.length < 2) { if (done) done(); return P; } /* already at the target: run the arrival callback, never index an empty walk */
+    EX.trips++;
     G.path = P.pts.slice(1).map(([px, py]) => ({ x: (px - EX.O.x) / WS, z: (py - EX.O.y) / WS })); G.pi = 0; G.goal = { x: G.path[G.path.length - 1].x, z: G.path[G.path.length - 1].z, fit: true, done: () => { EX.arrived = (EX.arrived || 0) + 1; if (done) done(); } }; G.gBest = 1e9; G.stall = 0; EX.route = P; if (opt && opt.noMark) markOff(); else { markAt(P.goal[0], P.goal[1]); EX.markGoal = G.goal; } return P; }
   function markAt(x, y) { if (!EX.mark) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xfff1c2, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }); g.add(new THREE.Mesh(new THREE.RingGeometry(2.6, 3.6, 32).rotateX(-Math.PI / 2), m), new THREE.Mesh(new THREE.CircleGeometry(0.9, 16).rotateX(-Math.PI / 2), m)); g.renderOrder = 6; EX.mark = g; }
     M3.scene.add(EX.mark); EX.mark.position.set(x, hAt(x, y) + 0.6, y); EX.mark.visible = true; }
@@ -20041,7 +20049,15 @@ const Explore = (() => {
     if (typeof Town !== 'undefined' && Town.tap) { const tn = Town.tap(sx, sy); if (tn) return tn; } // the town's people
     const hit = tapDoor(sx, sy); if (hit) { EX.pend = hit.type; goTo(hit.x, hit.y, () => { EX.pend = null; act(hit); }); return hit.type; }
     if (typeof TetherTap !== 'undefined') { const tt = TetherTap.tap(sx, sy); if (tt) return tt; } // her own tether ropes: a teleport bubble (start / end)
-    const q = M3.unproject(sx, sy); goTo(q[0], q[1]); return 'go'; }
+    const q = pickGround(sx, sy); if (!q) return false; goTo(q[0], q[1]); return 'go'; }
+  // a ground / dock tap: unproject (docks first, generous pad), snap onto a nearby plank if the ray just missed or landed in the pad strip, and ignore a tap that would send her the long way around a crevice or void (Dominic t1067u)
+  const TAP_NEAR = WS * 14, TAP_DETOUR = 3.2, TAP_DETOUR_MIN = WS * 25;
+  function pickGround(sx, sy) { if (typeof M3 === 'undefined' || !M3.unproject) return null; const q = M3.unproject(sx, sy); if (!q) return null; let tx = q[0], ty = q[1];
+    if (typeof FishDocks !== 'undefined' && FishDocks.snapWalk) { const sw = FishDocks.snapWalk(tx, ty, TAP_NEAR); if (sw) { tx = sw[0]; ty = sw[1]; } }
+    build(); const h = here(); if (!h) return [tx, ty]; const s = nearest(h[0], h[1]); if (s < 0) return null; const g = nearest(tx, ty, NV.comp[s]); if (g < 0) return null;
+    const [gx, gy] = cxy(g), snap = Math.hypot(gx - tx, gy - ty); if (snap > TAP_NEAR) return null; // void / crevice: no walkable cell near the tap, do not route her around the pit
+    const P = plan(h[0], h[1], tx, ty); if (!P) return null; const straight = Math.hypot(gx - h[0], gy - h[1]); if (P.len > TAP_DETOUR * Math.max(straight, C * 2) && P.len > TAP_DETOUR_MIN) return null;
+    return [tx, ty]; }
   // screen-space pick against standing things (base-to-top segment); unlike the map's sprite picker it keeps targets that fill the screen up close
   function pick(sx, sy, list) { let best = null, bd = 1e9; for (const o of list) { const a = M3.project(o.x, o.y, o.up || 0), b = M3.project(o.x, o.y, (o.up || 0) + o.hgt); if (a[0] < -999 || b[0] < -999) continue; const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, u = clamp(((sx - a[0]) * vx + (sy - a[1]) * vy) / l2, 0, 1), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy), rad = Math.max(18, Math.sqrt(l2) * (o.wf || 0.35)); if (d < rad && d - rad < bd) { bd = d - rad; best = o.o; } } return best; }
   // doors: the Ledge door hung on the player's house and the Lumen Tree's great door - each a pulsing ring + a floating tap label when she is near; tap -> she walks up -> inside.
@@ -20837,8 +20853,8 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   if (typeof setTab === 'function' && !setTab._ex) { const o0 = setTab; setTab = function (t) { const r0 = t === 'city' ? EX.ret : null; o0(t); if (r0) EX.ret = r0; /* (the map's Character view may already have put her back at her last spot: a door exit wins) */ if (t === 'city' && EX.ret) { const r = EX.ret; if (typeof CityMap !== 'undefined' && CityMap.mapViewSave) CityMap.mapViewSave({ mode: 'char' }); EX.ret = null; if (CharView.st) CharView.st.exRet = null; setTimeout(() => { if (enter(r.x, r.y)) { const G = CharView.st.gnd; if (G && isFinite(r.face)) G.face = r.face; if (isFinite(r.az)) EX.az = r.az; EX.back = r; } }, 40); } else if (t !== 'home' && t !== 'tree' && t !== 'city') EX.ret = null; drillHud(); }; setTab._ex = true; }
   function reach(x, y) { build(); const k = nearest(x, y, NV.size.indexOf(Math.max(...NV.size))); return cxy(k); } // the nearest spot she can stand on, in the connected world
   function aim(x, y, up) { let best = null; for (let k = 0; k < 16; k++) { EX.az = k * Math.PI / 8; tick(0); M3.render(0, CityMap.cam); const s = M3.project(x, y, up == null ? 20 : up); if (s[0] < 0 || s[1] < 0 || s[0] > innerWidth || s[1] > innerHeight) continue; const d = Math.hypot(s[0] - innerWidth / 2, s[1] - innerHeight / 2); if (!best || d < best[1]) best = [k, d, s]; } if (best) { EX.az = best[0] * Math.PI / 8; tick(0); M3.render(0, CityMap.cam); } return best && best[2]; } // swing the follow camera until a spot is in view
-  function orbit(dx, dy) { EX.az -= dx * 0.008; EX.tilt = clamp(EX.tilt + dy * 0.004, -0.5, 0.9); }
-  function zoom(f) { EX.d = clamp(EX.d / f, 2.6, 60); }
+  function orbit(dx, dy) { vantageRelease(); EX.az -= dx * 0.008; EX.tilt = clamp(EX.tilt + dy * 0.004, -0.5, 0.9); }
+  function zoom(f) { vantageRelease(); EX.d = clamp(EX.d / f, 2.6, 60); }
   // rock faces and root flanks: the Playground wall-climb takes over - she faces the face, leans onto it and climbs pick-over-pick; the map position advances
   // only by what each push of her body gains (char3d calls G.exAdv), so nothing slides
   function wallPt(G) { const l = G.exLeanS || 0, f = G.face, ZW = 0.36, y = 1.0, lz = Math.sin(l) * y + Math.cos(l) * ZW, ly = Math.cos(l) * y - Math.sin(l) * ZW, o = G.exOff || { x: 0, y: 0, z: 0 }; return { x: G.x + o.x + lz * Math.sin(f), y: G.y + o.y + ly, z: G.z + o.z + lz * Math.cos(f) }; }
@@ -20882,10 +20898,29 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!G.exAdv) G.exAdv = (dX, dY) => { const te = Math.PI / 2 - (G.exLeanS || 0), f = G.face, hz = Math.cos(te) * dY; G.x += Math.sin(f) * hz + Math.cos(f) * dX; G.z += Math.cos(f) * hz - Math.sin(f) * dX; G.y += Math.sin(te) * dY; EX.climbed = (EX.climbed || 0) + 1; EX.climbDist = (EX.climbDist || 0) + Math.hypot(dX, dY); }; // the body moves exactly as it does in its own wall frame, so planted picks and toes stay put
     if (G.exC && dir !== 'stop' && CharView.an.act === 'climb') { if (EX.climbed !== G.exLast) { G.exLast = EX.climbed; G.exIdle = 0; } else if ((G.exIdle = (G.exIdle || 0) + dt) > 2.5) { G.exNew = true; G.exIdle = 0; EX.regrips = (EX.regrips || 0) + 1; } } // a hold deadlock (no reachable next hold): re-grip from where she hangs
     CharView.st.climbDir = dir; }
+  // ---- fishing vantage (GD-118; numbers: DOCK_SPOTS_CFG.VANTAGE, set by src/dock_spots.js). Explore.vantage(cfg | null): cfg = { yaw (rad, the way she looks out), back, up (m), pitch (deg, down is -),
+  // yawOff (deg, toward her right), side (m, the camera slides to her right: she sits left), fov (deg, the map camera's), ease (s), bobber: { fwd, right (m out from her), drop (m below her feet) or y (map height, e.g. the cloud top) } }. The pose is built from her feet in her own metres and
+  // blended over the follow camera by an eased 0..1. It is the starting view only (Dominic 4 Dec): pinch-zoom and orbit stay free in every fishing phase (cast, wait, bite, reel, idle); the first orbit or zoom releases the blend and the follow camera takes over from a seeded EX.d / tilt / az / fov so the view does not jump. Explore.vantageOn() is the live blend; vantageAim() the bobber's map point; vantageReleased() is true after the player takes the camera.
+  const VT = { cfg: null, k: 0, yaw: 0, aim: null, fov: 0, released: false }, vss = (x) => x * x * (3 - 2 * x), vwrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function vantageSeed(q) { if (!q) return; const yaw = q.yaw != null ? q.yaw : VT.yaw, back = q.back || 0, side = q.side || 0, fx = Math.sin(yaw), fz = Math.cos(yaw), sx = -Math.cos(yaw) * side, sz = Math.sin(yaw) * side;
+    EX.az = Math.atan2(-fx * back + sx, -fz * back + sz); EX.d = Math.max(2.6, Math.min(60, Math.hypot(back, side))); const e0 = Math.atan2(0.7, EX.d + 1.4); EX.tilt = Math.max(-0.5, Math.min(0.9, (-(q.pitch || 0) * Math.PI / 180) - e0)); EX.fov = q.fov || 0; }
+  function vantageRelease() { if (VT.released) return; if (VT.cfg || VT.last) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
+  function vantage(cfg) { if (cfg) { if (!VT.cfg) VT.yaw = cfg.yaw; VT.cfg = cfg; VT.released = false; vantageSeed(cfg); } else { VT.cfg = null; if (VT.released) { VT.k = 0; VT.fov = 0; EX.fov = 0; VT.released = false; } } return !!VT.cfg; }
+  function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
+    VT.k += ((c ? 1 : 0) - VT.k) * (1 - Math.exp(-Math.max(dt, 1e-3) / ease)); if (c) VT.last = c; const q = c || VT.last; if (!q) return null; if (c) VT.yaw += vwrap(c.yaw - VT.yaw) * (1 - Math.exp(-Math.max(dt, 1e-3) / 0.35));
+    const yc = VT.yaw - q.yawOff * Math.PI / 180, pr = q.pitch * Math.PI / 180, fx = Math.sin(VT.yaw), fz = Math.cos(VT.yaw), cx = Math.sin(yc) * Math.cos(pr), cy = Math.sin(pr), cz = Math.cos(yc) * Math.cos(pr);
+    const sd = q.side || 0, sx = -Math.cos(VT.yaw) * sd, sz = Math.sin(VT.yaw) * sd, Pv = toMap(new THREE.Vector3(G.x - fx * q.back + sx, G.y + q.up, G.z - fz * q.back + sz)), Lv = toMap(new THREE.Vector3(G.x - fx * q.back + sx + cx * 12, G.y + q.up + cy * 12, G.z - fz * q.back + sz + cz * 12)), e = vss(Math.min(1, VT.k));
+    P.lerp(Pv, e); L.lerp(Lv, e); VT.fov = e > 0.001 ? 40 + ((q.fov || 40) - 40) * e : 0;
+    const b = q.bobber; if (b) { const rx = -Math.cos(VT.yaw), rz = Math.sin(VT.yaw); { const a = toMap(new THREE.Vector3(G.x + fx * b.fwd + rx * b.right, G.y - (b.drop || 0), G.z + fz * b.fwd + rz * b.right)); if (b.y != null) a.y = b.y; VT.aim = a; } } else VT.aim = null;
+    return e > 0.001 ? VT : null; }
+  // the rod's tip in map coordinates (the rod in her hand, from its own frame: Rods.yAt / zAt at the tip), or null
+  function rodTip() { if (!EX.par || typeof Rods === 'undefined') return null; let rod = null; EX.par.traverse((o) => { if (!rod && o.userData && o.userData.rod && o.visible) { let v = true; for (let p = o; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) rod = o; } }); if (!rod) return null;
+    EX.par.updateMatrixWorld(true); const g = rod.userData.rod, g2 = typeof g === 'string' ? g : (g && g.g) || 'twig'; return rod.localToWorld(new THREE.Vector3(0, Rods.yAt(1), Rods.zAt(1, g2))); }
   function tick(dt) { if (!EX.on) return; const G = CharView.st.gnd; if (!G) return exit(); if (EX.ride) EX.ride.sync(); markCheck(G); const [x, y] = here(), c = EX.ride ? 0 : clsAt(x, y); EX.cls = c; G.spdK = (G.exC ? 0.35 : 1) * (CharView.EXK || 1); /* speed scales with her map body scale */ /* full run speed whenever she is not on the wall (no slow band on climb-class cells near a face) */ climbState(G, c, dt); CharView.st.tool = G.exC ? 'climb' : ORE.mining || EX.pend === 'ore' ? 'pick' : 'none'; /* (climbing picks retired) only while actually on the wall: being near a climb-class cell (c === 2) used to set tool='climb' and the t772u visibility toggle brought the pick meshes back */ EX.climbing = !!G.exC;
     CharView.exploreStep(dt); if (EX.ride) EX.ride.keep(G); else { pinGrip(G); unclip(G); slide(G); } const FC = typeof FightCam !== 'undefined' ? FightCam.step(dt, EX, here(), WS) : null, cm = CharView.exploreCam(EX.d * (FC ? FC.mul : 1), EX.tilt + (FC ? FC.tilt : 0), EX.az), P = toMap(cm.P), L = toMap(cm.L); /* (fresh player) the fight camera: farther out for a big creature, over her shoulder */ let gH = -1e9; for (const [ox, oz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) gH = Math.max(gH, M3.meshH(P.x + ox, P.z + oz) + 4); if (P.y < gH) P.y = gH; // out of the ground by height only - the zoom never changes for geometry
+    const VT = vantageStep(dt, G, P, L); /* (GD-118 vantage) starting view only: ease into the site's over-the-shoulder view; orbit/zoom release it; it eases back out when fishing stops if the player never took the camera */
     if (EX.climbing || G.exW > 0.05) camClear(P, L);
-    M3.st.camOv = { P, L, D: Math.max(60, EX.d * WS * 3), near: 1.2, far: 30000 };
+    M3.st.camOv = { P, L, D: Math.max(60, EX.d * WS * 3), near: 1.2, far: 30000, fov: VT ? VT.fov : (EX.fov || 0) };
     if ((EX.vsT = (EX.vsT || 0) + dt) > 1) { EX.vsT = 0; viewSave(); }
     occ(P, dt); doorsTick(dt); oreTick(dt); drillTick(dt); if (typeof LumenCircle !== 'undefined') LumenCircle.tickMap(dt); /* (sync Lumen links; no world circle over the drill) */ xferFxTick(dt); fdTick(dt);
     if (!EX.blob) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); EX.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); EX.blob.renderOrder = 4; } // a soft contact shadow on the map ground (she is lit in her own pass)
@@ -20906,7 +20941,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     let sb = document.getElementById('exSkillsBtn'); if (!sb && on) { sb = document.createElement('button'); sb.id = 'exSkillsBtn'; sb.innerHTML = '<span>Skills</span>'; sb.setAttribute('aria-label', 'Open skills'); sb.addEventListener('click', () => typeof Skills !== 'undefined' && Skills.screen(!Skills.screenOn())); (document.getElementById('cityWrap') || document.body).appendChild(sb); } if (sb) sb.classList.toggle('on', !!on); if (!on && typeof Skills !== 'undefined' && Skills.screenOn && Skills.screenOn()) Skills.screen(false);
     let bb = document.getElementById('exBagBtn'); if (!bb && on) { bb = document.createElement('button'); bb.id = 'exBagBtn'; bb.innerHTML = '🎒<span>Bag</span>'; bb.setAttribute('aria-label', 'Open the backpack'); bb.addEventListener('click', () => typeof Craft !== 'undefined' && Craft.sheet(!Craft.sheetOn())); (document.getElementById('cityWrap') || document.body).appendChild(bb); } if (bb) bb.classList.toggle('on', !!on); if (!on && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false);
     const eb = document.querySelector('[data-city=explore]'); if (eb) eb.classList.toggle('on', !!on); if (typeof CityMap !== 'undefined' && CityMap.setView && !CityMap.setView._drillHud) { const sv = CityMap.setView; CityMap.setView = function (m) { const r = sv.apply(this, arguments); drillHud(); return r; }; CityMap.setView._drillHud = true; } drillHud(); if (!on && DRILL.sel) drillPanel(null); }
-  return { surfH, markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, respawnAtLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillPickUp, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillStatusText, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
+  return { vantage, vantageOn: () => (VT.k > 0.001 ? VT.k : 0), vantageAim: () => (VT.aim && VT.k > 0.5 ? VT.aim : null), vantageRelease, vantageReleased: () => !!VT.released, rodTip, surfH, markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, respawnAtLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, pickGround, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillPickUp, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillStatusText, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
 })();
 /* ---------- Explore: the Map screen - a full-screen stylized 2D map drawn from the nav grid / heightfield (toon hypsometric tint + hillshade, cliffs, water,
    crevices, the footpath network, every bridge marked), labelled places and Wren's marker; tap anywhere -> A* travel (snapped to the nearest reachable spot)
@@ -25854,7 +25889,11 @@ const Fishing = (() => {
   const R = { walkT: 0 };
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
   function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
-    const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
+    const w = where(); if (w && w.site === m.kind) {
+      // On a dock: walk to an edge light and start the live sequence (Fishing.startActive: walk is already done, then cast / wait / bite / reel / catch). The idle credit() shortcut is not used here. Cast and reel animation live on the rod-hold branch (Fishing.castT / CharView.castPose) — we call startActive, we don't reimplement them.
+      if (w.dock != null && typeof DockSpots !== 'undefined' && DockSpots.idleArrive) { const stt = DockSpots.idleArrive(); if (stt) return setState(m, stt); }
+      return setState(m, 'fishing');
+    } const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
     if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = stand(m.kind, C.STAND_K); if (!h || !P.length) return setState(m, 'waiting');
     P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
   function stop(m, why) { return why === 'quiet'; }
@@ -26117,7 +26156,9 @@ const FishingUI = (() => {
   // ---- where the HUD should be: fishing by hand, or standing at a spot with no idle task running
   function state() { if (typeof Fishing === 'undefined') return null; const a = Fishing.active(); if (a) return { run: true, site: a.site, dock: a.dock, a };
     if (Fishing.idleMain && Fishing.idleMain()) return null; if (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main()) return null;
-    const w = Fishing.where(); return w ? { run: false, site: w.site, dock: w.dock } : null; }
+    const w = Fishing.where(); if (!w) return null;
+    if (w.dock != null) return null; // Dominic t1067u: the Cast button does not show while she is on the deck; it only appears in fish view (active(), above) or at a non-dock site
+    return { run: false, site: w.site, dock: w.dock }; }
   const siteName = (id) => (C.SITES[id] ? C.SITES[id].name : id);
   const nowTxt = (ph, B, t) => { const b = B.find((q) => q.id === ph); if (!b) return ''; const left = Math.max(0, b.at + b.s - t).toFixed(1); return (T.now[ph] || '').replace('{s}', left); };
   function cycleTxt() { const r = Fishing.rod(), c = Fishing.cycle(r.speed || 1), cs = Math.abs(c - Math.round(c)) < 0.05 ? String(Math.round(c)) : c.toFixed(1);
@@ -26186,13 +26227,16 @@ const FishingUI = (() => {
   const scr = (x, y, up, abs) => { if (typeof M3 === 'undefined' || !M3.project) return null; const p = M3.project(x, y, up, abs); if (!(p && p[0] > -999)) return null; const cv = document.getElementById('city3d'), sv = U.paint;
     if (cv && sv && sv.isConnected) { const a = cv.getBoundingClientRect(), b = sv.getBoundingClientRect(); return [p[0] + a.left - b.left, p[1] + a.top - b.top]; } return p; };
   function anchors(s) { const h = Explore.here(); if (!h) return null; const [x, y] = h, w = WS(); let deck = null; try { deck = typeof FishDocks !== 'undefined' ? FishDocks.deckAt(x, y) : null; } catch (e) {}
-    const hand = deck != null ? scr(x, y, deck + Q.HAND_M * w, true) : scr(x, y, Q.HAND_M * w); let L = null, Lin = null;
+    let hand = deck != null ? scr(x, y, deck + Q.HAND_M * w, true) : scr(x, y, Q.HAND_M * w); let L = null, Lin = null;
     if (s.dock != null && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[s.dock]; if (d) { const v0 = FishDocks.local(d, x, y)[1], a = FishDocks.world(d, Q.DOCK_U, Q.DOCK_V, 0), b = FishDocks.world(d, Q.DOCK_U * Q.REEL_IN + 28 * (1 - Q.REEL_IN), Q.DOCK_V * Q.REEL_IN + v0 * (1 - Q.REEL_IN), 0);
         let bd = null; try { bd = typeof CreviceMist !== 'undefined' && CreviceMist.band ? CreviceMist.band() : null; } catch (e) {} const ly = bd && bd.layers.find((q) => q.id === Q.DOCK_LAYER), Y = ly ? ly.top : bd ? bd.cloudTop : d.h0 - 60 * w, sy = () => Y;
         L = scr(a[0], a[2], sy(a[0], a[2]), true); Lin = scr(b[0], b[2], sy(b[0], b[2]), true); } }
     else if (typeof FishSites !== 'undefined') { const S0 = FishSites.get(s.site); if (S0) { const q = spineAt(S0, x, y), dx = x - q[0], dy = y - q[1], dd = Math.hypot(dx, dy) || 1, inn = Math.max(0, S0.hw - Q.CAST_IN_M * w),
         lx = q[0] + dx / dd * inn, ly = q[1] + dy / dd * inn, ix = q[0] + dx / dd * (inn + (S0.hw - inn) * Q.REEL_IN), iy = q[1] + dy / dd * (inn + (S0.hw - inn) * Q.REEL_IN), dn = -(1.6 + S0.depth * w * Q.SEA_DZ);
         L = scr(lx, ly, dn); Lin = scr(ix, iy, dn); } }
+    // (GD-118 vantage) in the over-the-shoulder view the line runs from the rod's tip to a bobber out in the cloud sea ahead of her (Explore.vantageAim)
+    if (typeof Explore !== 'undefined' && Explore.vantageOn && Explore.vantageOn() > 0.5) { const tip = Explore.rodTip && Explore.rodTip(), aim = Explore.vantageAim && Explore.vantageAim();
+      if (tip) hand = scr(tip.x, tip.z, tip.y, true) || hand; if (aim) { L = scr(aim.x, aim.z, aim.y, true) || L; Lin = scr(x + (aim.x - x) * 0.35, y + (aim.z - y) * 0.35, aim.y + (tip.y - aim.y) * 0.25, true) || Lin; } }
     return hand && L ? { hand, L, Lin: Lin || L } : null; }
   function spineAt(s, x, y) { const dx = s.bx - s.ax, dy = s.by - s.ay, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2)) : 0; return [s.ax + dx * t, s.ay + dy * t]; }
   const line = (d, w) => `<path d="${d}" fill="none" stroke="#7ff3e8" stroke-width="${(w || 1.4) + 2.4}" opacity=".35" filter="url(#fpGl)"/><path d="${d}" fill="none" stroke="#dffcf6" stroke-width="${w || 1.4}" stroke-linecap="round"/>`;
@@ -26410,53 +26454,71 @@ const StringerMenu = (() => {
   if (FF() && FF().on) FF().on((ev) => { if (ev === 'catch' || ev === 'process' || ev === 'cook') draw(); });
   return { open, close, draw, pick, html, counts, get state() { return P; }, get el() { return el; } };
 })();
-/* ---------- DOCK_SPOTS_CFG (GD-118, Dominic 4 Dec t1047u: "When in a designated fishing area (on the docks for hollow) have pulsing areas off the edge of the dock appear
-   once you're on the dock that you can tap on to walk to and engage in fishing"). Data only; src/dock_spots.js draws them. Generic per fishing site: a site with a
-   SITES row gets spots while she stands on it (Fishing.where()); the Hollow docks are the first. Positions are local dock metres (FishDocks: u = out from the rim,
-   v = sideways; DOCKS_CFG.PARTS): `at` is the spot on the cloud sea just off a deck edge, `stand` the plank she walks to beside it (inside the walk grid). No text. ---------- */
+/* ---------- DOCK_SPOTS_CFG (GD-118 / Dominic t1067u): soft, lightly pulsing lights on the very edge of the dock planks, shown while she stands on the site (Fishing.where()).
+   Data only; src/dock_spots.js draws them. A tap walks her to `stand` (just inside the edge, on the walk grid) and starts fishing (Fishing.startActive, the full live sequence).
+   Positions are local dock metres (FishDocks: u = out from the rim, v = sideways). `edge` is where the light sits (on the plank lip), `stand` where she stops, `at` a point
+   just off the edge she faces as she casts. No text. ---------- */
 const DOCK_SPOTS_CFG = {
   ON: true,
+  IDLE_AUTO: true, // if idle fishing is on and she walks up onto the dock, go to the nearest edge light and enter fish view (full startActive sequence)
   SITES: {
     hollow_docks: {
-      dock: true, // spots belong to the dock she is on (FishDocks.list()[where().dock]); only that dock's spots show
-      // height: DROP_M below the deck she stands on beside the spot (its plank height, FishDocks.localH at `stand`): the ring reads as just past the deck edge
-      // (the cloud layer the casts land on is far below the decks; drawn there, a spot would show under the planks)
-      DROP_M: 0.8,
-      SPOTS: [
-        { id: 'end',     at: [30.5, 0],      stand: [26.2, 0] },     // off the main deck's far end
-        { id: 'left',    at: [23, -7.2],     stand: [23, -3.3] },    // off the main deck's left side
-        { id: 'lowend',  at: [30.8, 12.3], stand: [26.8, 12.3] },  // off the lower side deck's far end
-        { id: 'lowside', at: [24, 17.6],   stand: [24, 13.8] },    // off the lower side deck's outer side
+      dock: true, // lights belong to the dock she is on (FishDocks.list()[where().dock]); only that dock's lights show
+      RING_LIFT: 0.06, // m above the plank lip so the follow camera sees the light; the dock depth test only hides it behind a higher deck
+      SPOTS: [ // lights sit on the very edge of the planks; stand is ~1 m inside so she stays on the walk grid
+        { id: 'end',     edge: [27.5, 0],     stand: [26.4, 0],     at: [30.2, 0] },      // main deck, far end
+        { id: 'endL',    edge: [27.5, -4.5],  stand: [26.4, -3.4],  at: [30.0, -5.4] },  // main deck, far-left corner
+        { id: 'endR',    edge: [27.5, 4.5],   stand: [26.4, 3.4],   at: [30.0, 5.4] },   // main deck, far-right corner
+        { id: 'left',    edge: [23.0, -4.5],  stand: [23.0, -3.4],  at: [23.0, -6.6] },  // main deck, left side
+        { id: 'left2',   edge: [20.0, -4.5],  stand: [20.0, -3.4],  at: [20.0, -6.6] },  // main deck, left side nearer the walk
+        { id: 'right',   edge: [19.5, 4.5],   stand: [19.5, 3.4],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs)
+        { id: 'lowend',  edge: [28.0, 12.3],  stand: [26.8, 12.3],  at: [30.2, 12.3] },  // lower side deck, far end
+        { id: 'lowside', edge: [24.0, 15.0],  stand: [24.0, 13.9],  at: [24.0, 17.2] },  // lower side deck, outer side
       ],
     },
   },
-  // look: a soft teal ring that breathes out and fades, with a faint centre glow. Subtle: low alpha, slow.
-  TAP_PX: 64,            // CSS px: the round tap target (iPhone portrait: well over the 44 pt minimum)
-  RING_PX: [22, 58],     // CSS px: ring diameter from -> to over one pulse
-  PULSE_S: 2.6,          // s per pulse; two rings, half a pulse apart
-  ALPHA: [0.75, 0],       // ring opacity from -> to
-  CORE_ALPHA: [0.22, 0.42], // the centre glow breathes between these
-  COL: '96,228,206',     // r,g,b (the docks' teal glow)
-  SHADE: 'rgba(8,48,52,.38)', // a soft dark halo under the ring so it reads on white cloud
-  Z: 5,                  // over the map canvas, under the fishing panel (#fishPaint is 6, #fishBar 20)
-  EDGE_PX: 8,            // a spot this close to (or past) the screen edge is not drawn
-  HIDE_WHEN: ['fishing'], // hidden while she is fishing there (Fishing.active().on) and while idle fishing
+  // look: a soft, lightly pulsing light on the plank edge. No hard glowing ball / expanding ring.
+  TAP_PX: 56,            // CSS px: the round tap target (iPhone portrait: over the 44 pt minimum)
+  RING_PX: [16, 44],     // CSS px: soft halo size (inner glow / outer wash)
+  PULSE_S: 3.2,          // s per gentle pulse
+  ALPHA: [0.35, 0.62],    // halo opacity lo -> hi
+  CORE_ALPHA: [0.40, 0.72],
+  COL: '186,230,224',    // r,g,b soft cool light
+  SHADE: 'rgba(8,48,52,.18)',
+  Z: 5,                  // over the map canvas, under #fishInput (6) and #fishBar (20)
+  EDGE_PX: 8,            // a light this close to (or past) the screen edge is not drawn
+  HIDE_WHEN: ['fishing'], // hidden while she is in fish view (Fishing.active()) and while the map is off
+    // fishing vantage (Art's fishing_vantage_v4_3_hushwood, approved by Dominic 4 Dec): while she fishes (Fishing.active(), any designated site) the follow camera eases into a high
+  // over-the-shoulder view from behind and above her, looking out and down over the cloud sea, her low on the left; Explore.vantage (src/explore.js) blends it over the follow camera and
+  // back out when fishing stops. Per site: `aim` 'dock' = look out along her dock's axis, 'face' = the way she faces when she starts. back / up (m from her feet), pitch (deg, down is
+  // negative), yawOff (deg, turns the view toward her right), side (m, the camera slides to her right so she sits left), fov (deg, vertical), ease (s). bobber: where the line lands, m out from her (fwd, right: the cloud sea
+  // is ~47 m under the decks, so it is far out, as FISHING_UI_CFG.DOCK_U) and `layer` = the CreviceMist layer whose top it sits on (or `drop` m below her feet).
+  // Second pass (the painting, and the fishing panel covering the bottom ~29% of the game frame): farther back and higher than the first vantage, offset to her right, so she sits in the lower-left third, full-length with her boots above the panel, and a wedge of deck shows under her. A 45 deg lens. yawOff stays slightly toward her left so the Heartwood trunk stays out of the right of the frame; the rod still reads diagonally up and right. The vantage is the starting view only (#fishInput calls Explore.orbit / zoom, which release it).
+  VANTAGE: {
+    ease: 0.9,
+    default: { aim: 'face', back: 6, up: 5, pitch: -26, yawOff: -4, side: 1.3, fov: 45, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    sites: {
+      hollow_docks: { aim: 'face', back: 6, up: 5, pitch: -26, yawOff: -4, side: 1.3, fov: 45, bobber: { fwd: 235, right: 0, layer: 'crown' } },
+    },
+  },
+  HIDE_BEHIND: true, // a light the dock's planks would cover (the camera's ray to it hits the dock first) is hidden, so lights never show through the planks
 };
-/* ---------- DockSpots (GD-118): pulsing tap spots on the water off a fishing site's edge, shown only while she stands on that site (data: DOCK_SPOTS_CFG).
-   Each map frame (own rAF, idle unless Explore is on): where() -> the site's spots, projected to the screen with M3.project. A tap walks her to the spot's `stand`
-   plank (Explore.goTo) and, when she arrives, starts fishing there with the existing flow (Fishing.startActive). Spots hide while she fishes, while the map is off,
-   and when a spot is behind the camera or off screen. API: DockSpots.list() -> the spots on screen now [{ id, x, y, wx, wy, sx, sy }], tap(id), on(). ---------- */
+/* ---------- DockSpots (GD-118 / t1067u): soft, lightly pulsing lights on the very edge of the dock planks, shown only while she stands on that site (data: DOCK_SPOTS_CFG).
+   Each map frame (own rAF): where() -> the site's lights, projected with M3.project. A tap walks her to `stand` (Explore.goTo) and, on arrival, starts the live fishing
+   sequence (Fishing.startActive — the same flow the rod-hold branch animates). Lights hide in fish view, while the map is off, and when one is behind the camera or off screen.
+   If idle fishing is on and she walks onto the dock, idleArrive() walks her to the nearest light and startActive. API: list(), tap(id), here(), idleArrive(), pending(). ---------- */
 const DockSpots = (() => {
   const C = DOCK_SPOTS_CFG; let L = null, sig = '', want = null, last = null; const SHOWN = new Map();
   const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
 #dockSpots .ds{position:absolute;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
-#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;border:2.5px solid rgba(${C.COL},1);box-shadow:0 0 0 1px ${C.SHADE},inset 0 0 0 1px ${C.SHADE};box-sizing:border-box;opacity:0;animation:dsRing ${C.PULSE_S}s ease-out infinite}
-#dockSpots .ds i+i{animation-delay:${C.PULSE_S / 2}s}
-#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(rgba(${C.COL},1),rgba(${C.COL},0) 70%);animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate}
+#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(${C.COL},0.18) 0%,rgba(${C.COL},0) 70%);box-shadow:0 0 ${Math.round(C.RING_PX[1] * 0.55)}px ${Math.round(C.RING_PX[1] * 0.22)}px rgba(${C.COL},0.28);opacity:${C.ALPHA[0]};animation:dsHalo ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
+#dockSpots .ds i+i{animation-delay:${(C.PULSE_S * 0.5).toFixed(2)}s;width:${C.RING_PX[0] + 10}px;height:${C.RING_PX[0] + 10}px;margin:-${(C.RING_PX[0] + 10) / 2}px 0 0 -${(C.RING_PX[0] + 10) / 2}px;box-shadow:0 0 10px 4px rgba(${C.COL},0.2)}
+#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,250,0.9) 0%,rgba(${C.COL},0.55) 38%,rgba(${C.COL},0) 72%);box-shadow:0 0 10px 3px rgba(${C.COL},0.35);animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
 #dockSpots .ds.go b{animation:none;opacity:${C.CORE_ALPHA[1]}}
-@keyframes dsRing{0%{transform:scale(${(C.RING_PX[0] / C.RING_PX[1]).toFixed(3)});opacity:${C.ALPHA[0]}}100%{transform:scale(1);opacity:${C.ALPHA[1]}}}
-@keyframes dsCore{0%{opacity:${C.CORE_ALPHA[0]}}100%{opacity:${C.CORE_ALPHA[1]}}}
-@media (prefers-reduced-motion:reduce){#dockSpots .ds i{animation:none;opacity:${(C.ALPHA[0] * 0.6).toFixed(2)}}#dockSpots .ds b{animation:none}}`;
+@keyframes dsHalo{0%{opacity:${C.ALPHA[0]};transform:scale(0.92)}100%{opacity:${C.ALPHA[1]};transform:scale(1.08)}}
+@keyframes dsCore{0%{opacity:${C.CORE_ALPHA[0]};transform:scale(0.9)}100%{opacity:${C.CORE_ALPHA[1]};transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#dockSpots .ds i,#dockSpots .ds b{animation:none;opacity:${((C.ALPHA[0] + C.ALPHA[1]) / 2).toFixed(2)}}}`;
+
   function layer() { if (L && L.isConnected) return L; const host = document.getElementById('cityWrap'); if (!host) return null;
     if (!document.getElementById('dockSpotsCss')) { const s = document.createElement('style'); s.id = 'dockSpotsCss'; s.textContent = css(); document.head.appendChild(s); }
     L = document.createElement('div'); L.id = 'dockSpots'; L.setAttribute('aria-hidden', 'false'); host.appendChild(L);
@@ -26468,13 +26530,26 @@ const DockSpots = (() => {
   function here() { if (!C.ON || typeof Explore === 'undefined' || !Explore.on || typeof Fishing === 'undefined' || typeof M3 === 'undefined' || !M3.project) return null;
     const w = Fishing.where(); if (!w) return null; const R = C.SITES[w.site]; if (!R) return null; if (C.HIDE_WHEN.includes('fishing') && fishing()) return null;
     if (R.dock) { if (typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[w.dock]; if (!d) return null;
-      return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const hy = (FishDocks.localH(s.stand[0], s.stand[1]) || 0) - (R.DROP_M || 0), p = FishDocks.world(d, s.at[0], s.at[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2] }; }) }; }
+      return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const ev = s.edge || s.stand, hy = (FishDocks.localH(ev[0], ev[1]) || FishDocks.localH(s.stand[0], s.stand[1]) || 0) + (R.RING_LIFT || 0.06), p = FishDocks.world(d, ev[0], ev[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); const at = FishDocks.world(d, (s.at || ev)[0], (s.at || ev)[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2], ax: at[0], ay: at[2] }; }) }; }
     return null; }
   function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); }
-  function frame() { requestAnimationFrame(frame); let H = null; try { H = here(); } catch (e) { H = null; }
+  // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site] as the starting view; a pinch or orbit releases it (never a lock). If she stops without moving the camera it eases back out
+  let VK = '', VC = null;
+  function drive() { if (typeof Explore === 'undefined' || !Explore.vantage || !C.VANTAGE) return; let a = null; try { a = Explore.on && typeof Fishing !== 'undefined' ? Fishing.active() : null; } catch (e) { a = null; }
+    if (!a) { if (VC || (Explore.vantageReleased && Explore.vantageReleased()) || Explore.vantageOn()) { Explore.vantage(null); VC = null; VK = ''; } return; }
+    if (Explore.vantageReleased && Explore.vantageReleased()) return; // the player took the camera: do not lock it back onto the vantage
+    const R = C.VANTAGE.sites[a.site] || C.VANTAGE.default, k = a.site + '|' + a.dock;
+    if (k !== VK || !VC) { VK = k; let yaw = null; if (R.aim === 'dock' && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[a.dock]; if (d) yaw = Math.atan2(d.Ux, d.Uy); }
+      if (yaw == null) { const G = typeof CharView !== 'undefined' && CharView.st ? CharView.st.gnd : null; yaw = G ? G.face : 0; } VC = { yaw }; }
+    Object.assign(VC, { ease: C.VANTAGE.ease }, R); if (R.bobber && R.bobber.layer) { let top = null; try { const bd = CreviceMist.band(), ly = bd && bd.layers.find((q) => q.id === R.bobber.layer); top = ly ? ly.top : bd ? bd.cloudTop : null; } catch (e) { top = null; } VC.bobber = Object.assign({}, R.bobber, top != null ? { y: top } : { drop: 47 }); }
+    Explore.vantage(VC); }
+  // a ring hidden when the dock's own planks stand between the camera and it
+  function covered(s) { if (!C.HIDE_BEHIND || typeof FishDocks === 'undefined' || !FishDocks.ray || typeof M3 === 'undefined' || !M3.st || !M3.st.camOv) return false; const P = M3.st.camOv.P, dx = s.wx - P.x, dy = s.wh - P.y, dz = s.wy - P.z, L = Math.hypot(dx, dy, dz) || 1;
+    try { return !!FishDocks.ray(P.x, P.y, P.z, dx / L, dy / L, dz / L, L - 4); } catch (e) { return false; } }
+  function frame() { requestAnimationFrame(frame); try { drive(); } catch (e) {} let H = null; try { H = here(); } catch (e) { H = null; }
     const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); } return; }
     const vw = el.clientWidth, vh = el.clientHeight, on = [];
-    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
+    for (const s of H.spots) { const p = M3.project(s.wx, s.wy, s.wh, true); if (!p || covered(s) || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
     const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { d.style.left = s.x.toFixed(1) + 'px'; d.style.top = s.y.toFixed(1) + 'px'; d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
@@ -26482,11 +26557,19 @@ const DockSpots = (() => {
     const site = (here() || {}).site; want = { id, site };
     // arrival (or the walk ends short of it): on that site, she turns to the spot and fishing starts (Fishing.startActive: the existing flow, its own checks and messages)
     const go = () => { if (!want || want.id !== id) return; want = null; const w = Fishing.where(); if (!w || w.site !== site) return;
-      try { const G = CharView.st.gnd, h = Explore.here(); if (G && h) G.face = Math.atan2(s.wx - h[0], s.wy - h[1]); } catch (e) {} want = null; last = Fishing.startActive(site); if (last && last.ok) clear(); };
+      try { const G = CharView.st.gnd, h = Explore.here(); if (G && h) G.face = Math.atan2(s.ax - h[0], s.ay - h[1]); } catch (e) {} want = null; last = Fishing.startActive(site); if (last && last.ok) clear(); };
+    const h = (typeof Explore.here === 'function') ? Explore.here() : null;
+    if (h && Math.hypot(h[0] - s.sx, h[1] - s.sy) < Explore.WS * 0.8) { go(); return { ok: true, id, site, already: true }; }
     const P = Explore.goTo(s.sx, s.sy, go, { noMark: true }); if (!P) { want = null; return { ok: false, why: 'path' }; }
     window.dispatchEvent(new CustomEvent('hd:dockspot', { detail: { id, site } })); return { ok: true, id, site }; }
+  // idle fishing on a dock (Dominic t1067u): walk to the nearest edge light and enter fish view via startActive (the full live sequence, including the rod-hold cast / reel when that branch is in). Not the idle credit shortcut.
+  function idleArrive() { if (!C.ON || C.IDLE_AUTO === false) return null; if (typeof Fishing === 'undefined' || !Fishing.where) return null; if (Fishing.active && Fishing.active()) return 'fishing';
+    if (want) return 'walking';
+    const H = here(); if (!H || !H.spots || !H.spots.length) return null; const h = (typeof Explore !== 'undefined' && Explore.here) ? Explore.here() : null; if (!h) return null;
+    let best = null, bd = 1e9; for (const s of H.spots) { const d = Math.hypot(s.sx - h[0], s.sy - h[1]); if (d < bd) { bd = d; best = s; } }
+    if (!best) return null; const r = tap(best.id); return (r && r.ok) ? 'walking' : null; }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
-  return { CFG: C, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
+  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, idleArrive, pending: () => want };
 })();
 </script>
 </body></html>
