@@ -143,7 +143,7 @@ const IdleCombat = (() => {
     setState(m, 'walking', g.id); }
 
   // ---- each map frame (after WorldGolems.tick) ----
-  function tick(dt) { const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
+  function tick(dt) { if (typeof document !== 'undefined' && document.hidden) return; /* (no motion loop while the page is hidden: the timer pays by maths) */ const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
     if (w.kills !== R.lastKills) { R.lastKills = w.kills; R.deaths = 0; R.tgt = null; R.walkT = 0; if (R.skip) R.skip.clear(); } // (visual only: a visible kill pays nothing, the timer does: accrue())
