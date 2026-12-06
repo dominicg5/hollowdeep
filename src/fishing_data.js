@@ -1,10 +1,10 @@
 /* ---------- FISHING skill: the numbers (design: hd-notes/fishing_skill/fishing_skill_design_v1.md + Art's fishing_skill_numbers_v2.md / fish_weight_grades_v2.md, Dominic 4 Dec 2026).
-   Key 'fishing', name 'Fishing'. Same XP curve as every skill (Skills.xpToReach). Fish gate by Fishing level and site only; rods never gate fish, they only set speed.
+   Key 'fishing', display name FISHING_CFG.NAME ('Fly Fishing'). Same XP curve as every skill (Skills.xpToReach). Fish gate by Fly Fishing level and site only; rods never gate fish, they only set speed.
    Size odds and the weight roll live in FISH_FOOD (src/fish_food_data.js, Art v2: level-only e(L), Colossal tail); XP by size is here (XP_SIZE).
    Logic: src/fishing.js (Fishing) and Skills.awardFish / Skills.fishXp (src/skills.js). Loaded before skills.js so the Skills tables can read it. ---------- */
 const FISHING_CFG = {
   V: 1,
-  SKILL: 'fishing', NAME: 'Fishing',
+  SKILL: 'fishing', NAME: 'Fly Fishing',
   // the skill-book icon is Art's (fishing_ui_v1 export): SKILL_ICONS.fishing = ICON (assets/ui/items/skill__fishing.png); the Skills screen row is on
   ICON: 'skill:fishing', BOOK_ROW: true,
   // one cycle on a Twig is CYCLE_S; a rod's speed divides it; only the wait shrinks (the beats keep their length); level adds no speed (no level speed bonus)
@@ -98,5 +98,5 @@ const FISHING_CFG = {
   // and it closes itself AUTO_S seconds after the clip is on screen if she does not tap (a tap still closes it early)
   REVEAL: { SIZE: 0.75, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
-  TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };
+FISHING_CFG.TEXT = { lvl: FISHING_CFG.NAME + ' level {n}', lock: FISHING_CFG.NAME + ' Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: FISHING_CFG.NAME + ' Lv {n} for this lure' };
