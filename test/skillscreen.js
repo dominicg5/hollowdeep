@@ -186,21 +186,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(filled.length > 0, 'detail cards with art show their icons (' + filled.length + ' filled)');
   ok(detail.mining.rows.some((r) => r.kind === 'slot' && /map_drill\.png/.test(r.src || '')), 'Mining drill-slot cards use the map drill icon');
   ok(detail.fishing.rows.filter((r) => r.kind === 'fish').every((r) => /fish_/.test(r.src || '')), 'every fish unlock on the Fly Fishing detail has a fish icon');
-  ok(detail.fishing.rows.filter((r) => r.kind === 'site').every((r) => !r.src), 'fishing site unlocks with no art leave the icon slot empty');
+  const sites = detail.fishing.rows.filter((r) => r.kind === 'site');
+  ok(sites.length === 4 && sites.every((r) => /skill_unlock\/site_/.test(r.src || '')), 'Fly Fishing site unlocks use Art\'s skill_unlock icons: ' + sites.map((r) => (r.id || '') + ' -> ' + (r.src || '')).join('; '));
   ok(detail.cooking.rows.filter((r) => r.kind === 'fish').every((r) => /food__lv/.test(r.src || '')), 'Cooking dish unlocks use food icons');
   const mole = detail.smithing.rows.find((r) => r.name === 'Mole Smithing');
   ok(!!mole && mole.level === 1 && mole.kind === 'role', 'Smithing has Mole Smithing as a Level 1 unlock');
   ok(!!mole && /skill_unlock\/mole_smithing\.png/.test(mole.want || ''), 'Mole Smithing points at the skill_unlock/mole_smithing icon path (got ' + (mole && mole.want) + ')');
-  const moleFile = 'assets/ui/skill_unlock/mole_smithing.png';
-  if (!fs.existsSync(moleFile)) {
-    console.log('PENDING_ICON Mole Smithing: ' + moleFile + ' (waiting on Art; slot stays empty, no placeholder)');
-    // path is already set on the entry; until the file lands the slot is an empty frame
-  } else {
-    ok(!!mole && /mole_smithing/.test(mole.src || ''), 'Mole Smithing uses Art\'s unlock icon');
-  }
+  ok(!!mole && /skill_unlock\/mole_smithing\.png/.test(mole.src || ''), 'Mole Smithing uses Art\'s unlock icon (' + (mole && mole.src) + ')');
   console.log('MISSING_ICONS ' + JSON.stringify(missing));
 
-  if (SHOT) {
+  const shotDetail = async (skill, file) => {
+    await p.evaluate((skill) => { Skills.openDetail(skill); }, skill);
+    await p.waitForSelector('#skillsSheet.on .skCard', { timeout: 20000 });
     await p.evaluate(async () => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const list = document.querySelector('#skillsSheet .skUnlocks');
@@ -213,7 +210,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       return list && list.scrollTop <= 1;
     }, null, { timeout: 10000 });
     await waitIcons('#skillsSheet .skCardIco, #skillsSheet .skSum img');
-    await p.screenshot({ path: SHOT + '/skills_screen_detail_mining.png', timeout: 150000 });
+    await p.screenshot({ path: SHOT + '/' + file, timeout: 150000 });
+  };
+  if (SHOT) {
+    await shotDetail('smithing', 'skills_screen_detail_smithing.png');
+    await shotDetail('fishing', 'skills_screen_detail_fishing.png');
   }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

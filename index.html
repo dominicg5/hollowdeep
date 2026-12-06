@@ -975,7 +975,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='c7d52574';
+<script>window.HD_BUILD='55a2a458';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -997,8 +997,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c7d52574</div>
-<script src="assets/vendor/three.min.js?v=c7d52574"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 55a2a458</div>
+<script src="assets/vendor/three.min.js?v=55a2a458"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -2000,7 +2000,8 @@ const SKILL_SCREEN_CFG = {
   ITEM_ICON: 'assets/ui/items/{id}.png',
   ROD_ICON: 'assets/ui/icons/rod_{g}.webp',
   // kinds / id prefixes with no existing art: leave the slot empty so Art can make them
-  NO_ICON: { kind: ['site'], prefix: ['site:', 'tether:'] },
+  NO_ICON: { kind: [], prefix: ['tether:'] },
+  SITE_ICON: 'assets/ui/skill_unlock/site_{id}.png',
   // Pet / beast manager roles shown on a skill's detail unlock list (Dominic 6 Dec).
   // Add a row to repeat this for another skill or beast. Icon files live in UNLOCK_ICON;
   // Art drops them next to the v2 unlock exports, then they are copied here.
@@ -2025,6 +2026,7 @@ const SKILL_SCREEN_CFG = {
     const id = u.id == null ? '' : String(u.id);
     if (u.icon) return u.icon;
     if (kind === 'role' && id) return this.roleIcon(id);
+    if (kind === 'site' && id.indexOf('site:') === 0) return this.SITE_ICON.replace('{id}', id.slice(5));
     if (this.NO_ICON.kind.indexOf(kind) >= 0) return null;
     for (const p of this.NO_ICON.prefix) if (id.indexOf(p) === 0) return null;
     if (!id) return (kind === 'slot' || !kind) ? this.SLOT_ICON : null;

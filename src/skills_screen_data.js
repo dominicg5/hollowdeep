@@ -12,7 +12,8 @@ const SKILL_SCREEN_CFG = {
   ITEM_ICON: 'assets/ui/items/{id}.png',
   ROD_ICON: 'assets/ui/icons/rod_{g}.webp',
   // kinds / id prefixes with no existing art: leave the slot empty so Art can make them
-  NO_ICON: { kind: ['site'], prefix: ['site:', 'tether:'] },
+  NO_ICON: { kind: [], prefix: ['tether:'] },
+  SITE_ICON: 'assets/ui/skill_unlock/site_{id}.png',
   // Pet / beast manager roles shown on a skill's detail unlock list (Dominic 6 Dec).
   // Add a row to repeat this for another skill or beast. Icon files live in UNLOCK_ICON;
   // Art drops them next to the v2 unlock exports, then they are copied here.
@@ -37,6 +38,7 @@ const SKILL_SCREEN_CFG = {
     const id = u.id == null ? '' : String(u.id);
     if (u.icon) return u.icon;
     if (kind === 'role' && id) return this.roleIcon(id);
+    if (kind === 'site' && id.indexOf('site:') === 0) return this.SITE_ICON.replace('{id}', id.slice(5));
     if (this.NO_ICON.kind.indexOf(kind) >= 0) return null;
     for (const p of this.NO_ICON.prefix) if (id.indexOf(p) === 0) return null;
     if (!id) return (kind === 'slot' || !kind) ? this.SLOT_ICON : null;
