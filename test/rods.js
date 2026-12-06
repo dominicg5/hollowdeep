@@ -132,15 +132,16 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   const LIM = 0;
   ok(Cl.idle.carry && Cl.idle.arm > LIM && Cl.idle.rod > LIM, 'carry clearance: both arms and the rod stay off her torso, head, hair and pack (arm ' + Cl.idle.arm.toFixed(3) + ', rod ' + Cl.idle.rod.toFixed(3) + ' at ' + Cl.idle.where + ')');
   ok(Cl.minCastArm > LIM && Cl.minCastRod > LIM, 'cast clearance: arms and the rod stay off her body on a one-handed overhead backswing (arm ' + Cl.minCastArm.toFixed(3) + (Cl.worstCastArm ? ' t=' + Cl.worstCastArm.t + ' sub=' + Cl.worstCastArm.sub : '') + ', rod ' + Cl.minCastRod.toFixed(3) + (Cl.worstCastRod ? ' at ' + Cl.worstCastRod.where + ' t=' + Cl.worstCastRod.t : '') + ')');
-  ok(Cl.minHookArm > LIM && Cl.minFightArm > LIM, 'fight / hook clearance: neither arm enters her torso, chest or hip (hook ' + Cl.minHookArm.toFixed(3) + ', fight ' + Cl.minFightArm.toFixed(3) + ')');
+  ok(Cl.minHookArm > LIM && Cl.minFightArm > LIM, 'fight / hook clearance: neither arm enters her torso, chest or hip (hook ' + Cl.minHookArm.toFixed(3) + ', fight ' + Cl.minFightArm.toFixed(3) + (Cl.worstFight ? ' at t=' + Cl.worstFight.t + ' R ' + Cl.worstFight.aR.toFixed(3) + ' L ' + Cl.worstFight.aL.toFixed(3) : '') + ')');
 
   // ---- (Dominic 6 Dec) a fishing session keeps the ready hold; the idle shoulder carry stays locked
   const Hands = await p.evaluate(() => {
     const c = CharView.rig, V = THREE.Vector3, k = c.root.getWorldScale(new V()).x;
     const meas = () => { const o = c.built.swords.R, T = c._rodT, by = {}; for (const bn of c.art.bones) by[bn.name] = bn; c.root.updateMatrixWorld(true); o.updateMatrixWorld(true);
       const hR = by.handR.getWorldPosition(new V()), hL = by.handL.getWorldPosition(new V()), origin = new V().setFromMatrixPosition(o.matrixWorld);
+      const axis = new V(0, 1, 0).transformDirection(o.matrixWorld), toAx = (h) => { const v = h.clone().sub(origin), t = v.dot(axis); return v.sub(axis.clone().multiplyScalar(t)).length(); };
       const knob = o.userData.crank && typeof Rods.knob === 'function' ? o.localToWorld(Rods.knob(o, c._crankA || 0)) : null;
-      return { mode: T && T.mode, carry: !!(T && T.carry), one: !!(T && T.one), part: T && T.part, dGrip: origin.distanceTo(hR) / k, dKnob: knob ? knob.distanceTo(hL) / k : null }; };
+      return { mode: T && T.mode, carry: !!(T && T.carry), one: !!(T && T.one), part: T && T.part, dGrip: toAx(hR) / k, dKnob: knob ? knob.distanceTo(hL) / k : null }; };
     FishRig.begin({ biteS: 10, hookS: 0.8, fightS: 3, revealS: 2.5 });
     const fight = []; for (let t = 10.85; t <= 13.7; t += 0.2) { FishRig.hold(t); CharView.sim(1 / 60, 4); fight.push(Object.assign({ t: +t.toFixed(2) }, meas())); }
     const ret = (FishRig.hold(5), CharView.sim(1 / 60, 4), meas());

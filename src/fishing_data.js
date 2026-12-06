@@ -80,9 +80,9 @@ const FISHING_CFG = {
     // (Dominic 6 Dec) one-handed overhead cast: the right hand lifts the rod up and back over her right shoulder (windMid splits WIND_S, total 0.30 unchanged); the tip arcs
     // above and behind her head, never through her torso, head or pack. The left arm stays off the rod at her side until the settle into the two-handed retrieve.
     POSE: { windMid: { at: [-0.24, 1.20, 0.02], aim: [0.08, 0.96, -0.18], elbowR: [-1.15, -0.35, -0.40] }, wind: { at: [-0.26, 1.30, -0.08], aim: [0.10, 0.42, -0.90], elbowR: [-1.20, -0.30, -0.45] }, whipMid: { at: [-0.26, 1.14, 0.18], aim: [0.08, 0.55, 0.82], elbowR: [-1.15, -0.45, 0.15] }, whip: { at: [-0.20, 1.00, 0.34], aim: [0.05, 0.28, 0.96], elbowR: [-1.10, -0.55, 0.45] }, follow: { at: [-0.18, 0.88, 0.44], aim: [0.05, 0.08, 0.99], elbowR: [-1.00, -0.55, 0.40] },
-      hook: { at: [-0.22, 0.82, 0.46], aim: [0.08, 0.92, 0.50], elbowL: [-1.16, -0.72, 0.42], elbowR: [-1.10, -0.62, 0.48] },
-      fightLo: { at: [-0.24, 0.64, 0.52], aim: [0.06, 0.50, 0.88], elbowL: [-1.16, -0.70, 0.44], elbowR: [-1.12, -0.58, 0.50] },
-      fightHi: { at: [-0.22, 0.76, 0.46], aim: [0.08, 0.78, 0.64], elbowL: [-1.14, -0.74, 0.40], elbowR: [-1.08, -0.60, 0.46] } } },
+      hook: { at: [-0.02, 0.88, 0.29], aim: [0.15, -0.18, 0.98], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] },
+      fightLo: { at: [-0.02, 0.84, 0.34], aim: [0.15, -0.24, 0.97], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] },
+      fightHi: { at: [-0.02, 0.88, 0.34], aim: [0.15, -0.18, 0.98], elbowL: [-1.28, -0.40, 0.32], elbowR: [-1.22, -0.38, 0.12] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out (0.5: half of the old far point, 50% farther than the first third-distance pass)
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
@@ -91,7 +91,7 @@ const FISHING_CFG = {
    
     SPREAD: { DIST_FRAC: 0.5, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
     LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
-    RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04, AT_OFF: [-0.04, 0, 0.04] },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m); AT_OFF: a small outward / forward nudge of the two-handed retrieve (her right is -x, forward +z) so the reel hand and the rod sit off her waist, same grip
+    RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04, AT_OFF: [0, 0, 0] },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m); AT_OFF: none — HOLD.two already places the rod out in front (Dominic t1142u-t1144u); an extra nudge was flipping the retrieve elbow in
     HOOK: { SET_S: 0.25, BEND: 0.24, SNAP: 1 },     // the pull back takes SET_S; the rod flexes to BEND m at the tip
     FIGHT: { CRANK_HZ: 3.4, DART_M: 1.5, DART_HZ: 1.6, PULSE_HZ: 2.3, BEND: 0.36, BEND_PULSE: 0.1, PUMP_HZ: 0.85, LEAN: 1, NEAR_FRAC: 0.97 } },
   // (Dominic 4-6 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (0.75: 50% bigger than the first half-screen pass; centred, aspect kept, never wider than the viewport; the rays and card scale with it; the game shows around it, dimmed by DIM),
