@@ -235,11 +235,11 @@ const FishingUI = (() => {
     const n = Math.max(4, C.RIG.LINE_SEG || 20), g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) * 2 * 3), idx = [];
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xdffcf6, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false });
     const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; M3.scene.add(m); U.line = m; return m; }
   function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
     const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
-    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5], hw = C.RIG.LINE_W || 0.08;
+    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
     let prev = null; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.set(u * u * A.x + 2 * u * t * mid.x + t * t * B.x, u * u * A.y + 2 * u * t * mid.y + t * t * B.y, u * u * A.z + 2 * u * t * mid.z + t * t * B.z);
       if (i === 0) T.subVectors(mid, A); else if (i === n) T.subVectors(B, mid); else T.subVectors(P, prev || A); if (T.lengthSq() < 1e-10) T.set(0, 1, 0);
       if (cam) { cam.getWorldPosition(S); S.sub(P); } else S.set(0, 0, 1); S.cross(T); if (S.lengthSq() < 1e-10) { S.set(0, 1, 0).cross(T); } S.normalize().multiplyScalar(hw);

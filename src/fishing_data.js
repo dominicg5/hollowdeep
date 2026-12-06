@@ -78,12 +78,12 @@ const FISHING_CFG = {
   // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
   CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, HANG_ROD: 0.16, LAG: 0.22, ARC_FRAC: 0.3,
     POSE: { wind: { at: [-0.10, 0.90, 0.10], aim: [0.10, 0.80, -0.62] }, whip: { at: [-0.08, 0.88, 0.38], aim: [0.05, 0.40, 0.91] }, follow: { at: [-0.08, 0.78, 0.48], aim: [0.05, -0.02, 1.0] },
-      hook: { at: [-0.16, 0.78, 0.26], aim: [0.10, 0.90, 0.42] }, fightLo: { at: [-0.18, 0.66, 0.36], aim: [0.08, 0.62, 0.78] }, fightHi: { at: [-0.16, 0.74, 0.30], aim: [0.10, 0.84, 0.54] } } },
+      hook: { at: [-0.20, 0.82, 0.44], aim: [0.08, 0.92, 0.50] }, fightLo: { at: [-0.22, 0.64, 0.50], aim: [0.06, 0.50, 0.88] }, fightHi: { at: [-0.20, 0.76, 0.44], aim: [0.08, 0.78, 0.64] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out (0.5: half of the old far point, 50% farther than the first third-distance pass)
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
   // hook set (a sharp pull back), the reel beat the fight (fast reel, the rod bent hard, the line darting). TIP_U: the line leaves the rod's tip (a fraction of its length: 1 = the very end)
-  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, SAG_M: 0.45, LINE_W: 0.08, LINE_SEG: 20, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // LINE_W / SAG_M: the 3D line's half-visible width and slack sag (m); BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
+  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, SAG_M: 0.45, LINE_W: 0.006, LINE_REF: 6, LINE_W_MIN: 0.0025, LINE_W_MAX: 0.016, LINE_COL: 0x8ea49c, LINE_SEG: 20, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // LINE_W: half-width (m) at LINE_REF m from the camera, clamped to LINE_W_MIN..MAX so it stays a thin fishing line; LINE_COL: muted grey-green (not a bright glow); SAG_M: slack sag (m); BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
    
     SPREAD: { DIST_FRAC: 0.5, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
     LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
