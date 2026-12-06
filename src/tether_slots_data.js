@@ -34,6 +34,7 @@ const TETHER_CFG = {
     estS: 'idle combat · est.', estS2: 'of idle combat · est.',
     back: 'Back', tether: 'Tether',
     toast: 'Slot {n} tethered · {item}',
+    needVault: 'Visit your vault to tether an item',
     menuT: 'Slot {n} · {item}', menuS: '×{c} in vault · shared pool',
     lowB: 'Low at <{n}', lowS: 'slot turns amber',
     change: 'Change item', untether: 'Untether', untetherNote: 'Untether keeps everything in the vault.',

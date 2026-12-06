@@ -227,16 +227,19 @@ const FishingUI = (() => {
     const ease = _cl(dt * (tgt > (U.bamt || 0) ? R.BEND_IN : R.BEND_OUT), 0, 1); U.bamt = (U.bamt || 0) + (tgt - (U.bamt || 0)) * ease; if (U.bamt < 1e-4 && !tgt) { U.bamt = 0; }
     let dx = U.bdx ?? 0, dz = U.bdz ?? -1; const tip = tipWorld(o), T = temps(); if (tip && U.lureW && N && T) { const v = T.v.copy(U.lureW).sub(tip); o.getWorldQuaternion(T.q).invert(); v.applyQuaternion(T.q); const l = Math.hypot(v.x, v.z); if (l > 1e-6) { const k = _cl(dt * 10, 0, 1); dx += (v.x / l - dx) * k; dz += (v.z / l - dz) * k; } }
     U.bdx = dx; U.bdz = dz; if (U.bamt > 0 || (o.userData.bnd && o.userData.bnd.amt)) Rods.bend(o, U.bamt, dx, dz); }
-  /* the fishing line lives in the map scene (M3.scene), not as an always-on-top SVG: depthTest and depthWrite on, normal render order, DoubleSide, frustumCulled off
-     (and the bounding sphere is recomputed each frame) so it hides behind her and the dock, and stays visible from every camera angle unless something is actually in front of it.
-     Only the line is drawn: no lure, hook or weight at the end, in every phase including the cast flight. */
+  /* the fishing line is a depth-tested ribbon (not an always-on-top SVG): depthTest and depthWrite on, renderOrder 0, DoubleSide, frustumCulled off
+     (and the bounding sphere is recomputed each frame). It lives in the Explore overlay when that pass is on, so it is drawn with her, depth-tested against
+     the already-rendered dock and world, and hidden by her body, the planks, posts and anything else in front of it. Only the line is drawn: no lure, hook or weight.
+     polygonOffset lets solid geometry win close z-fights so the line never shows through the deck. */
   const _lp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  function lineMesh() { if (U.line && U.line.parent) return U.line; if (typeof M3 === 'undefined' || !M3.scene || typeof THREE === 'undefined') return null;
+  const lineHost = () => (typeof M3 !== 'undefined' && M3.st && M3.st.overlay) || (typeof M3 !== 'undefined' ? M3.scene : null);
+  function lineMesh() { const host = lineHost(); if (!host || typeof THREE === 'undefined') return null;
+    if (U.line) { if (U.line.parent !== host) host.add(U.line); return U.line; }
     const n = Math.max(4, C.RIG.LINE_SEG || 20), g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) * 2 * 3), idx = [];
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false });
-    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; M3.scene.add(m); U.line = m; return m; }
+    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false, transparent: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; host.add(m); U.line = m; return m; }
   function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
     const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
     const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }

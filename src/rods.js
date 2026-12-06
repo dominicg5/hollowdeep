@@ -50,7 +50,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.12, 0.69, 0.38], aim: [0.20, 0.70, 0.74], u: 0.05, uL: 0.43, elbowL: [-1.15, -0.70, 0.55] }, // (Dominic 6 Dec) both hands out in front, clear of her torso; the rod angled up and out; her left fist on the reel / fore-grip uL, elbow pole elbowL (out, down and forward)
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.10, 0.68, 0.22], aim: [0.24, 0.74, 0.67], u: 0.05, uL: 0.35, elbowL: [-1.04, -0.83, 0.30] }, // (Dominic 6 Dec) both hands further forward off the torso; the rod angled up and out; left fist on the fore-grip (uL), and on the reel crank while she retrieves; elbow pole elbowL (out and down)
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).

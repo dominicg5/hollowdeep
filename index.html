@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='60f4cfc0';
+<script>window.HD_BUILD='0fffc074';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 60f4cfc0</div>
-<script src="assets/vendor/three.min.js?v=60f4cfc0"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 0fffc074</div>
+<script src="assets/vendor/three.min.js?v=0fffc074"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3283,7 +3283,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.12, 0.69, 0.38], aim: [0.20, 0.70, 0.74], u: 0.05, uL: 0.43, elbowL: [-1.15, -0.70, 0.55] }, // (Dominic 6 Dec) both hands out in front, clear of her torso; the rod angled up and out; her left fist on the reel / fore-grip uL, elbow pole elbowL (out, down and forward)
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.10, 0.68, 0.22], aim: [0.24, 0.74, 0.67], u: 0.05, uL: 0.35, elbowL: [-1.04, -0.83, 0.30] }, // (Dominic 6 Dec) both hands further forward off the torso; the rod angled up and out; left fist on the fore-grip (uL), and on the reel crank while she retrieves; elbow pole elbowL (out and down)
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
@@ -26197,6 +26197,7 @@ const TETHER_CFG = {
     estS: 'idle combat · est.', estS2: 'of idle combat · est.',
     back: 'Back', tether: 'Tether',
     toast: 'Slot {n} tethered · {item}',
+    needVault: 'Visit your vault to tether an item',
     menuT: 'Slot {n} · {item}', menuS: '×{c} in vault · shared pool',
     lowB: 'Low at <{n}', lowS: 'slot turns amber',
     change: 'Change item', untether: 'Untether', untetherNote: 'Untether keeps everything in the vault.',
@@ -26210,7 +26211,7 @@ const TETHER_CFG = {
 /* ---------- TETHER SLOTS (Dominic 4 Dec 2026; look and flow: Art's Tether slots v1 sheets). A row of 5 slots in its own teal tray under the backpack's
    20 slots (the Backpack and the Backpack ⇄ Ledge Vault screen). Slot i opens at Combat Lv TETHER_CFG.UNLOCK[i]. Any item can be tethered to an open slot;
    the slot then shows that item's LEDGE VAULT total and draws straight from the vault from anywhere: one shared pool, nothing moves into the backpack
-   (Craft.take / Craft.spare reach the vault for a tethered item; a plain withdraw still needs the vault). Untether keeps everything in the vault.
+   (Craft.take / Craft.spare reach the vault for a tethered item; a plain withdraw still needs the vault). Choosing, changing or untethering a slot is only allowed at the Ledge Vault (Craft.atVault()); away from it, an open slot, Change or Untether shows TETHER_CFG.TEXT.needVault and does not open the picker. Viewing a tethered slot and drawing from it work from anywhere. Untether keeps everything in the vault.
    Idle combat eats through tethered cooked meals (combatEat, called from IdleCombat.tick) instead of the old "Eat food from vault" setting.
    Save: S.tetherSlots = { v, slots: [item id | null x 5] } (migrate(), called by load()). Events: window 'hd:tether' { action, slot, id }, 'hd:tethereat'.
    Public: CFG, migrate, slots, idOf, unlocked, openCount, stateOf, count, isTethered, tether, untether, estimate, rowHTML, tap, pick, combatEat, close, CSS. ---------- */
@@ -26244,12 +26245,15 @@ const TetherSlots = (() => {
   const lookOf = (n) => (n <= 0 ? 'empty' : n < C.LOW_BELOW ? 'low' : 'tethered');
   function stateOf(i) { if (!unlocked(i)) return 'locked'; const id = idOf(i); return id ? lookOf(count(id)) : 'open'; }
 
+  const atVault = () => { try { return !!(typeof Craft !== 'undefined' && Craft.atVault && Craft.atVault()); } catch (e) { return false; } };
+  const needVault = () => { if (atVault()) return false; toast(T.needVault); return true; };
   function tether(i, id) {
+    if (needVault()) return false;
     const t = st(); if (!t || !unlocked(i) || !okId(id)) return false;
     for (let k = 0; k < N; k++) if (k !== i && t.slots[k] === id) t.slots[k] = null; // one slot per item
     t.slots[i] = id; if (typeof save === 'function') save(); fire('hd:tether', { action: 'tether', slot: i, id }); redraw(); return true;
   }
-  function untether(i) { const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
+  function untether(i) { if (needVault()) return false; const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
   const redraw = () => { const c = CR(); if (c && c.refresh) try { c.refresh(); } catch (e) { console.error(e); } };
 
   // ---- idle combat: one cooked meal from the first tethered food slot (slot order) with any left in the vault; FishFood.eat does the heal (the tier's flat HP) and cooldown
@@ -26341,8 +26345,8 @@ const TetherSlots = (() => {
 
   // tap a slot: open -> picker; tethered / low / empty -> its panel; locked -> the locked card
   function tap(i) { if (!(i >= 0 && i < N)) return false; V.i = i; const look = stateOf(i);
-    if (look === 'locked') show('lock'); else if (look === 'open') { V.chip = 'all'; V.q = ''; if (vaultItems().some((id) => chipOf(id) === 'food')) V.chip = 'food'; show('pick'); } else show('menu'); return look; }
-  function pick(id) { if (!okId(id) || !count(id)) return false; V.id = id; show('conf'); return true; }
+    if (look === 'locked') show('lock'); else if (look === 'open') { if (needVault()) return false; V.chip = 'all'; V.q = ''; if (vaultItems().some((id) => chipOf(id) === 'food')) V.chip = 'food'; show('pick'); } else show('menu'); return look; }
+  function pick(id) { if (needVault()) return false; if (!okId(id) || !count(id)) return false; V.id = id; show('conf'); return true; }
   function act(a, el) {
     if (a === 'slot') return tap(+el.dataset.i);
     if (a === 'close') return close();
@@ -26350,8 +26354,8 @@ const TetherSlots = (() => {
     if (a === 'pick') return pick(el.dataset.id);
     if (a === 'back') return show('pick');
     if (a === 'ok') { const i = V.i, id = V.id; close(); if (tether(i, id)) toast(fill(T.toast, { n: i + 1, item: nm(id) })); return; }
-    if (a === 'change') { V.chip = 'all'; V.q = ''; const id = idOf(V.i); if (id) V.chip = chipOf(id); show('pick'); return; }
-    if (a === 'untether') { untether(V.i); close(); }
+    if (a === 'change') { if (needVault()) return; V.chip = 'all'; V.q = ''; const id = idOf(V.i); if (id) V.chip = chipOf(id); show('pick'); return; }
+    if (a === 'untether') { if (untether(V.i)) close(); }
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-tt]'); if (!t || t.disabled) return; e.stopPropagation(); act(t.dataset.tt, t); });
@@ -27030,16 +27034,19 @@ const FishingUI = (() => {
     const ease = _cl(dt * (tgt > (U.bamt || 0) ? R.BEND_IN : R.BEND_OUT), 0, 1); U.bamt = (U.bamt || 0) + (tgt - (U.bamt || 0)) * ease; if (U.bamt < 1e-4 && !tgt) { U.bamt = 0; }
     let dx = U.bdx ?? 0, dz = U.bdz ?? -1; const tip = tipWorld(o), T = temps(); if (tip && U.lureW && N && T) { const v = T.v.copy(U.lureW).sub(tip); o.getWorldQuaternion(T.q).invert(); v.applyQuaternion(T.q); const l = Math.hypot(v.x, v.z); if (l > 1e-6) { const k = _cl(dt * 10, 0, 1); dx += (v.x / l - dx) * k; dz += (v.z / l - dz) * k; } }
     U.bdx = dx; U.bdz = dz; if (U.bamt > 0 || (o.userData.bnd && o.userData.bnd.amt)) Rods.bend(o, U.bamt, dx, dz); }
-  /* the fishing line lives in the map scene (M3.scene), not as an always-on-top SVG: depthTest and depthWrite on, normal render order, DoubleSide, frustumCulled off
-     (and the bounding sphere is recomputed each frame) so it hides behind her and the dock, and stays visible from every camera angle unless something is actually in front of it.
-     Only the line is drawn: no lure, hook or weight at the end, in every phase including the cast flight. */
+  /* the fishing line is a depth-tested ribbon (not an always-on-top SVG): depthTest and depthWrite on, renderOrder 0, DoubleSide, frustumCulled off
+     (and the bounding sphere is recomputed each frame). It lives in the Explore overlay when that pass is on, so it is drawn with her, depth-tested against
+     the already-rendered dock and world, and hidden by her body, the planks, posts and anything else in front of it. Only the line is drawn: no lure, hook or weight.
+     polygonOffset lets solid geometry win close z-fights so the line never shows through the deck. */
   const _lp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  function lineMesh() { if (U.line && U.line.parent) return U.line; if (typeof M3 === 'undefined' || !M3.scene || typeof THREE === 'undefined') return null;
+  const lineHost = () => (typeof M3 !== 'undefined' && M3.st && M3.st.overlay) || (typeof M3 !== 'undefined' ? M3.scene : null);
+  function lineMesh() { const host = lineHost(); if (!host || typeof THREE === 'undefined') return null;
+    if (U.line) { if (U.line.parent !== host) host.add(U.line); return U.line; }
     const n = Math.max(4, C.RIG.LINE_SEG || 20), g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) * 2 * 3), idx = [];
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false });
-    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; M3.scene.add(m); U.line = m; return m; }
+    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false, transparent: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; host.add(m); U.line = m; return m; }
   function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
     const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
     const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
@@ -27286,21 +27293,31 @@ const DOCK_SPOTS_CFG = {
   HIDE_BEHIND: true, // a light the dock's planks would cover (the camera's ray to it hits the dock first) is hidden, so lights never show through the planks
 };
 /* ---------- DockSpots (GD-118 / t1067u): soft, lightly pulsing lights on the very edge of the dock planks, shown only while she stands on that site (data: DOCK_SPOTS_CFG).
-   Each map frame (own rAF): where() -> the site's lights, projected with M3.project. A tap walks her to `stand` (Explore.goTo) and, on arrival, starts the live fishing
-   sequence (Fishing.startActive — the same flow the rod-hold branch animates). Lights hide in fish view, while the map is off, and when one is behind the camera or off screen.
-   API: list(), tap(id), here(), pending(). (Idle-fishing auto-engage on the dock is wired in after the rod-hold branch lands.) ---------- */
+   The look is 3D emissive sprites in the map scene (shared materials, depthTest on, no PointLights, no per-frame allocation) so planks, posts and her body hide them.
+   Invisible HTML hit targets (no painted glow) keep the same tap-to-select size and behaviour. A tap walks her to `stand` (Explore.goTo) and, on arrival, starts
+   the live fishing sequence (Fishing.startActive). Lights hide in fish view, while the map is off, and when one is behind the camera or off screen.
+   API: list(), tap(id), here(), pending(), covered(). ---------- */
 const DockSpots = (() => {
   const C = DOCK_SPOTS_CFG; let L = null, sig = '', want = null, last = null; const SHOWN = new Map();
   let lay = { ox: 0, oy: 0, vw: 0, vh: 0, t: 0 }, camSig = '', coverAt = new Map();
+  // 3D sprites (the visible lights): one shared halo + core material, a reused pool, no new objects or vectors in the frame loop
+  let grp = null, haloMat = null, coreMat = null, tex = null; const POOL = new Map();
+  const rgb = () => (C.COL || '120,236,214').split(',').map((n) => (+n || 0) / 255);
+  function texGlow() { if (tex) return tex; if (typeof THREE === 'undefined') return null; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,250,1)'); r.addColorStop(0.32, 'rgba(255,255,255,0.85)'); r.addColorStop(0.62, 'rgba(255,255,255,0.22)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); tex = new THREE.CanvasTexture(c); tex.needsUpdate = true; return tex; }
+  function mats() { if (haloMat || typeof THREE === 'undefined') return; const t = texGlow(), col = rgb();
+    haloMat = new THREE.SpriteMaterial({ map: t, color: new THREE.Color(col[0], col[1], col[2]), transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false, opacity: C.ALPHA[0], blending: THREE.NormalBlending });
+    coreMat = new THREE.SpriteMaterial({ map: t, color: new THREE.Color(0.95, 1, 0.98), transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false, opacity: C.CORE_ALPHA[0], blending: THREE.NormalBlending }); }
+  function group() { if (grp && grp.parent) return grp; if (typeof M3 === 'undefined' || !M3.scene || typeof THREE === 'undefined') return null; mats();
+    if (!grp) { grp = new THREE.Group(); grp.name = 'dockSpots'; grp.matrixAutoUpdate = true; } M3.scene.add(grp); return grp; }
+  function sprite(id) { let o = POOL.get(id); if (o) return o; const g = group(); if (!g) return null;
+    const halo = new THREE.Sprite(haloMat), core = new THREE.Sprite(coreMat); for (const s of [halo, core]) { s.frustumCulled = false; s.renderOrder = 0; s.castShadow = false; s.receiveShadow = false; g.add(s); }
+    core.renderOrder = 1; o = { halo, core, id }; POOL.set(id, o); return o; }
+  function hide3d() { for (const o of POOL.values()) { o.halo.visible = false; o.core.visible = false; } if (grp) grp.visible = false; }
+  // invisible HTML hit targets only (the painted CSS glow is gone: it drew through her and the dock). Same TAP_PX, pointer-events, and click path.
   const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
-#dockSpots .ds{position:absolute;left:0;top:0;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;will-change:transform}
-#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(${C.COL},0.45) 0%,rgba(${C.COL},0.18) 45%,rgba(${C.COL},0) 72%);box-shadow:0 0 ${Math.round(C.RING_PX[1] * 0.5)}px ${Math.round(C.RING_PX[1] * 0.2)}px rgba(${C.COL},0.35);opacity:${C.ALPHA[0]};animation:dsHalo ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
-#dockSpots .ds i+i{animation-delay:${(C.PULSE_S * 0.5).toFixed(2)}s;width:${C.RING_PX[0] + 10}px;height:${C.RING_PX[0] + 10}px;margin:-${(C.RING_PX[0] + 10) / 2}px 0 0 -${(C.RING_PX[0] + 10) / 2}px;box-shadow:0 0 10px 4px rgba(${C.COL},0.2)}
-#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,250,1) 0%,rgba(${C.COL},0.85) 42%,rgba(${C.COL},0) 74%);box-shadow:0 0 12px 4px rgba(${C.COL},0.5),0 0 0 1px ${C.SHADE};animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
-#dockSpots .ds.go b{animation:none;opacity:${C.CORE_ALPHA[1]}}
-@keyframes dsHalo{0%{opacity:${C.ALPHA[0]};transform:scale(0.92)}100%{opacity:${C.ALPHA[1]};transform:scale(1.08)}}
-@keyframes dsCore{0%{opacity:${C.CORE_ALPHA[0]};transform:scale(0.9)}100%{opacity:${C.CORE_ALPHA[1]};transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){#dockSpots .ds i,#dockSpots .ds b{animation:none;opacity:${((C.ALPHA[0] + C.ALPHA[1]) / 2).toFixed(2)}}}`;
+#dockSpots .ds{position:absolute;left:0;top:0;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;will-change:transform;background:transparent}`;
 
   function layer() { if (L && L.isConnected) return L; const host = document.getElementById('cityWrap'); if (!host) return null;
     if (!document.getElementById('dockSpotsCss')) { const s = document.createElement('style'); s.id = 'dockSpotsCss'; s.textContent = css(); document.head.appendChild(s); }
@@ -27315,7 +27332,7 @@ const DockSpots = (() => {
     if (R.dock) { if (typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[w.dock]; if (!d) return null;
       return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const ev = s.edge || s.stand, hy = (FishDocks.localH(ev[0], ev[1]) || FishDocks.localH(s.stand[0], s.stand[1]) || 0) + (R.RING_LIFT || 0.06), p = FishDocks.world(d, ev[0], ev[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); const at = FishDocks.world(d, (s.at || ev)[0], (s.at || ev)[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2], ax: at[0], ay: at[2] }; }) }; }
     return null; }
-  function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); }
+  function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); hide3d(); }
   // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site] as the starting view; a pinch or orbit releases it (never a lock). If she stops without moving the camera it eases back out
   let VK = '', VC = null;
   function drive() { if (typeof Explore === 'undefined' || !Explore.vantage || !C.VANTAGE) return; let a = null; try { a = Explore.on && typeof Fishing !== 'undefined' ? Fishing.active() : null; } catch (e) { a = null; }
@@ -27336,11 +27353,17 @@ const DockSpots = (() => {
   function camMoved() { const P = M3.st && M3.st.camOv && M3.st.camOv.P; if (!P) return true; const k = (P.x * 2 | 0) + ',' + (P.y * 2 | 0) + ',' + (P.z * 2 | 0); if (k === camSig) return false; camSig = k; return true; }
   if (typeof addEventListener === 'function') addEventListener('resize', () => { lay.t = 0; }, { passive: true });
   function frame() { requestAnimationFrame(frame); try { drive(); } catch (e) {} let H = null; try { H = here(); } catch (e) { H = null; }
-    const el = H || L ? layer() : null; if (!el) return; if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); coverAt.clear(); } return; }
-    const box = layout(el), vw = box.vw, vh = box.vh, ox = box.ox, oy = box.oy, moved = camMoved(), on = [];
+    const el = H || L ? layer() : null; if (!el) { hide3d(); return; } if (!H) { if (sig) { el.innerHTML = ''; sig = ''; SHOWN.clear(); coverAt.clear(); } hide3d(); return; }
+    const box = layout(el), vw = box.vw, vh = box.vh, ox = box.ox, oy = box.oy, moved = camMoved(), on = [], seen = new Set();
+    const u = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * Math.PI * 2 / (C.PULSE_S || 3.2)), WS = (typeof Explore !== 'undefined' && Explore.WS) || 6.35, sH = (C.RING_PX[1] / 68) * WS * (0.92 + 0.16 * u), sC = (C.RING_PX[0] / 68) * WS * (0.92 + 0.16 * u);
+    if (haloMat) haloMat.opacity = C.ALPHA[0] + (C.ALPHA[1] - C.ALPHA[0]) * u; if (coreMat) coreMat.opacity = C.CORE_ALPHA[0] + (C.CORE_ALPHA[1] - C.CORE_ALPHA[0]) * u;
+    const g = group(); if (g) g.visible = true;
     for (const s of H.spots) { const p0 = M3.project(s.wx, s.wy, s.wh, true), p = p0 && [p0[0] + ox, p0[1] + oy]; if (!p || p[0] < C.EDGE_PX || p[1] < C.EDGE_PX || p[0] > vw - C.EDGE_PX || p[1] > vh - C.EDGE_PX) continue;
-      let hid; if (!moved && coverAt.has(s.id)) hid = coverAt.get(s.id); else { hid = covered(s); coverAt.set(s.id, hid); } if (hid) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); }
-    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""><i></i><i></i><b></b></div>`).join(''); }
+      let hid; if (!moved && coverAt.has(s.id)) hid = coverAt.get(s.id); else { hid = covered(s); coverAt.set(s.id, hid); } if (hid) continue; on.push(Object.assign({ x: p[0], y: p[1] }, s)); seen.add(s.id);
+      const o = sprite(s.id), go = !!(want && want.id === s.id), kH = sH * (go ? 1.08 : 1), kC = sC * (go ? 1.12 : 1);
+      if (o) { o.halo.position.set(s.wx, s.wh, s.wy); o.core.position.set(s.wx, s.wh, s.wy); o.halo.scale.set(kH, kH, 1); o.core.scale.set(kC, kC, 1); o.halo.visible = true; o.core.visible = true; } }
+    for (const o of POOL.values()) if (!seen.has(o.id)) { o.halo.visible = false; o.core.visible = false; }
+    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""></div>`).join(''); }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { const x = s.x.toFixed(1), y = s.y.toFixed(1); if (d.dataset.x !== x || d.dataset.y !== y) { d.dataset.x = x; d.dataset.y = y; d.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
   function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };
@@ -27353,7 +27376,8 @@ const DockSpots = (() => {
     const P = Explore.goTo(s.sx, s.sy, go, { noMark: true }); if (!P) { want = null; return { ok: false, why: 'path' }; }
     window.dispatchEvent(new CustomEvent('hd:dockspot', { detail: { id, site } })); return { ok: true, id, site }; }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
-  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
+  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want,
+    mats: () => ({ halo: haloMat, core: coreMat }) };
 })();
 </script>
 </body></html>

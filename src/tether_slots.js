@@ -1,7 +1,7 @@
 /* ---------- TETHER SLOTS (Dominic 4 Dec 2026; look and flow: Art's Tether slots v1 sheets). A row of 5 slots in its own teal tray under the backpack's
    20 slots (the Backpack and the Backpack ⇄ Ledge Vault screen). Slot i opens at Combat Lv TETHER_CFG.UNLOCK[i]. Any item can be tethered to an open slot;
    the slot then shows that item's LEDGE VAULT total and draws straight from the vault from anywhere: one shared pool, nothing moves into the backpack
-   (Craft.take / Craft.spare reach the vault for a tethered item; a plain withdraw still needs the vault). Untether keeps everything in the vault.
+   (Craft.take / Craft.spare reach the vault for a tethered item; a plain withdraw still needs the vault). Choosing, changing or untethering a slot is only allowed at the Ledge Vault (Craft.atVault()); away from it, an open slot, Change or Untether shows TETHER_CFG.TEXT.needVault and does not open the picker. Viewing a tethered slot and drawing from it work from anywhere. Untether keeps everything in the vault.
    Idle combat eats through tethered cooked meals (combatEat, called from IdleCombat.tick) instead of the old "Eat food from vault" setting.
    Save: S.tetherSlots = { v, slots: [item id | null x 5] } (migrate(), called by load()). Events: window 'hd:tether' { action, slot, id }, 'hd:tethereat'.
    Public: CFG, migrate, slots, idOf, unlocked, openCount, stateOf, count, isTethered, tether, untether, estimate, rowHTML, tap, pick, combatEat, close, CSS. ---------- */
@@ -35,12 +35,15 @@ const TetherSlots = (() => {
   const lookOf = (n) => (n <= 0 ? 'empty' : n < C.LOW_BELOW ? 'low' : 'tethered');
   function stateOf(i) { if (!unlocked(i)) return 'locked'; const id = idOf(i); return id ? lookOf(count(id)) : 'open'; }
 
+  const atVault = () => { try { return !!(typeof Craft !== 'undefined' && Craft.atVault && Craft.atVault()); } catch (e) { return false; } };
+  const needVault = () => { if (atVault()) return false; toast(T.needVault); return true; };
   function tether(i, id) {
+    if (needVault()) return false;
     const t = st(); if (!t || !unlocked(i) || !okId(id)) return false;
     for (let k = 0; k < N; k++) if (k !== i && t.slots[k] === id) t.slots[k] = null; // one slot per item
     t.slots[i] = id; if (typeof save === 'function') save(); fire('hd:tether', { action: 'tether', slot: i, id }); redraw(); return true;
   }
-  function untether(i) { const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
+  function untether(i) { if (needVault()) return false; const t = st(); if (!t || !t.slots[i]) return false; const id = t.slots[i]; t.slots[i] = null; if (typeof save === 'function') save(); fire('hd:tether', { action: 'untether', slot: i, id }); redraw(); return true; }
   const redraw = () => { const c = CR(); if (c && c.refresh) try { c.refresh(); } catch (e) { console.error(e); } };
 
   // ---- idle combat: one cooked meal from the first tethered food slot (slot order) with any left in the vault; FishFood.eat does the heal (the tier's flat HP) and cooldown
@@ -132,8 +135,8 @@ const TetherSlots = (() => {
 
   // tap a slot: open -> picker; tethered / low / empty -> its panel; locked -> the locked card
   function tap(i) { if (!(i >= 0 && i < N)) return false; V.i = i; const look = stateOf(i);
-    if (look === 'locked') show('lock'); else if (look === 'open') { V.chip = 'all'; V.q = ''; if (vaultItems().some((id) => chipOf(id) === 'food')) V.chip = 'food'; show('pick'); } else show('menu'); return look; }
-  function pick(id) { if (!okId(id) || !count(id)) return false; V.id = id; show('conf'); return true; }
+    if (look === 'locked') show('lock'); else if (look === 'open') { if (needVault()) return false; V.chip = 'all'; V.q = ''; if (vaultItems().some((id) => chipOf(id) === 'food')) V.chip = 'food'; show('pick'); } else show('menu'); return look; }
+  function pick(id) { if (needVault()) return false; if (!okId(id) || !count(id)) return false; V.id = id; show('conf'); return true; }
   function act(a, el) {
     if (a === 'slot') return tap(+el.dataset.i);
     if (a === 'close') return close();
@@ -141,8 +144,8 @@ const TetherSlots = (() => {
     if (a === 'pick') return pick(el.dataset.id);
     if (a === 'back') return show('pick');
     if (a === 'ok') { const i = V.i, id = V.id; close(); if (tether(i, id)) toast(fill(T.toast, { n: i + 1, item: nm(id) })); return; }
-    if (a === 'change') { V.chip = 'all'; V.q = ''; const id = idOf(V.i); if (id) V.chip = chipOf(id); show('pick'); return; }
-    if (a === 'untether') { untether(V.i); close(); }
+    if (a === 'change') { if (needVault()) return; V.chip = 'all'; V.q = ''; const id = idOf(V.i); if (id) V.chip = chipOf(id); show('pick'); return; }
+    if (a === 'untether') { if (untether(V.i)) close(); }
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-tt]'); if (!t || t.disabled) return; e.stopPropagation(); act(t.dataset.tt, t); });
