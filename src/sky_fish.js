@@ -22,11 +22,11 @@ const SKYFISH_CFG = {
   GAP_S: [3.5, 9.0],       // each slot's random wait between its flights (seconds)
   FIRST_S: [0.6, 5.0],     // first wait after the view comes back
   // scale, distance, height and flight timing (t1067u)
-  SIZE: [32, 44],          // card width (world units; 6.35 = 1 m): slightly smaller on screen than the old far leaps at this nearer range
+  SIZE: [52, 70],          // card width (world units; 6.35 = 1 m): about 8-11 m; slightly smaller on screen than the old far leaps at this nearer range
   MIN_DIST: 1200, MAX_DIST: 3400, // distance from the camera, world units: the near-mid cloud vista, closer than the old far wall / tree band (3700-6400)
   VISTA_SX: [0.08, 0.92],  // a flight is only started if its cruise sits in this screen fraction (so it is not hidden behind the dock lip)
-  VISTA_SY: [0.11, 0.50],  // ...the cloud field above the dock edge and below the header, on an iPhone portrait view
-  HEIGHT: [50, 90],        // cruise height above the cloud top (world units; ~8-14 m), low in the cloud layer but clear of the billows
+  VISTA_SY: [0.12, 0.42],  // ...the open cloud field above the dock lip and below the header, on an iPhone portrait view
+  HEIGHT: [80, 120],       // cruise height above the local cloud top (world units; ~12-19 m), low in the cloud layer but clear of the billows
   DUR_S: [2.8, 4.0],       // total time in the air (seconds), long enough for a short flight to read
   CLIMB_U: 0.20,           // 0..1: flap and climb out of the cloud
   GLIDE_U: [0.20, 0.52],   // short glide with slower wing / fin flaps
@@ -59,10 +59,10 @@ const SKYFISH_CFG = {
   SQUASH: 0.06,            // card squash with the beat
   PITCH_MAX: 0.95,         // radians: the steepest the nose turns (shallower than a jump)
   DRAG: 0.10,              // horizontal ease: a little quicker out of the cloud than into it
-  FOG_K: 0.22,             // share of the scene haze applied (lower than the far leaps, they sit closer)
+  FOG_K: 0.10,             // share of the scene haze applied (low so colour still reads on the white cloud tops)
   PUFF: { SIZE: 1.15, GROW: 1.6, LIFE: 1.3, RISE: 12, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 0.9 }, // size x the fish card; wisps trail the fish briefly
   SHOW_R: 12000,           // camera within this of the Hollow centre
-  RENDER_ORDER: 4,         // fish after the mist sheets (order 3) so a flight above the cloud top is not painted over by a transparent bank
+  RENDER_ORDER: 4,         // fish after the mist sheets (order 3); depth test off so a flight just above the cloud top is not buried in a billow
   SEED: 0, T0: 0           // tests pin these
 };
 const SkyFish = (() => {
@@ -104,7 +104,7 @@ const SkyFish = (() => {
     U.fogC = { value: new THREE.Color(0.75, 0.83, 0.91) }; U.lit = { value: new THREE.Color(1, 0.99, 0.96) }; U.shade = { value: new THREE.Color(0.55, 0.64, 0.82) };
     const common = () => ({ uUV: { value: new THREE.Vector4(0, 0, 1, 1) }, uSize: { value: new THREE.Vector2(1, 1) }, uRot: { value: 0 }, uFlip: { value: 1 }, uFogC: U.fogC, uFogN: U.fogN, uFogF: U.fogF, uFogK: U.fogK, uTint: U.tint });
     for (let i = 0; i < C.POOL; i++) { const u = common(); u.tA = { value: atlas };
-      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_FISH, transparent: true, depthWrite: true, toneMapped: false, fog: false });
+      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_FISH, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
       const mesh = new THREE.Mesh(plane, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = C.RENDER_ORDER; mesh.name = 'skyFish_' + i; root.add(mesh);
       fish.push({ mesh, u, st: 0, wait: rr(C.FIRST_S), t: 0, T: 1, sx: 0, sz: 0, ex: 0, ez: 0, y0: 0, y1: 0, top0: 0, top1: 0, H: 0, curve: 0, size: 100, row: 0, ph: 0, above: false, wisps: 0, id: '' }); }
     for (let i = 0; i < C.PUFFS; i++) { const u = common(); u.tP = { value: puffTex }; u.uOp = { value: 0 }; u.uLit = U.lit; u.uShade = U.shade; u.uUV.value.set(0, 0, 1, 1);
@@ -159,12 +159,12 @@ const SkyFish = (() => {
   const pose = { x: 0, y: 0, z: 0, s: 0 };
   function poseAt(sx, sz, ex, ez, y0, y1, H, curve, u) {
     const s = pathU(u), hx = ex - sx, hz = ez - sz, len = Math.hypot(hx, hz) || 1, px = -hz / len, pz = hx / len, k = Math.sin(Math.PI * s) * curve;
-    pose.s = s; pose.x = sx + hx * s + px * k; pose.z = sz + hz * s + pz * k; pose.y = y0 + (y1 - y0) * u + altAt(u, H); return pose;
+    pose.s = s; pose.x = sx + hx * s + px * k; pose.z = sz + hz * s + pz * k;
+    const top = topY(pose.x, pose.z), base = (top != null ? top : (y0 + (y1 - y0) * u + C.SUB)) - C.SUB;
+    pose.y = base + altAt(u, H); return pose;
   }
-  const ndc = { x: 0, y: 0, z: 0 };
   function inVista(x, y, z, cam) {
-    if (!cam || typeof cam.project !== 'function') return true;
-    const q = ndc; /* project into this object if THREE.Vector3, else a temp */
+    if (!cam || typeof THREE === 'undefined') return true;
     const v = (inVista._v || (inVista._v = new THREE.Vector3()));
     v.set(x, y, z).project(cam);
     if (v.z < 0 || v.z > 1) return false;
@@ -226,6 +226,7 @@ const SkyFish = (() => {
       const p = at(F, u), x = p.x, y = p.y, z = p.z, s = p.s, surf = F.top0 + (F.top1 - F.top0) * s;
       const du = 0.004, q = at(F, Math.min(1, u + du)), vx = (q.x - x) * rx + (q.y - y) * ry + (q.z - z) * rz, vy = (q.x - x) * ux + (q.y - y) * uy + (q.z - z) * uz;
       F.mesh.position.set(x, y, z);
+      F.mesh.material.depthTest = !inVista(x, y, z, cam); // over the open clouds: draw on top of billows; behind the dock lip: stay depth-tested so they do not paint on the boards
       // break the cloud top: a puff and a couple of trailing wisps on the way out, a puff on the way in
       const above = y > surf; if (above !== F.above) { if (F.t > 0.05) puffAt(x, surf, z, F.size * C.PUFF.SIZE * (above ? 1 : 1.15), C.PUFF.LIFE, C.PUFF.RISE, C.PUFF.OP); F.above = above; }
       if (above && F.wisps < C.PUFF.WISPS && y - surf > F.size * (0.35 + 0.55 * F.wisps)) { puffAt(x, y - F.size * 0.25, z, F.size * C.PUFF.WISP_SIZE * (1 - 0.25 * F.wisps), C.PUFF.WISP_LIFE, C.PUFF.RISE * 0.4, C.PUFF.OP * 0.7); F.wisps++; }
