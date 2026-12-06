@@ -444,6 +444,7 @@ const Explore = (() => {
     if (fishView()) { if (typeof FishingUI !== 'undefined' && FishingUI.hit && FishingUI.hit(sx, sy)) return 'fish-fx'; Fishing.stopActive('away'); return 'fish-away'; } /* a ground tap ends the fish view; she does not walk on this tap */
     // (no crevice descents: the Hollow can't be entered from the map for now)
     const dHit = drillHit(sx, sy); if (dHit) return tapDrill(dHit); const on = oreHit(sx, sy); if (on) return mineTap(on); mineStop();
+    if (typeof Cooking !== 'undefined') { const ck = Cooking.tapWorld(sx, sy); if (ck) return ck; } // (Cooking) a dock campfire: she walks up, then the cook panel opens
     if (typeof Town !== 'undefined' && Town.tap) { const tn = Town.tap(sx, sy); if (tn) return tn; } // the town's people
     const hit = tapDoor(sx, sy); if (hit) { EX.pend = hit.type; goTo(hit.x, hit.y, () => { EX.pend = null; act(hit); }); return hit.type; }
     if (typeof TetherTap !== 'undefined') { const tt = TetherTap.tap(sx, sy); if (tt) return tt; } // her own tether ropes: a teleport bubble (start / end)

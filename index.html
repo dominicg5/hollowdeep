@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='0fffc074';
+<script>window.HD_BUILD='18d779e2';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 0fffc074</div>
-<script src="assets/vendor/three.min.js?v=0fffc074"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 18d779e2</div>
+<script src="assets/vendor/three.min.js?v=18d779e2"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1953,6 +1953,38 @@ const FISHING_CFG = {
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
   TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };
+/* ---------- COOKING skill: the numbers (spec: /workspace/mia/design/cooking/cooking_skill_v1.md, approved by Dominic via Art, 6 Dec 2026). Data only; logic is src/cooking.js, the placeholder panel src/cooking_ui.js.
+   Key 'cooking', name 'Cooking'. Same XP curve as Mining / Smithing / Fishing (Skills.xpToReach), no max level. Cook at the dock campfires or the Ledge fireplace (both identical).
+   One cook = 1 raw fish off the Fishing Stringer -> 1 cooked food item (food:lv<tier>_<rarity>, FishFood.foodId) straight into the backpack. Nothing is stored on the fire.
+   Art designs ALL Cooking icons and screens: the Skills-row icon below borrows an existing food icon until his own arrives. Held for later: alchemy circles / special fires. ---------- */
+const COOKING_CFG = {
+  V: 1,
+  SKILL: 'cooking', NAME: 'Cooking', SAVE: 'cooking',
+  ICON: 'skill:cooking', BOOK_ROW: true,   // the Skills-screen row: Art's skill book (assets/ui/items/skill__cooking.png)
+  // time per cook: BASE_S, minus PER_LEVEL (a fraction of BASE_S) for each Cooking level above 1, never under FLOOR_S (linear: Lv 1 = 6.0 s, the floor from Lv 68)
+  TIME: { BASE_S: 6.0, PER_LEVEL: 0.01, FLOOR_S: 2.0 },
+  // the gate: Cooking level must be at least the fish's Fishing level (FISHING_CFG.FISH[i][3]); no other requirement
+  GATE: 'fish-level',
+  // XP per cook = the Fishing XP for catching that fish at its rarity (Skills.fishBand(level) x FISHING_CFG.RARITY_XP[rarity]); the size bonus is not applied (a stack has no single size)
+  XP: { FROM: 'fishing', SIZE: false, MULT: 1 },
+  // how close she must stay to a fire for it to keep cooking, and where she stands when she walks up to one (metres past the ring's outer edge)
+  FIRE: { REACH_M: 4.0, STAND_M: 1.6, TAP_PAD_PX: 26, TAP_H_M: 1.3, HOME_NEAR: 1.2 },
+  TICK_MS: 200,           // how often a running cook checks its clock (a step is capped so a background tab never catches up in a burst)
+  MAX_STEP_S: 0.5,
+  EVENTS: { COOK: 'hd:cook', STATE: 'hd:cookstate' }, // window events: one per cooked item, and one on every start / stop (why: stop | empty | full | gate | away | closed | swap)
+  // ---- Art's Cooking UI v2 (/workspace/mia/concepts/cooking_ui_v1, approved by Dominic via Art, 6 Dec 2026): the words on his mockups, nothing else. Look and layout are in src/cooking_ui.js (and src/cooking_idle_ui.js for the Idle Menu).
+  // Fish are picked by SPECIES from the Stringer; any number can be queued and they cook in the order picked. WARN is the one approved warning line (Dominic, 6 Dec 2026).
+  TEXT: { TITLE: 'Cooking', FIRE: { camp: 'Dock campfire', hearth: 'Hearth' }, LV: 'Lv {n}', FISH_LV: 'Fish Lv {n}', COOK_LV: 'Cooking Lv {n}', MORE: '\u25BC more on your Stringer',
+    SUB: '{fire} \u00B7 from your Stringer \u00B7 tap to queue, tap again to remove', SUB_EMPTY: '{fire} \u00B7 nothing on your Stringer',
+    EMPTY: 'Nothing on your Stringer', EMPTY_SUB: 'Catch fish at a dock. They hang on your Stringer until you cook them.',
+    READY: 'Ready \u00B7 {n} in queue', COOKING: 'Cooking \u00B7 {s} s', EACH: '{s} s each', PER: '{s} s per cook', XP: '+{n} XP', XP_EACH: '+{n} XP each', CYCLE: '1 raw \u2192 1 food, in order', FROM: '{rarity} \u00B7 from {fish}', LEFT: 'left',
+    WARN: 'Idle cooking stops if your backpack runs out of space.', COOK: 'Cook', STOP: 'Stop', CLOSE: 'Close', FULL: '\uD83C\uDF92 Backpack full' }, // FULL is the game's own backpack-full toast (Craft), not panel text
+  // Idle cooking (Art's idle_menu_*_v2 mockups): a row in the Idle Task list, a setup card, and the running card. The words are his.
+  IDLE: { MODE: 'cooking', SLOT: 'c', TASK: 'idle:cook', GLYPH: 'assets/ui/idle/g_cook.png', REPATH_S: 2.5, AWAY_EFF: 1,
+    TEXT: { NAME: 'Idle cooking', STATE: 'Cooking', SUB: 'From your Stringer \u00B7 tap to queue, tap again to remove', START: 'Start', BACK: 'Back', RUN: '{name} \u00B7 {fire} \u00B7 {state}', QUEUE: '{n} in queue', XPH: '\u2248 {n} XP/h', WARN: 'Idle cooking stops if your backpack runs out of space.' } },
+  // the panel's art: framed food icons exist for these tier levels (the highest one at or below a tier is shown), the fish icons are the Journal's (assets/ui/fish_ui)
+  UI: { FOOD: 'assets/ui/cooking/food__lv{n}_{r}_80pt@{k}x.png', FOOD_LEVELS: [1, 5, 10, 15, 20, 25, 30, 35], FISH: 'assets/ui/fish_ui/fish_{id}@{k}x.png', CLOSE: 'assets/ui/icons/btn_close_idle.webp', SKILL: 'assets/ui/items/skill__cooking.png', ROWS: 4, Z: 55 },
+};
 /* Mining and Smithing: one shared XP curve, no max level (Lv 300 is the practical ceiling).
    Numbers follow /workspace/mining_design/v7.py. Post-120 growth is LOCKED at 3% (Dominic, 2026-11-23: x1.5 tiers + 3% is "the perfect balance", about 3.5 years 120->300). */
 const Skills = (() => {
@@ -1966,11 +1998,12 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fishing' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fishing', cooking: typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.NAME : 'Cooking' };
+  const COOK_ON = typeof COOKING_CFG !== 'undefined' && typeof FISHING_CFG !== 'undefined'; // (6 Dec) the Cooking skill: numbers in COOKING_CFG (src/cooking_data.js), logic in src/cooking.js
   const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
-  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
+  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []).concat(COOK_ON && COOKING_CFG.BOOK_ROW ? ['cooking'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
 
   const ORES = {
     copper: { name: 'Copper', unlock: 1, xp: 10, yield: 0.35 },
@@ -1992,7 +2025,7 @@ const Skills = (() => {
   const ANVIL_XP = { bronze: 18, iron: 45, steel: 80, gold: 205, mithril: 555, rune: 1310, lumen: 2990, onyx: 9110 };
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
-  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []);
+  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []).concat(COOK_ON ? ['cooking'] : []);
   const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5, rod: 0 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
@@ -2038,6 +2071,7 @@ const Skills = (() => {
     s.skills.mining = clampXp(s.skills.mining);
     s.skills.smithing = clampXp(s.skills.smithing);
     if (FISH_ON) s.skills.fishing = clampXp(s.skills.fishing); /* (a save from before Fishing starts at 0 XP) */
+    if (COOK_ON) s.skills.cooking = clampXp(s.skills.cooking); /* (a save from before Cooking starts at 0 XP) */
     if (MILL_ON) s.skills.tethercraft = clampXp(s.skills.tethercraft); else if (s.skills.tethercraft !== undefined && typeof TetherShelf !== 'undefined') TetherShelf.stashMill(); /* (shelved: its XP moves to S.shelved.tetherMill) */
     return s;
   }
@@ -2054,7 +2088,7 @@ const Skills = (() => {
       let tail = '';
       if (skill === 'tethercraft') TETHER_LEVELS.forEach((lv, i) => { if (lv > before && lv <= after) tail = ' · ' + (BAR_NAMES[BIT_KEYS[i]] || BIT_KEYS[i]) + ' unlocked'; });
       if (skill === 'fishing') { const u = fishUnlocks(before, after); if (u.length) tail = ' · ' + u.slice(0, 3).map((e) => e.name).join(', ') + (u.length > 3 ? ' +' + (u.length - 3) : '') + ' unlocked'; }
-      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
+      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : skill === 'cooking' ? '🍲 ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
     }
     return after;
   }
@@ -2173,6 +2207,12 @@ const Skills = (() => {
   function fishBase(id) { const f = FISH_ROW[id]; return f ? fishBand(f.level) * (FISHING_CFG.RARITY_XP[f.rarity] || 1) : 0; }
   function fishXp(id, t) { const b = fishBase(id), Z = FISH_ON ? FISHING_CFG.XP_SIZE : { k: 0, pow: 1 }; t = Math.max(0, Math.min(1, +t || 0)); return b * (1 + Z.k * Math.pow(t, Z.pow)); }
   // a catch { sp, t } or a stack { sp, t, n, xp } (xp = the summed exact XP of a grouped stack); a list of them pays in ONE addXp. Returns the XP paid (whole)
+  // Cooking (COOKING_CFG): the level gate is the fish's own Fishing level; XP per cook = that fish's Fishing XP at its rarity (base band x rarity, no size bonus)
+  const cookGate = (id) => (FISH_ROW[id] ? FISH_ROW[id].level : 1);
+  const cookXp = (id, rarity) => { const f = FISH_ROW[id]; if (!COOK_ON || !f) return 0; return Math.round(fishBand(f.level) * (FISHING_CFG.RARITY_XP[rarity || f.rarity] || 1) * COOKING_CFG.XP.MULT); };
+  // the Cooking unlock list: each fish, at its Fishing level, shown with its dish's icon (food:lv<tier>, the highest tier art at or below it)
+  const dishIcon = (id) => { let n = 1; if (typeof FishFood !== 'undefined' && typeof FISH_FOOD !== 'undefined') { const t = FishFood.tierOf(id); for (const r of FISH_FOOD.TIERS) if (r.icon != null && r.lv <= t) n = r.icon; } return 'food:lv' + n; };
+  const cookEntries = () => fishEntries().filter((e) => e.kind === 'fish').map((e) => Object.assign({}, e, { id: dishIcon(e.id.slice(5)) }));
   function awardFish(f) { if (!FISH_ON || !f) return 0; const L = Array.isArray(f) ? f : [f]; let x = 0;
     for (const q of L) { if (!q || !FISH_ROW[q.sp]) continue; x += q.xp != null ? Math.max(0, +q.xp || 0) : fishXp(q.sp, q.t) * Math.max(1, q.n || 1); }
     x = Math.round(x); if (x > 0) addXp('fishing', x); return x; }
@@ -2223,7 +2263,7 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
+  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
   const itemSrc = (id) => id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png';
 
@@ -2238,6 +2278,8 @@ const Skills = (() => {
       const n = (Math.floor(L / COMBAT_TICK) + 1) * COMBAT_TICK; if (n <= COMBAT_MAX) cand.push({ level: n, kind: 'stat', name: '+1 Strength & Defense', id: COMBAT_SWORD });
     } else if (skill === 'fishing') {
       for (const e of fishEntries()) if (e.level > L) cand.push(e);
+    } else if (skill === 'cooking') {
+      for (const e of cookEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { if (TETHER_LEVELS[i] > L) cand.push({ level: TETHER_LEVELS[i], kind: 'roll', name: (BAR_NAMES[k] || k) + ' braid', id: 'tether:' + k }); });
     } else {
@@ -2285,6 +2327,8 @@ const Skills = (() => {
       if (n <= COMBAT_MAX) E.push({ level: n, kind: 'stat', name: '+1 Strength & +1 Defense', id: COMBAT_SWORD });
     } else if (skill === 'fishing') {
       for (const e of fishEntries()) E.push(e);
+    } else if (skill === 'cooking') {
+      for (const e of cookEntries()) E.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { const tn = BAR_NAMES[k] || k, lv = TETHER_LEVELS[i];
         E.push({ level: lv, kind: 'roll', name: tn + ' braid', id: 'tether:' + k });
@@ -2385,7 +2429,7 @@ const Skills = (() => {
       : skill === 'mining'
       ? ['Levels keep going past 120 — there is no cap.', 'The speed bonus keeps growing: +0.5% speed per level above each ore\'s unlock (×1.40 on Ember Onyx at Lv 200, ×1.90 at 300).']
       : skill === 'tethercraft' ? ['Levels keep going past 125 — there is no cap.', 'Mill speed keeps growing: +0.5% per level above each grade\'s unlock.']
-      : skill === 'fishing' ? [] // (Dominic: no explanatory text unless he asks)
+      : skill === 'fishing' || skill === 'cooking' ? [] // (Dominic: no explanatory text unless he asks)
       : ['Levels keep going past 125 — there is no cap.', 'Further prestige rewards are proposals; there are no extra drill slots.'];
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     return `<div class="skDetHead"><button type="button" class="kX skBack back" data-sk="back" aria-label="Back"></button>`
@@ -2519,7 +2563,7 @@ const Skills = (() => {
     clampXp, xpToReach, xpForLevel, levelFromXp, migrate, xp: xpOf, level, addXp, oreOf, oreUnlock, oreXp,
     yieldChance, levelSpeedBonus, swingBonus, characterOrePerHour, drillOrePerHour, characterXpPerHour, drillXpPerHour,
     bestPickTier, bestAct, tessDrillQuestDone, slotsUnlocked, nextSlotLevel, hoursToLevel, bitBurn, BIT_BURN, bitTier, pickTierFromGrade,
-    equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
+    equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, cookGate, cookXp, cookEntries, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
     nextUnlock, skillState, itemSrc, unlockEntries, openDetail,
     get onDetail() { return onDetail; }, set onDetail(fn) { onDetail = fn; },
     get detailSkill() { return detailSkill; },
@@ -19157,6 +19201,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   // (t588u, Dominic) the vault opens straight on the Backpack <-> Vault exchange (the same grids as Backpack ⇄ Vault): the old overview panel listing
   // ores / ingots / equipped gear / plugged-in Ledge Tethers is gone. Same S.ledgeVault store, same deposit / withdraw (Craft.move)
   // (t591u vault rule) near = the opener's live range check (she must stay within reach of that vault for anything to leave it); no check = deposits only
+  function homeFireNear(sp) { const G = st.gnd; return !!(G && iaScene() === 'home' && Math.hypot(G.x - sp.x, G.z - sp.z) <= COOKING_CFG.FIRE.HOME_NEAR); } // (Cooking) she is in the room and within reach of the fireplace
   function homeVaultNear() { const I = IA.list.find((q) => q.key === 'vault'), G = st.gnd; return !!(I && G && I.scene === iaScene() && Math.hypot(G.x - I.spot.x, G.z - I.spot.z) <= I.near + 0.4); }
   function openVault(near) { if (typeof Craft === 'undefined' || !Craft.open) return false; vaultState(); if (!Craft.open('xfer', typeof near === 'function' ? near : null)) return false; HM.vaultOpen = (HM.vaultOpen || 0) + 1; st.lastInput = clk; return true; }
   /* ---------- t626u (Dominic): the Skill Tree room. Through the open walkway in the back wall a short stone corridor leads into a much larger room
@@ -19676,6 +19721,9 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     if (HM.lr) { const L = HM.lr.L; for (const s of LumenCircle.slots()) { const x = L.cx + s.local.x, z = L.cz + s.local.z, sz = z + s.r + 0.42; iaAdd(HM.lr.g, 'lc:' + s.id, sm({ text: LUMEN_CIRCLE_CFG.NAMES[s.id] || s.id, obj: HM.lr.slots[s.id].g, at: V(x, 1.6, z), near: 0.9, spot: { x, z: sz }, face: Math.PI, ring: { x, y: 0.05, z, r: s.r + 0.08 }, open: () => { if (typeof IdleSlots !== 'undefined' && IdleSlots.slotState && IdleSlots.slotState(s.id).locked && typeof IdleMenu !== 'undefined') { IdleMenu.open(); IdleMenu.select(s.id); return; } LumenCircle.openPicker(s.id); } })); } }
     if (HM.sk) iaAdd(HM.sk.g, 'stree', sm({ text: 'Skill Tree', obj: HM.sk.T, at: V(SKR.tx, 4.1, SKR.tz), sc: 1.3, near: SKR.obsR + 1.4, spot: { x: SKR.tx, z: SKR.tz + SKR.obsR + 0.65 }, face: Math.PI, noRing: true, ring: { x: SKR.tx, y: 0.02, z: SKR.tz, r: 0.5 }, open: () => (typeof SkillTree !== 'undefined' ? SkillTree.open() : null) })); bsIA(sm); /* (tree-v10: noRing stays - Art's decal is the ring, not the tap halo; near grows with obsR so the prompt still shows when she arrives outside the ring) */
     const dh = new THREE.Mesh(new THREE.BoxGeometry(HM.dw, HM.dh, 0.12), new THREE.MeshBasicMaterial({ visible: false })); dh.position.set(HM.dx, HM.dh / 2, HM.FZ - 0.08); R.add(dh); HM.doorHit = dh;
+    // (Cooking) the fireplace: tap it (or walk up) -> she stands in front of it, then the cook panel opens; it only cooks while she stays near (homeFireNear)
+    if (HM.fireplace && FIRE_CFG.ON && typeof Cooking !== 'undefined') { const HF = FIRE_CFG.HOME, spot = { x: HM.XR - HF.BLOCK.x - HF.BLOCK.r - 0.45, z: HF.AT_Z };
+      iaAdd(R, 'fireplace', sm({ text: 'Fireplace', obj: HM.fireplace, at: V(spot.x + 0.9, 1.6, spot.z), near: 1.1, spot, face: Math.PI / 2, ring: { x: spot.x + 0.35, z: spot.z, r: 0.45 }, noRing: true, open: () => Cooking.open({ id: 'hearth', type: 'hearth', near: () => homeFireNear(spot) }) })); }
     iaAdd(R, 'door', sm({ text: 'Go outside', /* (t644u: no pop-up label - tap the door) */ obj: dh, at: V(HM.dx, HM.dh + 0.35, HM.FZ - 0.15), spot: { x: HM.dx, z: HM.FZ - 0.75 }, face: 0, ring: { x: HM.dx, z: HM.FZ - 0.3, r: 0.45 }, open: () => goOutside() })); }
   function iaTree() { if (IA.tree) return; IA.tree = true; const g = TR.g, sc = 2.6, tr = (o) => Object.assign(o, { scene: 'tree', near: 5.5, sc: 2.8 });
     const cz = TR.CR + 0.75; iaAdd(g, 'crystal', Object.assign(tr({ text: 'Lumen Crystal', obj: TR.crystal, at: V(0, TR.PH + TR.CR * 3.1, 0), spot: { x: 0, z: cz }, face: Math.PI, ring: { x: 0, y: TR.PH + 0.03, z: 0, r: TR.CR + 0.55 }, /* she walks up the front flight onto the dais and right up to the crystal; it only offers itself when she stands at it */ open: () => (typeof Craft !== 'undefined' ? Craft.open('exchange') : null) }), { near: 1.9 }));
@@ -20626,6 +20674,7 @@ const Explore = (() => {
     if (fishView()) { if (typeof FishingUI !== 'undefined' && FishingUI.hit && FishingUI.hit(sx, sy)) return 'fish-fx'; Fishing.stopActive('away'); return 'fish-away'; } /* a ground tap ends the fish view; she does not walk on this tap */
     // (no crevice descents: the Hollow can't be entered from the map for now)
     const dHit = drillHit(sx, sy); if (dHit) return tapDrill(dHit); const on = oreHit(sx, sy); if (on) return mineTap(on); mineStop();
+    if (typeof Cooking !== 'undefined') { const ck = Cooking.tapWorld(sx, sy); if (ck) return ck; } // (Cooking) a dock campfire: she walks up, then the cook panel opens
     if (typeof Town !== 'undefined' && Town.tap) { const tn = Town.tap(sx, sy); if (tn) return tn; } // the town's people
     const hit = tapDoor(sx, sy); if (hit) { EX.pend = hit.type; goTo(hit.x, hit.y, () => { EX.pend = null; act(hit); }); return hit.type; }
     if (typeof TetherTap !== 'undefined') { const tt = TetherTap.tap(sx, sy); if (tt) return tt; } // her own tether ropes: a teleport bubble (start / end)
@@ -23731,6 +23780,90 @@ const IdleMine = (() => {
   if (typeof IdleCombat !== 'undefined' && IdleCombat.registerMode) IdleCombat.registerMode('mining', { rate: mainRate, credit, tick, stop });
   return { CFG: C, main, rate, mainRate, nearby, start, stop: (why) => IdleCombat.stop(why || 'stop'), visualOnly, credit, pickNode };
 })();
+/* ---------- IDLE COOKING in the Idle Menu (Art's idle_menu_tasklist_v2 / idle_menu_cooking_v2 / idle_menu_running_v2, approved by Dominic via Art, 6 Dec 2026): the pieces src/idle_menu.js asks for. The logic and the timer are
+   src/cooking_idle.js (IdleCook); the Idle Menu only calls these through its Idle Task registry (IDLE_TASKS) and a few one-line hooks, so the menu's own file stays as it was.
+   task()      the Idle Task row ('Idle cooking' + the pot glyph, the .med.cook medallion)       glyph(cls)   the pot glyph
+   setupHTML() the Idle cooking card: Stringer species rows (tap to queue / unqueue, the order badge), the queue chips, the one approved warning, Start      onAct(a, b)  its clicks (cpick | cgo)  -> true when handled
+   runHTML(m, o) the running card's state line + rate chips + queue chips + warning          runBits(m, o) the same for the Idle Task list's running row          awayHTML(L, o) / lastAwayHTML(L, o)  the away card
+   Words: COOKING_CFG.IDLE.TEXT (Art's); every number is the live skill value. ---------- */
+const IdleCookUI = (() => {
+  const C = COOKING_CFG, I = C.IDLE, X = I.TEXT, UI = C.UI, U = { q: [] };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
+  const H = () => (typeof CookingPanel !== 'undefined' ? CookingPanel.H : null);
+  const fishI = (sp, cls) => H().fish(UI, sp, cls || '');
+  const glyph = (cls) => `<img class="${cls || 'g'}" src="${I.GLYPH}" alt="" draggable="false">`;
+  const task = { id: 'cooking', act: 'clist', mode: I.MODE, med: 'cook', name: () => X.NAME, ready: () => typeof IdleCook !== 'undefined' && typeof Cooking !== 'undefined' && !!H(), ico: () => glyph('') };
+
+  const CSS = `#idleMenu .imRow .med.cook{background:radial-gradient(circle at 50% 42%,#c9a24a,#5a3a14 72%)}
+#idleMenu .imSlot .por.cook{object-fit:contain;padding:6px;box-sizing:border-box}
+#idleMenu .chip.r{background:#dff5f1;border-color:#4fa99c}#idleMenu .chip.s{background:#fff1c9;border-color:#c9a24a}
+#idleMenu .icSub{font:700 11.5px Georgia,serif;color:#5f4a33;margin:-2px 0 6px}
+#idleMenu .icRow{position:relative;display:flex;align-items:center;gap:8px;height:36px;padding:0 2px;border-bottom:1px solid rgba(122,90,46,.3);cursor:pointer;box-sizing:border-box}
+#idleMenu .icRow .icTile{position:relative;width:34px;height:34px;border-radius:9px;box-sizing:border-box;border:2.2px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;flex:none}
+#idleMenu .icRow .icTile img{width:26px;height:26px;object-fit:contain}
+#idleMenu .icRow .icNm{font:14px/1.1 "Bree Serif",Georgia,serif;flex:1;color:#2b1a10;white-space:nowrap}
+#idleMenu .icRow .icNm .chip{margin-left:2px;vertical-align:middle}
+#idleMenu .icRow .icCnt{font:15px "Bree Serif",Georgia,serif;color:#2b1a10}
+#idleMenu .icRow .icX{font:11px/1 system-ui;color:#7a5a2e;padding:0 2px}
+#idleMenu .icRow .icNeed{font:700 11px Georgia,serif;color:#a33a2a;padding-right:2px}
+#idleMenu .icRow.sel{background:rgba(127,243,232,.22);border-radius:8px}
+#idleMenu .icRow.sel .icTile{border-color:#7ff3e8;box-shadow:0 0 0 1.4px #1e4d48}
+#idleMenu .icRow.lock{cursor:default}#idleMenu .icRow.lock .icTile{background:radial-gradient(circle at 50% 42%,#4a4a44,#1e1e1c 72%);border-color:#8a7a5a}
+#idleMenu .icRow.lock .icTile img{filter:grayscale(1) brightness(.55);opacity:.8}#idleMenu .icRow.lock .icNm{color:#6b5a45}
+#idleMenu .icOrd{position:absolute;left:-6px;top:-5px;width:15px;height:15px;border-radius:50%;background:#2c7f74;border:1.3px solid #2b1a10;color:#fff;font:700 9px/12px "Bree Serif",Georgia,serif;text-align:center;z-index:2}
+#idleMenu .icQ{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+#idleMenu .icQp{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px 0 3px;border-radius:10px;background:#fff8ea;border:.9px solid #b9996a;font:700 10.5px Georgia,serif;color:#2b1a10;box-sizing:border-box}
+#idleMenu .icQp img{width:14px;height:14px;object-fit:contain}
+#idleMenu .icQp i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:#2c7f74;color:#fff;font:700 8px/13px "Bree Serif",Georgia,serif;font-style:normal}
+#idleMenu .icQp.now{background:#dff5f1;border-color:#2c7f74}
+#idleMenu .icWarn{margin:6px 0 0;padding:0 2px;font:700 11.5px/1.35 Georgia,serif;color:#5f4a33;text-align:left}
+#idleMenu .icEmpty{padding:18px 10px;text-align:center}#idleMenu .icEmpty .eb{font:17px "Bree Serif",Georgia,serif;color:#2b1a10}#idleMenu .icEmpty .es{font:700 11.5px Georgia,serif;color:#5f4a33;margin-top:4px}
+#idleMenu .icStart{margin-top:8px}
+`;
+
+  // ---- the setup card's picks (kept in the save: S.cooking.iq, in the order picked) ----
+  const species = () => (typeof Cooking !== 'undefined' ? Cooking.species() : []);
+  function enter() { const c = Cooking.st(), have = species(); U.q = ((c && c.iq) || []).filter((sp) => have.some((g) => g.sp === sp && g.ok)); }
+  function toggle(sp) { const g = species().find((x) => x.sp === sp); const i = U.q.indexOf(sp); if (i >= 0) U.q.splice(i, 1); else if (g && g.ok) U.q.push(sp); else return false; const c = Cooking.st(); if (c) c.iq = U.q.slice(); return true; }
+  const names = () => { const o = {}; for (const g of species()) o[g.sp] = g.name; return o; };
+  const qchips = (q) => { const nm = names(); return q.length ? `<div class="icQ">` + q.map((sp, i) => `<span class="icQp${i === 0 ? ' now' : ''}"><i>${i + 1}</i>${fishI(sp, 'qi')}${esc(nm[sp] || sp)}</span>`).join('') + `</div>` : ''; };
+  const warn = () => `<div class="icWarn">${esc(X.WARN)}</div>`;
+
+  function setupHTML() { const T = C.TEXT, sp = species(), q = U.q.filter((k) => sp.some((g) => g.sp === k));
+    const rows = sp.map((g) => { const o = q.indexOf(g.sp) + 1;
+      return `<div class="icRow${o ? ' sel' : ''}${g.ok ? '' : ' lock'}" data-act="${g.ok ? 'cpick' : ''}" data-k="${esc(g.sp)}"><div class="icTile">${o ? `<div class="icOrd">${o}</div>` : ''}${fishI(g.sp)}</div>`
+        + `<div class="icNm">${esc(g.name)} ${g.rars.map((x) => `<span class="chip ${H().rc(x.r)}">${esc(H().rar(x.r))}</span>`).join('')}</div>`
+        + (g.ok ? `<div class="icCnt">&times;${g.n}</div>${o ? '<div class="icX">&#10005;</div>' : ''}` : `<div class="icNeed">${esc(fill(T.COOK_LV, { n: g.need }))}</div>`) + `</div>`; }).join('');
+    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button class="imB ghost sm" data-act="back">${esc(X.BACK)}</button></div>`
+      + (sp.length ? `<div class="icSub">${esc(X.SUB)}</div><div class="imList" data-cook-species>${rows}</div>${qchips(q)}`
+        : `<div class="icEmpty"><div class="eb">${esc(T.EMPTY)}</div><div class="es">${esc(T.EMPTY_SUB)}</div></div>`)
+      + warn() + `<div class="imBtns icStart"><button class="imB teal" data-act="cgo" style="flex:1"${q.length ? '' : ' disabled'}>${esc(X.START)}</button></div>`; }
+
+  // returns false (not ours) | 'redraw' (a pick) | 'view' (open the setup card, picks loaded) | 'close' (started: the menu closes): clist opens the card, cpick toggles a species, cgo starts
+  function onAct(a, b) { if (a === 'cpick') { toggle(b.dataset.k); return 'redraw'; }
+    if (a === 'clist') { enter(); return 'view'; } if (a === 'cgo') return IdleCook.start(U.q.slice()).ok ? 'close' : 'redraw'; return false; }
+
+  // ---- the running card (the centre panel) and the Idle Task list's running row ----
+  const why = (r) => (r && r.why === 'full' ? C.TEXT.FULL : r && r.why === 'level' ? fill(C.TEXT.COOK_LV, { n: (() => { const g = species().filter((x) => !x.ok).sort((a, b) => a.need - b.need)[0]; return g ? g.need : ''; })() }) : '');
+  function chips(m, o) { const r = IdleCook.mainRate(m), q = IdleCook.queueOf(m), bad = r && !r.ok ? why(r) : '';
+    return `<div class="imChips">` + (r && r.ok ? `<span class="chip rate" data-idle-rate="xp">${o.img}${esc(fill(X.XPH, { n: fmt(r.xpH) }))}</span>` : bad ? `<span class="chip bad">${esc(bad)}</span>` : '') + `<span class="chip">${esc(fill(X.QUEUE, { n: q.length }))}</span></div>` + qchips(q); }
+  function runHTML(m, o) { return `<div class="imState" style="color:${o.color}" data-idle-run="cooking">${glyph('')}${esc(fill(X.RUN, { name: X.NAME, fire: m.name, state: o.state }))}</div>` + chips(m, o) + warn(); }
+  function runBits(m, o) { return { state: `<div class="imState" style="color:${o.color}">${glyph('')}${esc(o.state)} &middot; ${esc(m.name)}</div>`, chips: chips(m, o) + warn(), change: 'clist', changeLab: o.change }; }
+
+  // ---- the away card ("While you were away"): the fire + time, the food made, Cooking XP, what stopped it ----
+  const foodIcon = (id) => { const mm = /^food:lv(\d+)_(\w+)$/.exec(id); return mm ? H().food(UI, +mm[1], mm[2]).replace('class="ckFood"', 'class="fi" style="width:22px;height:22px"') : ''; };
+  function awayHTML(L, o) { const e = L.ext || {}, fd = e.food || {}, ks = Object.keys(fd);
+    return `<h3>${glyph('')}${esc(o.title)}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${esc(o.dur(L.ms))}</span>${L.cappedFrom > L.ms ? `<span class="chip">${esc(o.max)}</span>` : ''}</div>`
+      + (e.cooked > 0 ? `<div class="imChips">${ks.map((k) => `<span class="chip">${foodIcon(k)}&times;${fmt(fd[k])}</span>`).join('')}<span class="chip">${o.img}+${fmt(L.xp)} Cooking XP</span></div>` : '')
+      + (L.reason ? `<div class="imChips"><span class="chip bad">${esc(why({ why: L.reason }))}</span></div>` : '')
+      + `<div class="imOk"><button class="imB">${esc(o.ok)}</button></div>`; }
+  function lastAwayHTML(L, o) { const e = L.ext || {}; if (!(e.cooked > 0)) return '';
+    return `<div class="imSub">${esc(o.lastAway)}</div><div class="imChips"><span class="chip">${esc(o.dur(L.ms))}</span><span class="chip">${glyph('')}&times;${fmt(e.cooked)}</span><span class="chip">${o.img}+${fmt(L.xp)} Cooking XP</span></div>`; }
+
+  return { CSS, task, glyph, enter, setupHTML, onAct, runHTML, runBits, awayHTML, lastAwayHTML, state: U };
+})();
 /* ---------- (Dominic t888u; Art's Idle Menu v2, approved 2 Dec 2026) THE IDLE MENU: replaces the Drills HUD button. Laid out as the Lumen Circle
    (src/lumen_circle.js): the centre tether slot is hers (idle combat, src/idle_combat.js), the 8 ring slots are the circle's own, each linkable to a field drill
    once its Combat level is reached (IDLE_SLOTS in src/idle_combat.js). The look is Art's v2 (/workspace/mia/ui/idle_menu_v2): sprites exported from Art's own kit
@@ -23753,8 +23886,8 @@ const IDLE_MENU = {
   CARD: { top: 392, bottom: 52 },
   DRILL: { tileGap: 6, tileMt: 4, btnMt: 6, btnPt: 2 },  // tighter gaps so Pause / Change / Unlink / Tethers / Idle Task sit up under the Running tile
   LAST_AWAY_H: 6,                                          // the centre panel shows the last away summary for this long
-  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', fishing: '#2a6f86', dead: '#7a2a2a', paused: '#6a6a66' }, // (fishing: Art's fishing UI v1, lumen blue-teal)
-  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', fishing: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
+  STATE_COL: { walking: '#2c7f74', fighting: '#a8322a', resting: '#3c5f9a', waiting: '#9a6c2c', mining: '#8a5a1e', fishing: '#2a6f86', cooking: '#2a6f86', dead: '#7a2a2a', paused: '#6a6a66' }, // (fishing: Art's fishing UI v1, lumen blue-teal)
+  STATE_ART: { walking: 'running', fighting: 'running', resting: 'running', waiting: 'running', mining: 'running', fishing: 'running', cooking: 'running', dead: 'stalled', paused: 'paused' }, // centre socket per state
   SHORT: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   TEXT: { title: 'Idle', tether: 'Tether here', centre: 'Centre', slotHint: 'Link a drill', killsH: '≈ {n} kills/h', combat: 'Idle combat', pick: 'Nearby enemies', none: 'No enemies nearby', strong: 'Too strong', noSword: 'Needs a sword',
     stop: 'Stop', change: 'Change target', back: 'Back', close: 'Close', lastAway: 'Last away', nearby: '{n} nearby',
@@ -23764,7 +23897,7 @@ const IDLE_MENU = {
     oreHr: '{n} ore/hr',  // (Dominic 4 Dec) one plain rate on the drill panel, not the old two-number 'rate → vault' tile
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: 'Fishing', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: 'Fishing', cooking: 'Cooking', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -23850,7 +23983,7 @@ const IdleMenu = (() => {
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
-  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : '') + (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.CSS ? IdleCombatSettings.CSS : ''); document.head.appendChild(s); }
+  function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : '') + (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.CSS ? IdleCombatSettings.CSS : '') + (typeof IdleCookUI !== 'undefined' ? IdleCookUI.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
   const TUI = () => (typeof ThreadUI !== 'undefined' && typeof ThreadKit !== 'undefined' ? ThreadUI : null);
   const thRows = (id, o) => (TUI() ? TUI().rows(id, o) : '');
@@ -23869,6 +24002,8 @@ const IdleMenu = (() => {
   const creatureImg = (kind, cls) => `<img class="${cls}" src="${Q.CREATURE_ICON.replace('{id}', encodeURIComponent(kind))}" alt="" draggable="false" onerror="this.outerHTML='<span class=&quot;emo&quot;>${esc(emoji(kind))}</span>'">`;
   const oreImg = (t, cls) => `<img class="${cls}" src="${Q.ORE_ICON.replace('{id}', encodeURIComponent(t || 'tin'))}" alt="" draggable="false">`;
   // ---- fishing (Art's fishing UI v1: FISHING_UI in src/fishing_ui_data.js). The fish glyph replaces the crossed swords everywhere fishing shows
+  const CK = () => (typeof IdleCookUI !== 'undefined' && IdleCookUI.task.ready() ? IdleCookUI : null); /* (Idle cooking: src/cooking_idle_ui.js) */
+  const ckO = (m) => ({ color: Q.STATE_COL[m.state] || '#2b1a10', state: T.states[m.state] || cap(m.state), img: img('g_xp', ''), change: T.change });
   const FU = () => (typeof FISHING_UI !== 'undefined' && typeof Fishing !== 'undefined' ? FISHING_UI : null);
   const FT = () => FISHING_UI.TEXT;
   const gFish = (cls) => `<img class="${cls || 'g'}" src="${FISHING_UI.G_FISH}" alt="" draggable="false">`;
@@ -23902,7 +24037,7 @@ const IdleMenu = (() => {
       return { cls: k === 'running' ? 'c on' : k === 'paused' ? 'c on idlepaused' : 'c dead', st: k, inner: img('centre_' + k + sel, 'art') + oreImg(cd.type, 'por') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(cd.type)} · ${T.drill[k]}` }; }
     if (!m) return { cls: 'c', st: 'empty', inner: img('centre_empty' + sel, 'art'), lab: T.tether };
     const art = Q.STATE_ART[m.state] || 'running';
-    const por = m.mode === 'mining' ? oreImg(m.kind, 'por') : m.mode === 'fishing' && FU() ? (Fishing.last() ? fishImg(Fishing.last(), 'por fish') : gFish('por fish')) : creatureImg(m.kind, 'por'); /* (fishing: the last fish caught is the portrait) */
+    const por = m.mode === 'cooking' && CK() ? CK().glyph('por cook') : m.mode === 'mining' ? oreImg(m.kind, 'por') : m.mode === 'fishing' && FU() ? (Fishing.last() ? fishImg(Fishing.last(), 'por fish') : gFish('por fish')) : creatureImg(m.kind, 'por'); /* (fishing: the last fish caught is the portrait) */
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + por + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
@@ -23922,7 +24057,7 @@ const IdleMenu = (() => {
     return `<div class="imCircle">${img('plate', 'imPlate')}${runes}${glow}${TH.under}` + parts.filter((q) => q.s.id !== 'c').map((q) => q.html).join('') + parts.filter((q) => q.s.id === 'c').map((q) => q.html).join('') + TH.over + `</div>`; }
   // ---- the panel ----
   const why = (r) => (r && r.why === 'nosword' ? T.noSword : r && r.why === 'nopick' ? T.noPick : r && r.why === 'weak' ? T.weakPick : r && r.why === 'full' ? T.fullBag : T.strong);
-  const bdg = (st, cls) => (st === 'mining' ? '' : img('badge_' + (st === 'dead' ? 'ko' : Q.STATE_COL[st] ? st : 'fighting'), cls));
+  const bdg = (st, cls) => (st === 'mining' || st === 'cooking' ? '' : img('badge_' + (st === 'dead' ? 'ko' : Q.STATE_COL[st] ? st : 'fighting'), cls));
   const mineTotals = (o) => `<span class="chip">${oreImg(o.kind, '')}${T.oreChip.replace('{n}', fmt(o.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} Mining XP</span>`;
   const totals = (o) => `<span class="chip">${img('g_swords', '')}${fmt(o.kills)} kills</span><span class="chip">${img('g_xp', '')}+${fmt(o.xp)} XP</span><span class="chip">${COIN}+${fmt(o.coins)} coins</span>`;
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
@@ -23932,10 +24067,12 @@ const IdleMenu = (() => {
   const combatRate = (m) => (typeof IdleCombat.mainRate === 'function' ? IdleCombat.mainRate(m) : (m && IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind })));
   function lastAwayHTML(last) { if (!last || Date.now() - last.at >= Q.LAST_AWAY_H * 3600e3) return '';
     if (last.mode === 'mining') return (last.ore > 0 || last.reason) ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span>${last.ore > 0 ? `<span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span>` : ''}</div>` : '';
+    if (last.mode === 'cooking' && CK()) return CK().lastAwayHTML(last, { dur, img: img('g_xp', ''), lastAway: T.lastAway });
     if (last.mode === 'fishing') { const n = (last.ext && last.ext.casts) || 0; return n > 0 && FU() ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${gFish('')}${FT().casts.replace('{n}', fmt(n))}</span><span class="chip">${img('g_xp', '')}${FT().xpGain.replace('{n}', fmt(last.xp))}</span></div>` : ''; }
     if (!(last.kills >= 0)) return '';
     return `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span><span class="chip">${img('g_swords', '')}${fmt(last.kills)} kills</span></div><div class="imChips"><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} XP</span><span class="chip">${COIN}+${fmt(last.coins)} coins</span></div>`; }
   function runningChip(m) { if (!m) return '';
+    if (m.mode === 'cooking' && CK()) return CK().runHTML(m, ckO(m));
     if (m.mode === 'fishing' && FU()) return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="fishing">${gFish('')}${esc(FT().idle)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
     const nm = m.mode === 'mining' ? T.mine : T.combat;
     return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
@@ -23948,7 +24085,7 @@ const IdleMenu = (() => {
   function rateChips(m) { if (m && m.mode === 'fishing' && FU()) return fishChips(m); let r = null; try { r = IdleCombat.mainRate(m); } catch (e) {} if (!r || !r.ok) return '';
     const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
     return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
-  const taskTitle = (m) => (m ? (m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
+  const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
   function listHTML() { const L = IdleCombat.nearby();
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
@@ -23976,9 +24113,10 @@ const IdleMenu = (() => {
     { id: 'mining', act: 'mlist', mode: 'mining', name: () => T.mine, ready: () => typeof IdleMine !== 'undefined', ico: () => oreImg('copper', '') },
     { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => gFish('') },
   ];
+  if (typeof IdleCookUI !== 'undefined') IDLE_TASKS.push(IdleCookUI.task); // (Idle cooking: its own row, card and timer mode live in src/cooking_idle*.js)
   const idleTasks = () => IDLE_TASKS.filter((t) => t.ready());
   function taskIsOn(t, m) { if (!m) return false; const mode = m.mode || 'combat'; return mode === t.mode; }
-  function taskRunBits(t, m) { if (t.mode === 'fishing') { const F = FT();
+  function taskRunBits(t, m) { if (t.mode === 'cooking' && CK()) return CK().runBits(m, ckO(m)); if (t.mode === 'fishing') { const F = FT();
       return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))} · ${esc(m.name)}</div>`,
         chips: `<div class="imChips"><span class="chip">${gFish('')}${F.casts.replace('{n}', fmt(m.casts))}</span><span class="chip">${img('g_xp', '')}${F.xpGain.replace('{n}', fmt(m.xp))}</span></div>` + fishChips(m), change: 'flist', changeLab: T.change }; }
     if (t.mode === 'mining') { const r = typeof IdleMine !== 'undefined' && IdleMine.mainRate ? IdleMine.mainRate(m) : null;
@@ -23999,6 +24137,7 @@ const IdleMenu = (() => {
     if (M.view === 'list') return listHTML();
     if (M.view === 'mlist') return mineListHTML();
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
+    if (M.view === 'clist' && CK()) return CK().setupHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
@@ -24041,7 +24180,7 @@ const IdleMenu = (() => {
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
-    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist') return taskHTML();
+    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist') return taskHTML();
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
@@ -24052,7 +24191,7 @@ const IdleMenu = (() => {
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
     if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
-  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
+  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close();
@@ -24060,6 +24199,7 @@ const IdleMenu = (() => {
     if (a === 'cset') return view('cset');
     if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
+    if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (a === 'fgo') { if (FU() && Fishing.startIdle(b.dataset.kind).ok) close(); else { M.sig = ''; render(); } return; }
     if (a === 'flure') { if (typeof FishingUI !== 'undefined') FishingUI.picker(); return; } if (a === 'back') return backView();
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag
@@ -24088,8 +24228,9 @@ const IdleMenu = (() => {
         + `<div class="imChips"><span class="chip rar c"><i></i>${F.rar.common.replace('{n}', fmt(R.common))}</span><span class="chip rar r"><i></i>${F.rar.rare.replace('{n}', fmt(R.rare))}</span><span class="chip rar s"><i></i>${F.rar.super.replace('{n}', fmt(R.super))}</span></div>` : '')
       + (fresh.length || x.L1 > x.L0 ? `<div class="imChips">${fresh.map((sp) => `<span class="chip new">${fishImg(sp, 'sp')}${esc(F.fresh.replace('{f}', typeof FishFood !== 'undefined' && FishFood.SP[sp] ? FishFood.SP[sp].name : sp))}</span>`).join('')}${x.L1 > x.L0 ? `<span class="chip lvup">${F.lvUp.replace('{a}', x.L0).replace('{b}', x.L1)}</span>` : ''}</div>` : '')
       + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }
-  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0) || (L.mode === 'cooking' && L.ext && L.ext.cooked > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
       if (fishing) { c.innerHTML = fishAwayHTML(L); return; }
+      if (L.mode === 'cooking' && CK()) { c.innerHTML = CK().awayHTML(L, { title: IDLE_CFG.TEXT.away, dur, max: T.max, ok: T.ok, img: img('g_xp', '') }); return; }
       const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
         + (mn ? `${L.ore > 0 ? `<div class="imChips">${mineTotals(L)}</div>` : ''}${L.reason ? `<div class="imChips"><span class="chip bad">${why({ why: L.reason })}</span></div>` : ''}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.oreLost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`
           : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
@@ -25800,6 +25941,19 @@ const FishFood = (() => {
   }
   // an away batch: a grouped stack { sp, r, g, n, w (its heaviest), wSum, t (that fish's t), L, m, at, max? } lands as ONE stringer entry (no per-fish objects for a 72 h haul)
   function catchStack(q, o) { if (!q || !(q.n >= 1)) return null; q.n = Math.floor(q.n); if (q.n === 1) delete q.n; if (q.wSum != null) q.wSum = precW(q.wSum); return catchFish(q, o); }
+  // raw fish of species sp at rarity r on the stringer (a grouped stack counts its n)
+  const rawCount = (sp, r) => { const f = st(); return f ? f.stringer.reduce((a, q) => a + (q.sp === sp && q.r === r ? nOf(q) : 0), 0) : 0; };
+  // take ONE raw fish of species sp and rarity r (the Cooking skill): the lightest first, so the big ones stay. A grouped stack gives up one of its n at its average weight. Returns the fish { sp, r, w, g } or null. The caller saves.
+  function takeRaw(sp, r) { const f = st(); if (!f) return null; let best = null, bw = Infinity;
+    for (const q of f.stringer) { if (q.sp !== sp || q.r !== r) continue; const a = wSumOf(q) / nOf(q); if (a < bw) { bw = a; best = q; } } if (!best) return null;
+    const n = nOf(best), out = { sp, r, w: precW(bw), g: best.g };
+    if (n <= 1) f.stringer.splice(f.stringer.indexOf(best), 1); else { best.wSum = precW(wSumOf(best) - bw); best.n = n - 1; if (best.n === 1) delete best.n; }
+    fire('take', out); return out; }
+  // take up to n raw fish of species sp and rarity r in one go (Idle cooking's away batch), lightest first like takeRaw. Returns how many were taken. The caller saves.
+  function takeRawN(sp, r, n) { const f = st(); n = Math.floor(+n || 0); if (!f || n < 1) return 0; const qs = f.stringer.filter((q) => q.sp === sp && q.r === r).sort((a, b) => wSumOf(a) / nOf(a) - wSumOf(b) / nOf(b)); let took = 0;
+    for (const q of qs) { if (took >= n) break; const m = nOf(q), t = Math.min(m, n - took), a = wSumOf(q) / m; took += t;
+      if (t >= m) f.stringer.splice(f.stringer.indexOf(q), 1); else { q.wSum = precW(wSumOf(q) - a * t); q.n = m - t; if (q.n === 1) delete q.n; } }
+    if (took) fire('take', { sp, r, n: took }); return took; }
   const seen = (sp) => { const f = st(); return f && f.seen[sp] ? Object.assign({}, f.seen[sp]) : null; };
   const seenAll = () => { const f = st(), o = {}; if (f) for (const k of Object.keys(f.seen)) o[k] = Object.assign({}, f.seen[k]); return o; };
   const gradeMix = (L) => { const m = {}; for (const q of L) m[q.g] = (m[q.g] || 0) + nOf(q); return C.GRADES.filter((g) => m[g.id]).map((g) => ({ id: g.id, name: g.name, n: m[g.id] })); };
@@ -25945,7 +26099,7 @@ const FishFood = (() => {
     ITEMS[foodId(t, r)] = { name: nm, short: nm, emoji: '🍲', col: R[r].col, kind: 'food', cooked: true, rarity: r, tier: t }; } }
   if (typeof Craft !== 'undefined' && Craft.ITEMS) foodItems(Craft.ITEMS);
 
-  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, record, process, cook, cookLevel, cookYield,
+  return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, rawCount, takeRaw, takeRawN, record, process, cook, cookLevel, cookYield,
     dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
 })();
 /* ---------- THE JOURNAL: the numbers and labels (Art's Journal v2 + Fish Book v2 sheets, approved by Dominic 4 Dec 2026).
@@ -27378,6 +27532,328 @@ const DockSpots = (() => {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
   return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want,
     mats: () => ({ halo: haloMat, core: coreMat }) };
+})();
+/* ---------- COOKING: the skill's logic (numbers: COOKING_CFG in src/cooking_data.js; raw fish: FishFood stringer; food items: Craft; XP: Skills 'cooking'; spec: /workspace/mia/design/cooking/cooking_skill_v1.md; UI v2 by Art).
+   Tap a fire (a dock campfire in the world, the fireplace in the Ledge room) -> open(fire) -> tap SPECIES of raw fish from the Stringer to queue them (any number, cooked in the order picked; tap again to remove) -> start().
+   Each cook takes COOKING_CFG.TIME seconds, then takes 1 raw fish off the Stringer and puts 1 cooked food of the same tier and rarity straight into the backpack (Craft.add 'bag'; a tethered food slot sends it to the vault),
+   and pays the fish's Fishing XP. The head species cooks until its raw fish run out (its rarities lowest first), then the next one. Nothing is stored on the fire.
+   It stops by itself when the queue runs out, the backpack is full, or the gate fails; it PAUSES (stops, the queue stays) when she walks off from the fire, the panel closes, or another fire is opened.
+   The same food/XP step (cookN) is what Idle cooking (src/cooking_idle.js) pays in its away batches. The panel is src/cooking_ui.js (CookingPanel): this file builds a plain view model (view()) and calls CookingPanel.update(view).
+   Events on window: COOKING_CFG.EVENTS.COOK ('hd:cook', one per cooked item) and .STATE ('hd:cookstate', every start / stop / queue change) - tests and the real UI wait on these, never on delays. ---------- */
+const Cooking = (() => {
+  const C = COOKING_CFG, T = C.TIME, EV = C.EVENTS, RARS = ['common', 'rare', 'super'];
+  const has = () => typeof S !== 'undefined' && !!S;
+  const fire_ = (n, d) => { try { window.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) { /* a listener must not break cooking */ } };
+  const run = { fire: null, going: false, acc: 0, last: 0, timer: 0, why: null, q: [] };
+
+  // ---- save: S.cooking = { v, total, made: { <species>: n }, queue: [<species>], iq: [<species>] } (the XP itself is S.skills.cooking, Skills.migrate). queue = the fire panel's picks, iq = Idle cooking's picks, both in the order picked
+  const cleanQ = (a) => { const o = []; if (Array.isArray(a)) for (const k of a) if (typeof k === 'string' && FishFood.SP[k] && !o.includes(k)) o.push(k); return o; };
+  function migrate(s) { s = s || (has() ? S : null); if (!s) return null; let c = s[C.SAVE]; if (!c || typeof c !== 'object' || Array.isArray(c)) c = s[C.SAVE] = {};
+    c.v = C.V; c.total = Math.max(0, Math.floor(+c.total || 0)); c.made = c.made && typeof c.made === 'object' && !Array.isArray(c.made) ? c.made : {};
+    for (const k of Object.keys(c.made)) { if (!FishFood.SP[k] || !(c.made[k] > 0)) delete c.made[k]; else c.made[k] = Math.floor(c.made[k]); }
+    c.queue = cleanQ(c.queue); c.iq = cleanQ(c.iq); delete c.last; return c; }
+  const st = () => { const c = has() ? S[C.SAVE] : null; return c && c.v === C.V ? c : migrate(); };
+
+  // ---- numbers
+  const level = () => Math.max(1, Skills.level(C.SKILL));
+  const secsAt = (L) => Math.max(T.FLOOR_S, T.BASE_S * (1 - T.PER_LEVEL * (Math.max(1, Math.floor(+L || 1)) - 1)));
+  const secs = () => secsAt(level());
+  const gate = (sp) => Skills.cookGate(sp);
+  const gateOk = (sp, L) => (L == null ? level() : L) >= gate(sp);
+  const xpFor = (sp, rarity) => Skills.cookXp(sp, rarity);
+  const itemId = (sp, rarity) => FishFood.foodId(FishFood.tierOf(sp), rarity);
+  const foodName = (tier) => FishFood.tierName(tier) || ('Lv ' + tier);
+
+  // ---- the raw fish she carries, grouped by SPECIES (lowest Fishing level first); each lists its rarities (lowest first = the order they cook in)
+  function species() { const L = level(), by = {}, f = FishFood.st(); if (!f) return [];
+    for (const q of f.stringer) { const g = by[q.sp] || (by[q.sp] = { sp: q.sp, c: {} }); g.c[q.r] = (g.c[q.r] || 0) + Math.max(1, Math.floor(+q.n || 1)); }
+    return Object.values(by).filter((g) => FishFood.SP[g.sp]).map((g) => { const need = gate(g.sp), tier = FishFood.tierOf(g.sp), rars = RARS.filter((r) => g.c[r] > 0).map((r) => ({ r, n: g.c[r], xp: xpFor(g.sp, r), item: itemId(g.sp, r) })), n = rars.reduce((a, q) => a + q.n, 0);
+      return { sp: g.sp, name: FishFood.SP[g.sp].name, tier, need, ok: L >= need, n, rars, rarity: rars[0].r, xp: rars[0].xp, item: rars[0].item, secs: secsAt(L), food: foodName(tier) }; })
+      .sort((a, b) => a.need - b.need || a.sp.localeCompare(b.sp)); }
+  const speciesOf = (sp) => species().find((g) => g.sp === sp) || null;
+  const rawLeft = (sp) => { const g = speciesOf(sp); return g ? g.n : 0; };
+
+  // why a cook of this species cannot happen right now (null = it can)
+  function blocked(sp) { const g = speciesOf(sp); if (!g) return 'empty'; if (!g.ok) return 'gate'; if (typeof Craft === 'undefined' || !Craft.fits('bag', g.item, 1)) return 'full'; return null; }
+
+  // ---- the food + XP step, shared with Idle cooking: cook n of species sp at rarity r NOW (n is capped by the raw fish she has and the backpack room). Returns { n, xp, level, levelUp }. The food goes in first, so a failed take never costs her a fish.
+  function cookN(sp, r, n) { n = Math.floor(+n || 0); const id = itemId(sp, r); if (n < 1 || typeof Craft === 'undefined') return { n: 0, xp: 0 };
+    n = Math.min(n, FishFood.rawCount(sp, r), Craft.room('bag', id)); if (n < 1) return { n: 0, xp: 0 }; if (!Craft.add('bag', id, n)) return { n: 0, xp: 0 };
+    const took = n === 1 ? (FishFood.takeRaw(sp, r) ? 1 : 0) : FishFood.takeRawN(sp, r, n); if (took < n) Craft.add('bag', id, took - n);
+    if (took < 1) return { n: 0, xp: 0 };
+    const xp = xpFor(sp, r) * took, before = level(); if (xp > 0) Skills.addXp(C.SKILL, xp);
+    const c = st(); c.total += took; c.made[sp] = (c.made[sp] || 0) + took; return { n: took, xp, level: level(), levelUp: level() > before, item: id }; }
+
+  // ---- the queue (the fire panel's picks, in the order picked)
+  const queue = () => run.q.slice();
+  const saveQ = () => { const c = st(); if (c) c.queue = run.q.slice(); if (typeof save === 'function') save(); };
+  function prune() { const have = species(), keep = run.q.filter((sp) => have.some((g) => g.sp === sp)); const ch = keep.length !== run.q.length; run.q = keep; return ch; }
+  function toggle(sp) { const g = speciesOf(sp); const i = run.q.indexOf(sp); if (i >= 0) run.q.splice(i, 1); else if (g && g.ok) run.q.push(sp); else return null; saveQ(); fire_(EV.STATE, { running: run.going, why: null, queue: run.q.slice(), fire: run.fire ? run.fire.id : null }); refresh(); return run.q.slice(); }
+  function setQueue(list) { run.q = cleanQ(list).filter((sp) => { const g = speciesOf(sp); return g && g.ok; }); saveQ(); refresh(); return run.q.slice(); }
+  function clear() { run.q = []; saveQ(); refresh(); }
+  const head = () => { prune(); for (const sp of run.q) { const g = speciesOf(sp); if (g && g.ok) return g; } return null; };
+
+  // ---- one cook, now (the timer calls this when its seconds are up; tests may too): the head species, its lowest rarity first
+  function cookOnce(sp) { sp = sp || (head() || {}).sp; if (!sp) return { ok: false, why: 'empty' }; const w = blocked(sp); if (w) return { ok: false, why: w };
+    const g = speciesOf(sp), r = g.rarity, res0 = cookN(sp, r, 1); if (!res0.n) return { ok: false, why: 'full' };
+    if (typeof save === 'function') save();
+    const left = rawLeft(sp), res = { ok: true, sp, rarity: r, tier: g.tier, item: res0.item, xp: res0.xp, level: level(), levelUp: res0.levelUp, left, queue: run.q.slice() };
+    fire_(EV.COOK, res); return res; }
+
+  // ---- the run: a small timer that only exists while cooking
+  const near = () => { try { return !!(run.fire && run.fire.near()); } catch (e) { return false; } };
+  const panelOpen = () => typeof CookingPanel !== 'undefined' && CookingPanel.isOpen();
+  function stop(why) { const was = run.going; run.going = false; run.acc = 0; if (run.timer) { clearInterval(run.timer); run.timer = 0; } why = why || 'stop';
+    if (was) fire_(EV.STATE, { running: false, why, queue: run.q.slice(), fire: run.fire ? run.fire.id : null }); run.why = why; refresh(); return was; }
+  const stopWhy = (w) => { if (w === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return stop(w); };
+  function step(now) { if (!run.going) return; const dt = Math.min(C.MAX_STEP_S, Math.max(0, (now - run.last) / 1000)); run.last = now;
+    if (!near()) { stop('away'); if (typeof CookingPanel !== 'undefined') CookingPanel.close(); return; } if (!panelOpen()) return stop('closed'); // (she walked off: it pauses and the panel steps aside; the queue stays)
+    const h = head(); if (!h) return stop('empty'); const w = blocked(h.sp); if (w) return stopWhy(w);
+    run.acc += dt; if (run.acc + 1e-9 < secs()) return refresh(true);
+    run.acc = 0; const r = cookOnce(h.sp); if (!r.ok) return stopWhy(r.why);
+    if (!r.left) { run.q = run.q.filter((x) => x !== h.sp); saveQ(); } // (a finished species leaves the queue; the others move up)
+    const h2 = head(); if (!h2) return stop('empty'); const w2 = blocked(h2.sp); if (w2) return stopWhy(w2); refresh(); }
+  function start() { if (!run.fire) return { ok: false, why: 'nofire' }; const h = head(); if (!h) return { ok: false, why: 'noqueue' }; if (!near()) return { ok: false, why: 'away' };
+    const w = blocked(h.sp); if (w) { run.why = w; if (w === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); refresh(); return { ok: false, why: w }; }
+    if (run.going) return { ok: true, running: true, again: true };
+    if (typeof IdleCook !== 'undefined' && IdleCook.on()) IdleCombat.stop('quiet'); // (her own cooking replaces the idle task: one cook at a time)
+    run.going = true; run.acc = 0; run.last = performance.now(); run.why = null;
+    run.timer = setInterval(() => step(performance.now()), C.TICK_MS); fire_(EV.STATE, { running: true, why: null, queue: run.q.slice(), fire: run.fire.id, secs: secs() }); refresh(); return { ok: true, running: true, secs: secs() }; }
+
+  // ---- the panel: open at a fire, close; the plain view model the panel draws
+  // fire = { id, type: 'camp' | 'hearth', near: () => bool }  (near() is true while she stands close enough to the fire)
+  function open(f) { if (!f || typeof f.near !== 'function') return false; if (run.going && (!run.fire || run.fire.id !== f.id)) stop('swap'); run.fire = f; const c = st(); run.q = cleanQ(c ? c.queue : []).filter((sp) => { const g = speciesOf(sp); return g && g.ok; }); run.why = null;
+    if (typeof CookingPanel !== 'undefined') CookingPanel.open(view()); return true; }
+  function close() { stop('closed'); run.fire = null; if (typeof CookingPanel !== 'undefined') CookingPanel.close(); }
+  function view() { const L = level(), g = species(), sc = secsAt(L), q = run.q.filter((sp) => g.some((x) => x.sp === sp)), h = head(), qs = q.map((sp, i) => { const x = g.find((y) => y.sp === sp); return { sp, name: x.name, ord: i + 1 }; });
+    const rows = g.map((x) => Object.assign({}, x, { ord: q.indexOf(x.sp) + 1 })), det = h ? Object.assign({}, h, { ord: q.indexOf(h.sp) + 1 }) : null;
+    return { fire: run.fire ? { id: run.fire.id, type: run.fire.type, name: C.TEXT.FIRE[run.fire.type] || '' } : null, level: L, xp: Skills.xp(C.SKILL), secs: sc, species: rows, queue: qs, head: det,
+      running: run.going, progress: run.going ? Math.min(1, run.acc / sc) : 0, remain: run.going ? Math.max(0, sc - run.acc) : sc, why: run.why, canStart: !!(h && !run.going && !blocked(h.sp) && near()), total: (st() || {}).total || 0, text: C.TEXT, ui: C.UI }; }
+  function refresh(light) { if (typeof CookingPanel !== 'undefined' && CookingPanel.isOpen()) CookingPanel[light ? 'tick' : 'update'](view()); }
+
+  // ---- world fires: a screen tap on a dock campfire -> she walks up (stands just outside the ring), then the panel opens. Returns 'cook' when the tap was on a fire, else false.
+  const FS = () => (typeof FireProps !== 'undefined' && FireProps.spots ? FireProps.spots() : []);
+  const wsM = () => (typeof FishDocks !== 'undefined' ? FishDocks.CFG.M : 6.35);
+  function worldFire(i) { const q = FS()[i]; if (!q) return null; return { id: 'camp:' + i, type: 'camp', x: q.x, y: q.z, r: q.r, near: () => { if (typeof Explore === 'undefined' || !Explore.on || !Explore.here) return false; const h = Explore.here(); return !!h && Math.hypot(h[0] - q.x, h[1] - q.z) <= q.r + C.FIRE.REACH_M * wsM(); } }; }
+  function hitCamp(sx, sy) { const L = FS(), WS = wsM(); let best = -1, bd = 1e9; if (typeof M3 === 'undefined' || !M3.project) return -1;
+    for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.g || !q.g.visible) continue; const a = M3.project(q.x, q.z, 0), b = M3.project(q.x, q.z, C.FIRE.TAP_H_M * WS); if (a[0] < -999 || b[0] < -999) continue;
+      const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy), rad = Math.max(C.FIRE.TAP_PAD_PX, Math.sqrt(l2) * 0.8);
+      if (d < rad && d - rad < bd) { bd = d - rad; best = i; } } return best; }
+  function tapWorld(sx, sy) { const i = hitCamp(sx, sy); if (i < 0) return false; const f = worldFire(i); if (!f) return false; return openAt(f) ? 'cook' : false; }
+  // walk to a world fire (or open at once when she is close), then open the panel there; the walk is Explore.goTo (it keeps her outside the ring)
+  function openAt(f) { if (typeof Explore === 'undefined' || !Explore.here) return false; const h = Explore.here(); if (!h) return false;
+    if (f.near()) return open(f); const WS = wsM(), d = Math.hypot(h[0] - f.x, h[1] - f.y) || 1, sr = f.r + C.FIRE.STAND_M * WS, tx = f.x + (h[0] - f.x) / d * sr, ty = f.y + (h[1] - f.y) / d * sr;
+    const P = Explore.goTo(tx, ty, () => { if (!f.near()) return; open(f); }); return !!P; }
+  // test / UI hook: open at world fire i without any walking (she must be near, else nothing opens)
+  function openWorld(i) { const f = worldFire(i); return f && f.near() ? open(f) : false; }
+  const info = () => ({ running: run.going, queue: run.q.slice(), fire: run.fire ? run.fire.id : null, why: run.why, secs: secs(), level: level() });
+
+  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info };
+})();
+/* ---------- COOKING PANEL: Art's Cooking UI v2 (/workspace/mia/concepts/cooking_ui_v1, approved by Dominic via Art, 6 Dec 2026; mockups export/ui/cook_panel_dock_ready_v2, cook_panel_home_empty_v2, cook_bar_dock_cooking_v2).
+   Two looks from one view model (Cooking.view()): the leather SHEET (Stringer species list with the queue order badges, the head fish -> food card, queue chips, Ready row, the warning, Close / Cook) while she is not cooking or has
+   nothing to cook, and the cream BAR (head fish -> food, progress, queue chips, Stop) while a cook runs so the fire stays in view. Words are COOKING_CFG.TEXT, art paths COOKING_CFG.UI; every number shown is the live skill value.
+   The logic never touches this markup. Hooks (called by src/cooking.js):  open(view)  show   update(view)  redraw   tick(view)  light redraw while a cook runs (bar, count, progress)   close()  hide   isOpen()
+   Clicks (data-ck): pick (data-k = species: queue / unqueue) | cook | stop | close | more  ->  Cooking.toggle / start / stop / close. Shared with the Idle Menu card: CookingPanel.H (fish / food icons, queue chips). ---------- */
+const CookingPanel = (() => {
+  const ID = 'cookUI', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  let on = false, last = null, bound = false;
+  const el = () => document.getElementById(ID), isOpen = () => on && !!el();
+  const rar = (r) => (typeof FISH_FOOD !== 'undefined' && FISH_FOOD.RARITY[r] ? FISH_FOOD.RARITY[r].short : r), rc = (r) => (r === 'rare' ? 'r' : r === 'super' ? 's' : '');
+  const fish = (U, sp, cls) => { const f = (k) => fill(U.FISH, { id: sp, k }); return `<img class="${cls || 'ic'}" src="${f(2)}" srcset="${f(1)} 1x, ${f(2)} 2x, ${f(3)} 3x" alt="" draggable="false">`; };
+  const foodLv = (U, tier) => { let n = U.FOOD_LEVELS[0]; for (const v of U.FOOD_LEVELS) if (v <= tier) n = v; return n; };
+  const food = (U, tier, r) => { const f = (k) => fill(U.FOOD, { n: foodLv(U, tier), r, k }); return `<img class="ckFood" src="${f(2)}" srcset="${f(1)} 1x, ${f(2)} 2x, ${f(3)} 3x" alt="" draggable="false">`; };
+  const fmtS = (n) => (Math.round(n * 10) / 10).toFixed(1);
+  // the queue chips (selection order, the head highlighted): used here and by the Idle Menu's Idle cooking cards
+  const qchips = (U, q) => (q.length ? `<div class="ckQ">` + q.map((x, i) => `<span class="ckQp${i === 0 ? ' now' : ''}"><i>${i + 1}</i>${fish(U, x.sp, 'qi')}${esc(x.name)}</span>`).join('') + `</div>` : '');
+
+  const CSS = `#${ID}{position:fixed;inset:0;z-index:__Z__;font:13.5px Georgia,serif;color:#2b1a10;-webkit-user-select:none;user-select:none}
+#${ID}.ckB{pointer-events:none}#${ID}.ckB .ckDim{display:none}
+#${ID} .ckDim{position:absolute;inset:0;background:rgba(4,8,12,.38)}
+#${ID} .ckSheet{position:absolute;left:8px;right:8px;max-width:374px;margin:0 auto;bottom:calc(6px + env(safe-area-inset-bottom));box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6)}
+#${ID} .ckSheet.em{height:348px}
+#${ID} .lea{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426);padding:10px 10px 8px}
+#${ID} .lea::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
+#${ID} .lh{position:relative;display:flex;align-items:center;height:36px;padding:0 2px 0 4px}
+#${ID} .lh h2{margin:0 0 0 7px;font:23px/1 "Bree Serif",Georgia,serif;color:#2b1a10}
+#${ID} .lh .g{width:30px;height:30px}
+#${ID} .lh .lv{margin-left:auto;margin-right:38px;font:700 12px Georgia,serif;color:#3a2210;background:rgba(244,232,200,.55);border:1px solid #7a5a2e;border-radius:8px;padding:2px 7px;white-space:nowrap}
+#${ID} .lh .x{position:absolute;right:-2px;top:-1px;width:36px;height:36px;padding:0;border:0;background:center/contain no-repeat}
+#${ID} .lsub{margin:2px 6px 6px;font:700 12px Georgia,serif;color:#3a2210}
+#${ID} .ckGrid{display:block;padding:4px 6px 2px;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
+#${ID} .ckRows{max-height:var(--ckrows);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#${ID} .ckRows::-webkit-scrollbar{display:none}
+#${ID} .ckLt{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 6px;border-radius:9px;border-bottom:1px dashed rgba(122,90,46,.35);cursor:pointer;box-sizing:border-box}
+#${ID} .ckLt .ckTile{position:relative;width:40px;height:40px;border-radius:10px;box-sizing:border-box;border:2.5px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;flex:none}
+#${ID} .ckTile img.ic{width:32px;height:32px;object-fit:contain}
+#${ID} .ckMid{flex:1;min-width:0}
+#${ID} .ckNm{font:15px/1.1 "Bree Serif",Georgia,serif;color:#2b1a10}
+#${ID} .ckSub{display:flex;align-items:center;gap:6px;margin-top:2px;font:700 10.5px Georgia,serif;color:#5f4a33;white-space:nowrap}
+#${ID} .ckCnt{font:17px "Bree Serif",Georgia,serif;color:#2b1a10;padding-right:2px}
+#${ID} .ckNeed{font:700 11px Georgia,serif;color:#a33a2a;padding-right:6px}
+#${ID} .ckXoff{font:11px/1 system-ui;color:#7a5a2e;padding:0 4px 0 2px}
+#${ID} .ckLt.sel{background:rgba(127,243,232,.22)}
+#${ID} .ckLt.sel .ckTile{border-color:#7ff3e8;box-shadow:0 0 0 1.5px #1e4d48,0 0 10px 2px rgba(127,243,232,.85),inset 0 0 0 1px #1e4d48}
+#${ID} .ckOrd{position:absolute;left:-7px;top:-6px;width:18px;height:18px;border-radius:50%;background:#2c7f74;border:1.5px solid #2b1a10;color:#fff;font:700 11px/15px "Bree Serif",Georgia,serif;text-align:center;z-index:2}
+#${ID} .ckLt.lock{cursor:default}
+#${ID} .ckLt.lock .ckTile{background:radial-gradient(circle at 50% 42%,#4a4a44,#1e1e1c 72%);border-color:#8a7a5a}
+#${ID} .ckLt.lock .ckTile img.ic{filter:grayscale(1) brightness(.55);opacity:.8}
+#${ID} .ckLt.lock .ckNm{color:#6b5a45}
+#${ID} .ckChip{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 11.5px Georgia,serif;white-space:nowrap;box-sizing:border-box}
+#${ID} .ckChip.r{background:#dff5f1;border-color:#4fa99c}#${ID} .ckChip.s{background:#fff1c9;border-color:#c9a24a}
+#${ID} .ckMore{text-align:center;font:700 11px Georgia,serif;color:#7a5a2e;padding:4px 0 1px;cursor:pointer}
+#${ID} .ckDet{position:relative;display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
+#${ID} .ckPair{display:flex;align-items:center;gap:2px;flex:none}
+#${ID} .ckBig{width:48px;height:48px;border-radius:12px;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+#${ID} .ckBig img.ic{width:38px;height:38px;object-fit:contain}
+#${ID} .ckArr{font:20px system-ui;color:#7a5a2e;width:18px;text-align:center}
+#${ID} .ckFood{width:54px;height:54px}
+#${ID} .ckTx{flex:1;min-width:0}
+#${ID} .ckN{font:16px/1.1 "Bree Serif",Georgia,serif}
+#${ID} .ckK{font:700 11.5px Georgia,serif;color:#5f4a33;margin:2px 0 4px}
+#${ID} .ckOd{display:flex;gap:6px}
+#${ID} .ckLeft{flex:none;text-align:center;line-height:1}
+#${ID} .ckLeft b{display:block;font:22px "Bree Serif",Georgia,serif;color:#1e4d48}#${ID} .ckLeft span{font:700 11px Georgia,serif;color:#5f4a33}
+#${ID} .ckQ{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;padding:0 2px}
+#${ID} .ckQp{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px 0 3px;border-radius:11px;background:#fff8ea;border:.9px solid #b9996a;font:700 11px Georgia,serif;color:#2b1a10;box-sizing:border-box}
+#${ID} .ckQp img{width:16px;height:16px;object-fit:contain}
+#${ID} .ckQp i{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#2c7f74;color:#fff;font:700 9px/14px "Bree Serif",Georgia,serif;font-style:normal}
+#${ID} .ckQp.now{background:#dff5f1;border-color:#2c7f74}
+#${ID} .ckProw{display:flex;justify-content:space-between;align-items:center;margin:7px 4px 3px;font:700 11.5px Georgia,serif;color:#fff3df;text-shadow:0 1px 0 rgba(43,26,16,.6)}
+#${ID} .ckProw .now{font:15px "Bree Serif",Georgia,serif;color:#fff3df}
+#${ID} .ckPbar{height:13px;border-radius:7px;overflow:hidden;border:1px solid #4a2a12;background:#d9c69c;margin:0 2px}
+#${ID} .ckPbar i{display:block;height:100%;background:linear-gradient(90deg,#2c7f74,#4fbfae)}
+#${ID} .ckWarn{font:700 11.5px/1.35 Georgia,serif;text-align:center;color:#fff3df;text-shadow:0 1px 0 rgba(43,26,16,.45);margin:8px 6px 6px}
+#${ID} .ckBtns{display:flex;gap:10px;margin-top:2px}
+#${ID} button.imB{flex:1;height:42px;border-radius:12px;border:1px solid #2b1a10;color:#fff3df;font:17px "Bree Serif",Georgia,serif;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18)}
+#${ID} button.teal{background:linear-gradient(#3b9a8c,#1e5f56)}#${ID} button.brown{background:linear-gradient(#6a4428,#3e2412)}
+#${ID} button[disabled]{opacity:.5;filter:grayscale(.5)}
+#${ID} .ckEmpty{padding:28px 14px;text-align:center;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
+#${ID} .ckEmpty .eb{font:19px "Bree Serif",Georgia,serif;color:#2b1a10}#${ID} .ckEmpty .es{font:700 12px Georgia,serif;color:#5f4a33;margin-top:6px}
+#${ID} .ckBar{pointer-events:auto;position:absolute;left:8px;right:8px;max-width:374px;margin:0 auto;bottom:calc(64px + env(safe-area-inset-bottom));box-sizing:border-box;padding:10px 12px 12px;border-radius:14px;border:2.5px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#${ID} .ckHd{display:flex;align-items:center;gap:7px;font:18px "Bree Serif",Georgia,serif}#${ID} .ckHd img{width:26px;height:26px}#${ID} .ckHd .l{margin-left:auto;font:700 11px Georgia,serif;color:#5f4a33}
+#${ID} .ckBmid{display:flex;align-items:center;gap:8px;margin-top:8px}
+#${ID} .ckBmid .ckBig{width:46px;height:46px;border-radius:11px}#${ID} .ckBmid .ckBig img.ic{width:36px;height:36px}#${ID} .ckBmid .ckArr{font-size:18px;width:auto}#${ID} .ckBmid .ckFood{width:52px;height:52px}
+#${ID} .ckBmid .ckOrd{width:16px;height:16px;font:700 10px/13px "Bree Serif",Georgia,serif;border-width:1.4px}
+#${ID} .ckBmid .ckTx{margin-left:2px}#${ID} .ckBmid .ckK{font-size:11px;margin:2px 0 0}
+#${ID} .ckBmid .ckLeft b{} #${ID} .ckBmid .ckLeft span{font-size:10.5px}
+#${ID} .ckBrow{display:flex;justify-content:space-between;align-items:center;margin:8px 0 3px;font:700 12px Georgia,serif;color:#5f4a33}#${ID} .ckBrow .now{font:15px "Bree Serif",Georgia,serif;color:#1e6b5e}
+#${ID} .ckTrack{height:12px;border-radius:6px;overflow:hidden;border:1px solid #7a5a2e;background:#d9c69c}#${ID} .ckTrack i{display:block;height:100%;background:linear-gradient(90deg,#2c7f74,#4fbfae)}
+#${ID} .ckBar .ckQ{margin-top:8px;padding:0}
+#${ID} button.stopb{display:block;width:100%;height:42px;margin-top:9px;border-radius:12px;border:1px solid #2b1a10;color:#fff3df;font:17px "Bree Serif",Georgia,serif;background:linear-gradient(#6a4428,#3e2412);box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18)}`;
+
+  function sheet(v) { const T = v.text, U = v.ui, h = v.head, n = v.species.length, rows = U.ROWS, ready = n > 0, fn = (v.fire && v.fire.name) || '';
+    const list = v.species.map((q) => `<div class="ckLt${q.ord ? ' sel' : ''}${q.ok ? '' : ' lock'}" data-ck="${q.ok ? 'pick' : ''}" data-k="${esc(q.sp)}"><div class="ckTile">${q.ord ? `<div class="ckOrd">${q.ord}</div>` : ''}${fish(U, q.sp)}</div>`
+      + `<div class="ckMid"><div class="ckNm">${esc(q.name)}</div><div class="ckSub">${esc(fill(T.FISH_LV, { n: q.need }))} ${q.rars.map((x) => `<span class="ckChip ${rc(x.r)}">${esc(rar(x.r))}</span>`).join('')}</div></div>`
+      + (q.ok ? `<div class="ckCnt">&times;${q.n}</div>${q.ord ? '<div class="ckXoff">&#10005;</div>' : ''}` : `<div class="ckNeed">${esc(fill(T.COOK_LV, { n: q.need }))}</div>`) + `</div>`).join('');
+    const det = h ? `<div class="ckDet"><div class="ckPair"><div class="ckBig"><div class="ckOrd">${h.ord}</div>${fish(U, h.sp)}</div><div class="ckArr">&#10140;</div>${food(U, h.tier, h.rarity)}</div>`
+      + `<div class="ckTx"><div class="ckN">${esc(h.food)}</div><div class="ckK">${esc(fill(T.FROM, { rarity: rar(h.rarity), fish: h.name }))}</div><div class="ckOd"><span class="ckChip">${esc(fill(T.EACH, { s: fmtS(v.secs) }))}</span><span class="ckChip">${esc(fill(T.XP, { n: h.xp.toLocaleString('en-US') }))}</span></div></div>`
+      + `<div class="ckLeft"><b>${h.n}</b><span>${esc(T.LEFT)}</span></div></div>` : '';
+    const sub = ready ? fill(T.SUB, { fire: fn }) : fill(T.SUB_EMPTY, { fire: fn });
+    return `<div class="ckDim" data-ck="close"></div><div class="ckSheet ${ready ? 'rd' : 'em'}"><div class="lea"><div class="lh"><img class="g" src="${U.SKILL}" alt=""><h2>${esc(T.TITLE)}</h2><span class="lv">${esc(fill(T.LV, { n: v.level }))}</span><button type="button" class="x" data-ck="close" aria-label="${esc(T.CLOSE)}" style="background-image:url(${U.CLOSE})"></button></div>`
+      + `<div class="lsub">${esc(sub)}</div>`
+      + (ready ? `<div class="ckGrid"><div class="ckRows" style="--ckrows:${rows * 44}px">${list}</div>${n > rows ? `<div class="ckMore" data-ck="more">${esc(T.MORE)}</div>` : ''}</div>${det}${qchips(U, v.queue)}`
+        + `<div class="ckProw"><div class="now">${esc(fill(T.READY, { n: v.queue.length }))}</div><div class="cyc">${esc(T.CYCLE)}</div></div><div class="ckPbar"><i style="width:0%"></i></div>`
+        : `<div class="ckEmpty"><div class="eb">${esc(T.EMPTY)}</div><div class="es">${esc(T.EMPTY_SUB)}</div></div>`)
+      + `<div class="ckWarn">${esc(T.WARN)}</div><div class="ckBtns"><button type="button" class="imB brown" data-ck="close">${esc(T.CLOSE)}</button><button type="button" class="imB teal" data-ck="cook"${v.canStart ? '' : ' disabled'}>${esc(T.COOK)}</button></div></div></div>`; }
+  function bar(v) { const T = v.text, U = v.ui, h = v.head; if (!h) return '';
+    return `<div class="ckBar"><div class="ckHd"><img src="${U.SKILL}" alt="">${esc(T.TITLE)} &middot; ${esc((v.fire && v.fire.name) || '')}<span class="l">${esc(fill(T.LV, { n: v.level }))}</span></div>`
+      + `<div class="ckBmid"><div class="ckBig"><div class="ckOrd">${h.ord}</div>${fish(U, h.sp)}</div><div class="ckArr">&#10140;</div>${food(U, h.tier, h.rarity)}<div class="ckTx"><div class="ckN">${esc(h.food)}</div><div class="ckK">${esc(rar(h.rarity))} &middot; ${esc(fill(T.XP_EACH, { n: h.xp.toLocaleString('en-US') }))}</div></div><div class="ckLeft"><b id="ckLeft">${h.n}</b><span>${esc(T.LEFT)}</span></div></div>`
+      + `<div class="ckBrow"><span class="now" id="ckNow">${esc(fill(T.COOKING, { s: fmtS(v.remain) }))}</span><span>${esc(fill(T.PER, { s: fmtS(v.secs) }))}</span></div><div class="ckTrack"><i id="ckBarI" style="width:${Math.round(v.progress * 100)}%"></i></div>`
+      + qchips(U, v.queue) + `<button type="button" class="stopb" data-ck="stop">${esc(T.STOP)}</button></div>`; }
+  const render = (v) => (v.running && v.head ? bar(v) : sheet(v));
+
+  function mount() { let e = el(); if (e) return e; if (!document.getElementById(ID + 'Css')) { const s = document.createElement('style'); s.id = ID + 'Css'; s.textContent = CSS.replace('__Z__', (last && last.ui.Z) || 55); document.head.appendChild(s); }
+    e = document.createElement('div'); e.id = ID; document.body.appendChild(e); return e; }
+  function bind(e) { if (bound === e) return; bound = e;
+    e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ck]'); if (!b || b.disabled) return; ev.stopPropagation(); const a = b.dataset.ck;
+      if (a === 'pick') Cooking.toggle(b.dataset.k); else if (a === 'cook') Cooking.start(); else if (a === 'stop') Cooking.stop('stop'); else if (a === 'close') Cooking.close();
+      else if (a === 'more') { const r = e.querySelector('.ckRows'); if (r) r.scrollTop = r.scrollHeight; } });
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) e.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true });
+    e.addEventListener('scroll', (ev) => { const r = ev.target; if (!r.classList || !r.classList.contains('ckRows')) return; const m = e.querySelector('.ckMore'); if (m) m.style.visibility = r.scrollTop + r.clientHeight >= r.scrollHeight - 2 ? 'hidden' : ''; }, true); }
+  function draw(v) { const e = el(); if (!e) return; const rs = e.querySelector('.ckRows'), top = rs ? rs.scrollTop : 0; last = v; e.className = v.running && v.head ? 'ckB' : 'ckS'; /* (not .bar / .sheet: the game's own CSS already owns those names) */ e.innerHTML = render(v); const r2 = e.querySelector('.ckRows'); if (r2 && top) r2.scrollTop = top; }
+  function open(v) { last = v; const e = mount(); bind(e); on = true; draw(v); }
+  function update(v) { if (isOpen()) draw(v); }
+  function tick(v) { if (!isOpen()) return; const i = document.getElementById('ckBarI'), n = document.getElementById('ckNow'), l = document.getElementById('ckLeft'); if (!i || !n || !l) return draw(v); last = v;
+    i.style.width = Math.round(v.progress * 100) + '%'; n.textContent = fill(v.text.COOKING, { s: fmtS(v.remain) }); l.textContent = v.head ? v.head.n : 0; }
+  function close() { on = false; const e = el(); if (e) e.remove(); }
+  return { render, open, update, tick, close, isOpen, ID, H: { fish, food, qchips, rar, rc, esc, fill, fmtS } };
+})();
+/* ---------- IDLE COOKING (Art's idle_menu_*_v2 mockups, approved by Dominic via Art, 6 Dec 2026): her fourth idle activity, through the same centre tether slot of the Lumen Circle and the same Idle Menu as idle combat / mining / fishing.
+   She cooks the raw fish of the species she queued from the Stringer, in the order she picked them, at a fire (the Ledge fireplace when she is home, else the nearest dock campfire; she walks up to it). REWARDS COME FROM THE ONE IDLE TIMER
+   (IdleCombat.accrue, src/idle_combat.js), exactly like idle mining: every IDLE_CFG.TIMER.TICK_S seconds, and on return from time away (from the saved S.idle.main.at, 72 h cap), the elapsed real time is cooked in ONE batch with the same step
+   the fire panel uses (Cooking.cookN): the head species first, its rarities lowest first, one cook per COOKING_CFG.TIME seconds at her Cooking level (a level-up inside a batch speeds the rest up), 1 raw fish -> 1 food in the BACKPACK, the fish's
+   Fishing XP per cook. A species the Cooking level does not reach (the gate) is skipped, never cooked. It stops (and tells the timer to switch off) when the backpack has no room for the next food or no raw fish of the queue are left.
+   Nothing here draws the Idle Menu: the row, the setup card, the running card and the away card are src/cooking_idle_ui.js (IdleCookUI), hooked into src/idle_menu.js's Idle Task registry. S.idle.main = { mode: 'cooking', kind: 'cooking', name: <fire name>, queue: [<species>], fire: { type, i }, acc: <s into the current cook>, ... }.
+   Every number is COOKING_CFG (TIME, IDLE). ---------- */
+const IdleCook = (() => {
+  const C = COOKING_CFG, I = C.IDLE, CK = Cooking, has = () => typeof S !== 'undefined' && !!S && typeof IdleCombat !== 'undefined';
+  const main = () => { const m = has() ? IdleCombat.main() : null; return m && m.mode === I.MODE ? m : null; };
+  const on = () => !!main();
+  const say = (t) => { if (typeof toast === 'function') toast(t); };
+  const evt = () => { try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: IdleCombat.main() } })); } catch (e) {} };
+  const WS = () => CK.wsM();
+  const here = () => (typeof Explore !== 'undefined' && Explore.on && Explore.here ? Explore.here() : null);
+
+  // ---- which fire: the nearest dock campfire when she is out on the map, else the Ledge fireplace
+  function pickFire() { const h = here(), L = CK.FS(); if (h && L.length) { let bi = 0, bd = Infinity; L.forEach((q, i) => { const d = Math.hypot(q.x - h[0], q.z - h[1]); if (d < bd) { bd = d; bi = i; } }); return { type: 'camp', i: bi }; } return { type: 'hearth', i: 0 }; }
+  const fireName = (f) => C.TEXT.FIRE[f && f.type === 'hearth' ? 'hearth' : 'camp'];
+  const fireSpot = (f) => { const q = f && f.type === 'camp' ? CK.FS()[f.i] : null; return q ? { x: q.x, y: q.z, r: q.r } : null; };
+
+  const nearFire = (f) => { const sp = fireSpot(f), h = here(); if (!sp) return true; return !!h && Math.hypot(h[0] - sp.x, h[1] - sp.y) <= sp.r + C.FIRE.REACH_M * WS(); }; // (the fireplace: always; a campfire: within the panel's own reach)
+
+  // ---- the queue and what the timer pays ----
+  const queueOf = (m) => ((m && m.queue) || []).slice();
+  function headOf(q) { for (const sp of q) { const g = CK.speciesOf(sp); if (g && g.ok && g.n > 0) return g; } return null; }
+  // XP/h and cooks/h of a queue now (the head species' first rarity): the number the menu shows and the timer pays at
+  function rateFor(q, away) { q = (q || []).filter((sp) => CK.speciesOf(sp)); const lv = CK.level(), bad = (why) => ({ ok: false, why, cooksH: 0, xpH: 0, killsH: 0, coinsH: 0 });
+    if (!q.length) return bad('empty'); const g = headOf(q); if (!g) return bad(q.some((sp) => CK.speciesOf(sp)) ? 'level' : 'empty');
+    if (typeof Craft !== 'undefined' && !Craft.fits('bag', g.item, 1)) return bad('full');
+    const cooksH = 3600 / CK.secsAt(lv) * (away ? I.AWAY_EFF : 1); return { ok: true, cooksH, xpH: cooksH * g.xp, killsH: 0, coinsH: 0, cooking: lv, head: g.sp }; }
+  const rate = (m, away) => rateFor(queueOf(m), away);
+  const mainRate = (m, away) => rate(m || main(), away);
+
+  // ---- start / stop ----
+  function start(list) { if (!has() || typeof Craft === 'undefined') return { ok: false, why: 'noidle' }; if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(I.SLOT)) return { ok: false, why: 'port' };
+    const q = (list || []).filter((sp, i, a) => CK.speciesOf(sp) && a.indexOf(sp) === i), r = rateFor(q); if (!q.length) return { ok: false, why: 'empty' }; if (!r.ok) { if (r.why === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return { ok: false, why: r.why }; }
+    CK.stop('swap'); if (typeof Fishing !== 'undefined' && Fishing.stopActive) { try { Fishing.stopActive('quiet'); } catch (e) {} } if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
+    const f = pickFire(), now = Date.now(), c = CK.st(); if (c) { c.iq = q.slice(); }
+    IdleCombat.st().main = { mode: I.MODE, kind: I.MODE, name: fireName(f), level: 0, queue: q, fire: f, anchor: null, target: null, state: nearFire(f) ? 'cooking' : 'walking', since: now, at: now, frac: 0, acc: 0, kills: 0, cooked: 0, ore: 0, xp: 0, coins: 0 };
+    if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(I.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(I.SLOT, I.TASK); LumenCircle.setActive(I.SLOT, true); } catch (e) {} }
+    R.walkT = 0; if (typeof save === 'function') save(); evt(); return { ok: true, queue: q, fire: f }; }
+  const stopIdle = (why) => (on() ? IdleCombat.stop(why || 'stop') : false);
+  const R = { walkT: 0 };
+  function stop(m, why) { if (why === 'full') { say(C.TEXT.FULL); return true; } return why === 'quiet' || why === 'empty'; }
+
+  // ---- each map frame (IdleCombat.tick routes here): she walks up to the fire and stands there; the cooking itself is paid by the timer ----
+  const setState = (m, s) => { if (m.state === s) return; m.state = s; evt(); };
+  function tick(m, dt) { R.walkT -= dt; const f = m.fire || { type: 'hearth', i: 0 }, sp = fireSpot(f), h = here(); if (!h) return setState(m, 'paused');
+    const ok = rate(m).ok;
+    if (!sp) return setState(m, ok ? 'cooking' : 'waiting'); // the Ledge fireplace: nothing to walk to
+    const ws = WS(), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd, d = Math.hypot(h[0] - sp.x, h[1] - sp.y);
+    if (nearFire(f)) return setState(m, ok ? 'cooking' : 'waiting');
+    if (G && G.goal) return setState(m, 'walking');
+    if (R.walkT > 0) return; R.walkT = I.REPATH_S; const dd = d || 1, sr = sp.r + C.FIRE.STAND_M * ws; Explore.goTo(sp.x + (h[0] - sp.x) / dd * sr, sp.y + (h[1] - sp.y) / dd * sr); setState(m, 'walking'); }
+
+  // ---- THE TIMER'S PAYOUT (called by IdleCombat.accrue for a cooking main): cook the elapsed time off the queue, in order ----
+  function credit(m, ms, away, extra) { const q = queueOf(m), made = {}, lv0 = CK.level(); let n = 0, xp = 0, why = '', guard = 0; const eff = away ? I.AWAY_EFF : 1; let budget = (ms / 1000) * eff + (m.acc || 0);
+    while (guard++ < 400) { const live = q.filter((sp) => CK.speciesOf(sp)); q.length = 0; q.push(...live); // (a species whose fish are gone has left the queue; the rest move up)
+      if (!q.length) { why = 'empty'; break; } const g = headOf(q); if (!g) { why = 'level'; break; }
+      const lv = CK.level(), t = CK.secsAt(lv), room = Craft.room('bag', g.item); if (room < 1) { why = 'full'; break; }
+      let k = Math.min(g.rars[0].n, room, Math.floor(budget / t + 1e-9)); if (k < 1) break;
+      const per = g.rars[0].xp; if (per > 0) { const need = Skills.xpToReach(lv + 1) - Skills.xp(C.SKILL); k = Math.min(k, Math.max(1, Math.ceil(need / per - 1e-9))); } // (stop at the level-up so the next cooks use the faster time)
+      const r = CK.cookN(g.sp, g.rars[0].r, k); if (!r.n) { why = 'full'; break; }
+      budget -= r.n * t; n += r.n; xp += r.xp; made[g.item] = (made[g.item] || 0) + r.n; }
+    const rest = q.filter((sp) => CK.speciesOf(sp)); if (!rest.length && !why) why = 'empty';
+    m.queue = rest; m.acc = why ? 0 : Math.max(0, Math.min(budget, CK.secsAt(CK.level()))); m.frac = 0; m.cooked = (m.cooked || 0) + n; m.xp = (m.xp || 0) + xp;
+    const lv1 = CK.level(), r = rateFor(rest.length ? rest : queueOf(m), away), stopNow = why === 'full' || why === 'empty';
+    const b = { mode: I.MODE, kind: I.MODE, id: I.MODE, name: m.name, level: 0, kills: 0, ore: 0, mined: 0, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, at: Date.now(), reason: why === 'level' ? 'level' : why === 'full' ? 'full' : why === 'empty' ? '' : (r.ok ? '' : r.why), stop: stopNow ? why : null,
+      ext: { cooked: n, food: made, levelFrom: lv0, levelTo: lv1, left: rest.length } };
+    if (extra) Object.assign(b, extra);
+    if (n > 0 && typeof save === 'function' && !away) save(); try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
+
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.registerMode) IdleCombat.registerMode(I.MODE, { rate: mainRate, credit, tick, stop });
+  return { CFG: C, main, on, start, stop: stopIdle, rate, rateFor, mainRate, credit, queueOf, headOf, pickFire, fireName };
 })();
 </script>
 </body></html>
