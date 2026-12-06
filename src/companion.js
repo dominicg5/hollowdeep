@@ -10,7 +10,7 @@
    TRAIL.personalM from her (it steps aside, it has no body of her own to block: it is never a solid, never in a tap or occlusion ray). It idles and turns to her when she stops.
    She is not followed up a wall or aboard Mosby (it waits), and it pops up beside her (TELEPORT) when she jumps far in one frame (a tether, the Ledge, a door), is left farther than farM,
    or cannot get nearer for stuckS. Unequip / equip / a released beast change the roster within SYNC_S. Hidden in the Basement: BasementPets drops every beast Companion.follows(uid).
-   API: tick(dt) sync() list() ids() follows(uid) state(key) stats() teleport(key?) | CFG ---------- */
+   API: tick(dt) sync() list() ids() follows(uid) state(key) stats() teleport(key?) hit(sx, sy) | CFG ---------- */
 const COMPANION_CFG = {
   V: 1,
   FOLLOW: { petSlot: true, activeSlots: true, idleSlots: false, max: 4 },
@@ -26,6 +26,7 @@ const COMPANION_CFG = {
   LOAD: { fetches: 1, builds: 1 },
   CULL: { hiddenEvery: 4, padM: 0.8 },
   SYNC_S: 0.25,
+  TAP_MIN_PX: 30, // smallest tap circle (px) round a follower's projected body
   SHADOW: true,
 };
 const Companion = (() => {
@@ -118,9 +119,15 @@ const Companion = (() => {
   const list = () => LIST.slice();
   function teleport(key) { const h = here(), G = CharView.st && CharView.st.gnd; if (!h) return false; for (const r of Object.values(R)) if (!key || r.key === key) teleportNear(r, h, G ? G.face : 0); return true; }
   const stats = () => ({ n: Object.keys(R).length, built: Object.values(R).filter((r) => r.I).length, fetching, species: Object.keys(TPL).length, stepped: ST.stepped });
+  // tap a follower in the world: the pet view opens (src/pet_view.js). A screen-space test on its projected body, as the Mole's: the nearest one wins
+  function hit(sx, sy) { if (!have() || !Explore.on || typeof M3 === 'undefined' || !M3.project) return null; let best = null, bd = 1e9;
+    for (const r of Object.values(R)) { if (!r.I || !r.shown || r.x == null) continue; const a = M3.project(r.x, r.y, 0), b = M3.project(r.x, r.y, r.h * U()); if (a[0] < -999) continue;
+      const rad = Math.max(C.TAP_MIN_PX, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.75), d = Math.hypot((a[0] + b[0]) / 2 - sx, (a[1] + b[1]) / 2 - sy); if (d < rad && d < bd) { bd = d; best = r; } }
+    return best ? best.uid : null; }
   // hook into Explore: the per-frame tick, and leaving it
   if (typeof Explore !== 'undefined') { const t0 = Explore.tick, x0 = Explore.exit;
     Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
+    const tp0 = Explore.tap; Explore.tap = (sx, sy, ...a) => { const uid = hit(sx, sy); if (uid != null && typeof PetView !== 'undefined') { PetView.open({ kind: 'beast', uid }); return 'pet'; } return tp0(sx, sy, ...a); };
     Explore.exit = (...a) => { const r = x0(...a); park(); return r; }; }
-  return { CFG: C, tick, sync, list, ids, follows, want, state, stats, teleport, rec: (k) => R[k], get keys() { return Object.keys(R); } };
+  return { CFG: C, tick, sync, list, ids, follows, want, state, hit, stats, teleport, rec: (k) => R[k], get keys() { return Object.keys(R); } };
 })();

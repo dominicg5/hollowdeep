@@ -283,12 +283,7 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
 #bagSheet{position:fixed;left:0;right:0;bottom:0;height:34%;min-height:230px;z-index:32;display:none;flex-direction:column;background:#141a26;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(159,246,255,.25);color:#eaffff;padding:8px 10px 6px;overscroll-behavior:none;touch-action:none}#bagSheet.on{display:flex}
 #bagSheet .bsh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}#bagSheet .bsh h2{font-size:16px;margin:0;color:#fff3df}#bagSheet .bsh .tag{margin-left:auto}#bagSheet .bsx{min-width:44px;min-height:40px;border-radius:12px;border:0;background:rgba(159,246,255,.12);color:#eaffff;font-size:18px}
 #bagSheet .bsb{overflow:hidden;overscroll-behavior:none;flex:1}#bagSheet .cxg{margin-top:2px}#bagSheet .cxmenu{position:sticky;bottom:0}
-#moleBubble{position:absolute;z-index:31;transform:translate(-50%,-100%);display:none;pointer-events:auto}#moleBubble.on{display:block}#moleBubble .mbb{display:flex;gap:6px;align-items:center;background:rgba(255,248,236,.97);border:1px solid rgba(110,80,40,.35);border-radius:16px;padding:5px;box-shadow:0 3px 12px rgba(0,0,0,.3);position:relative}
-#moleBubble .mbb:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:rgba(255,248,236,.97)}#moleBubble button{min-height:40px;min-width:44px;border:0;border-radius:12px;padding:6px 14px;font:700 14px system-ui,sans-serif;background:#2f6f6a;color:#fff;cursor:pointer}#moleBubble button.x{background:rgba(74,46,26,.12);color:#4a2e1a;padding:6px 10px}
 .moleScr{display:flex;flex-direction:column;gap:8px}.moleScr .mprev{position:relative;height:220px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3a4a5a,#141a26);touch-action:none;cursor:grab}.moleScr .mprev canvas{width:100%;height:100%;display:block}.moleScr .mprev small{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#cfe6ea;opacity:.8;font-size:11px;pointer-events:none}
-.moleScr .mtabs{display:flex;gap:6px}.moleScr .mtabs button{flex:1;min-height:44px}.moleScr .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:190px;overflow-y:auto}
-.moleScr .mit{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);color:#3a2a18;min-height:44px;cursor:pointer}.moleScr .mit.on{background:#2f6f6a;color:#fff;box-shadow:inset 0 0 0 2px #1d4f4b}.moleScr .mit .cxsv{position:static;width:28px;height:28px;flex:0 0 28px}.moleScr .mit span{display:flex;flex-direction:column;font-size:12.5px}.moleScr .mit small{opacity:.75}
-.moleScr .mteth{display:flex;flex-wrap:wrap;gap:6px}.moleScr .mteth button{min-height:40px}.moleScr .mwarn{padding:8px 10px;border-radius:10px;background:#ffe7dc;box-shadow:inset 0 0 0 1px rgba(190,80,40,.45);color:#7a2a10;font-size:13px;display:flex;flex-direction:column;gap:6px}.moleScr .mok{color:#1f7a40;font-weight:600;font-size:12.5px}.moleScr .mst{font-size:12.5px;color:#4a3520}
 #tetherOrb{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;background:radial-gradient(circle at 50% 0%,#24304a,#0e121c 70%);color:#eaffff;font:14px system-ui,sans-serif}#tetherOrb.on{display:flex}
 #tetherOrb .toTop{display:flex;align-items:center;gap:10px;padding:12px 12px 8px;border-bottom:1px solid rgba(159,246,255,.18)}#tetherOrb .toTop h2{font:600 19px Georgia,serif;margin:0;color:#fff3df}#tetherOrb .toBack{min-width:44px;min-height:44px;border-radius:12px;border:0;background:rgba(159,246,255,.14);color:#eaffff;font-size:22px}
 #tetherOrb .toBody{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}#tetherOrb .toDim{opacity:.75;font-size:12.5px}
@@ -978,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='5be4053d';
+<script>window.HD_BUILD='4f2a808b';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 5be4053d</div>
-<script src="assets/vendor/three.min.js?v=5be4053d"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4f2a808b</div>
+<script src="assets/vendor/three.min.js?v=4f2a808b"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -15470,7 +15465,7 @@ const BasementMap = (() => {
    Once loaded it stays for the visit. Frame cost, as the Playground: a model outside the camera's view is hidden and its clips step every CULL.HIDDEN_EVERY frames (the dt adds
    up), one farther than CULL.FAR_M from the camera every CULL.FAR_EVERY frames. Sizes are clamped to SIZE (metres).
    The roster is re-read whenever it changes (capture, release, equip, unequip). BasementMap reads every resident's live position from BasementPets.pins().
-   API: BasementPets.tick(Mo, dt, gnd, cam) / pins() / list() / state(key) / stats() / want(id) / CFG. ---------- */
+   API: BasementPets.tick(Mo, dt, gnd, cam) / pins() / list() / state(key) / dist(key) / stats() / want(id) / CFG. A tap on a resident opens the pet view (PetView.open). ---------- */
 const BASEMENT_PETS = {
   V: 3,
   // companion id (a key of EQUIP_CFG.COMPANIONS) -> where and how he stands. at = metres from her arrival spot (the sky ladder's foot: +x right, +z into the meadow, the ladder at z -0.62)
@@ -15549,6 +15544,7 @@ const BasementPets = (() => {
       I = Creatures.make(D.creature, { screenEnc: true }); if (!I) return false; I.key = null; sc = D.scale || 1; g.name = 'basementPet_' + r.comp; r.h = (Creatures.get(D.creature) || {}).height || (typeof NPC_MODELS !== 'undefined' && NPC_MODELS[D.creature] && NPC_MODELS[D.creature].height) || 0.78; }
     else { const T = template(r.id); if (!T) return false; I = Creatures.clone(T); const h = (T.def && T.def.height) || 1, Z = C.SIZE, w = Math.max(Z.minH, Math.min(r.boss ? Z.bossMaxH : Z.maxH, h)); sc = w / h; g.name = 'basementBeast_' + r.uid; r.h = w; r.walk = !!(I.def && I.def.clips && I.clips[I.def.clips.walk]); }
     I.root.traverse((n) => { if (n.isMesh) { n.castShadow = !!C.SHADOW; n.receiveShadow = false; n.frustumCulled = false; } }); g.add(I.root); g.scale.setScalar(sc); Mo.g.add(g); if (r.kind === 'pet' && typeof NpcModels !== 'undefined') NpcModels.play(I, C.RESIDENTS[r.comp].clip || 'idle');
+    g.userData.tap = () => { if (typeof PetView !== 'undefined') PetView.open(r.kind === 'pet' ? { kind: r.comp } : { kind: 'beast', uid: r.uid }); }; /* (a tap on him in the meadow opens the pet view: Character's homeTap runs userData.tap) */
     r.g = g; r.I = I; r.scale = sc; r.h = r.kind === 'pet' ? r.h * sc : r.h; return true; }
   function drop(key) { const r = R[key]; if (!r) return; if (r.g) { if (r.g.parent) r.g.parent.remove(r.g); try { r.I.mixer.stopAllAction(); } catch (e) {} } delete R[key]; }
   function loadStep(Mo, rs, gnd, cam, dt) { const Z = C.LAZY, camD = cam ? Math.hypot(cam.position.x - gnd.x, cam.position.y, cam.position.z - gnd.z) : 7, R0 = Z.LOAD_M + Math.max(0, camD - 7), dist = (r) => Math.hypot(r.x - gnd.x, r.z - gnd.z);
@@ -15592,8 +15588,10 @@ const BasementPets = (() => {
     for (const el of [...L.children]) if (!seen.has(el.dataset.tag)) el.remove(); }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
   const tick0 = tick; // wrap: draw tags after the models have been posed this frame
-  function tickAll(Mo, dt, gnd, cam) { tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
-  return { CFG: C, tick: tickAll, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
+  let seenG = null; // her last walker + when the meadow last ticked (dist)
+  const dist = (key) => { const r = R[key]; return r && seenG && seenG.g && typeof performance !== 'undefined' && performance.now() - seenG.t < 1500 && isFinite(seenG.g.x) ? Math.hypot(r.x - seenG.g.x, r.z - seenG.g.z) : null; }; // metres from her to a resident (null when she is not in the meadow)
+  function tickAll(Mo, dt, gnd, cam) { seenG = { g: gnd, t: typeof performance !== 'undefined' ? performance.now() : 0 }; tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
+  return { CFG: C, tick: tickAll, pins, list, state, dist, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();
 /* ============================================================
    CHARACTER TAB: the player's delver on a warm little stage.
@@ -21790,17 +21788,16 @@ const MapFish = (() => {
   return { CFG: C, level, need, spots, draw };
 })();
 /* ---------- Mole pet (Mia's mole_turnaround / mole_details / pet_mole): a chubby dark-furred mole with a pink star nose, closed happy eyes, rosy cheeks,
-   pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore it trots after her; whenever her
-   backpack holds ore, ingots or gems it fills its satchel, waddles to the nearest Ledge Tether (any wired drill line, or the Ledge door hub where every
-   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's merged open slot (Equip.companion / Mole.start / Mole.stop). ---------- */
+   pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore he trots after her. He is a standard 5-star beginner pet now:
+   his haul / fetch / tether abilities are gone, and tapping him opens the shared pet view (src/pet_view.js, PetView) like any beast. Equipped and dismissed from the Character tab's
+   merged open slot (Equip.companion / Mole.start / Mole.stop). Public API: M (state) start() stop() tick(dt) build(solo) mix(I, dt) preview(slot) stopPreview() moleHit(sx, sy) dist() on ---------- */
 const Mole = (() => {
-  const M = { on: false, haul: false, g: null, st: 'off', pos: null, face: 0, path: null, pi: 0, carry: {}, trips: 0, moved: 0, t: 0, cool: 0, replan: 0, goal: null, dig: 0, walk: 0, routes: null, routesT: 0, hist: [] };
+  const M = { on: false, g: null, st: 'off', pos: null, face: 0, path: null, pi: 0, moved: 0, t: 0, cool: 0, replan: 0, goal: null, walk: 0 };
   const WS = () => Explore.WS, H = NPC_MODELS.mole_pet.nativeH; // standing height in metres (her knee-to-hip: a pet she looks down at): Art's model's
   // ---- model (t740u): Art's mole GLB (NPC_MODELS.mole_pet in src/creatures/data.js: game size, 0.78 m, feet on y 0, facing +z; clips Idle / Walk / Deposit),
   // built by NpcModels / Creatures like Mosby and Theus (chalk toon + ink). The procedural mole is gone. g is a group at her map scale (1 = 1 m); the GLB
-  // instance goes in once it has loaded (g.userData.inst). The spark stays our own sprite at the tether.
+  // instance goes in once it has loaded (g.userData.inst).
   const MR = () => NPC_MODELS.mole_pet;
-  function radialTex() { const gc = document.createElement('canvas'); gc.width = gc.height = 64; { const x = gc.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,244,190,1)'); gr.addColorStop(0.3, 'rgba(255,220,130,.55)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); } return new THREE.CanvasTexture(gc); }
   // the GLB instance (own bones + mixer): screenEnc for the map renderer, plain for the Mole screen's own renderer (outputEncoding sRGB)
   function inst(solo) { if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined') return null; NpcModels.make('mole_pet'); /* registers the row + starts the load */ if (!Creatures.ready('mole_pet')) return null;
     const I = solo ? Creatures.make('mole_pet') : NpcModels.spawn('mole_pet'); if (!I) return null; I.root.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = !!solo; } }); I.key = null; return I; }
@@ -21818,108 +21815,50 @@ const Mole = (() => {
   function build(solo) { const g = new THREE.Group(); g.name = 'petMole'; g.userData.solo = !!solo;
     // (as before) never drawn outside Explore when parented to a scene by mistake
     g.userData.guard = () => { if (typeof Explore !== 'undefined' && !Explore.on && g.parent && g.parent.isScene && !g.userData.solo) g.visible = false; };
-    const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: 0x9ff6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp2.visible = false; g.userData.spark = sp2;
     attach(g); return g; }
-  // ---- what it hauls: everything in the backpack that is not a tool
-  const haulIds = () => Object.keys(S.backpack || {}).filter((id) => !/^tool:|^drill:|^tether:|^stand:|^bit:/.test(id) && Craft.get('bag', id) > 0 && (!M.task || M.task.kind !== 'haul' || !M.task.ids || M.task.ids.includes(id)));
-  const haulN = () => haulIds().reduce((n, id) => n + Craft.get('bag', id), 0);
-  // ---- the tethers it can hand a load to: every wired drill's Ledge Tether line (door -> drill), plus the Ledge door hub itself
-  function routes() { if (M.routes && M.t - M.routesT < 20) return M.routes; const out = []; try { const F = Explore.ledgeFront(); out.push([[F.x, F.y]]); const D = Explore.drillState(); if (D) for (const d of D.list) if (d.port && !d.camp) { const r = (Explore.drillRouteC || Explore.drillRoute)(d); if (r && r.pts && r.pts.length > 1) out.push(r.pts); } } catch (e) {} M.routes = out; M.routesT = M.t; return out; }
-  function nearestTether(x, y) { let best = null; const T = M.task && M.task.tether && tethers().find((q) => q.key === M.task.tether); for (const pts of (T ? [T.pts] : routes())) { if (pts.length === 1) { const d = Math.hypot(pts[0][0] - x, pts[0][1] - y); if (!best || d < best.d) best = { d, x: pts[0][0], y: pts[0][1], door: true }; continue; }
-      for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)), px = ax + vx * t, py = ay + vy * t, d = Math.hypot(px - x, py - y); if (!best || d < best.d) best = { d, x: px, y: py, door: false }; } } return best; }
   // ---- walking: nav plan to a goal, then step along it
   function goTo(x, y) { const P = Explore.plan(M.pos[0], M.pos[1], x, y); M.goal = [x, y]; M.path = P && P.pts && P.pts.length ? P.pts.map((p) => [p[0], p[1]]) : [[x, y]]; M.pi = 0; return !!P; }
   function step(dt, spd) { if (!M.path || M.pi >= M.path.length) return true; let left = spd * dt; while (left > 0 && M.pi < M.path.length) { const [tx, ty] = M.path[M.pi], dx = tx - M.pos[0], dy = ty - M.pos[1], d = Math.hypot(dx, dy); if (d < 1e-3) { M.pi++; continue; } const k = Math.min(1, left / d); M.pos[0] += dx * k; M.pos[1] += dy * k; left -= d * k; M.moved += d * k; M.walk += d * k; const fa = Math.atan2(dx, dy); let df = fa - M.face; df = Math.atan2(Math.sin(df), Math.cos(df)); M.face += df * Math.min(1, dt * 10); if (k >= 1) M.pi++; else break; } if (Explore.collide) { const [cx, cy, hit] = Explore.collide(M.pos[0], M.pos[1], WS() * 0.22); if (hit) { M.pos[0] = cx; M.pos[1] = cy; const w = M.path[M.pi]; if (w && Explore.solidAt(w[0], w[1], WS() * 0.22)) M.pi++; } } /* it slides round trees and boulders too, and skips a waypoint that sits inside one */ return M.pi >= M.path.length; }
   function her() { return Explore.here(); }
   function spawnNear() { const h = her(); if (!h) return false; const b = Explore.EX.az || 0, x = h[0] - Math.cos(b) * WS() * 2.4, y = h[1] + Math.sin(b) * WS() * 2.4, k = Explore.reach ? Explore.reach(x, y) : [x, y]; M.pos = [k[0], k[1]]; M.path = null; return true; }
-  function ensure() { if (!M.g) M.g = build(); if (!M.g.parent && M3.scene) { M3.scene.add(M.g); M3.scene.add(M.g.userData.spark); } }
-  function start() { M.on = true; S.mole = Object.assign(S.mole || {}, { out: true, on: false, haul: false }); M.st = 'follow'; M.cool = 0.5; if (Explore.on) { ensure(); if (!M.pos) spawnNear(); M.g.visible = true; } bar(); if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion('mole'); if (typeof save === 'function') save(); return true; }
-  function stop() { M.on = false; M.haul = false; S.mole = Object.assign(S.mole || {}, { out: false, on: false, haul: false }); for (const id in M.carry) if (Craft.add('bag', id, M.carry[id])) delete M.carry[id]; /* full: she keeps the undelivered load; never to the vault by itself */ M.st = 'off'; M.path = null; if (M.g) { M.g.visible = false; M.g.userData.spark.visible = false; } M.pos = null; bar(); if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion(null); if (typeof save === 'function') save(); return true; }
-  // hauling is a task she gives it (Haul button), never automatic, never restored from a save; Stop hands the load back and it just follows
-  function task() { if (!M.on) start(); M.haul = true; M.cool = 0; if (typeof toast === 'function') toast('🐾 Mole: hauling your backpack to the vault'); bar(); return true; }
-  function untask() { M.haul = false; M.task = null; M.fetch = null; for (const id in M.carry) if (Craft.add('bag', id, M.carry[id])) delete M.carry[id]; if (M.st !== 'off') M.st = 'follow'; M.path = null; if (M.g) M.g.userData.spark.visible = false; bar(); return true; }
-  function deliver() { let n = 0; for (const id in M.carry) { const k = M.carry[id]; const got = Craft.add('vault', id, k); if (got) n += k; else Craft.add('bag', id, k); } M.carry = {}; S.mole.delivered = (S.mole.delivered || 0) + n; try { if (M.tether && CharView.flowLog) CharView.flowLog(M.tether.port || 'c', 'to', n); } catch (e) {} S.mole.trips = (S.mole.trips || 0) + 1; M.trips++; M.hist.push(n); if (typeof save === 'function') save(); if (n && typeof toast === 'function') toast(`🐾 Mole sent ${n} to the vault`); return n; }
-  // ---- per frame (Explore only)
-  function tick(dt) { M.t += dt; if (!M.on || !Explore.on) return; ensure(); if (!M.pos && !spawnNear()) return; const g = M.g, w = WS(), h = her(); if (!h) return; g.visible = true; M.cool -= dt; M.replan -= dt;
-    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); if (dH > w * 60 && M.st !== 'toTether' && M.st !== 'deposit') spawnNear(); // left far behind (a long run or a door): it pops up beside her
+  function ensure() { if (!M.g) M.g = build(); if (!M.g.parent && M3.scene) M3.scene.add(M.g); }
+  function start() { M.on = true; S.mole = Object.assign(S.mole || {}, { out: true }); M.st = 'follow'; M.cool = 0.5; if (Explore.on) { ensure(); if (!M.pos) spawnNear(); M.g.visible = true; } if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion('mole'); if (typeof save === 'function') save(); return true; }
+  function stop() { M.on = false; S.mole = Object.assign(S.mole || {}, { out: false }); M.st = 'off'; M.path = null; if (M.g) M.g.visible = false; M.pos = null; if (typeof Equip !== 'undefined' && Equip.applyCompanion) Equip.applyCompanion(null); if (typeof save === 'function') save(); return true; }
+  // ---- per frame (Explore only): he follows her, nothing else
+  function tick(dt) { M.t += dt; if (!M.on || !Explore.on) return; ensure(); if (!M.pos && !spawnNear()) return; const g = M.g, w = WS(), h = her(); if (!h) return; g.visible = true; M.replan -= dt;
+    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); if (dH > w * 60) spawnNear(); // left far behind (a long run or a door): he pops up beside her
     let spd = w * 3.4, moving = false;
-    if (M.st === 'follow' && M.fetch && M.cool <= 0) { const T = nearestTether(M.pos[0], M.pos[1]); if (T) { M.tether = T; goTo(T.x, T.y); M.st = 'toTether'; M.mode = 'fetch'; } else M.fetch = null; }
-    if (M.st === 'return') { spd = w * 4.2; if (Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]) < w * 2.6) { const n = handOver(); M.st = 'follow'; M.path = null; M.cool = 1; if (typeof toast === 'function') toast(n ? `🐾 Mole brought ${n} from the vault` : '🐾 Mole: nothing to bring'); } else { M.retT = (M.retT || 0) + dt; if (M.retT > 30) { spawnNear(); M.retT = 0; } /* boxed in: it pops up beside her, as when left far behind */ if (M.replan <= 0 || !M.path) { const a2 = Math.atan2(M.pos[1] - h[1], M.pos[0] - h[0]); goTo(h[0] + Math.cos(a2) * w * 1.6, h[1] + Math.sin(a2) * w * 1.6); M.replan = 0.8; } moving = !step(dt, spd); } }
-    if (M.st === 'follow') { if (M.haul && M.cool <= 0 && haulN() > 0) { for (const id of haulIds()) { const n = Craft.get('bag', id); Craft.add('bag', id, -n); M.carry[id] = (M.carry[id] || 0) + n; } const T = nearestTether(M.pos[0], M.pos[1]); if (T) { M.tether = T; goTo(T.x, T.y); M.st = 'toTether'; } }
-      else if (dH > w * 3.2) { if (M.replan <= 0 || !M.path) { const a = Math.atan2(M.pos[1] - h[1], M.pos[0] - h[0]); goTo(h[0] + Math.cos(a) * w * 2.2, h[1] + Math.sin(a) * w * 2.2); M.replan = 0.6; } spd = w * (3.4 + Math.min(9, (dH / w - 3) * 0.9)); moving = !step(dt, spd); } else { M.path = null; const fa = Math.atan2(h[0] - M.pos[0], h[1] - M.pos[1]); let df = fa - M.face; df = Math.atan2(Math.sin(df), Math.cos(df)); M.face += df * Math.min(1, dt * 4); } }
-    if (M.st === 'toTether') { spd = w * 4.2; moving = !step(dt, spd); if (!moving) { M.st = 'deposit'; M.dig = 0; } }
-    if (M.st === 'deposit') { M.dig += dt; const sp = g.userData.spark; sp.visible = M.dig > 0.35 && M.dig < 1.25; sp.position.set(M.pos[0], Explore.hAt(M.pos[0], M.pos[1]) + w * 0.35, M.pos[1]); sp.scale.setScalar(w * (0.5 + 0.5 * Math.sin(M.dig * 12) ** 2)); if (M.dig > MR().handoffS) { sp.visible = false; if (M.mode === 'fetch') { pickUp(); M.mode = null; M.st = 'return'; M.retT = 0; M.path = null; M.replan = 0; } else { deliver(); M.st = 'follow'; M.cool = 1.5; M.path = null; } } }
-    // pose (t740u): Art's clips. Walk while it moves (played at its speed: metres per cycle MR().walkStride, up to walkTsMax x), Idle at rest; at the tether
-    // Deposit once from M.dig 0 (its hop, bow and hand-off are in the clip: the hand-off frame, MR().handoffS, is where deliver() / pickUp() run above)
-    // (t741u) Art's Walk only carries it walkStride per cycle (a short waddle), far below its trot: past hop.v0 it bounds instead - hops of hop.len
+    if (dH > w * 3.2) { if (M.replan <= 0 || !M.path) { const a = Math.atan2(M.pos[1] - h[1], M.pos[0] - h[0]); goTo(h[0] + Math.cos(a) * w * 2.2, h[1] + Math.sin(a) * w * 2.2); M.replan = 0.6; } spd = w * (3.4 + Math.min(9, (dH / w - 3) * 0.9)); moving = !step(dt, spd); } else { M.path = null; const fa = Math.atan2(h[0] - M.pos[0], h[1] - M.pos[1]); let df = fa - M.face; df = Math.atan2(Math.sin(df), Math.cos(df)); M.face += df * Math.min(1, dt * 4); }
+    // pose (t740u): Art's clips. Walk while he moves (played at his speed: metres per cycle MR().walkStride, up to walkTsMax x), Idle at rest
+    // (t741u) Art's Walk only carries him walkStride per cycle (a short waddle), far below his trot: past hop.v0 he bounds instead - hops of hop.len
     // (longer once the rate reaches hop.hzMax), paws off the ground but for the hop.contact share of each, so they never skate along the ground
-    const R0 = MR(), HP = R0.hop, gy = Explore.hAt(M.pos[0], M.pos[1]), v = moving ? spd / w : 0, hk = M.st !== 'deposit' && v > HP.v0 ? 1 : 0; M.hk = (M.hk || 0) + (hk - (M.hk || 0)) * Math.min(1, dt * 10);
+    const R0 = MR(), HP = R0.hop, gy = Explore.hAt(M.pos[0], M.pos[1]), v = moving ? spd / w : 0, hk = v > HP.v0 ? 1 : 0; M.hk = (M.hk || 0) + (hk - (M.hk || 0)) * Math.min(1, dt * 10);
     let hy = 0; if (M.hk > 0.01) { const hz = Math.min(HP.hzMax, Math.max(v, HP.v0) / HP.len), L = Math.max(v, HP.v0) / hz; M.hop = ((M.hop || 0) + dt * hz) % 1; const u = M.hop / (1 - HP.contact * Math.min(1, HP.vRef / Math.max(v, 1e-3))); /* (the faster, the briefer each touch-down: the slide on it stays about the same) */ hy = u < 1 ? HP.h * Math.min(HP.hMaxK, L / HP.len) * Math.sin(Math.PI * u) * M.hk : 0; } else M.hop = 0;
     g.scale.setScalar(w); g.position.set(M.pos[0], gy + hy * w, M.pos[1]); g.rotation.set(HP.lean * M.hk, M.face, 0);
-    const I = attach(g); if (I) { if (M.st === 'deposit') { if (M.dig - dt <= 0 || I.key !== 'deposit') { NpcModels.play(I, 'deposit', { once: true, restart: true }); } if (I.act) I.act.timeScale = 1; }
-      else if (v > R0.walkMin) { NpcModels.play(I, 'walk'); if (I.act) I.act.timeScale = Math.min(R0.walkTsMax, v * I.clips[R0.clips.walk].duration / R0.walkStride); }
+    const I = attach(g); if (I) { if (v > R0.walkMin) { NpcModels.play(I, 'walk'); if (I.act) I.act.timeScale = Math.min(R0.walkTsMax, v * I.clips[R0.clips.walk].duration / R0.walkStride); }
       else { NpcModels.play(I, 'idle'); if (I.act) I.act.timeScale = 1; }
-      mix(I, dt); }
-    if (M.t - (M.barT || 0) > 0.5) { M.barT = M.t; bar(); } }
-  // ---- Explore bar button: Start / Stop the Mole
-  function bar() { const k0 = document.querySelector('#exploreBar [data-mole]'); if (k0) k0.remove(); bubbleTick(); } // the old Explore-bar Mole button is gone: tap the Mole itself (bubble -> Menu)
-  function barOld() { const b = document.getElementById('exploreBar'); if (!b) return; let k = b.querySelector('[data-mole]'); if (!k) { k = document.createElement('button'); k.dataset.mole = '1'; k.addEventListener('click', (e) => { e.stopPropagation(); M.haul ? untask() : task(); }); b.insertBefore(k, b.querySelector('[data-ex=exit]')); }
-    const lbl = M.haul ? (M.st === 'toTether' ? '🐾 Hauling… (stop)' : M.st === 'deposit' ? '🐾 Sending… (stop)' : '🐾 Stop hauling') : '🐾 Mole: haul'; if (k.textContent !== lbl) k.textContent = lbl; k.classList.toggle('sel', M.haul); k.title = M.haul ? 'Stop hauling: the Mole hands the load back and just follows you' : 'Task the Mole: it hauls your backpack to the vault via the nearest Ledge Tether until you stop it'; }
-  // ---- tasks picked on the Mole screen: Haul (chosen backpack items -> a tether -> the vault, looping) or Fetch (chosen vault items -> via a tether -> her backpack, once)
-  function pickUp() { const F = M.fetch || {}; let n = 0; for (const id in F.ids || {}) { const k = Math.min(F.ids[id], Craft.get('vault', id)); if (k > 0 && Craft.moleDraw(() => Craft.add('vault', id, -k))) /* (t598u: Mole fetch is a permitted remote vault withdrawal) */ { M.carry[id] = (M.carry[id] || 0) + k; n += k; } } M.fetch = null; if (M.task && M.task.kind === 'fetch') M.task = null; try { if (M.tether && CharView.flowLog) CharView.flowLog(M.tether.port || 'c', 'from', n); } catch (e) {} return n; }
-  function handOver() { let n = 0; for (const id in M.carry) { const k = M.carry[id], got = Craft.add('bag', id, k); if (got) { n += k; delete M.carry[id]; } } /* Backpack full: the mole keeps it for a later handover, never sends it to the vault. */ if (typeof save === 'function') save(); return n; }
-  // the tethers it can use: the Ledge door hub (main port) and every wired drill's Ledge Tether (its door port)
-  function tethers() { try { return Explore.tetherList().filter((q) => !q.camp && q.pts && q.pts.length); } catch (e) { return []; } } // every tether end on the map she can teleport to: the Ledge door, wired drills, drop tethers
-  /* does that tether move these items that way? dir 'to' = toward the Ledge (into the vault) for Haul, 'from' = out of the vault for Fetch; a strand's items list
-     (absent = everything) says what it carries. The door hub with nothing plugged in the main port takes loads straight through the door. */
-  const NM = (id) => (Craft.nm ? Craft.nm(id) : id);
-  function flowCheck(port, kind, ids) { const hs = CharView.homeState ? CharView.homeState() : null, need = kind === 'fetch' ? 'from' : 'to', P = hs && hs.ports && hs.ports[port];
-    if (!P) return port === 'c' ? { ok: true, direct: true } : { ok: false, why: 'Nothing is plugged into that door port.' }; const tw = CharView.twinOf(P), S2 = [['A', tw.a], ['B', tw.b]], dirS = S2.filter(([, s]) => s.dir === need);
-    if (!dirS.length) return { ok: false, why: `This tether isn't set to move items ${need === 'to' ? 'to the vault' : 'out of the vault'}: both strands flow ${need === 'to' ? 'out of the vault' : 'toward the vault'}.` };
-    const fits = dirS.find(([, s]) => !s.items || ids.every((id) => s.items.includes(id))); if (fits) return { ok: true, strand: fits[0] };
-    const [k, s] = dirS[0], miss = ids.filter((id) => !s.items.includes(id)); return { ok: false, why: `This tether isn't set to move ${miss.map(NM).join(', ')} ${need === 'to' ? 'to the vault' : 'out of the vault'}: strand ${k} only carries ${s.items.length ? s.items.map(NM).join(', ') : 'nothing'}.` }; }
-  function flowFix(port, kind, ids) { const hs = CharView.homeState(), need = kind === 'fetch' ? 'from' : 'to', P = hs.ports[port]; if (!P) return false; const tw = CharView.twinOf(P); let w = ['a', 'b'].find((q) => tw[q].dir === need);
-    if (w) { if (tw[w].items) tw[w].items = [...new Set(tw[w].items.concat(ids))]; } else { w = need === 'to' ? 'a' : 'b'; tw[w].dir = need; delete tw[w].items; } hs.ports[port] = tw; if (typeof save === 'function') save(); try { CharView.refreshPorts(); } catch (e) {} return true; }
-  function setTask(kind, ids, tether, amt) { if (!M.on) start(); M.task = { kind, ids: ids.slice(), tether }; if (kind === 'haul') { M.fetch = null; M.haul = true; M.cool = 0; } else { M.haul = false; const o = {}; for (const id of ids) o[id] = Math.max(1, Math.min(amt && amt[id] || 1e9, Craft.get('vault', id))); M.fetch = { ids: o }; M.cool = 0; if (M.st === 'off') M.st = 'follow'; } if (typeof save === 'function') save(); return M.task; }
-  // ---- tap the Mole in the world: a bubble over its head with Menu
+      mix(I, dt); } }
+  // ---- tap him in the world: the shared pet view opens (src/pet_view.js)
   function moleHit(sx, sy) { if (!M.g || !M.g.visible || !M.pos || typeof M3 === 'undefined' || !M3.project) return false; const w = WS(), a = M3.project(M.pos[0], M.pos[1], 0), b = M3.project(M.pos[0], M.pos[1], w * H); if (a[0] < -999) return false; const r = Math.max(30, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.75); return Math.hypot((a[0] + b[0]) / 2 - sx, (a[1] + b[1]) / 2 - sy) < r; }
-  function bubble(on) { let el = document.getElementById('moleBubble'); if (!el && on) { el = document.createElement('div'); el.id = 'moleBubble'; el.innerHTML = '<div class="mbb"><button data-mb="menu" aria-label="Mole menu">🐾 Menu</button><button class="x" data-mb="x" aria-label="Close">✕</button></div>'; (document.getElementById('cityWrap') || document.body).appendChild(el);
-      el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-mb]'); if (!b) return; bubble(false); if (b.dataset.mb === 'menu') openScreen(); }); }
-    M.bub = on ? M.t : null; if (el) el.classList.toggle('on', !!on); bubbleTick(); return !!on; }
-  function bubbleTick() { const el = document.getElementById('moleBubble'); if (!el || M.bub == null) return; if (!Explore.on || !M.g || !M.g.visible || M.t - M.bub > 8) { M.bub = null; el.classList.remove('on'); return; } const p = M3.project(M.pos[0], M.pos[1], WS() * H * 1.15); el.style.left = Math.round(Math.max(70, Math.min((el.parentNode ? el.parentNode.clientWidth : innerWidth) - 70, p[0]))) + 'px'; el.style.top = Math.round(p[1] - 6) + 'px'; }
-  // ---- the Mole screen: a turntable 3D preview (drag to turn it, like the Character screen) + the task picker
-  const SC = { kind: 'haul', ids: [], tether: null, amt: {}, msg: null, pv: null };
-  function itemsFor(kind) { return kind === 'haul' ? Object.keys(S.backpack || {}).filter((id) => Craft.get('bag', id) > 0 && !/^tool:|^drill:|^tether:|^stand:|^bit:/.test(id)) : Object.keys(Craft.ITEMS).filter((id) => Craft.get('vault', id) > 0); } // (t591u vault rule: a fetch is a remote vault take, so the Mole fetches Ledge Tether coils only, the one allowed draw)
-  function screenHTML() { const T = tethers(); if (SC.tether && !T.find((q) => q.key === SC.tether)) SC.tether = null; const L = itemsFor(SC.kind); SC.ids = SC.ids.filter((id) => L.includes(id)); const ready = SC.ids.length && SC.tether;
-    const cur = M.task ? `${M.task.kind === 'haul' ? 'Hauling' : 'Fetching'} ${M.task.ids.map(NM).join(', ') || 'everything'} via ${(T.find((q) => q.key === M.task.tether) || { name: 'a tether' }).name}` : M.on ? 'Following you' : 'Resting';
-    return `<div class="cxp moleScr" data-cxv="mole"><div class="row between"><h2>🐾 Mole</h2><span class="tag">${M.trips} trips · ${(S.mole && S.mole.delivered) || 0} sent</span></div><div class="mprev" id="molePrev"><small>Drag to turn him</small></div>
-      <div class="mst">Now: <b>${cur}</b>${M.task ? ' <button class="btn sm ghost" data-mo="stop">Stop task</button>' : ''}</div>
-      <div class="mtabs"><button class="btn ${SC.kind === 'haul' ? 'alt' : 'ghost'}" data-mo="kind" data-v="haul">🎒→🔒 Haul inventory</button><button class="btn ${SC.kind === 'fetch' ? 'alt' : 'ghost'}" data-mo="kind" data-v="fetch">🔒→🎒 Fetch from vault</button></div>
-      <div class="dim"><b>1.</b> Which tether does he run back and forth to? (any tether you can teleport to carries any item)</div><div class="mteth">${T.map((q) => `<button class="btn sm ${q.key === SC.tether ? 'alt' : 'ghost'}" data-mo="teth" data-v="${q.key}">🪢 ${q.name}</button>`).join('')}</div>
-      <div class="dim"><b>2.</b> ${SC.kind === 'haul' ? 'What he carries from your backpack to the vault' : 'What he brings you from the vault'}. Tap to choose.</div>
-      <div class="mlist">${L.length ? L.map((id) => `<div class="mit${SC.ids.includes(id) ? ' on' : ''}" data-mo="item" data-id="${id}" role="checkbox" aria-checked="${SC.ids.includes(id)}">${Craft.ICON(id)}<span>${NM(id)}<small>${Craft.get(SC.kind === 'haul' ? 'bag' : 'vault', id)} in ${SC.kind === 'haul' ? 'backpack' : 'vault'}</small></span></div>`).join('') : `<div class="dim">${SC.kind === 'haul' ? 'Your backpack has nothing he can haul.' : 'The vault is empty.'}</div>`}</div>
-      ${ready ? '' : `<div class="mst">${SC.tether ? 'Pick at least one item.' : 'Pick the tether he runs to.'}</div>`}
-      <button class="btn alt" data-mo="go" ${ready ? '' : 'disabled'} style="min-height:46px">${SC.kind === 'haul' ? '🐾 Start hauling' : '🐾 Fetch these'}</button><button class="btn ghost" data-mo="close">Close</button></div>`; }
-  function render() { const b = document.getElementById('modalBody'); if (!b || ui.modal !== 'mole') return; const pv = b.querySelector('#molePrev canvas'); b.innerHTML = screenHTML(); const slot = b.querySelector('#molePrev'); if (pv && slot) slot.insertBefore(pv, slot.firstChild); else preview(slot); }
-  function preview(slot) { if (!slot || typeof THREE === 'undefined') return; if (SC.pv) { try { SC.pv.R.dispose(); SC.pv.R.forceContextLoss(); } catch (e) {} SC.pv = null; } /* (t577u: dispose() alone kept a whole WebGL context alive per preview) */ const cv = document.createElement('canvas'); slot.insertBefore(cv, slot.firstChild); let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return; }
+  // metres from her (null when he is not out on the map)
+  function dist() { const h = M.on && Explore.on ? her() : null; return h && M.pos ? Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]) / WS() : null; }
+  // ---- the pet view's turntable 3D preview (drag to turn him, like the Character screen)
+  function preview(slot) { if (!slot || typeof THREE === 'undefined') return; if (M.pv) { try { M.pv.R.dispose(); M.pv.R.forceContextLoss(); } catch (e) {} M.pv = null; } /* (t577u: dispose() alone kept a whole WebGL context alive per preview) */ const cv = document.createElement('canvas'); slot.insertBefore(cv, slot.firstChild); let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return; }
     const w = slot.clientWidth || 320, h = slot.clientHeight || 220; R.setPixelRatio(Math.min(QUALITY.dpr, window.devicePixelRatio || 1)); R.setSize(w, h, false); R.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, w / h, 0.05, 20); cam.position.set(0, 0.62, 3.1); cam.lookAt(0, 0.46, 0);
     sc.add(new THREE.HemisphereLight(0xfff1dc, 0x5a4236, 0.75)); const L1 = new THREE.DirectionalLight(0xfff0dc, 0.9); L1.position.set(1.4, 2.4, 2.6); sc.add(L1); const L2 = new THREE.DirectionalLight(0xbfd8ff, 0.35); L2.position.set(-2, 1, -1.5); sc.add(L2);
     const g = build(true); g.scale.setScalar(1 / H); /* (the screen frames a unit-tall mole) */ g.visible = true; sc.add(g); const gr = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })); gr.rotation.x = -Math.PI / 2; sc.add(gr);
-    const P = SC.pv = { R, sc, cam, g, yaw: 0.5, vy: 0.4, drag: null }; cv.addEventListener('pointerdown', (e) => { P.drag = e.clientX; P.vy = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }); cv.addEventListener('pointermove', (e) => { if (P.drag == null) return; P.yaw += (e.clientX - P.drag) * 0.012; P.vy = (e.clientX - P.drag) * 0.4; P.drag = e.clientX; }); const up = () => { P.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    let t0 = performance.now(); const loop = (now) => { if (SC.pv !== P || !cv.isConnected) { try { R.dispose(); } catch (e) {} if (SC.pv === P) SC.pv = null; return; } const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; if (P.drag == null) { P.yaw += P.vy * dt; P.vy += (0.35 - P.vy) * Math.min(1, dt * 1.5); } g.rotation.y = P.yaw; { const I = attach(g); if (I) mix(I, dt); } R.render(sc, cam); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
-  function openScreen() { if (typeof openModal !== 'function') return false; SC.msg = null; if (M.task) { SC.kind = M.task.kind; SC.tether = M.task.tether || null; SC.ids = M.task.ids.slice(); } else SC.tether = null; /* the tether must be picked each time */ openModal(screenHTML(), 'mole'); preview(document.querySelector('#modalBody #molePrev')); return true; }
-  document.addEventListener('click', (e) => { const t = e.target.closest('[data-mo]'); if (!t || t.disabled || ui.modal !== 'mole') return; const a = t.dataset.mo;
-    if (a === 'close') return closeModal(); if (a === 'kind') { SC.kind = t.dataset.v; SC.ids = []; } else if (a === 'item') { const id = t.dataset.id; SC.ids = SC.ids.includes(id) ? SC.ids.filter((q) => q !== id) : SC.ids.concat(id); } else if (a === 'teth') SC.tether = t.dataset.v;
-    else if (a === 'stop') { untask(); M.task = null; M.fetch = null; } else if (a === 'go') { if (!SC.tether || !SC.ids.length) return; setTask(SC.kind, SC.ids, SC.tether); if (typeof toast === 'function') toast(SC.kind === 'haul' ? '🐾 Mole: hauling to the vault' : '🐾 Mole: off to fetch from the vault'); return closeModal(); } render(); });
+    const P = M.pv = { R, sc, cam, g, yaw: 0.5, vy: 0.4, drag: null }; cv.addEventListener('pointerdown', (e) => { P.drag = e.clientX; P.vy = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }); cv.addEventListener('pointermove', (e) => { if (P.drag == null) return; P.yaw += (e.clientX - P.drag) * 0.012; P.vy = (e.clientX - P.drag) * 0.4; P.drag = e.clientX; }); const up = () => { P.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    let t0 = performance.now(); const loop = (now) => { if (M.pv !== P || !cv.isConnected) { try { R.dispose(); } catch (e) {} if (M.pv === P) M.pv = null; return; } const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; if (P.drag == null) { P.yaw += P.vy * dt; P.vy += (0.35 - P.vy) * Math.min(1, dt * 1.5); } g.rotation.y = P.yaw; { const I = attach(g); if (I) mix(I, dt); } R.render(sc, cam); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  function stopPreview() { if (!M.pv) return; try { M.pv.R.dispose(); M.pv.R.forceContextLoss(); } catch (e) {} M.pv = null; }
   // hook into Explore (per-frame tick, enter/exit)
   if (typeof Explore !== 'undefined') { const t0 = Explore.tick, x0 = Explore.exit, e0 = Explore.enter;
-    Explore.tick = (dt) => { t0(dt); try { tick(dt); bubbleTick(); } catch (e) { console.error(e); } };
-    const tp0 = Explore.tap; Explore.tap = (sx, sy, ...r) => { if (Explore.on && moleHit(sx, sy)) { bubble(true); return 'mole'; } if (M.bub != null) bubble(false); return tp0(sx, sy, ...r); };
-    Explore.exit = (...a) => { const r = x0(...a); if (M.g) { M.g.visible = false; M.g.userData.spark.visible = false; } if (M.st === 'toTether' || M.st === 'deposit') { /* left mid-trip: the load still reaches the vault */ deliver(); M.st = M.on ? 'follow' : 'off'; } M.pos = null; return r; };
-    Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { M.haul = false; S.mole = Object.assign(S.mole || {}, { on: false, haul: false });
+    Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
+    const tp0 = Explore.tap; Explore.tap = (sx, sy, ...r) => { if (Explore.on && moleHit(sx, sy) && typeof PetView !== 'undefined') { PetView.open({ kind: 'mole' }); return 'mole'; } return tp0(sx, sy, ...r); };
+    Explore.exit = (...a) => { const r = x0(...a); if (M.g) M.g.visible = false; M.pos = null; return r; };
+    Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { S.mole = Object.assign(S.mole || {}, { on: false, haul: false });
       const want = (typeof Equip !== 'undefined' && Equip.companionOn) ? Equip.companionOn('mole') : S.mole.out !== false;
-      S.mole.out = !!want; if (want) { if (!M.on) { M.on = true; M.st = 'follow'; M.cool = 0.5; } } else if (M.on) stop(); bar(); } return r; }; }
-  return { M, SC, mix, tethers, flowCheck, flowFix, setTask, moleHit, bubble, openScreen, start, stop, task, untask, get haul() { return M.haul; }, tick, build, nearestTether, routes, haulN, get on() { return M.on; } };
+      S.mole.out = !!want; if (want) { if (!M.on) { M.on = true; M.st = 'follow'; M.cool = 0.5; } } else if (M.on) stop(); } return r; }; }
+  return { M, mix, start, stop, tick, build, moleHit, dist, preview, stopPreview, get on() { return M.on; } };
 })();
 /* ---------- Companions on the Explore map (Dominic 4 Dec 2026: "whatever beast or pet is equipped to my character should be following me around the map").
    Who follows (COMPANION_CFG.FOLLOW), in this order, at most FOLLOW.max, one copy of each:
@@ -21933,7 +21872,7 @@ const Mole = (() => {
    TRAIL.personalM from her (it steps aside, it has no body of her own to block: it is never a solid, never in a tap or occlusion ray). It idles and turns to her when she stops.
    She is not followed up a wall or aboard Mosby (it waits), and it pops up beside her (TELEPORT) when she jumps far in one frame (a tether, the Ledge, a door), is left farther than farM,
    or cannot get nearer for stuckS. Unequip / equip / a released beast change the roster within SYNC_S. Hidden in the Basement: BasementPets drops every beast Companion.follows(uid).
-   API: tick(dt) sync() list() ids() follows(uid) state(key) stats() teleport(key?) | CFG ---------- */
+   API: tick(dt) sync() list() ids() follows(uid) state(key) stats() teleport(key?) hit(sx, sy) | CFG ---------- */
 const COMPANION_CFG = {
   V: 1,
   FOLLOW: { petSlot: true, activeSlots: true, idleSlots: false, max: 4 },
@@ -21949,6 +21888,7 @@ const COMPANION_CFG = {
   LOAD: { fetches: 1, builds: 1 },
   CULL: { hiddenEvery: 4, padM: 0.8 },
   SYNC_S: 0.25,
+  TAP_MIN_PX: 30, // smallest tap circle (px) round a follower's projected body
   SHADOW: true,
 };
 const Companion = (() => {
@@ -22041,11 +21981,17 @@ const Companion = (() => {
   const list = () => LIST.slice();
   function teleport(key) { const h = here(), G = CharView.st && CharView.st.gnd; if (!h) return false; for (const r of Object.values(R)) if (!key || r.key === key) teleportNear(r, h, G ? G.face : 0); return true; }
   const stats = () => ({ n: Object.keys(R).length, built: Object.values(R).filter((r) => r.I).length, fetching, species: Object.keys(TPL).length, stepped: ST.stepped });
+  // tap a follower in the world: the pet view opens (src/pet_view.js). A screen-space test on its projected body, as the Mole's: the nearest one wins
+  function hit(sx, sy) { if (!have() || !Explore.on || typeof M3 === 'undefined' || !M3.project) return null; let best = null, bd = 1e9;
+    for (const r of Object.values(R)) { if (!r.I || !r.shown || r.x == null) continue; const a = M3.project(r.x, r.y, 0), b = M3.project(r.x, r.y, r.h * U()); if (a[0] < -999) continue;
+      const rad = Math.max(C.TAP_MIN_PX, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.75), d = Math.hypot((a[0] + b[0]) / 2 - sx, (a[1] + b[1]) / 2 - sy); if (d < rad && d < bd) { bd = d; best = r; } }
+    return best ? best.uid : null; }
   // hook into Explore: the per-frame tick, and leaving it
   if (typeof Explore !== 'undefined') { const t0 = Explore.tick, x0 = Explore.exit;
     Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
+    const tp0 = Explore.tap; Explore.tap = (sx, sy, ...a) => { const uid = hit(sx, sy); if (uid != null && typeof PetView !== 'undefined') { PetView.open({ kind: 'beast', uid }); return 'pet'; } return tp0(sx, sy, ...a); };
     Explore.exit = (...a) => { const r = x0(...a); park(); return r; }; }
-  return { CFG: C, tick, sync, list, ids, follows, want, state, stats, teleport, rec: (k) => R[k], get keys() { return Object.keys(R); } };
+  return { CFG: C, tick, sync, list, ids, follows, want, state, hit, stats, teleport, rec: (k) => R[k], get keys() { return Object.keys(R); } };
 })();
 /* ---------- (Dominic via Art, 1 Dec 2026: 'plan the same quantities of each creature as we did with the golems. We should be spawning creatures around the hollow
    not in it'; 'Bosses should be tiered from level 15 then 25 then 35') the wild creatures on the overworld map: WILD_SPAWNS (src/creatures/wild_spawns.js) zones,
@@ -24612,10 +24558,10 @@ const Beasts = (() => {
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();
 /* ---------- TETHER BOND LEVEL (pet_food_v2.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
-   nm (a pet's own name); S.beasts.bondAt = the last idle accrual (ms); S.beasts.bondV = the Bond data version (2 = the 100,000 XP path). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
+   nm (a pet's own name), dly { d, i, c } (today's idle / combat Bond XP, for the pet view's Daily Bond XP; the feed ledger is feed); S.beasts.bondAt = the last idle accrual (ms); S.beasts.bondV = the Bond data version (2 = the 100,000 XP path). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
    Events: window 'hd:bond' { uid, id, stars, gained, src } on every XP gain (quiet: nothing redraws on it); window 'hd:beast' { why: 'star' | 'pet' | 'name', uid, id, stars, from?, src } when stars change.
    API: stars(x) progress(x) xpOf(uid) starsOf(uid) isPet(uid) | addXp(uid, n, src) accrue(now) combat(dt, force, level) hold(on) | feed(uid, spec, n) feedToCap(uid, pool) fedToday(uid) capLeft(uid) dayKey(now)
-        itemXp(tier, rarity) rateIdle(L) rateCombat(L) activityLevel(task) pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
+        today(uid) itemXp(tier, rarity) rateIdle(L) rateCombat(L) activityLevel(task) pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
 const BeastBond = (() => {
   const C = BOND_CFG, F = C.FEED, MAX = C.STAR_AT[C.STAR_AT.length - 1], R = { hold: false, last: 0 };
   const has = () => typeof S !== 'undefined' && !!S && typeof Beasts !== 'undefined';
@@ -24666,11 +24612,12 @@ const BeastBond = (() => {
   // ---- save: clean a row's Bond fields (Beasts.migrate). Call migrate() first so a v1 row is scaled before the new max clamp.
   function clean(q) { ready(); const o = { bond: Math.max(0, Math.min(MAX, num(q.bond))) }, f = q.feed;
     if (f && typeof f === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(f.d)) && num(f.x) > 0) o.feed = { d: String(f.d), x: Math.min(F.dailyCap, num(f.x)) };
+    const y = q.dly; if (y && typeof y === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(y.d)) && (num(y.i) > 0 || num(y.c) > 0)) o.dly = { d: String(y.d), i: Math.max(0, num(y.i)), c: Math.max(0, num(y.c)) };
     if (typeof q.nm === 'string' && q.nm.trim() && o.bond >= MAX) o.nm = q.nm.trim().slice(0, C.NAME_MAX); return o; }
 
   // ---- XP in ----
   function addXp(uid, n, src) { ready(); const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
-    q.bond = before + g; const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
+    q.bond = before + g; if (src === 'idle' || src === 'combat') { const d0 = dayKey(), y = q.dly && q.dly.d === d0 ? q.dly : (q.dly = { d: d0, i: 0, c: 0 }); y[src === 'idle' ? 'i' : 'c'] += g; } /* today's uncapped sources, for the pet view */ const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
      for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
@@ -24692,8 +24639,10 @@ const BeastBond = (() => {
   const hold = (on) => { R.hold = !!on; return R.hold; }; // tests drive accrue(now) / combat(dt, true, level) by hand
 
   // ---- feeding (one cooked food item = one feed; XP by the food's level and rarity; cap after Sweet Tooth; an item is spent only when its full XP fits) ----
-  const dayKey = (now) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
+  let DAYF = null; const dayKey = (now) => { try { return (DAYF || (DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
   const fedToday = (x, now) => { ready(); const q = row(x), f = q && q.feed; return f && f.d === dayKey(now) ? Math.min(F.dailyCap, num(f.x)) : 0; };
+  // today's Bond XP by source for the pet view: feeding (capped, F.dailyCap), idle and combat (uncapped); a new day reads 0
+  const today = (x, now) => { ready(); const q = row(x), y = q && q.dly, ok = y && y.d === dayKey(now); return { feed: fedToday(q, now), idle: ok ? num(y.i) : 0, combat: ok ? num(y.c) : 0, cap: F.dailyCap }; };
   const capLeft = (x, now) => Math.max(0, F.dailyCap - fedToday(x, now));
   const sweet = () => (typeof BeastTree !== 'undefined' && BeastTree.rank ? BeastTree.rank(F.sweetNode) * F.sweetPer : 0);
   const RAR = F.order || ['common', 'rare', 'super'];
@@ -24797,7 +24746,7 @@ const BeastBond = (() => {
     const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
   if (typeof document !== 'undefined' && document.head) css();
-  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, migrate, addXp, accrue, combat, credit, hold, fighting, idleWorkers, idleJobs, feed, feedToCap, fedToday, capLeft, itemXp, baseItemXp, rateIdle, rateCombat, activityLevel, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, migrate, addXp, accrue, combat, credit, hold, fighting, idleWorkers, idleJobs, feed, feedToCap, fedToday, capLeft, today, itemXp, baseItemXp, rateIdle, rateCombat, activityLevel, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
 })();
 /* ---------- Owner-only one-shot grants. Dominic's save lives in iPhone Safari localStorage, so a grant has to be applied in-game.
    Open the game with ?owner=<code>&grant=<id> (or ?grant=<id> if the owner flag is already on the device). The code itself is never
@@ -25299,7 +25248,7 @@ const BeastBook = (() => {
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#bkSheet')) return; if (e.target.closest('#bkBook [data-bk]')) onClick(e); });
   if (typeof window !== 'undefined') window.addEventListener('hd:beast', () => { if (typeof ui !== 'undefined' && ui.tab === 'beasts') rerender_(); if (typeof Equip !== 'undefined' && Equip.render) Equip.render(); });
   if (typeof document !== 'undefined' && document.head) css(); // (the Character screen's filled beast slots use these styles too)
-  return { html, open, detail, bindSheet, picker, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
+  return { html, open, detail, bindSheet, picker, showSheet, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
 })();
 /* ---------- THREADS + BRAIDS (Dominic via Art, 3 Dec 2026: thread_equip_v1 approved; list from /workspace/mia/design/threads/thread_list_v3.md).
    Data only. Threads are the drop items (one stat each), Braids the boss-only three-attribute items; a Braid takes one socket, same as a Thread.
@@ -26072,7 +26021,7 @@ const FishFood = (() => {
   const xpPer = (tier, r) => { if (r == null && (tier === 'common' || tier === 'rare' || tier === 'super')) { r = tier; tier = 1; } if (bondMod() && BeastBond.itemXp) return BeastBond.itemXp(tier, r); return bondOf(tier, r) * (1 + C.SWEET_TOOTH.per * sweet()); };
   function room(uid, now) { if (bondMod() && BeastBond.capLeft) return BeastBond.capLeft(uid, now); const f = st(); if (!f) return 0; const e = f.fed[uid], today = dayKey(now); return Math.max(0, C.FEED_CAP_XP - (e && e.day === today ? e.xp : 0)); }
   const fedToday = (uid, now) => { if (bondMod() && BeastBond.fedToday) return BeastBond.fedToday(uid, now); return C.FEED_CAP_XP - room(uid, now); };
-  const owned = (uid) => typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
+  const owned = (uid) => (!!uid && typeof uid === 'object') /* a pet row that is not in the Beast roster (the Mole: src/pet_view.js) */ || typeof Beasts === 'undefined' || !Beasts.get || !!Beasts.get(uid);
   const bondXp = (uid) => { if (bondMod() && BeastBond.xpOf) return BeastBond.xpOf(uid); const f = st(); return f ? (Number(f.bondXp[uid]) || 0) : 0; };
   function grant(f, uid, xp, now) {
     // used only when BeastBond is not present: keep a ledger so the Bond module can take it over later. Never also called when BeastBond.feed already applied the cap.
@@ -28034,6 +27983,152 @@ const IdleCook = (() => {
 
   if (typeof IdleCombat !== 'undefined' && IdleCombat.registerMode) IdleCombat.registerMode(I.MODE, { rate: mainRate, credit, tick, stop });
   return { CFG: C, main, on, start, stop: stopIdle, rate, rateFor, mainRate, credit, queueOf, headOf, pickFire, fireName };
+})();
+/* ---------- PET / BEAST VIEW, data (Dominic 6 Dec 2026, Art's pet_view_v1: /workspace/mia/concepts/pet_view_v1, variant B of the Daily Bond XP section). Every number, word and style is here; the rules are src/pet_view.js.
+   One view for every pet and beast (the Mole is a standard 5-star beginner pet): a header with the name and the Pet / Beast label, the picture (the Mole's live 3D turntable, a beast's art), five Bond stars,
+   Bond XP, the Combat level and Combat XP, Daily Bond XP (feeding is capped per beast per day; idle and combat are uncapped), a Feed button that works only while she is next to him, and a Close button.
+   Feeding opens the food picker (cooked food in her backpack). The caps live in BOND_CFG (src/beasts/bond_data.js), not here. ---------- */
+const PET_VIEW_CFG = {
+  V: 1,
+  NEAR_M: 4,            // metres: she is "next to" a pet or beast within this (followers settle 2.2 m from her, beasts in the Basement roam the meadow)
+  REFRESH_MS: 500,      // the open view re-reads Nearby / Daily Bond XP / Bond at this rate
+  MODAL: 'petview',     // ui.modal kind
+  // the Mole: a standard beginner pet. He starts at the top of the Bond path (5 stars = a Tethered Pet) and Combat Lv 1; his row lives at S.mole.pv
+  MOLE: { id: 'mole_pet', name: 'Mole', save: 'pv', bondStars: 5, xp: 0 },
+  KEYS: { mole: 'pet:mole', beast: 'beast:' },
+  STARS: 5,
+  ART: { beast: 'assets/ui/creatures/{id}.webp' },
+  FOOD_RE: /^food:lv(\d+)_(common|rare|super)$/,
+  RARITY_CHIP: { common: 'rc', rare: 'rr', super: 'rs' }, RARITY_ORDER: ['super', 'rare', 'common'], // picker order: highest food level first, then Super, Rare, Common
+  TEXT: {
+    pet: 'Pet', beast: 'Beast', title: '🐾 {name}', hint: 'Drag to turn him', bondOf: '<b>{n}</b> / {t} Bond', bondXp: 'Bond XP', max: 'Max', capped: 'Capped',
+    combatLv: 'Combat Lv {n}', combatXp: 'Combat XP', daily: 'Daily Bond XP', today: '{n} today', feeding: 'Feeding', idle: 'Idle', combat: 'Combat', uncapped: 'Uncapped',
+    feed: '🍲 Feed', nearby: 'Nearby', notNearby: 'Not nearby', close: 'Close', pickTitle: 'Feed {name}', pickBtn: 'Feed', lvCount: 'Lv {lv} · ×{n}', bondChip: '+{n} Bond XP', starsAria: '{n} of {t} Bond stars',
+    toast: { max: 'Bond is full', cap: 'Daily feeding cap reached', far: 'Not nearby', none: 'No cooked food' },
+  },
+  CSS: `
+.petv{gap:7px!important;position:relative}
+.petv .mprev{height:128px!important}
+.petv .mprev img.art{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:104px;width:104px;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(0,0,0,.4))}
+.petv .mprev .gr{position:absolute;left:50%;top:76%;width:112px;height:26px;margin-left:-56px;border-radius:50%;background:rgba(0,0,0,.28)}
+.petv .well2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);color:#3a2a18}
+.petv .stars{display:flex;align-items:center;gap:3px}
+.petv .stars img{width:27px;height:27px;display:block;object-fit:contain}
+.petv .stars i{display:block;font-style:normal;line-height:0}.petv .stars i.e{filter:grayscale(1) brightness(.75);opacity:.32}
+.petv .rate{font:700 12px Georgia,serif;color:#5f4a33}
+.petv .rate b{font:700 17px Georgia,serif;color:#2b1a10}
+.petv .lbl{display:flex;align-items:baseline;justify-content:space-between;font:700 12.5px Georgia,serif;color:#2b1a10}
+.petv .lbl small{font:12px Georgia,serif;color:#5f4a33;font-weight:400}
+.petv .lbl .big{font:700 15px Georgia,serif}
+.petv .bar{margin:3px 0 0}
+.petv .bar.max>i{background:linear-gradient(90deg,#4fa99c,#8fd6c6);box-shadow:0 0 8px rgba(79,169,156,.7)}
+.petv .dbx{padding:8px 10px 9px;border-radius:12px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);color:#3a2a18;position:relative}
+.petv .dbx h4{margin:0 0 4px;font:700 14px Georgia,serif;color:#2b1a10;display:flex;justify-content:space-between;align-items:baseline}
+.petv .dbx h4 span{font:700 12.5px Georgia,serif}
+.petv .dr{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;margin-top:5px;font:12.5px Georgia,serif}
+.petv .dr b{font:700 12.5px Georgia,serif;display:flex;align-items:center;gap:5px}
+.petv .dr b u{display:inline-block;width:9px;height:9px;border-radius:3px;text-decoration:none}
+.petv .dr em{font:700 12.5px Georgia,serif;font-style:normal;text-align:right}
+.petv .sb{height:7px;border-radius:7px;background:rgba(80,60,30,.17);overflow:hidden}.petv .sb i{display:block;height:100%;border-radius:7px}
+.petv .fc{background:linear-gradient(90deg,#e0a84a,#ffd46b)}.petv .ic2{background:linear-gradient(90deg,#4f918d,#7cc2bb)}.petv .cc{background:linear-gradient(90deg,#b4503c,#d9806a)}
+.petv .unc{justify-self:start;font:700 10.5px Georgia,serif;padding:1px 6px;border-radius:5px;background:#eadfc4;border:1px solid #b9996a;color:#5f4a33}
+.petv .frow{display:flex;gap:8px;align-items:center}.petv .frow .btn{flex:1;min-height:46px}
+.petv .st{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:99px;font:700 12px Georgia,serif;white-space:nowrap}
+.petv .st.ok{background:#d3e8c9;border:1px solid #6fa15f;color:#25561e}.petv .st.no{background:#f2cfc4;border:1px solid #c27a64;color:#7a2a10}
+#bkSheet .chip.rc{background:#f6ecd4;border:1px solid #b9996a;color:#5f4a33}#bkSheet .chip.rr{background:#dff5f1;border:1px solid #4fa99c;color:#1e5a4e}#bkSheet .chip.rs{background:#fff1c9;border:1px solid #c9a24a;color:#6a4a10}
+#bkSheet .chip.xp{background:#e7f0da;border:1px solid #7fae6a;color:#2f5a1e}
+#bkSheet .pr .tx .l2{display:flex;align-items:center;gap:5px;margin-top:4px}
+#bkSheet .pr .cnt{font:700 12px Georgia,serif;color:#5f4a33}
+`,
+};
+/* ---------- PET / BEAST VIEW (Dominic 6 Dec 2026, Art's pet_view_v1; numbers, words and styles in src/pet_view_data.js). Tap a beast or pet, in the Basement or following her on the map: this one view opens.
+   The Mole is a standard 5-star beginner pet (his row lives at S.mole.pv; no haul / fetch). It shows the name and a Pet / Beast label, the picture, five Bond stars with Bond XP (thresholds BOND_CFG.STAR_AT),
+   the Combat level and Combat XP, Daily Bond XP (variant B: feeding capped per beast per day, idle and combat uncapped), a Feed button that works only while she is next to him ("Nearby" / "Not nearby"),
+   and the food picker (cooked food in her backpack, one tap = one item, through FishFood.feed -> BeastBond.feed, so the 10,000/day cap and Sweet Tooth stay in bond.js).
+   A ref is { kind: 'mole' } or { kind: 'beast', uid }.
+   API: open(ref) close() model(ref) near(ref) feed(ref, foodId) foods() refresh() isOpen() moleRow() setDist(fn|null) | CFG ---------- */
+const PetView = (() => {
+  const C = PET_VIEW_CFG, X = C.TEXT;
+  let cur = null, timer = null, distFn = null;
+  const has = () => typeof S !== 'undefined' && !!S && typeof BeastBond !== 'undefined' && typeof Beasts !== 'undefined';
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
+  const fmt = (n) => Math.floor(+n || 0).toLocaleString('en-US');
+  const say = (m) => { if (typeof toast === 'function') toast(m); };
+  const keyOf = (ref) => (ref.kind === 'mole' ? C.KEYS.mole : C.KEYS.beast + ref.uid);
+
+  // ---- the row behind a ref (the Mole's lives on S.mole; a beast's is its Beasts row)
+  function moleRow() { if (typeof S === 'undefined' || !S) return null; const M = C.MOLE, m = S.mole = S.mole || {}; let r = m[M.save];
+    if (!r || typeof r !== 'object') r = m[M.save] = { xp: M.xp, bond: BeastBond.CFG.STAR_AT[M.bondStars - 1] }; r.uid = 'mole'; r.id = M.id; return r; }
+  const rowOf = (ref) => (ref && ref.kind === 'mole' ? moleRow() : ref && ref.uid != null ? Beasts.get(ref.uid) : null);
+
+  // ---- is she next to him? metres from the live scene: a follower on the map (Mole.dist / Companion), a resident of the Basement meadow (BasementPets.dist)
+  function dist(ref) { if (distFn) return distFn(ref); const key = keyOf(ref); let d = null;
+    if (typeof Explore !== 'undefined' && Explore.on) d = ref.kind === 'mole' ? (typeof Mole !== 'undefined' && Mole.dist ? Mole.dist() : null) : (typeof Companion !== 'undefined' ? Companion.state(key).d : null);
+    if (d == null && typeof BasementPets !== 'undefined' && BasementPets.dist) d = BasementPets.dist(key);
+    return d; }
+  const near = (ref) => { const d = dist(ref); return d != null && d <= C.NEAR_M; };
+
+  // ---- cooked food in her backpack, highest food level first (then Super, Rare, Common)
+  function foods() { const out = []; if (!has() || typeof Craft === 'undefined') return out;
+    for (const id of Object.keys(S.backpack || {})) { const m = C.FOOD_RE.exec(id); if (!m) continue; const n = Craft.get('bag', id); if (!(n > 0)) continue; const tier = +m[1], rarity = m[2];
+      out.push({ id, tier, rarity, n, name: (typeof FishFood !== 'undefined' && FishFood.tierName(tier)) || 'Lv ' + tier, xp: BeastBond.itemXp(tier, rarity) }); }
+    return out.sort((a, b) => b.tier - a.tier || C.RARITY_ORDER.indexOf(a.rarity) - C.RARITY_ORDER.indexOf(b.rarity)); }
+
+  // ---- the view model
+  function model(ref) { const q = rowOf(ref); if (!q) return null; const B = BeastBond, xp = B.xpOf(q), pr = B.progress(xp), L = Beasts.level(q), cap = Beasts.xpToNext(q) === 0, Cb = typeof Combat !== 'undefined' ? Combat : null;
+    const lo = Cb ? Cb.xpTo(L) : 0, hi = Cb ? Cb.xpTo(L + 1) : lo + 1, d = B.today(q), n = near(ref), fl = foods();
+    return { ref, key: keyOf(ref), mole: ref.kind === 'mole', name: ref.kind === 'mole' ? C.MOLE.name : B.nameOf(q), cat: B.isPet(q) ? 'pet' : 'beast', creature: q.id, stars: pr.stars, bond: { into: pr.into, need: pr.need, max: pr.stars >= C.STARS },
+      level: L, xp: { into: cap ? 0 : Math.max(0, Math.floor(q.xp - lo)), need: Math.max(1, Math.round(hi - lo)), capped: cap }, daily: { feed: d.feed, idle: d.idle, combat: d.combat, cap: d.cap, total: d.feed + d.idle + d.combat },
+      near: n, foods: fl, canFeed: n && fl.length > 0 }; }
+
+  // ---- markup (sections are re-rendered on their own, so the Mole's 3D canvas is never torn down)
+  const stars = (m) => { const art = (k) => BeastBond.artImg(k), pet = m.stars >= C.STARS; let h = '';
+    for (let i = 0; i < C.STARS; i++) h += i < m.stars ? `<i>${art(pet ? (i === C.STARS - 1 ? 'badge' : 'pet') : 'filled')}</i>` : `<i class="e">${art('filled')}</i>`;
+    return `<div class="stars${pet ? ' pet' : ''}" role="img" aria-label="${fill(X.starsAria, { n: m.stars, t: C.STARS })}">${h}</div><span class="rate">${fill(X.bondOf, { n: m.stars, t: C.STARS })}</span>`; };
+  const bond = (m) => `<div class="lbl"><span>${X.bondXp}</span><small>${m.bond.max ? X.max : fmt(m.bond.into) + ' / ' + fmt(m.bond.need)}</small></div><div class="bar rich${m.bond.max ? ' max' : ''}"><i style="width:${m.bond.max ? 100 : Math.round(100 * m.bond.into / m.bond.need)}%"></i></div>`;
+  const combat = (m) => `<div class="lbl"><span class="big">${fill(X.combatLv, { n: m.level })}</span></div><div class="lbl" style="margin-top:4px"><span>${X.combatXp}</span><small>${m.xp.capped ? X.capped : fmt(m.xp.into) + ' / ' + fmt(m.xp.need)}</small></div><div class="bar xp"><i style="width:${m.xp.capped ? 100 : Math.round(100 * m.xp.into / m.xp.need)}%"></i></div>`;
+  function daily(m) { const D = m.daily, p = (D.feed / D.cap * 100).toFixed(1);
+    return `<div class="dbx"><h4>${X.daily}<span>${fill(X.today, { n: fmt(D.total) })}</span></h4>`
+      + `<div class="dr"><b><u class="fc"></u>${X.feeding}</b><div class="sb"><i class="fc" style="width:${Math.min(100, p)}%"></i></div><em>${fmt(D.feed)} / ${fmt(D.cap)}</em></div>`
+      + `<div class="dr"><b><u class="ic2"></u>${X.idle}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.idle)}</em></div>`
+      + `<div class="dr"><b><u class="cc"></u>${X.combat}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.combat)}</em></div></div>`; }
+  const feedRow = (m) => `<button class="btn alt" data-pv="feed" ${m.canFeed ? '' : 'disabled'}>${X.feed}</button><span class="st ${m.near ? 'ok' : 'no'}">${m.near ? X.nearby : X.notNearby}</span>`;
+  const SEC = { stars, bond, combat, daily, feed: feedRow };
+  const secHtml = (k, m) => SEC[k](m);
+  function picture(m) { const art = m.mole && typeof Mole !== 'undefined' && Mole.preview ? null : C.ART.beast.replace('{id}', m.mole ? C.MOLE.id : m.creature);
+    return art ? `<div class="mprev"><div class="gr"></div><img class="art" src="${art}" alt="" draggable="false"></div>` : `<div class="mprev" id="molePrev"><small>${X.hint}</small></div>`; }
+  function viewHtml(m) { return `<div class="cxp moleScr petv" data-cxv="pet"><div class="row between"><h2>${fill(X.title, { name: esc(m.name) })}</h2><span class="tag${m.cat === 'pet' ? ' good' : ''}" data-pv-sec="cat">${X[m.cat]}</span></div>${picture(m)}`
+    + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
+    + `<button class="btn ghost" data-pv="close">${X.close}</button></div>`; }
+  function rowsHtml(m) { const U = typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.UI : null, H = typeof CookingPanel !== 'undefined' ? CookingPanel.H : null;
+    return m.foods.map((f) => { const ic = U && H ? H.food(U, f.tier, f.rarity).replace(' class="ckFood"', '') : '🍲', xp = Number.isInteger(f.xp) ? f.xp : f.xp.toFixed(1);
+      return `<div class="pr"><span class="ic">${ic}</span><div class="tx"><b>${esc(f.name)}</b><div class="l2"><i class="chip ${C.RARITY_CHIP[f.rarity]}">${esc(FISH_FOOD.RARITY[f.rarity].short)}</i><span class="cnt" style="margin:0">${fill(X.lvCount, { lv: f.tier, n: fmt(f.n) })}</span></div><div class="l2"><i class="chip xp">${fill(X.bondChip, { n: xp })}</i></div></div><button class="pb" data-pv="eat" data-id="${f.id}">${X.pickBtn}</button></div>`; }).join(''); }
+  const pickerHtml = (m) => `<div class="cs pick" style="bottom:70px;max-height:70%"><div class="ph"><h3>${fill(X.pickTitle, { name: esc(m.name) })}</h3><button class="x" data-bk="x" aria-label="${X.close}">✕</button></div><div class="lst" data-pv-sec="rows">${rowsHtml(m)}</div></div>`;
+  const pickerOpen = () => typeof BeastBook !== 'undefined' && BeastBook.sheet === 'pvfeed';
+
+  // ---- open / refresh / close
+  function css() { if (typeof document === 'undefined' || document.getElementById('pvCss')) return; const s = document.createElement('style'); s.id = 'pvCss'; s.textContent = C.CSS; document.head.appendChild(s); }
+  const isOpen = () => !!cur && typeof ui !== 'undefined' && ui.modal === C.MODAL;
+  function open(ref) { if (!has() || typeof openModal !== 'function') return false; const m = model(ref); if (!m) return false; css(); if (typeof BeastBook !== 'undefined') BeastBook.close(); cur = ref;
+    openModal(viewHtml(m), C.MODAL); if (m.mole && typeof Mole !== 'undefined' && Mole.preview) Mole.preview(document.querySelector('#modalBody #molePrev')); else if (typeof Mole !== 'undefined' && Mole.stopPreview) Mole.stopPreview();
+    clearInterval(timer); timer = setInterval(refresh, C.REFRESH_MS); return true; }
+  function refresh() { if (!isOpen()) { if (timer) { clearInterval(timer); timer = null; } return false; } const m = model(cur), root = document.querySelector('#modalBody .petv'); if (!m || !root) return false;
+    for (const k of Object.keys(SEC)) { const el = root.querySelector(`[data-pv-sec="${k}"]`), h = secHtml(k, m); if (el && el._pv !== h) { el._pv = h; el.innerHTML = h; } }
+    const tag = root.querySelector('[data-pv-sec="cat"]'); if (tag) { tag.textContent = X[m.cat]; tag.classList.toggle('good', m.cat === 'pet'); }
+    if (pickerOpen()) { const lst = document.querySelector('#bkSheet [data-pv-sec="rows"]'), h = rowsHtml(m); if (!m.foods.length) BeastBook.close(); else if (lst && lst._pv !== h) { lst._pv = h; lst.innerHTML = h; } }
+    return true; }
+  function close() { if (typeof BeastBook !== 'undefined') BeastBook.close(); clearInterval(timer); timer = null; if (typeof Mole !== 'undefined' && Mole.stopPreview) Mole.stopPreview(); const was = isOpen(); cur = null; if (was && typeof closeModal === 'function') closeModal(); }
+
+  // ---- feeding: one cooked item per tap, only while she is next to him
+  function feed(ref, id) { const q = rowOf(ref); if (!q) return { ok: false, why: 'none' }; if (!near(ref)) { say(X.toast.far); return { ok: false, why: 'far' }; }
+    const r = typeof FishFood !== 'undefined' ? FishFood.feed(ref.kind === 'mole' ? q : q.uid, { id, n: 1 }) : { ok: false, why: 'none' };
+    if (!r.ok) say(X.toast[r.why === 'max' ? 'max' : r.why === 'cap' ? 'cap' : 'none']); else if (typeof save === 'function') save(); refresh(); return r; }
+  function openPicker() { const m = cur && model(cur); if (!m) return false; if (!m.near) { say(X.toast.far); return false; } if (!m.foods.length) { say(X.toast.none); return false; }
+    BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
+  if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
+    if (a === 'close') return close(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
+  return { CFG: C, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();
 </script>
 </body></html>

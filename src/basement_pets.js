@@ -14,7 +14,7 @@
    Once loaded it stays for the visit. Frame cost, as the Playground: a model outside the camera's view is hidden and its clips step every CULL.HIDDEN_EVERY frames (the dt adds
    up), one farther than CULL.FAR_M from the camera every CULL.FAR_EVERY frames. Sizes are clamped to SIZE (metres).
    The roster is re-read whenever it changes (capture, release, equip, unequip). BasementMap reads every resident's live position from BasementPets.pins().
-   API: BasementPets.tick(Mo, dt, gnd, cam) / pins() / list() / state(key) / stats() / want(id) / CFG. ---------- */
+   API: BasementPets.tick(Mo, dt, gnd, cam) / pins() / list() / state(key) / dist(key) / stats() / want(id) / CFG. A tap on a resident opens the pet view (PetView.open). ---------- */
 const BASEMENT_PETS = {
   V: 3,
   // companion id (a key of EQUIP_CFG.COMPANIONS) -> where and how he stands. at = metres from her arrival spot (the sky ladder's foot: +x right, +z into the meadow, the ladder at z -0.62)
@@ -93,6 +93,7 @@ const BasementPets = (() => {
       I = Creatures.make(D.creature, { screenEnc: true }); if (!I) return false; I.key = null; sc = D.scale || 1; g.name = 'basementPet_' + r.comp; r.h = (Creatures.get(D.creature) || {}).height || (typeof NPC_MODELS !== 'undefined' && NPC_MODELS[D.creature] && NPC_MODELS[D.creature].height) || 0.78; }
     else { const T = template(r.id); if (!T) return false; I = Creatures.clone(T); const h = (T.def && T.def.height) || 1, Z = C.SIZE, w = Math.max(Z.minH, Math.min(r.boss ? Z.bossMaxH : Z.maxH, h)); sc = w / h; g.name = 'basementBeast_' + r.uid; r.h = w; r.walk = !!(I.def && I.def.clips && I.clips[I.def.clips.walk]); }
     I.root.traverse((n) => { if (n.isMesh) { n.castShadow = !!C.SHADOW; n.receiveShadow = false; n.frustumCulled = false; } }); g.add(I.root); g.scale.setScalar(sc); Mo.g.add(g); if (r.kind === 'pet' && typeof NpcModels !== 'undefined') NpcModels.play(I, C.RESIDENTS[r.comp].clip || 'idle');
+    g.userData.tap = () => { if (typeof PetView !== 'undefined') PetView.open(r.kind === 'pet' ? { kind: r.comp } : { kind: 'beast', uid: r.uid }); }; /* (a tap on him in the meadow opens the pet view: Character's homeTap runs userData.tap) */
     r.g = g; r.I = I; r.scale = sc; r.h = r.kind === 'pet' ? r.h * sc : r.h; return true; }
   function drop(key) { const r = R[key]; if (!r) return; if (r.g) { if (r.g.parent) r.g.parent.remove(r.g); try { r.I.mixer.stopAllAction(); } catch (e) {} } delete R[key]; }
   function loadStep(Mo, rs, gnd, cam, dt) { const Z = C.LAZY, camD = cam ? Math.hypot(cam.position.x - gnd.x, cam.position.y, cam.position.z - gnd.z) : 7, R0 = Z.LOAD_M + Math.max(0, camD - 7), dist = (r) => Math.hypot(r.x - gnd.x, r.z - gnd.z);
@@ -136,6 +137,8 @@ const BasementPets = (() => {
     for (const el of [...L.children]) if (!seen.has(el.dataset.tag)) el.remove(); }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
   const tick0 = tick; // wrap: draw tags after the models have been posed this frame
-  function tickAll(Mo, dt, gnd, cam) { tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
-  return { CFG: C, tick: tickAll, pins, list, state, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
+  let seenG = null; // her last walker + when the meadow last ticked (dist)
+  const dist = (key) => { const r = R[key]; return r && seenG && seenG.g && typeof performance !== 'undefined' && performance.now() - seenG.t < 1500 && isFinite(seenG.g.x) ? Math.hypot(r.x - seenG.g.x, r.z - seenG.g.z) : null; }; // metres from her to a resident (null when she is not in the meadow)
+  function tickAll(Mo, dt, gnd, cam) { seenG = { g: gnd, t: typeof performance !== 'undefined' ? performance.now() : 0 }; tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
+  return { CFG: C, tick: tickAll, pins, list, state, dist, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();

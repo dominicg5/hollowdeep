@@ -168,5 +168,5 @@ const BeastBook = (() => {
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#bkSheet')) return; if (e.target.closest('#bkBook [data-bk]')) onClick(e); });
   if (typeof window !== 'undefined') window.addEventListener('hd:beast', () => { if (typeof ui !== 'undefined' && ui.tab === 'beasts') rerender_(); if (typeof Equip !== 'undefined' && Equip.render) Equip.render(); });
   if (typeof document !== 'undefined' && document.head) css(); // (the Character screen's filled beast slots use these styles too)
-  return { html, open, detail, bindSheet, picker, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
+  return { html, open, detail, bindSheet, picker, showSheet, close, prog, totals, chapterOf, get page() { return P.page; }, get sheet() { return P.sheet; } };
 })();

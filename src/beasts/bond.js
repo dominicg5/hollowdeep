@@ -1,8 +1,8 @@
 /* ---------- TETHER BOND LEVEL (pet_food_v2.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
-   nm (a pet's own name); S.beasts.bondAt = the last idle accrual (ms); S.beasts.bondV = the Bond data version (2 = the 100,000 XP path). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
+   nm (a pet's own name), dly { d, i, c } (today's idle / combat Bond XP, for the pet view's Daily Bond XP; the feed ledger is feed); S.beasts.bondAt = the last idle accrual (ms); S.beasts.bondV = the Bond data version (2 = the 100,000 XP path). Bond XP comes only from idle tasks, combat training and feeding; kills / being owned give none, and feeding gives no Combat XP.
    Events: window 'hd:bond' { uid, id, stars, gained, src } on every XP gain (quiet: nothing redraws on it); window 'hd:beast' { why: 'star' | 'pet' | 'name', uid, id, stars, from?, src } when stars change.
    API: stars(x) progress(x) xpOf(uid) starsOf(uid) isPet(uid) | addXp(uid, n, src) accrue(now) combat(dt, force, level) hold(on) | feed(uid, spec, n) feedToCap(uid, pool) fedToday(uid) capLeft(uid) dayKey(now)
-        itemXp(tier, rarity) rateIdle(L) rateCombat(L) activityLevel(task) pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
+        today(uid) itemXp(tier, rarity) rateIdle(L) rateCombat(L) activityLevel(task) pack() personal(b) rename(uid, name) nameOf(b) | starsHtml(x, opt) panelHtml(uid) | text() ---------- */
 const BeastBond = (() => {
   const C = BOND_CFG, F = C.FEED, MAX = C.STAR_AT[C.STAR_AT.length - 1], R = { hold: false, last: 0 };
   const has = () => typeof S !== 'undefined' && !!S && typeof Beasts !== 'undefined';
@@ -53,11 +53,12 @@ const BeastBond = (() => {
   // ---- save: clean a row's Bond fields (Beasts.migrate). Call migrate() first so a v1 row is scaled before the new max clamp.
   function clean(q) { ready(); const o = { bond: Math.max(0, Math.min(MAX, num(q.bond))) }, f = q.feed;
     if (f && typeof f === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(f.d)) && num(f.x) > 0) o.feed = { d: String(f.d), x: Math.min(F.dailyCap, num(f.x)) };
+    const y = q.dly; if (y && typeof y === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(y.d)) && (num(y.i) > 0 || num(y.c) > 0)) o.dly = { d: String(y.d), i: Math.max(0, num(y.i)), c: Math.max(0, num(y.c)) };
     if (typeof q.nm === 'string' && q.nm.trim() && o.bond >= MAX) o.nm = q.nm.trim().slice(0, C.NAME_MAX); return o; }
 
   // ---- XP in ----
   function addXp(uid, n, src) { ready(); const q = row(uid); n = num(n); if (!q || !(n > 0)) return 0; const before = xpOf(q), s0 = stars(before), g = Math.min(n, MAX - before); if (!(g > 0)) return 0;
-    q.bond = before + g; const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
+    q.bond = before + g; if (src === 'idle' || src === 'combat') { const d0 = dayKey(), y = q.dly && q.dly.d === d0 ? q.dly : (q.dly = { d: d0, i: 0, c: 0 }); y[src === 'idle' ? 'i' : 'c'] += g; } /* today's uncapped sources, for the pet view */ const s1 = stars(q.bond), d = { uid: q.uid, id: q.id, stars: s1, src: src || '' };
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
      for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
@@ -79,8 +80,10 @@ const BeastBond = (() => {
   const hold = (on) => { R.hold = !!on; return R.hold; }; // tests drive accrue(now) / combat(dt, true, level) by hand
 
   // ---- feeding (one cooked food item = one feed; XP by the food's level and rarity; cap after Sweet Tooth; an item is spent only when its full XP fits) ----
-  const dayKey = (now) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
+  let DAYF = null; const dayKey = (now) => { try { return (DAYF || (DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: F.tz, year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(now == null ? Date.now() : now)); } catch (e) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); } };
   const fedToday = (x, now) => { ready(); const q = row(x), f = q && q.feed; return f && f.d === dayKey(now) ? Math.min(F.dailyCap, num(f.x)) : 0; };
+  // today's Bond XP by source for the pet view: feeding (capped, F.dailyCap), idle and combat (uncapped); a new day reads 0
+  const today = (x, now) => { ready(); const q = row(x), y = q && q.dly, ok = y && y.d === dayKey(now); return { feed: fedToday(q, now), idle: ok ? num(y.i) : 0, combat: ok ? num(y.c) : 0, cap: F.dailyCap }; };
   const capLeft = (x, now) => Math.max(0, F.dailyCap - fedToday(x, now));
   const sweet = () => (typeof BeastTree !== 'undefined' && BeastTree.rank ? BeastTree.rank(F.sweetNode) * F.sweetPer : 0);
   const RAR = F.order || ['common', 'rare', 'super'];
@@ -184,5 +187,5 @@ const BeastBond = (() => {
     const flush = () => { if (R.hold || !has()) return; try { accrue(Date.now()); if (typeof save === 'function') save(); } catch (e) {} };
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else clock(); }); for (const e of ['pagehide', 'freeze']) window.addEventListener(e, flush); for (const e of ['pageshow', 'focus']) window.addEventListener(e, clock); }
   if (typeof document !== 'undefined' && document.head) css();
-  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, migrate, addXp, accrue, combat, credit, hold, fighting, idleWorkers, idleJobs, feed, feedToCap, fedToday, capLeft, itemXp, baseItemXp, rateIdle, rateCombat, activityLevel, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
+  return { CFG: C, MAX, stars, progress, xpOf, starsOf, isPet, clean, migrate, addXp, accrue, combat, credit, hold, fighting, idleWorkers, idleJobs, feed, feedToCap, fedToday, capLeft, today, itemXp, baseItemXp, rateIdle, rateCombat, activityLevel, dayKey, pack, personal, nameOf, rename, starsHtml, panelHtml, tileHtml, plateStars, artImg, text };
 })();
