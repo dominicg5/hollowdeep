@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='0fffc074';
+<script>window.HD_BUILD='a361eaec';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 0fffc074</div>
-<script src="assets/vendor/three.min.js?v=0fffc074"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build a361eaec</div>
+<script src="assets/vendor/three.min.js?v=a361eaec"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1856,12 +1856,12 @@ const TetherShelf = (() => {
   return { CFG: T, enabled, isId, item, stash: stashAll, stashMeters: stash, stashMill, restore, restoreMill, seed, total, shelf, millOn: () => !!TETHER_MILL_SHELF.ENABLED };
 })();
 /* ---------- FISHING skill: the numbers (design: hd-notes/fishing_skill/fishing_skill_design_v1.md + Art's fishing_skill_numbers_v2.md / fish_weight_grades_v2.md, Dominic 4 Dec 2026).
-   Key 'fishing', name 'Fishing'. Same XP curve as every skill (Skills.xpToReach). Fish gate by Fishing level and site only; rods never gate fish, they only set speed.
+   Key 'fishing', display name FISHING_CFG.NAME ('Fly Fishing'). Same XP curve as every skill (Skills.xpToReach). Fish gate by Fly Fishing level and site only; rods never gate fish, they only set speed.
    Size odds and the weight roll live in FISH_FOOD (src/fish_food_data.js, Art v2: level-only e(L), Colossal tail); XP by size is here (XP_SIZE).
    Logic: src/fishing.js (Fishing) and Skills.awardFish / Skills.fishXp (src/skills.js). Loaded before skills.js so the Skills tables can read it. ---------- */
 const FISHING_CFG = {
   V: 1,
-  SKILL: 'fishing', NAME: 'Fishing',
+  SKILL: 'fishing', NAME: 'Fly Fishing',
   // the skill-book icon is Art's (fishing_ui_v1 export): SKILL_ICONS.fishing = ICON (assets/ui/items/skill__fishing.png); the Skills screen row is on
   ICON: 'skill:fishing', BOOK_ROW: true,
   // one cycle on a Twig is CYCLE_S; a rod's speed divides it; only the wait shrinks (the beats keep their length); level adds no speed (no level speed bonus)
@@ -1951,8 +1951,8 @@ const FISHING_CFG = {
   // and it closes itself AUTO_S seconds after the clip is on screen if she does not tap (a tap still closes it early)
   REVEAL: { SIZE: 0.75, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
-  TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };
+FISHING_CFG.TEXT = { lvl: FISHING_CFG.NAME + ' level {n}', lock: FISHING_CFG.NAME + ' Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: FISHING_CFG.NAME + ' Lv {n} for this lure' };
 /* Mining and Smithing: one shared XP curve, no max level (Lv 300 is the practical ceiling).
    Numbers follow /workspace/mining_design/v7.py. Post-120 growth is LOCKED at 3% (Dominic, 2026-11-23: x1.5 tiers + 3% is "the perfect balance", about 3.5 years 120->300). */
 const Skills = (() => {
@@ -1966,7 +1966,7 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fishing' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing' };
   const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
@@ -3848,7 +3848,7 @@ const Craft = (() => {
     if (it.tiered && typeof Skills !== 'undefined' && Skills.multLabel) { const t = pickTier(it.grade); o.push(['Upgrade', 'T' + t + ' \u00b7 ' + Skills.multLabel(Skills.tierMult(t)) + ' mining']); }
     if (it.sword && typeof Combat !== 'undefined') { const t = it.grade === 'stick' ? 0 : swordTier(it.grade), a = Combat.fmt(Combat.swordStats(it.grade, t)), p = Combat.fmt(Combat.pairStats(it.grade, t)); // (combat design) per sword + the L + R pair
       o.push(['Sword T' + t, 'Str ' + a.str + ' \u00b7 Acc ' + a.acc + ' \u00b7 HP ' + a.hp]); o.push(['Pair (L+R)', 'Str ' + p.str + ' \u00b7 Acc ' + p.acc + ' \u00b7 HP ' + p.hp]); o.push(['Equip', 'Combat Lv ' + Combat.swordUnlock(it.grade) + (Combat.canEquip(it.grade) ? '' : ' (\ud83d\udd12 locked)')]); }
-    if (it.rod) o.push(['Needs', 'Fly Fishing Lv ' + (ROD_CFG.GRADES[it.grade].need || 1) + (ROD_CFG.ENFORCE ? '' : ' (coming soon)')]);
+    if (it.rod) o.push(['Needs', FISHING_CFG.NAME + ' Lv ' + (ROD_CFG.GRADES[it.grade].need || 1) + (ROD_CFG.ENFORCE ? '' : ' (coming soon)')]);
     if (it.kind && KIND_N[it.kind]) o.push(['Kind', KIND_N[it.kind]]);
     if (it.kind === 'tool' && EQUIP[it.tool]) o.push(['Slot', EQUIP[it.tool][2]]);
     if (it.kind === 'bit' && typeof Explore !== 'undefined' && Explore.BITS) { const b = Explore.BITS.find((q) => q.k === it.grade); if (b) { o.push(['Rate', '1/3 of your ore/h on that ore']); o.push(['Burn', b.burn + ' coal/h']); const need = Explore.bitPushNeed && Explore.bitPushNeed(it.grade); if (need) o.push(['Push strand', 'Needs ' + need.name + ' Ledge Tether (' + need.burn + ' coal/h)']); } }
@@ -4167,7 +4167,7 @@ const Equip = (() => {
     S['sword' + k] = g; S['swordT' + k] = null; eq().pick = false; save_(); notify('sword'); return true; }
   // a rod into Tool 1 (blocked while the two-handed pickaxe is equipped; a sword in Tool 1 goes back to the backpack's side)
   function equipRod(g) { if (!has() || !g || typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[g]) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
-    if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 Fly Fishing Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
+    if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 ' + FISHING_CFG.NAME + ' Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
     const off = !!(S.swordR || (rod2H() && S.swordL)); S.swordR = null; S.swordTR = null; if (rod2H()) { S.swordL = null; S.swordTL = null; } S.rod = g; S.rodH = 'R'; eq().pick = false; save_(); if (off && rod2H()) toast_(C.MSG.rodOff); notify('rod'); return true; }
   function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; S.reel = false; save_(); notify('unrod'); return true; }
   // the Reel into Tool 2: needs a rod in Tool 1 and the Reel in the backpack / vault (it stays in the backpack, like the rod)
@@ -23764,7 +23764,7 @@ const IDLE_MENU = {
     oreHr: '{n} ore/hr',  // (Dominic 4 Dec) one plain rate on the drill panel, not the old two-number 'rate → vault' tile
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
     start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
-    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: 'Fishing', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
+    states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: FISHING_CFG.NAME, dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
 #idleHud{position:absolute;right:12px;bottom:280px;z-index:7;display:none;width:64px;height:64px}#idleHud.on{display:block}
@@ -24817,7 +24817,7 @@ const BEAST_TREE = {
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
     { id: 'busy_paws', limb: 'bond', name: 'Busy Paws', max: 3, cost: 120, req: { dormant: 'Bond' }, fx: 'busy', live: 'dormant', per: 1, u: ' Bond', text: '2nd Pet Task slot opens sooner', long: 'The second Pet Task slot opens at Bond 9, then 8, then 7.' },
-    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: 'Fly Fishing' }, fx: 'belly', live: 'dormant', per: 1, u: ' HP per meal', text: '+1 HP per meal / rank', long: 'Each meal heals +1 HP more. Max +4 HP.' }
+    { id: 'full_belly', limb: 'bond', name: 'Full Belly', max: 4, cost: 50, req: { dormant: FISHING_CFG.NAME }, fx: 'belly', live: 'dormant', per: 1, u: ' HP per meal', text: '+1 HP per meal / rank', long: 'Each meal heals +1 HP more. Max +4 HP.' }
   ]
 };
 /* ---------- TETHER BEASTS SKILL BRANCH, logic (data: src/beasts/branch_data.js BEAST_TREE; spec: /workspace/mia/design/tether_beasts/skill_branch_v1_1.md).
@@ -26792,17 +26792,17 @@ const FISHING_UI = {
   XP_FLOAT_S: 1.6, XP_RISE: 26, TOAST_S: 2.6,
   PICKER_H: 478,
   TEXT: {
-    title: 'Fishing · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
+    title: FISHING_CFG.NAME + ' · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
     now: { cast: 'Casting…', wait: 'Retrieving · {s} s', bite: 'Bite!', reel: 'Reeling · {s} s', reveal: 'Catch!' },
     callBite: 'Bite!', callReel: 'Reeling in…',
     stop: 'Stop', cast: 'Cast', spot: 'Spot', stringer: 'Stringer {n}',
     toast: '{fish} · {w} lb · {grade} → Stringer', xp: '+{n} XP',
-    lures: 'Lures', lureSub: 'Lures boost rarity and favour some fish · Fishing Lv {n}', favours: 'Favours:', needs: 'Needs Fishing Lv {n}',
-    rare: 'Rare 1 in {n}', sup: 'Super 1 in {n}', close: 'Close', inUse: 'In use', use: 'Use {n}', lock: 'Fishing Lv {n}',
+    lures: 'Lures', lureSub: 'Lures boost rarity and favour some fish · ' + FISHING_CFG.NAME + ' Lv {n}', favours: 'Favours:', needs: 'Needs ' + FISHING_CFG.NAME + ' Lv {n}',
+    rare: 'Rare 1 in {n}', sup: 'Super 1 in {n}', close: 'Close', inUse: 'In use', use: 'Use {n}', lock: FISHING_CFG.NAME + ' Lv {n}',
     // Idle Menu
-    idle: 'Idle fishing', castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', spotLock: 'Fishing Lv {n} to cast there',
-    casts: '{n} casts', xpGain: '+{n} Fishing XP', rar: { common: '{n} Common', rare: '{n} Rare', super: '{n} Super Rare' }, fresh: 'New: {f}', lvUp: 'Fishing Lv {a} → {b}',
-    states: { walking: 'Walking', fishing: 'Fishing', waiting: 'Waiting', paused: 'Paused' },
+    idle: 'Idle ' + FISHING_CFG.NAME, castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', spotLock: FISHING_CFG.NAME + ' Lv {n} to cast there',
+    casts: '{n} casts', xpGain: '+{n} ' + FISHING_CFG.NAME + ' XP', rar: { common: '{n} Common', rare: '{n} Rare', super: '{n} Super Rare' }, fresh: 'New: {f}', lvUp: FISHING_CFG.NAME + ' Lv {a} → {b}',
+    states: { walking: 'Walking', fishing: FISHING_CFG.NAME, waiting: 'Waiting', paused: 'Paused' },
   },
 };
 /* ---------- FishingUI: Art's fishing UI v1.2 (/workspace/mia/concepts/fishing_ui_v1: spec.md, cast_hud_sheet_v1_1.png, lure_picker_sheet_v1_2.png; Dominic approved 4 Dec 2026).

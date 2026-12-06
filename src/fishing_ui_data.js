@@ -17,16 +17,16 @@ const FISHING_UI = {
   XP_FLOAT_S: 1.6, XP_RISE: 26, TOAST_S: 2.6,
   PICKER_H: 478,
   TEXT: {
-    title: 'Fishing · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
+    title: FISHING_CFG.NAME + ' · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
     now: { cast: 'Casting…', wait: 'Retrieving · {s} s', bite: 'Bite!', reel: 'Reeling · {s} s', reveal: 'Catch!' },
     callBite: 'Bite!', callReel: 'Reeling in…',
     stop: 'Stop', cast: 'Cast', spot: 'Spot', stringer: 'Stringer {n}',
     toast: '{fish} · {w} lb · {grade} → Stringer', xp: '+{n} XP',
-    lures: 'Lures', lureSub: 'Lures boost rarity and favour some fish · Fishing Lv {n}', favours: 'Favours:', needs: 'Needs Fishing Lv {n}',
-    rare: 'Rare 1 in {n}', sup: 'Super 1 in {n}', close: 'Close', inUse: 'In use', use: 'Use {n}', lock: 'Fishing Lv {n}',
+    lures: 'Lures', lureSub: 'Lures boost rarity and favour some fish · ' + FISHING_CFG.NAME + ' Lv {n}', favours: 'Favours:', needs: 'Needs ' + FISHING_CFG.NAME + ' Lv {n}',
+    rare: 'Rare 1 in {n}', sup: 'Super 1 in {n}', close: 'Close', inUse: 'In use', use: 'Use {n}', lock: FISHING_CFG.NAME + ' Lv {n}',
     // Idle Menu
-    idle: 'Idle fishing', castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', spotLock: 'Fishing Lv {n} to cast there',
-    casts: '{n} casts', xpGain: '+{n} Fishing XP', rar: { common: '{n} Common', rare: '{n} Rare', super: '{n} Super Rare' }, fresh: 'New: {f}', lvUp: 'Fishing Lv {a} → {b}',
-    states: { walking: 'Walking', fishing: 'Fishing', waiting: 'Waiting', paused: 'Paused' },
+    idle: 'Idle ' + FISHING_CFG.NAME, castsH: '≈ {n} casts/h', spots: 'Fishing spots', fishOf: '{a} / {b} fish', spotLock: FISHING_CFG.NAME + ' Lv {n} to cast there',
+    casts: '{n} casts', xpGain: '+{n} ' + FISHING_CFG.NAME + ' XP', rar: { common: '{n} Common', rare: '{n} Rare', super: '{n} Super Rare' }, fresh: 'New: {f}', lvUp: FISHING_CFG.NAME + ' Lv {a} → {b}',
+    states: { walking: 'Walking', fishing: FISHING_CFG.NAME, waiting: 'Waiting', paused: 'Paused' },
   },
 };

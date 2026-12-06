@@ -11,7 +11,7 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fishing' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing' };
   const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)

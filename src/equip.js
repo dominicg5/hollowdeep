@@ -92,7 +92,7 @@ const Equip = (() => {
     S['sword' + k] = g; S['swordT' + k] = null; eq().pick = false; save_(); notify('sword'); return true; }
   // a rod into Tool 1 (blocked while the two-handed pickaxe is equipped; a sword in Tool 1 goes back to the backpack's side)
   function equipRod(g) { if (!has() || !g || typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[g]) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
-    if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 Fly Fishing Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
+    if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 ' + FISHING_CFG.NAME + ' Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
     const off = !!(S.swordR || (rod2H() && S.swordL)); S.swordR = null; S.swordTR = null; if (rod2H()) { S.swordL = null; S.swordTL = null; } S.rod = g; S.rodH = 'R'; eq().pick = false; save_(); if (off && rod2H()) toast_(C.MSG.rodOff); notify('rod'); return true; }
   function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; S.reel = false; save_(); notify('unrod'); return true; }
   // the Reel into Tool 2: needs a rod in Tool 1 and the Reel in the backpack / vault (it stays in the backpack, like the rod)
