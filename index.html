@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='0fffc074';
+<script>window.HD_BUILD='c83e607d';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 0fffc074</div>
-<script src="assets/vendor/three.min.js?v=0fffc074"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c83e607d</div>
+<script src="assets/vendor/three.min.js?v=c83e607d"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23406,7 +23406,7 @@ const IdleCombat = (() => {
     setState(m, 'walking', g.id); }
 
   // ---- each map frame (after WorldGolems.tick) ----
-  function tick(dt) { const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
+  function tick(dt) { if (typeof document !== 'undefined' && document.hidden) return; /* (no motion loop while the page is hidden: the timer pays by maths) */ const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
     if (w.kills !== R.lastKills) { R.lastKills = w.kills; R.deaths = 0; R.tgt = null; R.walkT = 0; if (R.skip) R.skip.clear(); } // (visual only: a visible kill pays nothing, the timer does: accrue())
@@ -26585,11 +26585,11 @@ const Fishing = (() => {
     const xp = C.WORLD_RECORD.XP; f.wr[sp] = { at: Date.now(), xp }; Skills.awardFish({ sp, t: 0, xp }); if (typeof save === 'function') save(); fire('hd:fishrecord', { sp, xp }); return { ok: true, xp }; }
 
   // ---- ACTIVE: the beat clock while she stands at a site
-  const A = { on: false, site: null, dock: null, t: 0, phase: null, timer: null, last: 0, casts: 0, xp: 0, landed: false, spot: true };
+  const A = { on: false, site: null, dock: null, t: 0, phase: null, timer: null, last: 0, casts: 0, xp: 0, landed: false, spot: true, visual: false, paused: false };
   function startActive(site, o) { o = o || {}; const w = o.anywhere ? null : where(); site = site || (w && w.site); if (!site) { say(C.TEXT.far); return { ok: false, why: 'far' }; }
     if (!o.anywhere && (!w || w.site !== site)) { say(C.TEXT.far); return { ok: false, why: 'far' }; } const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
-    if (typeof IdleCombat !== 'undefined' && IdleCombat.main()) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both) */
-    stopActive('quiet'); Object.assign(A, { on: true, site, dock: w ? w.dock : null, t: 0, phase: null, last: Date.now(), casts: 0, xp: 0, landed: false, spot: !o.anywhere });
+    if (!o.visual && typeof IdleCombat !== 'undefined' && IdleCombat.main()) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both; an idle view (o.visual, src/idle_view.js) is the idle task's own picture: the timer pays, the view pays nothing) */
+    stopActive('quiet'); Object.assign(A, { on: true, site, dock: w ? w.dock : null, t: 0, phase: null, last: Date.now(), casts: 0, xp: 0, landed: false, spot: !o.anywhere, visual: !!o.visual, paused: false }); QV.fish = null;
     haltWalk(); A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return { ok: true, site }; }
   // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)
   function haltWalk() { try { const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G) { G.path = null; G.goal = null; }
@@ -26599,16 +26599,24 @@ const Fishing = (() => {
     try { if (typeof FishingUI !== 'undefined' && FishingUI.releaseView) FishingUI.releaseView(); } catch (e) {}
     try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('stop'); } catch (e) {}
     try { if (typeof Explore !== 'undefined' && Explore.vantage) Explore.vantage(null); } catch (e) {} }
-  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
-  function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on, vis = A.visual; A.on = false; A.visual = false; A.paused = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop', visual: vis }); return was; }
+  function step(dtIn) { if (!A.on || A.paused) return; if (A.visual && !idleMain()) return stopActive('quiet'); /* (the idle task ended: its view ends with it) */ const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
     const c = canCast(A.site); if (!c.ok) return stopActive(c.why);
     const B = beats(c.rod.speed), T = B[B.length - 1].at + B[B.length - 1].s; A.t += Math.max(0, dt);
-    while (A.on) { const reveal = B.find((b) => b.id === 'reveal').at; if (!A.landed && A.t >= reveal) { A.landed = true; const r = castOne(A.site, { mode: 'active' }); if (r) { A.casts++; A.xp += r.xp; } }
+    while (A.on) { const reveal = B.find((b) => b.id === 'reveal').at; if (!A.landed && A.t >= reveal) { A.landed = true; if (A.visual) viewReveal(); else { const r = castOne(A.site, { mode: 'active' }); if (r) { A.casts++; A.xp += r.xp; } } }
       if (A.t < T) break; A.t -= T; A.landed = false; }
     const ph = (B.filter((b) => A.t >= b.at).pop() || B[0]).id; if (ph !== A.phase) { A.phase = ph; rig(ph, B); fire('hd:fishing', { phase: ph, site: A.site, dock: A.dock, t: A.t, cycle: T }); } }
   // the rod rig (src/fish_rig.js) follows the beat clock: a cycle's cast beat starts the one cast + retrieve (the bite lands at the end of the wait beat), the later beats snap it to the hook set, the fight and the reveal
   function rig(ph, B) { if (typeof FishRig === 'undefined') return; const g = (id) => (B.find((q) => q.id === id) || { at: 0, s: 0 }); if (ph === 'cast') FishRig.begin({ biteS: g('bite').at, hookS: g('bite').s, fightS: g('reel').s, revealS: g('reveal').s }); else if (ph === 'bite' || ph === 'reel' || ph === 'reveal') FishRig.sync(ph); }
+  // ---- the idle view (src/idle_view.js): the live picture of idle fishing. Same beat clock, rig, camera and Stop as active fishing, but it pays nothing: the idle timer pays the fish (castOne mode 'idle'),
+  // and the reveal beat shows the latest fish the timer landed (QV.fish) when there is one. pauseView / resumeView: no motion loop while the page is hidden; coming back restarts the cycle (time away is the timer's maths)
+  const QV = { fish: null };
+  if (typeof window !== 'undefined') window.addEventListener('hd:fishcatch', (e) => { const d = e.detail; if (d && d.fish && d.mode === 'idle') QV.fish = d.fish; });
+  function viewReveal() { const f = QV.fish; QV.fish = null; if (f && typeof FishReveal !== 'undefined' && FishReveal.show) { try { FishReveal.show(f); } catch (e) {} } }
+  function pauseView() { if (!A.on || !A.visual || A.paused) return false; if (A.timer) clearInterval(A.timer); A.timer = null; A.paused = true; if (typeof FishRig !== 'undefined') FishRig.end(); return true; }
+  function resumeView() { if (!A.on || !A.visual || !A.paused) return false; A.paused = false; A.last = Date.now(); A.t = 0; A.phase = null; A.landed = false; QV.fish = null; A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return true; }
+  const viewOn = () => !!(A.on && A.visual);
   const active = () => (A.on ? { site: A.site, dock: A.dock, phase: A.phase, t: A.t, casts: A.casts, xp: A.xp } : null);
 
   // ---- IDLE / OFFLINE: an IdleCombat timer mode
@@ -26648,6 +26656,7 @@ const Fishing = (() => {
   const R = { walkT: 0 };
   const setState = (m, s) => { if (m.state === s) return; m.state = s; fire('hd:idle', { main: m }); };
   function tick(m, dt) { R.walkT -= dt; if (typeof Explore === 'undefined' || !Explore.on) return setState(m, 'paused'); if (!rate(m).ok) return setState(m, 'waiting');
+    if (typeof IdleView !== 'undefined' && IdleView.owns(m)) return setState(m, IdleView.walkState(m)); /* (src/idle_view.js walks her to the dock fishing spot at the edge and engages the live view) */
     const w = where(); if (w && w.site === m.kind) return setState(m, 'fishing'); const G = typeof CharView !== 'undefined' && CharView.st.gnd; if (G && G.goal) return setState(m, 'walking');
     if (R.walkT > 0) return; R.walkT = C.IDLE.REPATH_S; const h = Explore.here(), P = stand(m.kind, C.STAND_K); if (!h || !P.length) return setState(m, 'waiting');
     P.sort((a, b) => Math.hypot(a.x - h[0], a.y - h[1]) - Math.hypot(b.x - h[0], b.y - h[1])); for (const p of P) if (Explore.goTo(p.x, p.y, null, { noMark: true })) return setState(m, 'walking'); setState(m, 'waiting'); }
@@ -26655,7 +26664,7 @@ const Fishing = (() => {
   if (IC()) IC().registerMode('fishing', { rate, credit, tick, stop });
 
   return { CFG: C, ROW, LURE, level, st, rod, cycle, beats, siteOf, siteNeed, canCast, pool, tierOdds, pick, sizeMult, expectedXp, lure, setLure, lures, where, stand, dist, castOne,
-    startActive, stopActive, active, step, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
+    startActive, stopActive, active, step, pauseView, resumeView, viewOn, startIdle, stopIdle, idleMain, rate, credit, tick, skins, setRecordServer, awardWorldRecord, last: () => st().last };
 })();
 /* ---------- FISH_REVEAL_CFG: Art's approved catch reveals (fish_catch_anim_v1, v1.3 clean clips with the ghost-fin fix; Dominic approved through Art, 4 Dec 2026). Data only; src/fish_reveal.js plays them.
    Each fish has two clips under DIR/<fish>/: reveal.mp4 (intro + two loops, 4.8 s) then reveal_loop.mp4 (a seamless 2.4 s loop, frames 72-143) until tapped. 540x1120, 30 fps, H.264, no audio
@@ -27378,6 +27387,110 @@ const DockSpots = (() => {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
   return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want,
     mats: () => ({ halo: haloMat, core: coreMat }) };
+})();
+/* ---------- IDLE_VIEW_CFG (Dominic t1086u): when the game loads, she is dropped into whatever her idle task has her doing, with the camera framed like the active view of that task.
+   Data only; src/idle_view.js reads it. No text. The idle timer has already paid the time away by maths (IdleCombat); nothing missed is replayed. ---------- */
+const IDLE_VIEW_CFG = {
+  ON: true,
+  SEAT_WITHIN_S: 240,   // the load seat applies to the first map entry from the saved view within this many s of the page starting
+  CHECK_S: 0.25,        // s between the map-frame checks (fishing auto-engage)
+  RETRY_S: 2,           // s before a failed engage tries again
+  ARRIVE_M: 1.2,        // she is at a dock spot when within this many m of its stand point (then she faces the water and casts)
+  // the camera when she is seated: az = her facing + BACK (behind her) + a side offset, so the vein / the fight is in front of her; d / tilt as the follow camera's own defaults. Fishing uses the fishing vantage (DOCK_SPOTS_CFG.VANTAGE)
+  CAM: {
+    mining: { SIDE: 0.55, D: 7.6, TILT: 0.2 },
+    combat: { SIDE: 0.55, D: 9, TILT: 0.25 },
+    drill:  { SIDE: 0.55, D: 8.5, TILT: 0.2 },
+    fishing: { SIDE: 0, D: 7.6, TILT: 0.2 },
+  },
+  COMBAT_STAND_M: 7,    // seated this far (m) from the mob group's anchor, on the side she was last standing
+  DRILL_STAND_M: 4,     // seated this far (m) from a field drill
+  DEFAULT_SPOT: 'end',  // the dock fishing spot (DOCK_SPOTS_CFG id) idle fishing walks her to when none was chosen (m.spot): the main deck's far edge
+  PAUSE_HIDDEN: true,   // no motion loop while the page is hidden or closed (the live fish view pauses; the idle timer pays by maths)
+};
+/* ---------- IdleView (Dominic t1086u / t1086): THE LIVE VIEW OF HER IDLE TASK. One state function, IdleView.scene(), decides where she is, which way she faces and how the camera sits for the current idle task
+   (S.idle.main: fishing, mining, combat; or a field drill linked to the centre slot). On load (the first map entry from the saved view) she is seated there at once, after the idle timer has paid the time away by maths;
+   nothing missed is replayed. Mining / combat then run their own tick (walk-free: she is already at the vein / the mobs). Idle FISHING runs the live fish view: Fishing.startActive(site, { visual: true }) = the same beat clock,
+   FishRig cast / slow retrieve / hook set / fight / catch reveal, vantage, Stop and tap-away as active fishing, but it pays nothing (the timer pays). Walking onto the dock with idle fishing selected engages it the same way.
+   Stop / tap-away ends the VIEW only (the idle task stays on and the camera is free: Fishing.stopActive -> releaseView); it does not re-engage until she leaves the site or the task is restarted.
+   While the page is hidden / closed the live fish view pauses (no motion loop), and resumes when visible. Data: IDLE_VIEW_CFG (src/idle_view_data.js). API: scene(), seat(), engage(), latched(). ---------- */
+const IdleView = (() => {
+  const C = IDLE_VIEW_CFG, R = { state: null, first: true, t: 0, latch: null, pend: null, last: null, fail: 0 };
+  const has = () => C.ON && typeof S !== 'undefined' && !!S && typeof IdleCombat !== 'undefined' && typeof Explore !== 'undefined';
+  const WS = () => Explore.WS || 6.35;
+  const key = (m) => m.mode + ':' + m.kind + ':' + (m.since || 0);
+  const saved = () => { const c = S.mapView && S.mapView.char; return c && isFinite(c.x) ? { x: c.x, y: c.y } : null; };
+  const cam = (mode, face) => { const K = C.CAM[mode] || C.CAM.mining; return { face, az: face + Math.PI + K.SIDE, d: K.D, tilt: K.TILT }; };
+  const faceTo = (x, y, tx, ty) => Math.atan2(tx - x, ty - y);
+  // the Hollow dock spot nearest her (DOCK_SPOTS_CFG): where she stands and which way she casts
+  function dockSpot(site, dock, x, y) { const R0 = typeof DOCK_SPOTS_CFG !== 'undefined' && DOCK_SPOTS_CFG.SITES[site]; if (!R0 || !R0.dock || typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[dock]; if (!d) return null;
+    let best = null, bd = Infinity; for (const s of R0.SPOTS) { const q = FishDocks.world(d, s.stand[0], s.stand[1], 0), a = FishDocks.world(d, (s.at || s.edge)[0], (s.at || s.edge)[1], 0), dd = Math.hypot(q[0] - x, q[2] - y); if (dd < bd) { bd = dd; best = { x: q[0], y: q[2], face: faceTo(q[0], q[2], a[0], a[2]) }; } } return best; }
+
+  // a named spot (DOCK_SPOTS_CFG id) of a dock: where she stands and which way she casts
+  function spotById(site, dock, id) { const R0 = typeof DOCK_SPOTS_CFG !== 'undefined' && DOCK_SPOTS_CFG.SITES[site]; if (!R0 || !R0.dock || typeof FishDocks === 'undefined') return null; const d = (FishDocks.list() || [])[dock], s = R0.SPOTS.find((q) => q.id === id) || R0.SPOTS[0]; if (!d || !s) return null;
+    const q = FishDocks.world(d, s.stand[0], s.stand[1], 0), a = FishDocks.world(d, (s.at || s.edge)[0], (s.at || s.edge)[1], 0); return { dock, id: s.id, x: q[0], y: q[2], face: faceTo(q[0], q[2], a[0], a[2]) }; }
+  const isDock = (m) => !!m && m.mode === 'fishing' && typeof FISHING_CFG !== 'undefined' && m.kind === FISHING_CFG.DOCKS.site;
+  // the rod + reel gate: Fishing.canCast (the existing check: rod / reel / level). HOOK (fight-arms branch): when it adds a both-equipped gate, put it in Fishing.canCast, or expose Equip.fishReady() and it is honoured here too
+  const gearOk = (site) => { try { if (!Fishing.canCast(site).ok) return false; return !(typeof Equip !== 'undefined' && typeof Equip.fishReady === 'function' && !Equip.fishReady()); } catch (e) { return false; } };
+  // the spot she fishes: the one chosen (m.spot = 'dock:id', as DockSpots ids), else the default edge spot (IDLE_VIEW_CFG.DEFAULT_SPOT) of the dock she is on, or the nearest dock
+  function targetSpot(m) { const site = m.kind, h = Explore.here(); if (!h) return null; let dock = null, id = C.DEFAULT_SPOT;
+    if (m.spot && /^\d+:/.test(m.spot)) { dock = +m.spot.split(':')[0]; id = m.spot.split(':')[1]; }
+    if (dock == null) { const w = Fishing.where(); if (w && w.dock != null) dock = w.dock; else { const P = Fishing.stand(site, FISHING_CFG.STAND_K) || []; let bd = Infinity; P.forEach((p, i) => { const q = Math.hypot(p.x - h[0], p.y - h[1]); if (q < bd) { bd = q; dock = i; } }); } }
+    return dock == null ? null : spotById(site, dock, id); }
+
+  // ---- THE ONE STATE FUNCTION: the scene of the current idle task, or null (no task / no location: the default view stays)
+  const SC = {
+    fishing(m) { const site = m.kind, here = (x, y) => { const w = Fishing.where(x, y); return w && w.site === site ? w : null; };
+      if (m.view && here(m.view.x, m.view.y)) return { mode: 'fishing', site, x: m.view.x, y: m.view.y, face: m.view.face || 0 };
+      const P = Fishing.stand(site, FISHING_CFG.STAND_K) || []; if (!P.length) return null; const ref = saved() || m.anchor || { x: P[0].x, y: P[0].y };
+      P.sort((a, b) => Math.hypot(a.x - ref.x, a.y - ref.y) - Math.hypot(b.x - ref.x, b.y - ref.y)); const p = P[0], w = here(p.x, p.y);
+      const sp = w && w.dock != null ? spotById(site, w.dock, (m.spot && m.spot.split(':')[1]) || C.DEFAULT_SPOT) : null; if (sp) return { mode: 'fishing', site, x: sp.x, y: sp.y, face: sp.face }; return { mode: 'fishing', site, x: p.x, y: p.y, face: p.face || 0 }; },
+    mining(m) { const n = typeof IdleMine !== 'undefined' ? IdleMine.pickNode(m) : null; if (!n) return null; const st = Explore.oreStand(n); if (!st) return null; return { mode: 'mining', x: st[0], y: st[1], face: faceTo(st[0], st[1], n.x, n.y) }; },
+    combat(m) { const a = m.anchor; if (!a) return null; const ref = saved() || { x: a.x + 1, y: a.y }; let dx = ref.x - a.x, dy = ref.y - a.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; const k = Explore.reach(a.x + dx * C.COMBAT_STAND_M * WS(), a.y + dy * C.COMBAT_STAND_M * WS());
+      return k ? { mode: 'combat', x: k[0], y: k[1], face: faceTo(k[0], k[1], a.x, a.y) } : null; },
+  };
+  function drillScene() { const T = S.lumenCircle && S.lumenCircle.task, D = S.drills && S.drills.list, t = T && T.c; if (!t || !D || t.indexOf((typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.LINK.PREFIX) || 'drill:') !== 0) return null;
+    const d = D.find((q) => q.id === t.slice(t.indexOf(':') + 1)); if (!d || d.camp || !isFinite(d.sx)) return null; const ref = saved() || { x: d.sx + 1, y: d.sy }; let dx = ref.x - d.sx, dy = ref.y - d.sy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    const k = Explore.reach(d.sx + dx * C.DRILL_STAND_M * WS(), d.sy + dy * C.DRILL_STAND_M * WS()); return k ? { mode: 'drill', x: k[0], y: k[1], face: faceTo(k[0], k[1], d.sx, d.sy) } : null; }
+  function scene() { if (!has()) return null; try { const m = IdleCombat.main(); let sc = null; if (m) sc = SC[m.mode] ? SC[m.mode](m) : null; else sc = drillScene(); if (!sc) return null; sc.cam = cam(sc.mode, sc.face); return sc; } catch (e) { console.error(e); return null; } }
+
+  // ---- the load seat: the first map entry from the saved view is moved to the scene (the timer has paid the time away by maths first)
+  function wrapEnter() { if (typeof Explore === 'undefined' || Explore.enter._idleView) return; const e0 = Explore.enter;
+    Explore.enter = function (x, y, vw) { let a = arguments;
+      if (R.first && has() && (x == null ? !vw : !!(vw && S.mapView && vw === S.mapView.char)) && performance.now() < C.SEAT_WITHIN_S * 1000) { R.first = false;
+        try { IdleCombat.pulse(); } catch (e) {} const sc = scene(); if (sc) { R.pend = sc; a = [sc.x, sc.y, Object.assign({}, vw || {}, sc.cam)]; } }
+      else if (R.first && performance.now() >= C.SEAT_WITHIN_S * 1000) R.first = false;
+      return e0.apply(this, a); }; Explore.enter._idleView = true; }
+  wrapEnter();
+
+  // ---- idle fishing: the live view (same as active fishing, paying nothing)
+  function engage() { const m = typeof Fishing !== 'undefined' && Fishing.idleMain && Fishing.idleMain(); if (!m || Fishing.active()) return { ok: false, why: 'busy' };
+    const G = CharView.st.gnd, h = Explore.here(), w = Fishing.where(); if (!G || !h || !w || w.site !== m.kind) return { ok: false, why: 'far' };
+    const sp = w.dock != null ? dockSpot(m.kind, w.dock, h[0], h[1]) : null; if (sp) G.face = sp.face;
+    const r = Fishing.startActive(m.kind, { visual: true }); if (r && r.ok) { m.view = { x: Math.round(h[0] * 100) / 100, y: Math.round(h[1] * 100) / 100, face: +G.face.toFixed(3) }; R.pend = null; R.latch = null; } return r || { ok: false }; }
+  window.addEventListener('hd:fishing', (e) => { const d = e.detail; if (d && d.phase === 'stop' && d.visual && (d.why === 'stop' || d.why === 'away')) { const m = Fishing.idleMain(); if (m) R.latch = key(m); } });
+  function step(dt) { R.t -= dt; if (R.t > 0) return; R.t = C.CHECK_S; if (!has() || !Explore.on || document.hidden || typeof Fishing === 'undefined' || !Fishing.idleMain) return;
+    const m = Fishing.idleMain(); if (!m) { R.latch = null; return; } if (Fishing.active()) return;
+    const w = Fishing.where(); if (R.latch) { if (R.latch !== key(m) || !w || w.site !== m.kind) R.latch = null; else return; }
+    const G0 = CharView.st.gnd; if (isDock(m)) return dockStep(m, w, G0);
+    if (!w || w.site !== m.kind) return; const G = CharView.st.gnd; if (!G || G.goal || G.path || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return;
+    if (R.fail > 0) { R.fail -= C.CHECK_S; return; } const r = engage(); if (!r.ok) R.fail = C.RETRY_S; }
+  // idle fishing at a Hollow dock: she walks to the dock spot at the edge (from anywhere), then faces the water and the live view starts. Fishing.tick hands the dock case to owns / walkState; dockStep does the walking
+  function dockStep(m, w, G) { if (!G || (S.mosbyRide && S.mosbyRide.on)) return; if (!gearOk(m.kind)) { R.state = 'waiting'; return; } if (G.goal || G.path) { R.state = 'walking'; return; }
+    const t = targetSpot(m), h = Explore.here(); if (!t || !h) { R.state = 'waiting'; return; }
+    if (Math.hypot(h[0] - t.x, h[1] - t.y) <= C.ARRIVE_M * WS()) { if (R.fail > 0) { R.fail -= C.CHECK_S; return; } const r = engageAt(m, t); R.state = r.ok ? 'fishing' : 'waiting'; if (!r.ok) R.fail = C.RETRY_S; return; }
+    const P = Explore.goTo(t.x, t.y, null, { noMark: true }); R.state = P ? 'walking' : 'waiting'; }
+  function engageAt(m, t) { const G = CharView.st.gnd; if (t && G) G.face = t.face; return engage(); }
+  const owns = (m) => C.ON && isDock(m), walkState = () => R.state || 'walking';
+
+  if (typeof Explore !== 'undefined' && !Explore.tick._idleView) { const t0 = Explore.tick; Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { step(dt || 0); } catch (e) { console.error(e); } return r; }; Explore.tick._idleView = true; }
+
+  // ---- no motion loop while the page is hidden or closed; the live view resumes when it is visible again
+  const pause = () => { try { if (C.PAUSE_HIDDEN && typeof Fishing !== 'undefined') Fishing.pauseView(); } catch (e) {} }, resume = () => { try { if (typeof Fishing !== 'undefined') Fishing.resumeView(); } catch (e) {} };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else resume(); });
+  for (const e of ['pagehide', 'freeze']) window.addEventListener(e, pause); window.addEventListener('pageshow', () => { if (!document.hidden) resume(); });
+
+  return { CFG: C, scene, engage, step, owns, walkState, targetSpot, gearOk, latched: () => R.latch, get R() { return R; } };
 })();
 </script>
 </body></html>
