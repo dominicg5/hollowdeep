@@ -107,6 +107,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(o4, 'tapping a beast in the Basement opens the same view, labelled Beast ' + JSON.stringify(T4));
     const Bn = await E(() => { const d = BasementPets.dist('beast:' + U2), r = PetView.near({ kind: 'beast', uid: U2 }); return { d, r, same: r === (d != null && d <= PET_VIEW_CFG.NEAR_M) }; }); ok(Bn.d != null && Bn.same && Bn.r, 'Nearby follows her real distance (2.5 m) to that beast in the meadow ' + JSON.stringify(Bn));
     await E(() => PetView.close());
+    // ---- 6. the Mole fights: real stats in the beast stats data, under the weakest beast; he earns Combat XP from kills on the same player-level cap
+    const Mc = await E(() => { Equip.equipCompanion('mole'); const row = PetView.moleRow(), w = Beasts.stats('firedamp_tick', 1), m1 = Beasts.stats(row, 1), wL = Beasts.stats('firedamp_tick', 30), mL = Beasts.stats(row, 30), x0 = row.xp, inParty = Beasts.activeBeasts().some((q) => q.uid === 'mole'), k = Beasts.onKill({ id: 'reed_crab', xp: 40 }), gain = row.xp - x0;
+      row.xp = 1e12; Beasts.onKill({ id: 'reed_crab', xp: 40 }); const lv = Beasts.level(row), her = Combat.level ? Combat.level() : null; Beasts.unequipActive(0); const base = BEAST_PETS.mole_pet; return { inParty, gain, m1, w, mL, wL, lv, her, capped: Beasts.xpToNext(row) === 0, inBook: Beasts.ids.includes('mole_pet'), sum: base.base.concat(base.growth).every((v) => v > 0) }; });
+    const lt = (a, b) => a.hp <= b.hp && a.str <= b.str && a.acc <= b.acc && a.def <= b.def + 1 && a.hp + a.str + a.def + a.acc < b.hp + b.str + b.def + b.acc;
+    ok(Mc.inParty && Mc.gain > 0 && lt(Mc.m1, Mc.w) && lt(Mc.mL, Mc.wL) && Mc.m1.hp > 0 && Mc.m1.str > 0 && Mc.m1.def > 0 && Mc.m1.acc > 0 && Mc.sum && !Mc.inBook && Mc.capped && Mc.lv <= 60, 'the Mole fights below the weakest beast, earns Combat XP from kills, and stops at her level ' + JSON.stringify(Mc));
     ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs.slice(0, 3)));
   } catch (e) { console.error(e); fails++; } finally { await b.close(); }
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);

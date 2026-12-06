@@ -68,3 +68,9 @@ const BEAST_STATS = {
   lodestone_horse: { name: 'Lodestone Horse', role: 'allrounder', bloom: 'mid', boss: false, base: [32, 3, 5, 25], growth: [1.792, 0.325, 0.335, 0.385] },
 };
 // <<< BEAST_STATS
+// Starter pets that fight beside her (same row shape as above, stat(L) = base + growth x (L - 1)). Not in the generated block and not a species: no capture, no Beast book entry.
+// The Mole is the weakest fighter in the game: his base HP / Str / Acc and every growth sit under the weakest beast (Firedamp Tick: [16, 3, 0, 25], growth [1.096, 0.455, 0.068, 0.603]).
+// `companion` = the S.eq.companion id that puts him in the open slot (Beast 1).
+const BEAST_PETS = {
+  mole_pet: { name: 'Mole', role: 'allrounder', bloom: 'early', boss: false, companion: 'mole', base: [14, 2, 1, 18], growth: [0.95, 0.2, 0.05, 0.4] },
+};

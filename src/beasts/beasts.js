@@ -13,7 +13,7 @@
      party(mode) activeBeasts() idleBeasts() activeUid(i) openIdleSlots() mode()                     who fights now
      awake(uid) passOut(uid) wake(uid) addXp(uid, n)                                                  awake = not passed out (phase 4 sets it); XP respects the level cap ---------- */
 const Beasts = (() => {
-  const C = BEAST_CFG, T = BEAST_STATS;
+  const C = BEAST_CFG, T = BEAST_STATS, P = BEAST_PETS;
   let rng = Math.random;
   const has = () => typeof S !== 'undefined' && !!S;
   const CB = () => (typeof Combat !== 'undefined' ? Combat : null);
@@ -57,7 +57,7 @@ const Beasts = (() => {
   // stat(L) = base + growth x (L - 1), rounded; atkS is the fixed 3 s swing
   // + the Fang nodes (BeastTree.statBonus: Hearty / Claws / Hide / Aim / Pack / Alpha, +40% cap per stat), applied once to the formula stat; { raw: true } = the formula alone.
   // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
-  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
+  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id] || P[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
     // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
     const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
@@ -78,7 +78,9 @@ const Beasts = (() => {
   function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; bondFlush(); unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
   function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; bondFlush(); delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
   const activeUid = (i) => (i >= 0 && i < activeOpen() ? st().active[i] || null : null);
-  const activeBeasts = () => st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean);
+  // a pet in the open slot (the Mole, S.eq.companion) fights and earns XP like a beast: his row comes from PetView, first in the list
+  const petRows = () => { const o = []; if (!has() || typeof PetView === 'undefined' || typeof S === 'undefined' || !S || !S.eq) return o; for (const id of Object.keys(P)) if (S.eq.companion === P[id].companion) { const r = PetView.petRow(id); if (r) o.push(r); } return o; };
+  const activeBeasts = () => petRows().concat(st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean));
   const idleBeasts = () => { const b = st(); return openIdleSlots().map((k) => (b.idle[k] == null ? null : get(b.idle[k]))).filter(Boolean); };
   const mode = () => (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main() ? 'idle' : 'active');
   const party = (m) => ((m || mode()) === 'idle' ? idleBeasts() : activeBeasts());
@@ -136,6 +138,6 @@ const Beasts = (() => {
     for (const q of b.owned) { const w = where(q.uid), s = stats(q); L.push(`#${q.uid} ${name(q.id)} Lv ${s.level} (${q.xp} xp) ${s.hp}/${s.str}/${s.def}/${s.acc}${w ? ' [' + w.mode + ' ' + w.slot + ']' : ''}${down.has(q.uid) ? ' (passed out)' : ''}`); }
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
-  return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
+  return { CFG: C, STATS: T, PETS: P, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();

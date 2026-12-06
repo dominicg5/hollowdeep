@@ -85,5 +85,6 @@ const PetView = (() => {
     BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
     if (a === 'close') return close(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
-  return { CFG: C, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
+  const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
+  return { CFG: C, petRow, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();

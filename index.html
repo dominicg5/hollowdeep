@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='4f2a808b';
+<script>window.HD_BUILD='c59bf8c1';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 4f2a808b</div>
-<script src="assets/vendor/three.min.js?v=4f2a808b"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build c59bf8c1</div>
+<script src="assets/vendor/three.min.js?v=c59bf8c1"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -24357,6 +24357,12 @@ const BEAST_STATS = {
   lodestone_horse: { name: 'Lodestone Horse', role: 'allrounder', bloom: 'mid', boss: false, base: [32, 3, 5, 25], growth: [1.792, 0.325, 0.335, 0.385] },
 };
 // <<< BEAST_STATS
+// Starter pets that fight beside her (same row shape as above, stat(L) = base + growth x (L - 1)). Not in the generated block and not a species: no capture, no Beast book entry.
+// The Mole is the weakest fighter in the game: his base HP / Str / Acc and every growth sit under the weakest beast (Firedamp Tick: [16, 3, 0, 25], growth [1.096, 0.455, 0.068, 0.603]).
+// `companion` = the S.eq.companion id that puts him in the open slot (Beast 1).
+const BEAST_PETS = {
+  mole_pet: { name: 'Mole', role: 'allrounder', bloom: 'early', boss: false, companion: 'mole', base: [14, 2, 1, 18], growth: [0.95, 0.2, 0.05, 0.4] },
+};
 /* ---------- TETHER BOND LEVEL, data (Dominic via Art, 4 Dec 2026: pet_food_v2.md). Every Bond number is here; the rules live in src/beasts/bond.js.
    Five Bond stars per owned copy (S.beasts.owned[].bond = Bond XP, 0 .. MAX). Five filled stars = a Tethered Pet. Sources: idle tasks and combat training
    (XP/h from the activity's level, both uncapped) and feeding cooked food items (capped per beast per day, America/Chicago). A beast's own stars boost
@@ -24431,7 +24437,7 @@ const BOND_CFG = {
      party(mode) activeBeasts() idleBeasts() activeUid(i) openIdleSlots() mode()                     who fights now
      awake(uid) passOut(uid) wake(uid) addXp(uid, n)                                                  awake = not passed out (phase 4 sets it); XP respects the level cap ---------- */
 const Beasts = (() => {
-  const C = BEAST_CFG, T = BEAST_STATS;
+  const C = BEAST_CFG, T = BEAST_STATS, P = BEAST_PETS;
   let rng = Math.random;
   const has = () => typeof S !== 'undefined' && !!S;
   const CB = () => (typeof Combat !== 'undefined' ? Combat : null);
@@ -24475,7 +24481,7 @@ const Beasts = (() => {
   // stat(L) = base + growth x (L - 1), rounded; atkS is the fixed 3 s swing
   // + the Fang nodes (BeastTree.statBonus: Hearty / Claws / Hide / Aim / Pack / Alpha, +40% cap per stat), applied once to the formula stat; { raw: true } = the formula alone.
   // Pack / Alpha need the beast itself (its active slot and the awake equipped others); a species id gets the plain node bonuses. Beasts do not fight yet (phase 4), so only the book reads these.
-  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
+  function stats(x, L, opt) { const b = typeof x === 'string' ? null : B(x), id = typeof x === 'string' ? x : b && b.id, d = T[id] || P[id]; if (!d) return null; if (L == null) L = b ? level(b) : 1; L = Math.max(1, Math.min(lvMax(), Math.floor(L)));
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
     // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
     const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
@@ -24496,7 +24502,9 @@ const Beasts = (() => {
   function assignIdle(uid, slot) { const b = st(); if (!get(uid) || !idleIds().includes(slot) || !idleOpen(slot)) return false; bondFlush(); unassign(uid); b.idle[slot] = uid; save_(); fire('assign', { uid, mode: 'idle', slot }); return true; }
   function unassignIdle(slot) { const b = st(), u = b.idle[slot]; if (u == null) return false; bondFlush(); delete b.idle[slot]; save_(); fire('assign', { uid: u, mode: null }); return true; }
   const activeUid = (i) => (i >= 0 && i < activeOpen() ? st().active[i] || null : null);
-  const activeBeasts = () => st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean);
+  // a pet in the open slot (the Mole, S.eq.companion) fights and earns XP like a beast: his row comes from PetView, first in the list
+  const petRows = () => { const o = []; if (!has() || typeof PetView === 'undefined' || typeof S === 'undefined' || !S || !S.eq) return o; for (const id of Object.keys(P)) if (S.eq.companion === P[id].companion) { const r = PetView.petRow(id); if (r) o.push(r); } return o; };
+  const activeBeasts = () => petRows().concat(st().active.slice(0, activeOpen()).map((u) => (u == null ? null : get(u))).filter(Boolean));
   const idleBeasts = () => { const b = st(); return openIdleSlots().map((k) => (b.idle[k] == null ? null : get(b.idle[k]))).filter(Boolean); };
   const mode = () => (typeof IdleCombat !== 'undefined' && IdleCombat.main && IdleCombat.main() ? 'idle' : 'active');
   const party = (m) => ((m || mode()) === 'idle' ? idleBeasts() : activeBeasts());
@@ -24554,7 +24562,7 @@ const Beasts = (() => {
     for (const q of b.owned) { const w = where(q.uid), s = stats(q); L.push(`#${q.uid} ${name(q.id)} Lv ${s.level} (${q.xp} xp) ${s.hp}/${s.str}/${s.def}/${s.acc}${w ? ' [' + w.mode + ' ' + w.slot + ']' : ''}${down.has(q.uid) ? ' (passed out)' : ''}`); }
     L.push('pity: ' + (Object.keys(b.meter).filter((k) => b.meter[k] > 0).map((k) => `${k} ${Math.round(100 * b.meter[k] / TOTAL)}%`).join(', ') || 'none')); return L.join('\n'); }
   const setRng = (f) => { rng = typeof f === 'function' ? f : Math.random; };
-  return { CFG: C, STATS: T, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
+  return { CFG: C, STATS: T, PETS: P, ids: Object.keys(T), migrate, st, owned, get, count, name, info, stats, level, xpToNext, addXp, where, unassign, equipActive, unequipActive, assignIdle, unassignIdle, activeUid, activeBeasts, idleBeasts, openIdleSlots,
     mode, party, awake, passOut, wake, meter, chance, run: runOf, onKill, rollBulk, settle, add, release, spare, bind, knots, addKnots, spendKnots, see, seen: seenAt, kills, caught, status, seeR, text, setRng, dev: { grant: (id) => add(id, { source: 'dev' }) } };
 })();
 /* ---------- TETHER BOND LEVEL (pet_food_v2.md): the rules. Numbers: BOND_CFG (src/beasts/bond_data.js). State on the beast row: bond (Bond XP, a number 0..MAX), feed { d: 'YYYY-MM-DD', x: XP fed that day },
@@ -28128,7 +28136,8 @@ const PetView = (() => {
     BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
     if (a === 'close') return close(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
-  return { CFG: C, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
+  const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
+  return { CFG: C, petRow, open, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();
 </script>
 </body></html>
