@@ -16,7 +16,7 @@ const DOCKS_CFG = {
   COUNT: 3, START_DEG: 32,    // dock k stands at START_DEG + k * 360 / COUNT degrees round the Hollow: 120 deg apart; 32 / 152 / 272 clear of every house, the Lumen Tree's trunk and every one of its roots
   KEEP: { TREE_MIN_U: 1400, ROOT_MIN_U: 300, HOME_MIN_U: 260 }, // the closest a dock may come to the Heartwood's trunk and to a house (map units); test/docks.js checks both
   BUILD_R: 4200, SHOW_R: 6500, // map units: built when the camera is nearer than BUILD_R to a dock, hidden past SHOW_R
-  NAV_PAD: 0.3, TAP_PAD: 0.35, // TAP_PAD m: a tap this close outside a plank's edge still counts as on it (FishDocks.ray)
+  NAV_PAD: 0.3, TAP_PAD: 0.35, TAP_PAD_WALK: 1.4, SNAP_M: 14, // TAP_PAD m: depth-test / tight hits; TAP_PAD_WALK: generous tap picking (Dominic t1067u); SNAP_M: clamp a near-miss / void tap onto the nearest walkable plank
             // m: the walk grid keeps this far in from a deck's edge (a strip must stay >= 3.6 m wide so the 2.5 m cells join 4-connected at any angle)
   DECK_T: 0.3, BANK_LIFT: 0.3, // plank thickness (m); the walkway sits this far (m) above the highest ground under its bank end
   POST_BOTTOM_Y: 845,         // world height the posts end at (inside the cloud sea: CreviceMist sea top ~ 834)
@@ -77,7 +77,14 @@ const FishDocks = (() => {
   // ---- taps: the nearest walkable plank a camera ray meets (Dominic 4 Dec: "I can't seem to tap on the dock to walk on it" - M3.unproject marched the ray against the terrain only,
   //      so a tap on a deck over the drop fell straight through to the cloud / crevice floor far below and she walked somewhere else). Only docks that are built and shown catch taps.
   //      Analytic: each deck is a level plane and each stair a sloped plane in the dock's local frame; TAP_PAD (m) forgives taps just past a plank's edge. Returns { t, x, z, y, dock, part } or null.
-  function ray(ox, oy, oz, dx, dy, dz, tMax) { if (!C.ON || !D) return null; let best = null; const pad = C.TAP_PAD || 0;
+  // nearest walkable point on a plank within maxD world units of (x, y), or null. A tap just past an edge or into the pad strip is pulled onto the walk grid (NAV_PAD inside the part) so goTo does not snap to the ground under the lip.
+  function snapWalk(x, y, maxD) { if (!C.ON || !ensure()) return null; maxD = maxD != null ? maxD : (C.SNAP_M || 14) * WS; let best = null, bestD = maxD;
+    for (const d of D) { if (Math.abs(x - d.cx) > d.reach + maxD || Math.abs(y - d.cy) > d.reach + maxD) continue; const [u, v] = local(d, x, y);
+      if (innerH(u, v, C.NAV_PAD) != null) return [x, y];
+      for (const P of C.PARTS) { const pad = C.NAV_PAD + 0.2, uc = Math.max(P.u[0] + pad, Math.min(P.u[1] - pad, u)), vc = Math.max(P.v[0] + pad, Math.min(P.v[1] - pad, v));
+        if (innerH(uc, vc, C.NAV_PAD) == null) continue; const [wx, , wz] = world(d, uc, vc, 0), dd = Math.hypot(wx - x, wz - y); if (dd < bestD) { bestD = dd; best = [wx, wz]; } } }
+    return best; }
+    function ray(ox, oy, oz, dx, dy, dz, tMax, pad) { if (!C.ON || !D) return null; let best = null; pad = pad != null ? pad : (C.TAP_PAD || 0);
     for (const d of D) { if (!d.g || !d.g.visible) continue; const [u0, v0] = local(d, ox, oz), y0 = (oy - d.h0) / WS, du = (dx * d.Ux + dz * d.Uy) / WS, dv = (dx * d.Vx + dz * d.Vy) / WS, dyl = dy / WS;
       for (const P of C.PARTS) { let t; if (P.kind === 'deck') { if (dyl >= 0) continue; t = (P.h[0] - y0) / dyl; } else { const s0 = P.axis === 'v' ? v0 : u0, ds = P.axis === 'v' ? dv : du, a0 = P.axis === 'v' ? P.v[0] : P.u[0], a1 = P.axis === 'v' ? P.v[1] : P.u[1], b = (P.h[1] - P.h[0]) / (a1 - a0), den = dyl - b * ds; if (Math.abs(den) < 1e-9) continue; t = (P.h[0] + b * (s0 - a0) - y0) / den; }
         if (!(t > 0) || (tMax != null && t > tMax) || (best && t >= best.t)) continue; const u = u0 + du * t, v = v0 + dv * t; if (u < P.u[0] - pad || u > P.u[1] + pad || v < P.v[0] - pad || v > P.v[1] + pad) continue;
@@ -190,5 +197,5 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
