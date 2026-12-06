@@ -1,7 +1,7 @@
 /* ---------- Mole pet (Mia's mole_turnaround / mole_details / pet_mole): a chubby dark-furred mole with a pink star nose, closed happy eyes, rosy cheeks,
    pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore it trots after her; whenever her
    backpack holds ore, ingots or gems it fills its satchel, waddles to the nearest Ledge Tether (any wired drill line, or the Ledge door hub where every
-   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's Pet slot (Equip.companion / Mole.start / Mole.stop). ---------- */
+   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's merged open slot (Equip.companion / Mole.start / Mole.stop). ---------- */
 const Mole = (() => {
   const M = { on: false, haul: false, g: null, st: 'off', pos: null, face: 0, path: null, pi: 0, carry: {}, trips: 0, moved: 0, t: 0, cool: 0, replan: 0, goal: null, dig: 0, walk: 0, routes: null, routesT: 0, hist: [] };
   const WS = () => Explore.WS, H = NPC_MODELS.mole_pet.nativeH; // standing height in metres (her knee-to-hip: a pet she looks down at): Art's model's

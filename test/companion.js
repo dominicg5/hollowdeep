@@ -51,13 +51,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(J.at && J.d < 5, 'after the Explore re-entry it stands beside her at once (' + (J.d || 0).toFixed(1) + ' m)');
     const J2 = await E((k) => { const G = CharView.st.gnd, W = Explore.WS; G.x += 160; G.z += 40; Explore.tick(1 / 30); const s = Companion.state(k); return { d: s.d }; }, k0);
     ok(J2.d < 5, 'she jumps 160 m in one frame: it pops up beside her (' + J2.d.toFixed(1) + ' m)');
-    // 5. Beast slots too, live; the same beast in two places is one follower
-    const L5 = await E((U) => { const r = Beasts.equipActive(U[1], 0); Companion.sync(); return { r: !!(r && r.ok !== false), ids: Companion.ids(), active0: Beasts.activeUid(0) }; }, U);
-    ok(L5.ids.length === 2 && L5.ids.includes(U[0]) && L5.ids.includes(U[1]), 'a Beast slot beast joins the Pet slot beast ' + JSON.stringify(L5));
+    // 5. two open slots at Combat Lv 100: both equipped beasts follow and keep apart; unequipping one leaves one; the merged slot is one seat (a Pet-slot beast and Beast slot 1 are the same follower)
+    const L5 = await E((U) => { Combat.setLevel(100); const r = Beasts.equipActive(U[1], 1); Companion.sync(); return { r: !!r, ids: Companion.ids(), lv: Combat.level(), open: Combat.beastSlots(), a: [Beasts.activeUid(0), Beasts.activeUid(1)] }; }, U);
+    ok(L5.open === 2 && L5.ids.length === 2 && L5.ids.includes(U[0]) && L5.ids.includes(U[1]), 'at Combat Lv 100 a second Beast slot beast joins the merged-slot beast ' + JSON.stringify(L5));
     ok(await until(`() => { const s = Companion.state('beast:${U[1]}'); return s.built && s.visible; }`, 300), 'the second follower is built too');
-    const T5 = await E(() => { Beasts.equipActive(__u[0], 0); Companion.sync(); const ids = Companion.ids(); Beasts.equipActive(__u[1], 0); Companion.sync(); return ids; }); ok(T5.length === 1 && T5[0] === U[0], 'the same beast in the Pet slot and the Beast slot follows once ' + JSON.stringify(T5));
-    const SEP = await E(() => { for (let i = 0; i < 90; i++) Explore.tick(1 / 30); const a = Companion.state('beast:' + __u[0]), c = Companion.state('beast:' + __u[1]); return { sep: Math.hypot(a.x - c.x, a.y - c.y) / Explore.WS }; });
-    ok(SEP.sep > CFG.TRAIL.sepM * 0.6, 'followers keep apart (' + SEP.sep.toFixed(2) + ' m)');
+    const T5 = await E(() => { Beasts.unequipActive(1); Beasts.equipActive(__u[0], 0); S.eq.companion = 'beast:' + __u[0]; Companion.sync(); return { ids: Companion.ids(), a0: Beasts.activeUid(0), a1: Beasts.activeUid(1), c: S.eq.companion }; }); ok(T5.ids.length === 1 && T5.ids[0] === U[0] && T5.a0 === U[0] && T5.a1 == null && T5.c === 'beast:' + U[0], 'the merged slot is one seat: companion and Beast slot 1 are the same follower ' + JSON.stringify(T5));
+    await E((U) => { Beasts.equipActive(U[0], 0); Beasts.equipActive(U[1], 1); Companion.sync(); }, U);
+    ok(await until(`() => Companion.ids().length === 2 && Companion.state('beast:${U[0]}').built && Companion.state('beast:${U[1]}').built`, 300), 'both followers are built again');
+    const SEP = await E(() => { for (let i = 0; i < 90; i++) Explore.tick(1 / 30); const a = Companion.state('beast:' + __u[0]), c = Companion.state('beast:' + __u[1]); return { sep: Math.hypot(a.x - c.x, a.y - c.y) / Explore.WS, n: Companion.ids().length }; });
+    ok(SEP.n === 2 && SEP.sep > CFG.TRAIL.sepM * 0.6, 'followers keep apart (' + SEP.sep.toFixed(2) + ' m)');
+    const U5 = await E(() => { Beasts.unequipActive(1); Companion.sync(); return { ids: Companion.ids(), c: S.eq.companion }; });
+    ok(U5.ids.length === 1 && U5.ids[0] === U[0] && U5.c === 'beast:' + U[0], 'unequipping the second slot leaves the merged-slot follower ' + JSON.stringify(U5));
+    // 5b. a v2 save with both the Pet slot and Beast slot 1 filled keeps the Beast slot's occupant; the other returns to the book / Basement, still owned
+    const M5 = await E((U) => { Combat.setLevel(30); Beasts.unequipActive(0); Beasts.unequipActive(1); Equip.setCompanion('mole', true); Beasts.equipActive(U[1], 0); S.eq.companion = 'mole'; S.eq.v = 2; S.mole.out = true; Equip.mergePetBeast(); Companion.sync();
+      return { c: S.eq.companion, a0: Beasts.activeUid(0), mole: Mole.on, own: Beasts.owned().map((q) => q.uid), ids: Companion.ids() }; }, U);
+    ok(M5.c === 'beast:' + U[1] && M5.a0 === U[1] && !M5.mole && M5.own.includes(U[1]) && M5.ids.join() === String(U[1]), 'merge: both filled -> keep the Beast slot beast, Mole goes home, nothing lost ' + JSON.stringify(M5));
     // 6. the Basement does not show a follower; an unequipped one is back there
     const BS = await E(() => ({ list: BasementPets.list().filter((e) => e.kind === 'beast').map((e) => e.uid), fol: Companion.ids() }));
     ok(BS.fol.every((u) => !BS.list.includes(u)) && BS.list.includes(U[2]), 'the Basement drops the followers, keeps the other beast ' + JSON.stringify(BS));

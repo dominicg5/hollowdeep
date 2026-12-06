@@ -1,9 +1,9 @@
 /* ---------- Pets and beasts in the Basement (Dominic 4 Dec 2026: "I should see my mole in the basement when he is unequipped" / "If I have a captured beast in my inventory they should be showing in my basement" /
    "mimic the same theme" as the Attack Playground / "have them freely roaming the entire basement")
    The Basement meadow (src/basement.js) is where kept pets and captured beasts live. Who is there:
-     - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's Pet slot, and
-     - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except the one equipped in the Pet slot ('beast:<uid>'); no cap (BEASTS.ceiling is a safety stop only).
-       A beast in an idle slot does NOT hide (nothing else draws one); the Pet slot's beast and the beasts in the Beast slots follow her on the Explore map (src/companion.js) so they are NOT here (BEASTS.hideFollowers; hideAssigned = true hides idle ones too).
+     - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's merged open slot, and
+     - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except a beast equipped in an open companion slot ('beast:<uid>' / Beasts.activeUid); no cap (BEASTS.ceiling is a safety stop only).
+       A beast in an idle slot does NOT hide (nothing else draws one); equipped pets and beasts follow her on the Explore map (src/companion.js) so they are NOT here (BEASTS.hideFollowers; hideAssigned = true hides idle ones too).
    Every resident is simulated all the time she is in the meadow (a position, a heading, a hop target: a few numbers, no model), and ROAMS the whole walkable meadow: it idles a few
    seconds, then walks a hop (ROAM.hop metres) to a random point inside the painted wall, round the ladder and the rocks, keeping apart from the others, on its Walk / Idle clips;
    it turns to face her when she is near. Starting places: the first START.near sit in rings round the arrival spot (stable per beast, none on the ladder), the rest are scattered

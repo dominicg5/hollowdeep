@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='0fffc074';
+<script>window.HD_BUILD='314fda7d';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 0fffc074</div>
-<script src="assets/vendor/three.min.js?v=0fffc074"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 314fda7d</div>
+<script src="assets/vendor/three.min.js?v=314fda7d"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -4078,25 +4078,25 @@ const Craft = (() => {
      Tool 1 / Tool 2 - her two hands. A pickaxe is two-handed: it fills Tool 1 and Tool 2 shows 'taken' (no sword can go in while it is equipped).
                        Swords: Tool 1 = right hand, Tool 2 = left hand (S.swordR / S.swordL, the save fields the sword code already reads).
      Tether          - placeholder only (the tether system is being redesigned): always empty, not tappable.
-     Pet             - companion slot (the Mole: src/pet_mole.js). Equipped = he follows her on the map; unequip and he stays away. Not a Tether Beast slot.
-     Beast 1..3      - the three Tether Beast slots (open at Combat Lv 1 / 100 / 220: Combat.BEAST_SLOT_LEVELS; the beasts in them: Beasts.activeUid(i)).
+     Beast 1..3      - three companion slots. Slot 1 is open and takes a pet (the Mole: src/pet_mole.js) or a Tether Beast; slots 2 and 3 are beasts only and open at Combat Lv 100 / 220 (Combat.BEAST_SLOT_LEVELS).
+                       (v3) Slot 1 is the merged Pet + Beast 1 slot: a save that had both filled keeps the Beast slot's occupant and the other goes back to the book or the Basement, nothing lost.
    State: S.eq = { v, pick, pets, tether, companion } (pick = a pickaxe is equipped: S.worn.pick, or the Stickaxe when none; companion = an id from
-   EQUIP_CFG.COMPANIONS, or null). Invariant kept here: a real pickaxe in
+   EQUIP_CFG.COMPANIONS, or 'beast:<uid>' kept in sync with Beasts.activeUid(0), or null). Invariant kept here: a real pickaxe in
    S.worn.pick is always equipped (never held out of sight), and a pickaxe and swords are never equipped together.
    Her pose / gear is still decided in one place (CharView gearNow + artPoseAsIs) - it reads Equip.pickOn() and the save's swords. */
 const EQUIP_CFG = {
-  V: 2, // v2: S.eq.companion (the Pet slot). v1 and older: the Mole was a hard-wired Explore follower (S.mole.out, default true) - those saves land with him equipped unless out === false
+  V: 3, // v3: Pet + Beast 1 are one open slot (a pet or a beast). v2: a separate Pet slot (S.eq.companion) beside three Beast slots. v1 and older: the Mole was a hard-wired Explore follower (S.mole.out, default true) - those saves land with him equipped unless out === false
   PET_SLOTS: 3, // the three Tether Beast slots (open at Combat Lv 1 / 100 / 220: Combat.BEAST_SLOT_LEVELS; the beasts in them: Beasts.activeUid(i), src/beasts/beasts.js)
   START_PICK: true, // a new game starts with her Stickaxe equipped in Tool 1, so she can mine from the start
-  // companion pets (the Pet slot, not a beast slot). icon: 128 x 128 transparent WebP, same as assets/ui/creatures/<id>.webp (object-fit contain at 76% of the slot)
+  // companion pets (the merged open slot, slot 1). icon: 128 x 128 transparent WebP, same as assets/ui/creatures/<id>.webp (object-fit contain at 76% of the slot)
   COMPANIONS: {
     mole: { id: 'mole', name: 'Mole', icon: 'assets/ui/creatures/mole_pet.webp', starter: true, kind: 'pet', basement: true } // basement: while unequipped he stands in the Basement (src/basement_pets.js, BASEMENT_PETS.RESIDENTS)
   },
-  // (Dominic 4 Dec) the Pet slot's picker: an icon grid of every pet she owns (COMPANIONS with starter / equipped) and every tamed Tether Beast (Beasts.owned(), one tile per copy,
+  // (Dominic 4 Dec, merged slot) the open slot's picker: an icon grid of every pet she owns (COMPANIONS with starter / equipped) and every tamed Tether Beast (Beasts.owned(), one tile per copy,
   // id 'beast:<uid>', the creature icon assets/ui/creatures/<species>.webp). A tile's icon missing -> the paw placeholder. A not-yet-owned pet is not listed (the Beast book shows those).
   PICKER: { cols: 3, tile: 88, icon: 56, beastId: 'beast:{uid}', beastIcon: 'assets/ui/creatures/{id}.webp', paw: '\ud83d\udc3e', un: '\u2715', chipKinds: { pet: 'Pet', beast: 'Beast' },
     T: { title: 'Pet', unequip: 'Unequip', none: 'No pets yet', hint: 'Tap a pet to equip it', lv: 'Lv {n}', on: 'Equipped', slot: 'Slot {n}', idle: 'Idle' } },
-  DEFAULT_COMPANION: 'mole', // a new game, and any v1 save that had not dismissed him, starts with the Mole equipped
+  DEFAULT_COMPANION: 'mole', // a new game, and any v1 save that had not dismissed him, starts with the Mole in the merged open slot
   ART: 'assets/ui/equip/', // Art's approved slot PNGs (as-is): 256 for 1x-2.5x, 512 above
   ART_2X_DPR: 2.6,
   LABEL: { t1: 'Tool 1', t2: 'Tool 2', tether: 'Tether', pet: 'Beast', companion: 'Pet', bag: 'Backpack', title: 'Your Character', hint: 'Drag to turn \u00b7 pinch or scroll to zoom' },
@@ -4128,13 +4128,18 @@ const Equip = (() => {
     S.mole = Object.assign(S.mole || {}, { out: E.companion === 'mole' });
     const out = { at: new Date().toISOString(), pick: real ? W().pick : E.pick ? 'stick' : null, swords: sw.slice(), swordsOff: null, swSh: !!S.swSh, toolsStowed: !!S.toolsStowed, companion: E.companion };
     if (E.pick && anySw) { out.swordsOff = sw.slice(); S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; }
-    S.swSh = false; S.toolsStowed = false; S.eq = E; S.eqMigrated = out; }
+    S.swSh = false; S.toolsStowed = false; S.eq = E; S.eqMigrated = out; mergePetBeast(); }
+  // v3: Pet and Beast 1 are one open slot. If both were filled, keep the Beast slot's occupant (Beasts.activeUid(0)); a pet (the Mole) goes to the Basement, a different beast stays in the book (still owned). A beast that lived only in the Pet slot moves into Beast slot 1 so it stays in her combat party. Same beast in both is kept once, in sync.
+  let merging = false;
+  function mergePetBeast() { if (merging || !has() || !S.eq || typeof Beasts === 'undefined' || !Beasts.activeUid) return; merging = true; try { const E = S.eq, uid0 = Beasts.activeUid(0), c = E.companion || null, cUid = beastUid(c);
+    if (uid0 != null) { if (c === 'mole' && typeof Mole !== 'undefined' && Mole.on && Mole.stop) { E.companion = 'beast:' + uid0; S.mole = Object.assign(S.mole || {}, { out: false }); Mole.stop(); } E.companion = 'beast:' + uid0; S.mole = Object.assign(S.mole || {}, { out: false }); }
+    else if (cUid != null && Beasts.get && Beasts.get(cUid) && Beasts.equipActive) Beasts.equipActive(cUid, 0); } finally { merging = false; } }
   function eq() { if (!has()) return fresh(C.START_PICK); if (!S.eq || !(S.eq.v >= C.V)) migrate(); const E = S.eq;
     if (W().pick && !E.pick) { E.pick = true; } // (a real pickaxe put in her hand by any path - Theus, the dev chooser - is equipped)
     if (E.pick && (S.swordR || S.swordL)) { if (W().pick) { S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; } else E.pick = false; } // (never both: a real pickaxe wins, else the swords)
     if (E.companion === undefined) { E.companion = (S.mole && S.mole.out === false) ? null : (C.DEFAULT_COMPANION || null); S.mole = Object.assign(S.mole || {}, { out: E.companion === 'mole' }); }
     if (E.companion && !compInfo(E.companion)) E.companion = null; // (a beast she released is no longer her pet)
-    return E; }
+    mergePetBeast(); return E; }
   const pickOn = () => !!eq().pick && !(has() && (S.swordR || S.swordL || rodNow()));
   const canMine = () => pickOn();
   function notify(why) { try { window.dispatchEvent(new CustomEvent('hd:equip', { detail: { why, state: state() } })); } catch (e) {} if (typeof CharView !== 'undefined' && CharView.gearRefresh) try { CharView.gearRefresh(); } catch (e) {} render(); }
@@ -4187,10 +4192,18 @@ const Equip = (() => {
       if (slot === 't2' && rodNow() && rod2H()) { if (c.have(FISH_GEAR.REEL.id) > 0) O.push({ id: FISH_GEAR.REEL.id, kind: 'reel', name: c.nm(FISH_GEAR.REEL.id), on: reelNow(), block: '' }); return O; } // (with a rod in hand Tool 2 takes only the Reel)
       for (const [g] of c.TIERS) if (c.swordOwned(g)) O.push({ id: 'tool:sword_' + g, kind: 'sword', g, name: c.nm('tool:sword_' + g), on: S.swordR === g || S.swordL === g, block: p || (slot === 't2' && rodNow() && rod2H()) ? 'twoHand' : '' }); }
     return O; }
-  // ---------- the Pet slot (companion: the Mole). Source of truth is S.eq.companion; Mole.start / stop keep the follower in sync.
+  // ---------- the merged open slot (a pet or a beast). Source of truth: a pet lives in S.eq.companion; a beast lives in Beasts.active[0] and companion is kept equal to 'beast:<uid>'. Mole.start / stop keep the Mole in sync.
   const companionOn = (id) => { const c = eq().companion || null; return id ? c === id : !!c; };
-  function applyCompanion(id) { if (!has()) return; const E = eq(), next = id || null; if (next == null && E.companion && E.companion !== 'mole') return; /* (Mole.stop: only clears the Mole, never another pet) */ if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
-  function setCompanion(id, quiet) { if (!has()) return false; const E = eq(), next = compInfo(id) ? id : null, prev = E.companion || null; if (prev === next) return true; const pi = compInfo(prev); E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
+  function applyCompanion(id) { if (!has()) return; const E = S.eq || eq(), next = id || null; if (next == null && E.companion && E.companion !== 'mole') return; /* (Mole.stop: only clears the Mole, never another pet) */ if ((E.companion || null) === next) return; E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' }); save_(); render(); }
+  function setCompanion(id, quiet) { if (!has()) return false; const info = compInfo(id), next = info ? id : null, E = eq(), prev = E.companion || null, prevUid = typeof Beasts !== 'undefined' && Beasts.activeUid ? Beasts.activeUid(0) : null;
+    if (info && info.kind === 'beast' && info.uid != null && typeof Beasts !== 'undefined' && Beasts.equipActive) { if (prev === 'beast:' + info.uid && prevUid === info.uid) return true; const pi = compInfo(prev);
+      if (prev === 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop(); /* applyCompanion(null) only clears the Mole */
+      const ok = Beasts.equipActive(info.uid, 0); if (!ok) return false; E.companion = 'beast:' + info.uid; S.mole = Object.assign(S.mole || {}, { out: false });
+      save_(); if (!quiet) { toast_(C.MSG.companionOn.replace('{name}', info.name)); notify('companion'); } else render(); return true; }
+    if (prev === next && !prevUid) return true; const pi = compInfo(prev);
+    if (next === 'mole' && prevUid != null && Beasts.unequipActive) Beasts.unequipActive(0);
+    if (next == null && prevUid != null && Beasts.unequipActive) Beasts.unequipActive(0);
+    E.companion = next; S.mole = Object.assign(S.mole || {}, { out: next === 'mole' });
     if (next === 'mole' && typeof Mole !== 'undefined' && Mole.start) Mole.start(); else if (prev === 'mole' && next !== 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop();
     save_(); if (!quiet) { const ni = compInfo(next); toast_(ni ? C.MSG.companionOn.replace('{name}', ni.name) : (pi ? (pi.basement ? C.MSG.companionBasement : C.MSG.companionOff).replace('{name}', pi.name) : '')); notify('companion'); } else render(); return true; }
   const equipCompanion = (id) => setCompanion(id); const unequipCompanion = () => setCompanion(null);
@@ -4208,17 +4221,19 @@ const Equip = (() => {
       return `<button class="meSlot meTool full" data-meslot="${s}" data-id="${x.id || 'stick'}" aria-label="${s === 't1' ? L.t1 : L.t2}: ${x.kind === 'pick' ? x.name : (Cr() ? Cr().nm(x.id) : x.g)}">${bronze ? img('slot_weapon_filled', 'meArt') : img('slot_empty', 'meArt') + `<span class="meIco">${x.id ? ico(x.id) : '\u26cf\ufe0f'}</span>`}${lab}</button>`; }
     if (s === 'tether') return `<div class="meSlot meTeth" data-meslot="tether" aria-label="${L.tether}: coming soon">${img('slot_tether_empty', 'meArt')}<b class="meLab">${L.tether}</b></div>`;
     return ''; }
-  // (Beast book v2) a beast in its slot: Art has no filled beast slot yet, so the empty frame (slot_empty) + the beast's icon, the knot badge and its level (Art's mock 04)
+  // (Beast book v2) a beast in its slot: Art has no filled beast slot yet, so the empty frame (slot_empty) + the beast's icon, the knot badge and its level (Art's mock 04).
+  // Slot 1 (i === 0) is the merged open slot: it also carries data-mecmp so the existing pet/beast icon picker opens; its label is LABEL.pet ("Beast"), the same chip the first beast slot already used.
+  const slot0Attr = (i) => (i === 0 ? ' data-mecmp="1"' : '');
   function petFull(uid, i) { const q = Beasts.get(uid), nm = Beasts.name(q.id), lv = Beasts.level(q);
-    return `<button class="meSlot mePet full" data-mepet="${i}" data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${typeof BeastBond !== 'undefined' ? BeastBond.starsHtml(BeastBond.xpOf(q)) : ''}${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
-  function cmpHTML(c) { const L = C.LABEL, lab = `<b class="meLab">${L.companion}</b>`;
-    if (!c) return `<button class="meSlot mePet meCmp" data-mecmp="1" aria-label="Pet: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
+    return `<button class="meSlot mePet full" data-mepet="${i}"${slot0Attr(i)} data-uid="${uid}" aria-label="Beast slot ${i + 1}: ${nm} Lv ${lv}">${img('slot_empty', 'meArt')}<img class="bkIc" src="assets/ui/creatures/${q.id}.webp" alt="" draggable="false"><img class="bkKb" src="assets/ui/beasts/knot_badge.webp" alt="" draggable="false"><b class="bkLv">Lv ${lv}</b>${typeof BeastBond !== 'undefined' ? BeastBond.starsHtml(BeastBond.xpOf(q)) : ''}${i === 0 ? `<b class="meLab top">${C.LABEL.pet}</b>` : ''}</button>`; }
+  function petHTML(c, i) { const lab = `<b class="meLab top">${C.LABEL.pet}</b>`;
+    if (!c) return `<button class="meSlot mePet meCmp" data-mepet="${i}"${slot0Attr(i)} aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${lab}</button>`;
     const ico = c.icon ? `<img class="bkIc" src="${c.icon}" alt="" draggable="false">` : `<span class="meIco">\ud83d\udc3e</span>`;
-    return `<button class="meSlot mePet meCmp full" data-mecmp="1" data-id="${c.id}" aria-label="Pet: ${c.name} (equipped)">${img('slot_empty', 'meArt')}${ico}${lab}</button>`; }
+    return `<button class="meSlot mePet meCmp full" data-mepet="${i}"${slot0Attr(i)} data-id="${c.id}" aria-label="Beast slot ${i + 1}: ${c.name} (equipped)">${img('slot_empty', 'meArt')}${ico}${lab}</button>`; }
   function html() { const st = state(), L = C.LABEL, two = st.t1 && st.t1.kind === 'pick';
-    const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Beast slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : p.id != null && typeof Beasts !== 'undefined' && Beasts.get(p.id) ? petFull(p.id, i) : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}${i === 0 ? `<b class="meLab top">${L.pet}</b>` : ''}</button>`).join('');
+    const pets = st.pets.map((p, i) => p.locked ? `<button class="meSlot mePet locked" data-mepet="${i}" aria-label="Beast slot ${i + 1}: locked">${img('slot_pet_locked', 'meArt')}</button>` : p.id != null && typeof Beasts !== 'undefined' && Beasts.get(p.id) ? petFull(p.id, i) : (i === 0 && st.companion && st.companion.kind === 'pet' ? petHTML(st.companion, 0) : i === 0 ? petHTML(null, 0) : `<button class="meSlot mePet" data-mepet="${i}" aria-label="Beast slot ${i + 1}: empty">${img('slot_pet_empty', 'meArt')}</button>`)).join('');
     return `<div class="meCol meL">${slotHTML('t1', st.t1)}${two ? '<i class="me2h" aria-hidden="true"><b>2H</b></i>' : ''}${slotHTML('t2', st.t2)}${slotHTML('tether')}</div>`
-      + `<div class="meCol meR">${cmpHTML(st.companion)}${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
+      + `<div class="meCol meR">${pets}</div><button class="meBag" data-mebag="1" aria-label="Backpack: equip items">${img('btn_backpack', 'meArt')}<b class="meLab">${L.bag}</b></button>`; }
   function render() { if (typeof document === 'undefined') return; const el = document.getElementById('meEq'), w = document.getElementById('charWrap'); if (!el || !w || !w.classList.contains('me')) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
   // a slot's chooser (a small sheet): what can go in, and Unequip for what is there
   function chooser(s) { if (typeof openModal !== 'function') return; const st = state(), x = st[s], c = Cr(), O = options(s), L = C.LABEL, nm = (o) => o.name;
@@ -4235,13 +4250,16 @@ const Equip = (() => {
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-meslot],[data-mepet],[data-mecmp],[data-mebag],[data-mex]'); if (!t) return; const c = Cr();
     if (t.dataset.mebag) { if (typeof closeModalQuiet === 'function') closeModalQuiet(); if (c && c.sheet) c.sheet(true); else if (c && c.open) c.open('bag'); return; } // (t800u) the same backpack as on the map: its sheet, no title / count gauge
     if (t.dataset.mecmp != null) { return chooserCompanion(); }
-    if (t.dataset.mepet != null) { const i = +t.dataset.mepet, p = state().pets[i]; if (p && p.locked) { toast_(C.MSG.locked.replace('{n}', p.lv)); return; } if (typeof BeastBook !== 'undefined') BeastBook.picker(i); return; }
+    if (t.dataset.mepet != null) { const i = +t.dataset.mepet, p = state().pets[i]; if (p && p.locked) { toast_(C.MSG.locked.replace('{n}', p.lv)); return; } if (i === 0) return chooserCompanion(); if (typeof BeastBook !== 'undefined') BeastBook.picker(i); return; }
     if (t.dataset.meslot) { const s = t.dataset.meslot; if (s === 'tether') return toast_(C.MSG.tether); return chooser(s); }
     const a = t.dataset.mex, s = t.dataset.s, id = t.dataset.id; let ok = false;
     if (a === 'uncmp') ok = unequipCompanion(); else if (a === 'eqcmp') ok = equipCompanion(id);
     else if (a === 'un') ok = unequipSlot(s); else if (a === 'eq') { if (id === 'stick' || (c && c.ITEMS[id] && c.ITEMS[id].tool === 'pick')) ok = equipPick(id); else if (/^tool:rod_/.test(id)) ok = equipRod(id.slice(9)); else if (typeof FISH_GEAR !== 'undefined' && id === FISH_GEAR.REEL.id) ok = equipReel(); else { const g = id.replace('tool:sword_', ''); ok = equipSword(g, s === 't2' ? 'L' : s === 't1' ? 'R' : null); } }
     if (ok && typeof closeModalQuiet === 'function') closeModalQuiet(); render(); });
-  return { CFG: C, state, pickOn, canMine, migrate, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
+  if (typeof window !== 'undefined') window.addEventListener('hd:beast', (e) => { const d = e.detail || {}; if (d.why !== 'assign' || !has() || !S.eq) return;
+    if (d.mode === 'active' && d.slot === 0 && d.uid != null) { const E = S.eq; if (E.companion === 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop(); E.companion = 'beast:' + d.uid; S.mole = Object.assign(S.mole || {}, { out: false }); render(); }
+    else if (d.mode == null && d.uid != null && S.eq.companion === 'beast:' + d.uid) { S.eq.companion = null; render(); } });
+  return { CFG: C, state, pickOn, canMine, migrate, mergePetBeast, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
 /* ---------- (Dominic, t575s2576 / Art's chat 2574: 'Gold coins should be separate as an inventory item and nothing in game should be outside that') gold = the
    'Gold coins' backpack item (Craft ITEMS 'coin:gold', one slot, no stack limit) and nothing else: no purse / balance anywhere. Every price (the Lumen Crystal shop,
@@ -15389,9 +15407,9 @@ const BasementMap = (() => {
 /* ---------- Pets and beasts in the Basement (Dominic 4 Dec 2026: "I should see my mole in the basement when he is unequipped" / "If I have a captured beast in my inventory they should be showing in my basement" /
    "mimic the same theme" as the Attack Playground / "have them freely roaming the entire basement")
    The Basement meadow (src/basement.js) is where kept pets and captured beasts live. Who is there:
-     - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's Pet slot, and
-     - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except the one equipped in the Pet slot ('beast:<uid>'); no cap (BEASTS.ceiling is a safety stop only).
-       A beast in an idle slot does NOT hide (nothing else draws one); the Pet slot's beast and the beasts in the Beast slots follow her on the Explore map (src/companion.js) so they are NOT here (BEASTS.hideFollowers; hideAssigned = true hides idle ones too).
+     - the Mole (a COMPANIONS row with basement: true) when he is owned but NOT equipped in the Character tab's merged open slot, and
+     - EVERY Tether Beast she owns (Beasts.owned(), one per copy) except a beast equipped in an open companion slot ('beast:<uid>' / Beasts.activeUid); no cap (BEASTS.ceiling is a safety stop only).
+       A beast in an idle slot does NOT hide (nothing else draws one); equipped pets and beasts follow her on the Explore map (src/companion.js) so they are NOT here (BEASTS.hideFollowers; hideAssigned = true hides idle ones too).
    Every resident is simulated all the time she is in the meadow (a position, a heading, a hop target: a few numbers, no model), and ROAMS the whole walkable meadow: it idles a few
    seconds, then walks a hop (ROAM.hop metres) to a random point inside the painted wall, round the ladder and the rocks, keeping apart from the others, on its Walk / Idle clips;
    it turns to face her when she is near. Starting places: the first START.near sit in rings round the arrival spot (stable per beast, none on the ladder), the rest are scattered
@@ -21683,7 +21701,7 @@ const MapFish = (() => {
 /* ---------- Mole pet (Mia's mole_turnaround / mole_details / pet_mole): a chubby dark-furred mole with a pink star nose, closed happy eyes, rosy cheeks,
    pink hands and feet, a brass miner's lamp on a leather headband and a leather satchel on a cross strap. In Explore it trots after her; whenever her
    backpack holds ore, ingots or gems it fills its satchel, waddles to the nearest Ledge Tether (any wired drill line, or the Ledge door hub where every
-   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's Pet slot (Equip.companion / Mole.start / Mole.stop). ---------- */
+   tether lands), plugs the satchel in, the load rides the tether into the vault, and it comes back to her. Loops until stopped (from the Mole screen). Equipped and dismissed from the Character tab's merged open slot (Equip.companion / Mole.start / Mole.stop). ---------- */
 const Mole = (() => {
   const M = { on: false, haul: false, g: null, st: 'off', pos: null, face: 0, path: null, pi: 0, carry: {}, trips: 0, moved: 0, t: 0, cool: 0, replan: 0, goal: null, dig: 0, walk: 0, routes: null, routesT: 0, hist: [] };
   const WS = () => Explore.WS, H = NPC_MODELS.mole_pet.nativeH; // standing height in metres (her knee-to-hip: a pet she looks down at): Art's model's
@@ -21814,9 +21832,9 @@ const Mole = (() => {
 })();
 /* ---------- Companions on the Explore map (Dominic 4 Dec 2026: "whatever beast or pet is equipped to my character should be following me around the map").
    Who follows (COMPANION_CFG.FOLLOW), in this order, at most FOLLOW.max, one copy of each:
-     - the Pet slot (S.eq.companion, the Character tab's Pet slot): 'beast:<uid>' = a tamed Tether Beast, drawn here. 'mole' = the Mole, who already follows through src/pet_mole.js
+     - the merged open slot (S.eq.companion): 'beast:<uid>' = a tamed Tether Beast, drawn here (kept in sync with Beasts.activeUid(0)). 'mole' = the Mole, who already follows through src/pet_mole.js
        (it is listed here with mole: true so the roster reads whole, but this module never draws or moves him);
-     - the Beast slots (Beasts.activeUid, the Character tab's three Beast slots, only the open ones);
+     - the open Beast slots (Beasts.activeUid: slot 1 always, slots 2 and 3 at Combat Lv 100 / 220; a beast in the merged slot is the same as active[0], one copy);
      - idle slots only when FOLLOW.idleSlots is true (off: they are at work, not at her side).
    A follower keeps its beast's own model (Creatures.load / make / clone: one template per species, a clone per beast, fetched lazily, LOAD.fetches at a time) and its own clips
    (Walk / Run when it has one / Idle), sized to SIZE metres. It stays within TRAIL.leashM of her; past that it paths over the Explore nav grid (Explore.plan) to a spot TRAIL.gapM from
@@ -21900,7 +21918,7 @@ const Companion = (() => {
     const sl = (T.slotDeg[i % T.slotDeg.length] || 0) * Math.PI / 180, extra = T.slotExtraM[i % T.slotExtraM.length] || 0, settle = T.gapM + extra, run = Explore.runSpeed();
     if (!r.chase && d > T.leashM + extra) { r.chase = true; r.replan = 0; } else if (r.chase && d <= settle + T.restM) { r.chase = false; r.path = null; }
     r.replan -= dt; let moved = 0, want = 0;
-    if (r.chase) { if (r.replan <= 0 || !r.path || r.pi >= r.path.length) { const lx = h[0] + herVx * S2.leadS, ly = h[1] + herVy * S2.leadS, a = Math.atan2(r.y - ly, r.x - lx) + sl; goTo(r, lx + Math.cos(a) * settle * w, ly + Math.sin(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
+    if (r.chase) { if (r.replan <= 0 || !r.path || r.pi >= r.path.length) { const lx = h[0] + herVx * S2.leadS, ly = h[1] + herVy * S2.leadS, a = face + Math.PI + sl; goTo(r, lx + Math.sin(a) * settle * w, ly + Math.cos(a) * settle * w); r.replan = C.PLAN.everyS + (i % 4) * C.PLAN.staggerS; }
       want = clamp(herV / w + Math.max(0, d - settle) * S2.gain, run * S2.walkMin, run * S2.runMax); moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle';
       r.stuck = moved < want * w * dt * 0.15 ? r.stuck + dt : 0; if (r.stuck > TP.stuckS) { teleportNear(r, h, face); return; } }
     else if (d < T.personalM) { const a = Math.atan2(r.y - h[1], r.x - h[0]); want = run * S2.walkMin; r.path = [[r.x + Math.cos(a) * w * 0.8, r.y + Math.sin(a) * w * 0.8]]; r.pi = 0; moved = step(r, dt, want * w); r.mode = moved > 0 ? 'walk' : 'idle'; }
