@@ -107,7 +107,8 @@ const Fishing = (() => {
     try { if (typeof FishingUI !== 'undefined' && FishingUI.releaseView) FishingUI.releaseView(); } catch (e) {}
     try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('stop'); } catch (e) {}
     try { if (typeof Explore !== 'undefined' && Explore.vantage) Explore.vantage(null); } catch (e) {} }
-  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on, vis = A.visual; A.on = false; A.visual = false; A.paused = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop', visual: vis }); return was; }
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on, vis = A.visual; A.on = false; A.visual = false; A.paused = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop', visual: vis });
+    if (was && vis && why === 'stop') { try { if (idleMain() && IC()) IC().stop('stop'); } catch (e) {} } /* (Dominic: Stop in the idle fishing live view ends the idle task too, same as the Idle Task menu: accrual stops and the slot frees. Tap-away (why 'away') leaves the task on) */ return was; }
   function step(dtIn) { if (!A.on || A.paused) return; if (A.visual && !idleMain()) return stopActive('quiet'); /* (the idle task ended: its view ends with it) */ const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
     const c = canCast(A.site); if (!c.ok) return stopActive(c.why);

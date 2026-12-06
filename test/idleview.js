@@ -1,5 +1,5 @@
 // (Dominic t1086u) IDLE VIEW (src/idle_view.js): on load she is dropped into whatever her idle task has her doing, after the time away is paid by maths (nothing replayed).
-// A. idle fishing at a Hollow dock: reload -> away paid, seated on a dock spot, live fish view (FishRig cast / retrieve / hook / fight / reveal beats), nothing paid by the view, camera free after Stop, no re-engage until she leaves;
+// A. idle fishing at a Hollow dock: reload -> away paid, seated on a dock spot, live fish view (FishRig cast / retrieve / hook / fight / reveal beats), nothing paid by the view; Stop ends the idle task itself (slot frees, accrual stops) and frees the camera; tap-away ends the view only, no re-engage until she leaves;
 //    hidden pauses the loop, visible resumes it. B. idle mining: reload -> seated at the vein stand, mining pose. C. combat + drill scenes (maths only). D. walking onto the dock with idle fishing engages it.
 // SHOT=<dir> writes stills (reload into idle fishing, reload into idle mining). PORT env / URL env pick the server.
 const { chromium } = require('playwright-core');
@@ -43,12 +43,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const t0 = Fishing.active() && Fishing.active().t; await new Promise((q) => setTimeout(q, 1200)); const t1 = Fishing.active() && Fishing.active().t; Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); await new Promise((q) => setTimeout(q, 700));
       return { rigOff: paused.rig === null, held: t0 === t1, back: !!FishRig.now(), t2: Fishing.active() && Fishing.active().t }; });
     ok(H.rigOff && H.held && H.back, 'hidden: no motion loop (rig off, clock held); visible: the cast cycle restarts ' + JSON.stringify(H));
-    // Stop: the view ends, the idle task stays, the camera is free, she does not re-engage while on the dock
-    const S1 = await p.evaluate(async () => { document.querySelector('#fishBar button.stop').click(); await new Promise((q) => setTimeout(q, 400)); for (let i = 0; i < 40; i++) Explore.tick(1 / 30); await new Promise((q) => setTimeout(q, 600));
-      const el = document.getElementById('fishInput'); return { act: !!Fishing.active(), idle: !!Fishing.idleMain(), fi: el ? el.classList.contains('on') : false, latch: IdleView.latched(), vant: Explore.vantageOn(), stops: EV.stops }; });
-    ok(!S1.act && S1.idle && !S1.fi && S1.latch && /true/.test(S1.stops.join()), 'Stop ends the view only: idle fishing still on, #fishInput off, camera free, latched against re-engage ' + JSON.stringify(S1));
-    const S2 = await p.evaluate(async () => { const z0 = Explore.EX.d; Explore.zoom(0.8); Explore.orbit(30, 0); const moved = Explore.EX.d !== z0; return { moved, act: !!Fishing.active() }; });
-    ok(S2.moved && !S2.act, 'after Stop the camera zooms and orbits freely ' + JSON.stringify(S2));
+    // Stop: ends the idle fishing task itself (same as the Idle Task menu: accrual stops, the slot frees), releases the view and frees the camera. Tap-away is a different control and is checked later.
+    await p.evaluate(() => { window.__idleEnded = false; window.addEventListener('hd:idle', (e) => { if (!(e.detail && e.detail.main)) __idleEnded = true; }); });
+    await p.evaluate(() => document.querySelector('#fishBar button.stop').click());
+    const stopped = await wait(() => !Fishing.active() && !Fishing.idleMain() && window.__idleEnded, 20000);
+    const S1 = await p.evaluate(() => { const el = document.getElementById('fishInput'), sl = LumenCircle.slot('c'); return { act: !!Fishing.active(), idle: !!Fishing.idleMain(), main: !!IdleCombat.main(), fi: !!(el && el.classList.contains('on')), latch: IdleView.latched(), slot: sl && { task: sl.task, active: sl.active }, stops: EV.stops }; });
+    ok(stopped && !S1.act && !S1.idle && !S1.main && !S1.fi && !S1.slot.task && !S1.slot.active, 'Stop ends the idle fishing task and the view: slot free, accrual off, #fishInput off, camera free ' + JSON.stringify(S1));
+    const S2 = await p.evaluate(() => { const z0 = Explore.EX.d; Explore.zoom(0.8); Explore.orbit(30, 0); return { moved: Explore.EX.d !== z0, act: !!Fishing.active(), idle: !!Fishing.idleMain() }; });
+    ok(S2.moved && !S2.act && !S2.idle, 'after Stop the camera zooms and orbits freely, and the task stays off ' + JSON.stringify(S2));
     // ---- D. starting idle fishing from the Idle Task menu: from the bank, and from the middle of the deck, she walks to the dock spot at the edge, faces the water, casts and enters the live view
     const spotOf = (ev) => ev; const D1 = await p.evaluate(async () => { Fishing.stopActive('quiet'); IdleCombat.stop('quiet'); const d = FishDocks.list()[0], q = FishDocks.world(d, -30, 0, 0); Explore.enter(q[0], q[2], { d: 12, tilt: 0.3, az: 1.2, face: Math.atan2(d.Ux, d.Uy) }); for (let i = 0; i < 10; i++) Explore.tick(1 / 30);
       IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('flist'); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const btn = document.querySelector('#idleMenu [data-act="fgo"][data-kind="hollow_docks"]') || document.querySelector('#idleMenu [data-act="fgo"]'); const viaMenu = !!btn; if (btn) btn.click(); else Fishing.startIdle('hollow_docks');

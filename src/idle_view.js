@@ -2,7 +2,7 @@
    (S.idle.main: fishing, mining, combat; or a field drill linked to the centre slot). On load (the first map entry from the saved view) she is seated there at once, after the idle timer has paid the time away by maths;
    nothing missed is replayed. Mining / combat then run their own tick (walk-free: she is already at the vein / the mobs). Idle FISHING runs the live fish view: Fishing.startActive(site, { visual: true }) = the same beat clock,
    FishRig cast / slow retrieve / hook set / fight / catch reveal, vantage, Stop and tap-away as active fishing, but it pays nothing (the timer pays). Walking onto the dock with idle fishing selected engages it the same way.
-   Stop / tap-away ends the VIEW only (the idle task stays on and the camera is free: Fishing.stopActive -> releaseView); it does not re-engage until she leaves the site or the task is restarted.
+   Stop (why 'stop') ends the idle fishing task itself (same as the Idle Task menu: accrual stops, the slot frees) as well as the view and the camera. Tap-away (why 'away') ends the VIEW only (the idle task stays on and the camera is free: Fishing.stopActive -> releaseView); it does not re-engage until she leaves the site or the task is restarted.
    While the page is hidden / closed the live fish view pauses (no motion loop), and resumes when visible. Data: IDLE_VIEW_CFG (src/idle_view_data.js). API: scene(), seat(), engage(), latched(). ---------- */
 const IdleView = (() => {
   const C = IDLE_VIEW_CFG, R = { state: null, first: true, t: 0, latch: null, pend: null, last: null, fail: 0 };
@@ -58,7 +58,7 @@ const IdleView = (() => {
     const G = CharView.st.gnd, h = Explore.here(), w = Fishing.where(); if (!G || !h || !w || w.site !== m.kind) return { ok: false, why: 'far' };
     const sp = w.dock != null ? dockSpot(m.kind, w.dock, h[0], h[1]) : null; if (sp) G.face = sp.face;
     const r = Fishing.startActive(m.kind, { visual: true }); if (r && r.ok) { m.view = { x: Math.round(h[0] * 100) / 100, y: Math.round(h[1] * 100) / 100, face: +G.face.toFixed(3) }; R.pend = null; R.latch = null; } return r || { ok: false }; }
-  window.addEventListener('hd:fishing', (e) => { const d = e.detail; if (d && d.phase === 'stop' && d.visual && (d.why === 'stop' || d.why === 'away')) { const m = Fishing.idleMain(); if (m) R.latch = key(m); } });
+  window.addEventListener('hd:fishing', (e) => { const d = e.detail; if (d && d.phase === 'stop' && d.visual && d.why === 'away') { const m = Fishing.idleMain(); if (m) R.latch = key(m); } }); /* (tap-away leaves the task on and latches against re-engage; Stop ends the task, so there is nothing to latch) */
   function step(dt) { R.t -= dt; if (R.t > 0) return; R.t = C.CHECK_S; if (!has() || !Explore.on || document.hidden || typeof Fishing === 'undefined' || !Fishing.idleMain) return;
     const m = Fishing.idleMain(); if (!m) { R.latch = null; return; } if (Fishing.active()) return;
     const w = Fishing.where(); if (R.latch) { if (R.latch !== key(m) || !w || w.site !== m.kind) R.latch = null; else return; }
