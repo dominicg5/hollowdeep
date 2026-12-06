@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='d0d0f4e9';
+<script>window.HD_BUILD='60f4cfc0';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build d0d0f4e9</div>
-<script src="assets/vendor/three.min.js?v=d0d0f4e9"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 60f4cfc0</div>
+<script src="assets/vendor/three.min.js?v=60f4cfc0"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -10005,7 +10005,7 @@ diffuseColor *= sdc;
     const sky = tmpC.copy(cDay).lerp(cNight, night); scene.background.copy(sky); scene.fog.color.copy(sky);
     scene.fog.near = D * 1.4 + 1500; scene.fog.far = D * 5 + 12000;
     if (typeof CreviceMist !== 'undefined') CreviceMist.tick({ scene, camera, sky, night, meshH, hollowR, sunDir, sunCol: sun.color }); // the Hollow's mist sheets (src/crevice_mist.js)
-    if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
+    if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); if (typeof FireProps !== 'undefined') FireProps.tick({ scene, camera, meshH, night }); // the dock campfires (src/fire_props.js) // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
     if (typeof SkyFish !== 'undefined') SkyFish.tick({ scene, camera, sky, night, meshH }); // a few far-off flying fish leaping in and out of the cloud ocean (src/sky_fish.js)
     if (typeof DockClouds !== 'undefined') DockClouds.tick({ scene, camera, sky, night, meshH, sunDir, sunCol: sun.color }); // rolling clouds pushed up under the fishing docks (src/dock_clouds.js)
     // the Hollow: the great light (day values only - no night cycle)
@@ -13645,6 +13645,259 @@ void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); float 
 
   root.CrystalCrown = { createCrystalCrown, createCrystalBranch, createBraid: (pts, o) => { const B = new Builder(); createBraid(B, pts, o); return new THREE.Mesh(B.geo(), makeCrystalMaterial({ color: 0xffffff })); }, createCrystalTree, createCrownSet, makeCrystalMaterial, leafGeometry, setBloom, TREE_LAYOUT };
 })(typeof window !== 'undefined' ? window : globalThis);
+/* ---------- FIRE_CFG (Dominic via Art, 6 Dec 2026: cooking_fires_v1 - home_fireplace_prop_v5 and campfire_prop_v4, both approved).
+   Data only; src/fire_props.js builds the props (merged vertex-coloured meshes, one shared flame / glow / ember shader per scope, no lights) and src/char3d.js
+   (the Ledge room) and src/map3d.js (the dock campfires) place them. Metres. Fireplace local frame: x along the wall, z out of the wall into the room, y up.
+   Campfire local frame: origin at the centre of the ring on the ground. Colours are 0xRRGGBB. No text anywhere. ---------- */
+const FIRE_CFG = {
+  ON: true,
+  // flame / ember animation: one cheap shader, driven by a single clock (FireProps.tick / step). No per-fire lights, no per-frame allocation.
+  FLAME: { SPEED: 1.0, SWAY: 0.07, WOBBLE: 0.06, FLICKER_HZ: 7.0, EMBERS: 10, EMBER_RISE: 0.9, EMBER_PX: 0.012, GLOW_PULSE: 0.12 },
+  // ---- the Ledge room (Art: home_main_room_expanded_v1): the bed wall (right, x) and the door wall (front, z) move out so the fireplace fits on the bed wall
+  HOME: {
+    EXT_RIGHT: 0.9,           // m the right (bed) wall moves out (x = W/2 -> W/2 + EXT_RIGHT); the front wall grows by the same amount
+    EXT_FRONT: 1.4,           // m the front (door) wall moves out (z = 2.8 -> 2.8 + EXT_FRONT), carrying the door, the exterior face and the entrance spot with it
+    AT_Z: 3.0,                // fireplace centre along the bed wall (z), clear of the bedside chest (z 1.68)
+    PLANT: [-2.3, 0.35],     // the corner plant that stood at the door wall's right end: [m left of the right wall, m back from the front wall]
+    BLOCK: { x: 0.55, r: 0.5, zs: [-0.62, -0.21, 0.21, 0.62] }, // walk-around circles (x m out from the wall, radius, z offsets from AT_Z)
+    SCALE: 1,
+    TONE: 0xa2a2a2,           // the room's warm toon light lifts colours about a third, so the stone material's tint pulls them back to the concept's tones
+  },
+  // ---- the fireplace, read off home_fireplace_prop_v5 (stone piers in blocks, round arch ring of wedge stones, thick copper-brown mantel, brick firebox with an iron
+  //      hearth plate, two ball-topped andirons and a stack of split logs, stepped stone hearth with moss and ferns in the joints)
+  HEARTH: {
+    COL: {
+      stone: [0x8b8176, 0x7c7267, 0x958b7f, 0x72695f, 0x857b70], ring: [0x9d9488, 0x948a7e, 0xa59c8f], mortar: 0x4d463f, stoneDark: 0x5f574e,
+      mantel: 0xc4651a, mantelTop: 0xdc8530, mantelEdge: 0xeaa44e,
+      brick: 0x82421f, brickD: 0x52291a, brickGlow: 0xb85a22, soot: 0x2d1c14,
+      plate: 0x4a3524, plateRim: 0x6b4f35, iron: 0x2a2320, ironHi: 0x4a4038,
+      log: [0x6a3d1e, 0x7a4a26, 0x5a3418, 0x70431f], cut: 0xc89c62, cutRing: 0x8f6738,
+      moss: [0x5e7d22, 0x7f9a2e, 0x4a6a1a, 0x6f8a28],
+    },
+    PLINTH: { A_H: 0.11, B_H: 0.08, X: 1.05, Z: 1.28 },     // lower stone tier (height, half width, depth) and the hearth step on top of it (rows below)
+    A_ROWS: [ // lower tier slabs [x0, x1, z0, z1] (front row of three wide slabs, a corner block each side)
+      [-1.05, -0.34, 0.62, 1.28], [-0.34, 0.36, 0.62, 1.28], [0.36, 1.05, 0.62, 1.28],
+      [-1.05, -0.62, 0.0, 0.62], [0.62, 1.05, 0.0, 0.62],
+    ],
+    B_ROWS: [[-0.80, 0.06, 0.44, 0.90], [0.06, 0.86, 0.44, 0.90]], // hearth step slabs in front of the firebox
+    BODY: { W: 1.7, D: 0.62, H: 1.14, OPEN_HW: 0.30, ARCH_H: 0.50, RING: 0.16 }, // piers + arch, opening half width, wall height under the arch, ring thickness
+    PIER_ROWS: [0.11, 0.50, 0.88, 1.25],            // course tops (m from the floor): three courses as in the concept; each pier = a narrow outer column, a wide block column and the pale jamb column of the arch ring
+    OUTER_COL: 0.15, VOUSSOIRS: 9, SEAM: 0.012,
+    MANTEL: { W: 1.92, D: 0.82, T: 0.20, Y: 1.25, R: 0.045 },
+    FIREBOX: { BACK_Z: 0.10, FLOOR_Y: 0.19, COURSE: 0.095 },
+    PLATE: { W: 0.58, D: 0.50, H: 0.055, Z: 0.12 },  // iron hearth plate inside the firebox, z = its back edge
+    ANDIRON: { X: 0.235, Z: 0.46, POST_H: [0.25, 0.30], BALL: 0.046, BAR_L: 0.30, BAR: 0.034 },
+    // logs on the plate: [x, z, y, length, radius, yaw (rad, about y), pitch (rad, tilt up toward +yaw end), color index]
+    LOGS: [
+      [-0.10, 0.36, 0.06, 0.40, 0.061, 0.35, 0.00, 0], [0.08, 0.34, 0.06, 0.38, 0.061, -0.30, 0.00, 1],
+      [-0.17, 0.43, 0.115, 0.34, 0.054, 0.80, 0.10, 2], [0.15, 0.43, 0.115, 0.34, 0.054, -0.85, 0.12, 3],
+      [0.00, 0.30, 0.125, 0.36, 0.057, 1.57, 0.06, 0], [-0.06, 0.40, 0.17, 0.30, 0.049, 0.25, 0.14, 1],
+      [0.09, 0.40, 0.165, 0.28, 0.049, -0.55, 0.12, 2], [0.0, 0.46, 0.085, 0.24, 0.043, 1.45, 0.0, 3],
+      [-0.20, 0.30, 0.09, 0.22, 0.041, 0.9, 0.0, 1],
+    ],
+    FLAME: { X: 0.0, Z: 0.34, Y: 0.21, H: 0.64, W: 0.44, TONGUES: [ // [x offset, z offset, height k, width k, yaw, phase, layer (0 outer, 1 mid, 2 core)]
+      [0.00, 0.00, 1.00, 1.00, 0.00, 0.00, 0], [0.00, 0.00, 1.00, 1.00, 1.05, 0.31, 0], [0.00, 0.00, 1.00, 1.00, -1.05, 0.62, 0],
+      [-0.07, 0.02, 0.72, 0.62, 0.30, 0.18, 0], [0.08, -0.02, 0.78, 0.62, -0.50, 0.48, 0], [0.13, 0.03, 0.55, 0.5, 0.9, 0.77, 0], [-0.14, 0.02, 0.52, 0.5, -0.9, 0.9, 0],
+      [0.00, 0.00, 0.72, 0.60, 0.00, 0.40, 1], [0.00, 0.00, 0.72, 0.60, 1.05, 0.70, 1], [-0.05, 0.01, 0.50, 0.42, -0.4, 0.12, 1], [0.07, 0.0, 0.46, 0.42, 0.5, 0.55, 1],
+      [0.00, 0.00, 0.42, 0.40, 0.0, 0.25, 2], [0.00, 0.00, 0.40, 0.38, 1.05, 0.85, 2],
+    ] },
+    GLOW: { FLOOR: [[0.0, 0.015, 1.3, 1.5, 1.0, 0.5], [0.0, 0.20, 0.78, 0.8, 0.55, 0.4]], BOX: [0.0, 0.42, 0.62, 0.70, 0.5] }, // floor glows [x, y, z (out of the wall), radius x, radius z, alpha]; firebox back glow [x, y, w, h, alpha]
+    // moss and ferns [x, y, z, size] (concept: tufts in the hearth joints, on the pier feet and at the plinth edges); y is the surface they stand on
+    MOSS: [
+      [-0.84, 0.11, 0.66, 1.15], [-0.62, 0.11, 0.70, 0.85], [-0.80, 0.0, 1.00, 0.95], [-0.52, 0.0, 1.27, 0.8], [0.70, 0.11, 0.66, 1.1], [0.93, 0.11, 0.92, 0.8],
+      [0.56, 0.11, 1.26, 0.7], [0.99, 0.0, 0.52, 0.7], [-0.32, 0.0, 1.27, 0.55], [0.84, 0.19, 0.45, 0.5], [-0.84, 0.46, 0.64, 0.45], [0.82, 0.69, 0.64, 0.5],
+      [0.88, 0.96, 0.64, 0.4], [-0.82, 0.96, 0.64, 0.4], [0.2, 0.19, 0.88, 0.45],
+    ],
+  },
+  // ---- the dock campfire, read off campfire_prop_v4 (a ring of ten big grey faceted boulders with moss between them, dark packed earth with pebbles inside, a crossed pile
+  //      of split logs with pale cut ends, one short log stood on end in front, a tall flame curling to the right)
+  CAMP: {
+    ON: true,
+    // dock-local [u, v] metres (FishDocks: u out from the rim, v sideways) just off the bank end of the walkway, beside the entry path (the foot of the apron is u = -18,
+    // the dirt track is 4.2 m wide); yaw turns the ring (the logs' crossing); collision radius covers the stones
+    SPOT: { u: -21.0, v: 6.3, yaw: 0.35 },
+    SINK: 0.07,           // m the ring sits into the ground
+    COL_R: 1.0,           // m collision radius at SCALE 1 (the ring's outer edge)
+    SCALE: 1.35,          // the whole prop (ring, logs, flame) scaled up so it reads from the follow camera
+    TONE: 0x777777,       // tint on the stone material (the outdoor sun lifts vertex colours; this keeps the concept's grey-brown)
+    BUILD_K: 1.0,         // built when the dock is built (FishDocks.CFG.BUILD_R), shown inside SHOW_R
+    COL: {
+      stone: [0x8d857a, 0x7f776c, 0x978d80, 0x756d63, 0x88806f, 0x80786e], stoneTop: 0xa39a8c, dirt: 0x4a3626, dirtD: 0x35261a, pebble: [0x6d6257, 0x80766a, 0x5a5047],
+      log: [0x78492b, 0x8b5934, 0x683f22, 0x7f4f2e], cut: 0xcfa46b, cutRing: 0x9d7545, moss: [0x6c7d2b, 0x8a9b37, 0x55681f, 0x7a8c2f],
+    },
+    RING_R: 0.74,
+    // boulders [angle deg (0 = +x, counter-clockwise from above), radius k, width m, height m, depth m, yaw jitter, seed]
+    STONES: [
+      [150, 1.00, 0.44, 0.30, 0.38, 0.4, 1], [108, 1.02, 0.46, 0.32, 0.36, -0.3, 2], [62, 1.02, 0.46, 0.32, 0.36, 0.2, 3], [20, 1.00, 0.42, 0.30, 0.36, -0.5, 4],
+      [-20, 1.02, 0.44, 0.34, 0.40, 0.3, 5], [-62, 1.02, 0.46, 0.36, 0.42, -0.2, 6], [-105, 1.03, 0.52, 0.38, 0.46, 0.1, 7], [-150, 1.02, 0.46, 0.36, 0.40, -0.4, 8],
+      [-188, 1.00, 0.44, 0.34, 0.40, 0.5, 9], [-228, 1.00, 0.40, 0.30, 0.36, 0.2, 10],
+    ],
+    // logs [x, z, y, length, radius, yaw, pitch, colour index]: two big crossed logs, mid logs behind, short ones either side, one stood on end in front
+    LOGS: [
+      [0.02, 0.06, 0.15, 0.80, 0.07, -0.62, 0.30, 0], [-0.03, 0.04, 0.17, 0.74, 0.065, 0.78, 0.26, 1],
+      [-0.16, -0.20, 0.10, 0.44, 0.05, 0.20, 0.10, 2], [0.18, -0.19, 0.10, 0.42, 0.05, -0.35, 0.10, 3],
+      [-0.36, -0.02, 0.07, 0.34, 0.048, 1.45, 0.0, 1], [0.33, 0.06, 0.08, 0.34, 0.048, -1.35, 0.0, 2],
+      [0.40, 0.20, 0.07, 0.30, 0.045, -1.55, 0.0, 0], [-0.30, 0.22, 0.07, 0.30, 0.045, 1.5, 0.0, 3], [0.02, 0.16, 0.10, 0.26, 0.04, 0.0, 0.0, 1],
+    ],
+    STUB: { x: 0.03, z: 0.34, h: 0.30, r: 0.06 },    // the short log stood on end in the front of the fire
+    FLAME: { X: 0.0, Z: -0.02, Y: 0.20, H: 0.82, W: 0.46, TONGUES: [
+      [0.00, 0.00, 1.00, 1.00, 0.20, 0.00, 0], [0.00, 0.00, 1.00, 1.00, 1.25, 0.31, 0], [0.00, 0.00, 1.00, 1.00, -0.95, 0.62, 0],
+      [-0.07, 0.03, 0.62, 0.66, 0.40, 0.18, 0], [0.09, -0.03, 0.70, 0.66, -0.50, 0.48, 0], [0.15, 0.04, 0.48, 0.5, 0.9, 0.77, 0], [-0.15, -0.03, 0.46, 0.5, -0.9, 0.9, 0],
+      [0.00, 0.00, 0.68, 0.58, 0.20, 0.40, 1], [0.00, 0.00, 0.68, 0.58, 1.25, 0.70, 1], [-0.05, 0.01, 0.46, 0.42, -0.4, 0.12, 1], [0.07, 0.0, 0.42, 0.42, 0.5, 0.55, 1],
+      [0.00, 0.00, 0.40, 0.40, 0.2, 0.25, 2], [0.00, 0.00, 0.38, 0.38, 1.25, 0.85, 2],
+    ] },
+    GLOW: [0.0, 0.0, 1.5, 0.48],   // ground glow [x, z, radius, alpha]
+    // moss and fern tufts between the stones [angle deg, radius k, size]
+    MOSS: [[128, 1.12, 1.0], [86, 1.08, 0.8], [40, 1.1, 0.9], [-2, 1.06, 0.8], [-42, 1.1, 1.0], [-84, 1.1, 1.2], [-130, 1.12, 1.1], [-168, 1.12, 0.9], [-208, 1.1, 1.0], [-248, 1.04, 0.8], [168, 1.14, 1.1], [-58, 1.14, 0.9], [-110, 1.18, 0.8], [-15, 1.18, 0.8]],
+    PEBBLES: 22,
+  },
+};
+/* ---------- FireProps (Dominic via Art, 6 Dec 2026: cooking_fires_v1 - home_fireplace_prop_v5 + campfire_prop_v4). Numbers: FIRE_CFG (src/fire_props_data.js).
+   hearth(o) / camp(o) build a prop as one merged, vertex-coloured, mottled-stone mesh (one draw) + a flame mesh (crossed tongue quads), a soft glow and a few embers, all driven by
+   ONE shader clock (tick / step): no lights, no per-frame allocation. The Ledge room asks for hearth() (src/char3d.js); the dock campfires are placed by tick(o) from M3.render and
+   collide through cols() (src/explore.js). Per-scope materials ('room' / 'world') so the room's occlusion fade never touches the world's fires. ---------- */
+const FireProps = (() => {
+  const C = FIRE_CFG, TAU = Math.PI * 2, PI = Math.PI;
+  const rng = (seed) => { let s = (seed >>> 0) || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ---- geometry helpers (build time only: allocation is fine here)
+  function rb(w, h, d, r, seg) { seg = seg || 2; const g = new THREE.BoxGeometry(w, h, d, seg, seg, seg), P = g.attributes.position, N = g.attributes.normal, hw = w / 2 - r, hh = h / 2 - r, hd = d / 2 - r, v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { v.set(P.getX(i), P.getY(i), P.getZ(i)); c.set(clamp(v.x, -hw, hw), clamp(v.y, -hh, hh), clamp(v.z, -hd, hd)); v.sub(c); if (v.lengthSq() > 1e-12) { N.setXYZ(i, v.x, v.y, v.z); N.setXYZ(i, v.x / v.length(), v.y / v.length(), v.z / v.length()); v.setLength(r); } v.add(c); P.setXYZ(i, v.x, v.y, v.z); } return g; }
+  function rock(seed) { const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position, r = rng(seed * 977 + 3), k = new Map();
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), key = x.toFixed(3) + ',' + y.toFixed(3) + ',' + z.toFixed(3); if (!k.has(key)) k.set(key, 0.82 + hash(x * 3.1 + seed, y * 2.7, z * 3.9 + seed * 1.3) * 0.36); const f = k.get(key); P.setXYZ(i, x * f, Math.max(y * f, -0.42), z * f); }
+    g.computeVertexNormals(); return g; }
+  function flip(g) { g = g.index ? g.toNonIndexed() : g; const P = g.attributes.position, N = g.attributes.normal, t = [0, 0, 0];
+    for (let i = 0; i + 2 < P.count; i += 3) { for (const a of ['position', 'normal', 'uv']) { const A = g.attributes[a]; if (!A) continue; for (let q = 0; q < A.itemSize; q++) { t[0] = A.array[(i + 1) * A.itemSize + q]; A.array[(i + 1) * A.itemSize + q] = A.array[(i + 2) * A.itemSize + q]; A.array[(i + 2) * A.itemSize + q] = t[0]; } } }
+    for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g; }
+  // ---- merge builder: parts -> positions / normals / vertex colours / planar-triplanar uvs
+  const _m = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n3 = new THREE.Matrix3(), _v = new THREE.Vector3(), _nn = new THREE.Vector3(), _c = new THREE.Color(), _c2 = new THREE.Color();
+  const mkB = () => ({ p: [], n: [], c: [], uv: [] });
+  // add(b, geo, colour, pos, rot, scl, o): o.M parent matrix, o.j colour jitter, o.top top-light, o.topHex colour toward the top faces, o.f(x, y, z, ny) extra multiplier, o.uvk uv per metre
+  function add(b, geo, hex, pos, rot, scl, o) { o = o || {}; const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal;
+    _e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0, 'YXZ'); _q.setFromEuler(_e); _p.set(pos ? pos[0] : 0, pos ? pos[1] : 0, pos ? pos[2] : 0); _s.set(scl ? scl[0] : 1, scl ? scl[1] : 1, scl ? scl[2] : 1); _m.compose(_p, _q, _s); if (o.M) _m.premultiply(o.M); _n3.getNormalMatrix(_m);
+    const j = o.j != null ? o.j : 0.1, top = o.top != null ? o.top : 0.24, uvk = o.uvk || 1.6; _c.set(hex); if (o.topHex != null) _c2.set(o.topHex);
+    for (let i = 0; i < P.count; i++) { _v.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(_m); _nn.set(N.getX(i), N.getY(i), N.getZ(i)).applyMatrix3(_n3).normalize();
+      let r = _c.r, gg = _c.g, bb = _c.b; if (o.topHex != null) { const t = clamp((_nn.y - 0.4) / 0.5, 0, 1); r += (_c2.r - r) * t; gg += (_c2.g - gg) * t; bb += (_c2.b - bb) * t; }
+      let f = (0.80 + top * clamp(_nn.y, -0.3, 1)) * (1 + (hash(_v.x * 9.1, _v.y * 7.3, _v.z * 8.7) - 0.5) * j * 2) * (0.9 + 0.1 * clamp(_v.y / 0.5, 0, 1)); if (o.f) f *= o.f(_v.x, _v.y, _v.z, _nn.y);
+      b.p.push(_v.x, _v.y, _v.z); b.n.push(_nn.x, _nn.y, _nn.z); b.c.push(r * f, gg * f, bb * f);
+      const ax = Math.abs(_nn.x), ay = Math.abs(_nn.y), az = Math.abs(_nn.z); if (ay >= ax && ay >= az) b.uv.push(_v.x * uvk, _v.z * uvk); else if (ax >= az) b.uv.push(_v.z * uvk, _v.y * uvk); else b.uv.push(_v.x * uvk, _v.y * uvk); } }
+  function finish(b) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.computeBoundingSphere(); return g; }
+  const mat4 = (pos, rot) => { _e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0, 'YXZ'); _q.setFromEuler(_e); return new THREE.Matrix4().compose(new THREE.Vector3(pos[0], pos[1], pos[2]), _q, new THREE.Vector3(1, 1, 1)); };
+  // a split log along local z (cut ends with a darker ring), placed at [x, y, z] with yaw about y and pitch (+z end up)
+  function logPart(b, K, x, y, z, len, rad, yaw, pitch, ci, o) { const M = mat4([x, y, z], [-pitch, yaw, 0]), rot = [0, 0, 0];
+    add(b, new THREE.CylinderGeometry(rad, rad * 0.94, len, 9, 1, true).rotateX(PI / 2), K.log[ci % K.log.length], null, null, null, Object.assign({ M, j: 0.12, top: 0.2, uvk: 4 }, o));
+    for (const s of [-1, 1]) { const E = mat4([0, 0, s * len / 2], [0, s > 0 ? 0 : PI, 0]); E.premultiply(M); add(b, new THREE.CircleGeometry(rad * 0.97, 9), K.cut, null, null, null, { M: E, j: 0.05, top: 0.1 });
+      const E2 = mat4([0, 0, s * (len / 2 + 0.002)], [0, s > 0 ? 0 : PI, 0]); E2.premultiply(M); add(b, new THREE.RingGeometry(rad * 0.45, rad * 0.55, 9), K.cutRing, null, null, null, { M: E2, j: 0.03, top: 0.1 }); } }
+  // a tuft of moss / fern blades
+  function tuft(b, K, x, y, z, size, seed) { const r = rng(seed), n = 9 + ((r() * 4) | 0);
+    for (let i = 0; i < n; i++) { const a = r() * TAU, tl = 0.25 + r() * 0.55, L = (0.15 + r() * 0.12) * size, w = (0.016 + r() * 0.009) * size; const g = new THREE.ConeGeometry(w * 1.3, L, 4).translate(0, L / 2, 0); add(b, g, K.moss[(r() * K.moss.length) | 0], [x + Math.cos(a) * 0.012 * size, y, z + Math.sin(a) * 0.012 * size], [tl * Math.sin(a), 0, -tl * Math.cos(a)], [1, 1, 0.45], { j: 0.12, top: 0.3 }); } }
+  // ---- the shared look: stone mottling + the flame / glow / ember shaders (one clock, per-scope materials)
+  let TEX = null; const CLK = { uTime: { value: 0 }, uViewH: { value: 800 } };
+  function tex() { if (TEX) return TEX; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = rng(5); x.fillStyle = '#ece7e0'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 520; i++) { const v = 200 + (r() * 55) | 0; x.fillStyle = `rgba(${v},${v - 4},${v - 10},${0.25 + r() * 0.3})`; x.beginPath(); x.ellipse(r() * 128, r() * 128, 1 + r() * 7, 1 + r() * 5, r() * 3, 0, TAU); x.fill(); }
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(40,34,28,${0.05 + r() * 0.1})`; x.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1); }
+    x.strokeStyle = 'rgba(40,34,28,.18)'; x.lineWidth = 1; for (let i = 0; i < 9; i++) { x.beginPath(); let px = r() * 128, py = r() * 128; x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 22; py += (r() - 0.5) * 22; x.lineTo(px, py); } x.stroke(); }
+    TEX = new THREE.CanvasTexture(c); TEX.wrapS = TEX.wrapT = THREE.RepeatWrapping; TEX.anisotropy = 2; return TEX; }
+  const VS_FLAME = 'uniform float uTime,uSway,uSpeed;attribute vec4 aF;varying vec2 vUv;varying vec3 vF;void main(){vUv=uv;vF=aF.xyz;float t=uTime*uSpeed;float h=uv.y;float s=sin(t*5.1+aF.x*6.2831)*0.6+sin(t*8.7+aF.x*17.0)*0.4;vec3 p=position;p.y*=1.0+0.10*sin(t*7.3+aF.x*11.0)+0.05*sin(t*12.1+aF.x*5.0);p.x+=(0.30+aF.z*0.25+s*uSway*3.0)*aF.w*h*h;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}';
+  const FS_FLAME = 'uniform float uTime,uSpeed,uF;varying vec2 vUv;varying vec3 vF;void main(){float t=uTime*uSpeed;float y=vUv.y;float x=vUv.x-0.5;x+=sin(y*8.0-t*6.5+vF.x*6.2831)*0.05*y+sin(y*15.0-t*9.0+vF.x*3.0)*0.02*y;float hw=0.5*pow(1.0-y,0.75);float m=1.0-smoothstep(hw*0.55,hw,abs(x));m*=smoothstep(0.0,0.06,y);m*=1.0-smoothstep(0.92,1.0,y);vec3 c;if(vF.y<0.5)c=mix(vec3(0.96,0.27,0.04),vec3(1.0,0.62,0.10),smoothstep(0.0,0.7,y));else if(vF.y<1.5)c=mix(vec3(1.0,0.55,0.08),vec3(1.0,0.86,0.28),1.0-y*0.6);else c=mix(vec3(1.0,0.82,0.25),vec3(1.0,0.98,0.75),1.0-y);float a=m*(vF.y<0.5?0.93:1.0)*uF;if(a<0.02)discard;gl_FragColor=vec4(c,a);}';
+  const VS_GLOW = 'attribute float aA;varying vec2 vUv;varying float vA;void main(){vUv=uv;vA=aA;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+  const FS_GLOW = 'uniform float uTime,uF,uPulse;varying vec2 vUv;varying float vA;void main(){float d=length((vUv-0.5)*2.0);float g=pow(max(0.0,1.0-d),1.7);float fl=1.0+uPulse*(sin(uTime*9.0)*0.5+sin(uTime*14.3+1.7)*0.5);float a=g*vA*fl*uF;if(a<0.004)discard;gl_FragColor=vec4(1.0,0.52,0.16,a);}';
+  const VS_EMB = 'uniform float uTime,uRise,uPx,uViewH;attribute vec4 aE;varying float vT;void main(){float t=fract(uTime*aE.w*0.35+aE.z);vec3 p=position;p.y+=t*uRise;p.x+=sin(uTime*1.7+aE.z*9.0)*0.07*t+aE.x*0.12*t;p.z+=cos(uTime*1.3+aE.z*7.0)*0.05*t+aE.y*0.12*t;vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=max(1.5,uPx*(1.0-t*0.7)*projectionMatrix[1][1]*uViewH*0.5/max(0.01,-mv.z));vT=t;}';
+  const FS_EMB = 'uniform float uF;varying float vT;void main(){float d=length(gl_PointCoord-0.5)*2.0;float a=(1.0-d)*(1.0-vT)*uF;if(a<0.03)discard;gl_FragColor=vec4(1.0,0.62-0.3*vT,0.18,a);}';
+  const SC = {}; // per scope: { flame, glow, ember, stoneMat }
+  function scope(name, scale, stoneMat) { if (SC[name]) return SC[name]; const F = C.FLAME, U = (extra) => Object.assign({ uTime: CLK.uTime, uViewH: CLK.uViewH, uF: { value: 1 } }, extra || {});
+    const mk = (vs, fs, u, add) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false });
+    return (SC[name] = { scale, stoneMat,
+      flame: mk(VS_FLAME, FS_FLAME, U({ uSway: { value: F.SWAY }, uSpeed: { value: F.SPEED } }), false),
+      glow: mk(VS_GLOW, FS_GLOW, U({ uPulse: { value: F.GLOW_PULSE } }), true),
+      ember: mk(VS_EMB, FS_EMB, U({ uRise: { value: F.EMBER_RISE }, uPx: { value: F.EMBER_PX * scale } }), true) }); }
+  function flameMesh(sc, F) { const P = [], A = [], UV = [], I = [], T = F.TONGUES; T.forEach(([ox, oz, hk, wk, yaw, ph, layer], i) => { const w = F.W * wk, h = F.H * hk, cs = Math.cos(yaw), sn = Math.sin(yaw), o = P.length / 3, lean = Math.sin(yaw * 3 + ph * 5);
+      for (const [vx, vy, u, v] of [[-0.5, 0, 0, 0], [0.5, 0, 1, 0], [0.5, 1, 1, 1], [-0.5, 1, 0, 1]]) { P.push(F.X + ox + vx * w * cs, F.Y + vy * h, F.Z + oz - vx * w * sn); A.push(ph, layer, lean, h); UV.push(u, v); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+    const m = new THREE.Mesh(g, sc.flame); m.frustumCulled = false; m.renderOrder = 4; m.name = 'fireFlame'; return m; }
+  function glowMesh(sc, cx, cy, cz, sx, sy, alpha, flat) { const g = new THREE.PlaneGeometry(1, 1); if (flat) g.rotateX(-PI / 2); g.scale(sx, flat ? 1 : sy, flat ? sy : 1).translate(cx, cy, cz); g.setAttribute('aA', new THREE.Float32BufferAttribute(new Array(4).fill(alpha), 1));
+    const m = new THREE.Mesh(g, sc.glow); m.frustumCulled = false; m.renderOrder = 3; m.name = 'fireGlow'; return m; }
+  function emberPoints(sc, cx, cy, cz, spread, seed) { const n = C.FLAME.EMBERS, r = rng(seed), P = [], A = []; for (let i = 0; i < n; i++) { P.push(cx + (r() - 0.5) * spread, cy, cz + (r() - 0.5) * spread); A.push(r() * 2 - 1, r() * 2 - 1, r(), 0.6 + r() * 0.8); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(A, 4)); const m = new THREE.Points(g, sc.ember); m.frustumCulled = false; m.renderOrder = 5; m.name = 'fireEmbers'; return m; }
+  const bodyMesh = (sc, geo, name) => { const m = new THREE.Mesh(geo, sc.sm || (sc.sm = sc.stoneMat(tex()))); m.name = name; m.castShadow = false; m.receiveShadow = false; return m; };
+
+  // ---- the home fireplace (home_fireplace_prop_v5). o.stoneMat(map) -> a lit material that uses vertex colours (the room passes its toon material)
+  function hearth(o) { const H = C.HEARTH, K = H.COL, B = H.BODY, PL = H.PLINTH, M = H.MANTEL, FB = H.FIREBOX, b = mkB(), r = rng(11), sc = scope('room', 1, o.stoneMat), SEAM = H.SEAM;
+    const stone = () => K.stone[(r() * K.stone.length) | 0], yA = PL.A_H, yB = FB.FLOOR_Y, yT = yA + B.H, hw = B.OPEN_HW, ySp = yB + B.ARCH_H, W2 = B.W / 2, D = B.D;
+    // 1 the stepped stone hearth: a mortar core under each tier, slabs on top
+    add(b, new THREE.BoxGeometry(PL.X * 2 - 0.03, yA - 0.01, PL.Z - 0.03), K.mortar, [0, (yA - 0.01) / 2, PL.Z / 2 - 0.005], null, null, { j: 0.04 });
+    for (const [x0, x1, z0, z1] of H.A_ROWS) add(b, rb(x1 - x0 - SEAM, yA, z1 - z0 - SEAM, 0.02, 2), stone(), [(x0 + x1) / 2, yA / 2, (z0 + z1) / 2], null, null, { j: 0.09 });
+    for (const [x0, x1, z0, z1] of H.B_ROWS) add(b, rb(x1 - x0 - SEAM, PL.B_H + 0.005, z1 - z0 - SEAM, 0.02, 2), stone(), [(x0 + x1) / 2, yA + PL.B_H / 2, (z0 + z1) / 2], null, null, { j: 0.09 });
+    // 2 the body: a mortar-dark extruded plate with the arched opening cut through, then block faces laid over it
+    { const s = new THREE.Shape(); s.moveTo(-W2, yA); s.lineTo(W2, yA); s.lineTo(W2, yT); s.lineTo(-W2, yT); s.lineTo(-W2, yA); const h = new THREE.Path(); h.moveTo(-hw, yB); h.lineTo(hw, yB); h.lineTo(hw, ySp); h.absarc(0, ySp, hw, 0, PI, false); h.lineTo(-hw, yB); s.holes.push(h);
+      add(b, new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false, curveSegments: 16 }), K.stoneDark, null, null, null, { j: 0.05 }); }
+    const zf = D + 0.025, tk = 0.12, veneer = (x0, x1, y0, y1, zc, th) => add(b, rb(x1 - x0 - SEAM, y1 - y0 - SEAM, th || tk, 0.03, 2), stone(), [(x0 + x1) / 2, (y0 + y1) / 2, zc != null ? zc : zf - tk / 2], null, null, { j: 0.1 });
+    const R = H.PIER_ROWS, oc = H.OUTER_COL, outerRows = [R[0], R[1] - 0.05, R[2] - 0.06, R[3]], NR = R.length - 1, rg = (i) => K.ring[i % K.ring.length], ringBlock = (x0, x1, y0, y1, ci) => add(b, rb(x1 - x0 - SEAM, y1 - y0 - SEAM, tk + 0.02, 0.03, 2), rg(ci), [(x0 + x1) / 2, (y0 + y1) / 2, zf + 0.018 - (tk + 0.02) / 2], null, null, { j: 0.08, top: 0.3 });
+    for (const s of [-1, 1]) { const X = (a0, a1) => (s > 0 ? [a0, a1] : [-a1, -a0]), jx = hw + B.RING, [wx0, wx1] = X(jx, W2 - oc), [ox0, ox1] = X(W2 - oc, W2), [jx0, jx1] = X(hw, jx);
+      for (let i = 0; i < NR; i++) { veneer(wx0, wx1, R[i], R[i + 1]); veneer(ox0, ox1, outerRows[i], outerRows[i + 1]); }
+      // the pale jamb stones: the arch ring carried straight down the sides of the opening to the hearth
+      const jy = [R[0], 0.40, ySp]; for (let i = 0; i < jy.length - 1; i++) ringBlock(jx0, jx1, jy[i], jy[i + 1], i + (s > 0 ? 1 : 0));
+      // spandrel filler between the ring and the wide column, a touch behind the ring
+      { const [fx0, fx1] = X(hw + 0.02, jx + 0.02); add(b, rb(fx1 - fx0, yT - ySp - 0.01, tk, 0.025, 2), K.stoneDark, [(fx0 + fx1) / 2, (ySp + yT) / 2, zf - 0.02 - tk / 2], null, null, { j: 0.06 }); }
+      // the pier's outer face (the wall side): a block per course, full depth
+      for (let i = 0; i < NR; i++) add(b, rb(0.12, R[i + 1] - R[i] - SEAM, D - 0.05, 0.03, 2), stone(), [s * (W2 - 0.04), (R[i] + R[i + 1]) / 2, D / 2], null, null, { j: 0.1 }); }
+    // the arch ring: wedge stones round the opening, a touch proud of the piers; the top row of blocks above it
+    { const n = H.VOUSSOIRS, rm = hw + B.RING / 2, tl = 2 * rm * Math.sin(PI / (2 * n)) * 0.97; for (let i = 0; i < n; i++) { const a = PI * (i + 0.5) / n; add(b, rb(tl, B.RING - SEAM, 0.14, 0.028, 2), K.ring[i % K.ring.length], [Math.cos(a) * rm, ySp + Math.sin(a) * rm, zf + 0.018 - 0.07], [0, 0, a - PI / 2], null, { j: 0.08, top: 0.3 }); }
+      const yc = ySp + hw + B.RING; for (const [x0, x1] of [[-0.40, -0.14], [-0.14, 0.14], [0.14, 0.40]]) veneer(x0, x1, yc - 0.03, yT, zf - tk / 2 + (x0 === -0.14 ? 0.012 : 0)); }
+    // 3 the firebox: hearth floor, brick back wall and side walls in courses (sooted toward the top), the arched ceiling
+    { const sootF = (x, y) => 1 - 0.38 * clamp((y - yB) / 0.8, 0, 1), cy = FB.COURSE, bw = 0.15; add(b, rb(hw * 2 - 0.01, yB - yA - 0.003, D - 0.01, 0.008, 2), K.stoneDark, [0, (yA + yB) / 2 - 0.0015, D / 2 + 0.005], null, null, { j: 0.06 });
+      const wallW = (y) => (y <= ySp ? hw : Math.sqrt(Math.max(0.0001, hw * hw - (y - ySp) * (y - ySp))));
+      for (let y = yB, row = 0; y < ySp + hw - 0.05; y += cy, row++) { const w = wallW(y + cy * 0.5) * 2 - 0.01; if (w < 0.08) break; const n = Math.max(1, Math.round(w / bw)), bwid = w / n, off = (row % 2) * bwid * 0.5;
+        for (let i = 0; i <= (row % 2 ? n : n - 1); i++) { const x0 = -w / 2 + i * bwid + (row % 2 ? -bwid * 0.5 : 0), x1 = x0 + bwid, a = Math.max(x0, -w / 2), z = Math.min(x1, w / 2); if (z - a < 0.02) continue; const cc = (r() < 0.45 ? K.brickD : K.brick);
+          add(b, new THREE.BoxGeometry(z - a - 0.008, cy - 0.008, 0.02), cc, [(a + z) / 2, y + cy / 2, FB.BACK_Z + 0.01], null, null, { j: 0.12, f: sootF, top: 0.05 }); } }
+      for (const s of [-1, 1]) for (let y = yB, row = 0; y < ySp + 0.02; y += cy, row++) { const n = 3, dz = (D - FB.BACK_Z) / n; for (let i = 0; i <= (row % 2 ? n : n - 1); i++) { const e0 = FB.BACK_Z + (i - (row % 2 ? 0.5 : 0)) * dz, z0 = Math.max(e0, FB.BACK_Z), z1 = Math.min(e0 + dz, D); if (z1 - z0 < 0.03) continue;
+          add(b, new THREE.BoxGeometry(0.02, cy - 0.008, z1 - z0 - 0.008), r() < 0.45 ? K.brickD : K.brick, [s * (hw - 0.01), y + cy / 2, (z0 + z1) / 2], null, null, { j: 0.12, f: sootF, top: 0.05 }); } }
+      add(b, flip(new THREE.CylinderGeometry(hw, hw, D - FB.BACK_Z, 18, 1, true, PI / 2, PI).rotateX(PI / 2)), K.brickD, [0, ySp, (D + FB.BACK_Z) / 2], null, null, { j: 0.1, f: () => 0.62, top: 0 }); }
+    // 4 the iron hearth plate, the andirons (post, ball top, scroll foot, bar to the back) and the logs
+    const PLt = yB + H.PLATE.H; add(b, rb(H.PLATE.W, H.PLATE.H, H.PLATE.D, 0.012, 2), K.plate, [0, yB + H.PLATE.H / 2, H.PLATE.Z + H.PLATE.D / 2], null, null, { j: 0.06 }); add(b, rb(H.PLATE.W - 0.07, 0.014, H.PLATE.D - 0.07, 0.006, 2), K.plateRim, [0, PLt, H.PLATE.Z + H.PLATE.D / 2], null, null, { j: 0.05 });
+    { const A = H.ANDIRON; [-1, 1].forEach((s, i) => { const x = s * A.X, ph = A.POST_H[i], zf2 = A.Z;
+        add(b, new THREE.CylinderGeometry(0.017, 0.022, ph, 8), K.iron, [x, PLt + ph / 2, zf2], null, null, { j: 0.04 }); add(b, new THREE.SphereGeometry(A.BALL, 10, 8), K.iron, [x, PLt + ph + A.BALL * 0.55, zf2], null, null, { j: 0.04, top: 0.5 });
+        add(b, new THREE.TorusGeometry(0.026, 0.007, 5, 10), K.ironHi, [x, PLt + ph * 0.72, zf2], [PI / 2, 0, 0], null, { j: 0.03 }); add(b, rb(A.BAR, A.BAR, A.BAR_L, 0.012, 2), K.iron, [x, PLt + A.BAR / 2, zf2 - A.BAR_L / 2 + 0.02], null, null, { j: 0.04 });
+        add(b, rb(0.12, 0.03, 0.04, 0.012, 2), K.iron, [x, PLt + 0.016, zf2 + 0.01], null, null, { j: 0.04 }); add(b, new THREE.TorusGeometry(0.038, 0.011, 5, 12, PI * 1.5), K.iron, [x + s * 0.06, PLt + 0.018, zf2 + 0.02], [PI / 2, 0, s > 0 ? 0 : PI], null, { j: 0.04 }); }); }
+    for (const [x, z, y, len, rad, yaw, pitch, ci] of H.LOGS) logPart(b, K, x, PLt + y, z, len, rad, yaw, pitch, ci);
+    // 5 the mantel: one thick slab in the copper-brown of the concept, lighter top and edge
+    add(b, rb(M.W, M.T, M.D, M.R, 3), K.mantel, [0, M.Y + M.T / 2, M.D / 2], null, null, { j: 0.06, top: 0.28, topHex: K.mantelTop, uvk: 2.5 });
+    add(b, rb(M.W - 0.05, 0.02, M.D - 0.05, 0.008, 2), K.mantelEdge, [0, M.Y + M.T - 0.002, M.D / 2], null, null, { j: 0.05, top: 0.2 });
+    // 6 moss and fern tufts in the joints
+    H.MOSS.forEach(([x, y, z, sz], i) => tuft(b, K, x, y, z, sz, 31 + i * 7));
+    const g = new THREE.Group(); g.name = 'hearth'; g.add(bodyMesh(sc, finish(b), 'hearthStone'));
+    const F = H.FLAME; g.add(flameMesh(sc, F)); const G = H.GLOW; for (const [gx, gy, gz, rx, rz, ga] of G.FLOOR) g.add(glowMesh(sc, gx, gy, gz, rx * 2, rz * 2, ga, true)); g.add(glowMesh(sc, G.BOX[0], G.BOX[1], FB.BACK_Z + 0.03, G.BOX[2], G.BOX[3], G.BOX[4], false)); g.add(emberPoints(sc, F.X, F.Y + 0.25, F.Z, 0.22, 3));
+    return g; }
+
+  // ---- the dock campfire (campfire_prop_v4)
+  function camp(o) { const K = C.CAMP.COL, CP = C.CAMP, b = mkB(), r = rng(23), sc = scope(o.scope || 'world', o.scale || 1, o.stoneMat), R0 = CP.RING_R;
+    // packed earth + pebbles inside the ring
+    add(b, new THREE.CylinderGeometry(R0 * 0.93, R0 * 1.0, 0.06, 18), K.dirt, [0, 0.03, 0], null, null, { j: 0.12, top: 0.1, uvk: 3 }); add(b, new THREE.CylinderGeometry(0.34, 0.4, 0.07, 14), K.dirtD, [0, 0.036, 0.0], null, null, { j: 0.1, top: 0.05 });
+    for (let i = 0; i < CP.PEBBLES; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R0 * 0.82, s = 0.025 + r() * 0.035; add(b, new THREE.IcosahedronGeometry(1, 0), K.pebble[(r() * K.pebble.length) | 0], [Math.cos(a) * d, 0.062, Math.sin(a) * d], [r() * 3, r() * 3, 0], [s * 1.2, s * 0.7, s], { j: 0.1 }); }
+    // the ring of boulders
+    CP.STONES.forEach(([deg, rk, w, h, d, jy, seed], i) => { const a = deg * PI / 180, rr = R0 * rk; add(b, rock(seed), K.stone[i % K.stone.length], [Math.cos(a) * rr, h * 0.42, -Math.sin(a) * rr], [0, -a + PI / 2 + jy, 0], [w / 2, h / 1.42, d / 2], { j: 0.1, top: 0.34, topHex: K.stoneTop, uvk: 1.8 }); });
+    for (const [x, z, y, len, rad, yaw, pitch, ci] of CP.LOGS) logPart(b, K, x, y + 0.04, z, len, rad, yaw, pitch, ci);
+    { const S = CP.STUB; add(b, new THREE.CylinderGeometry(S.r, S.r * 1.05, S.h, 9), K.log[1], [S.x, S.h / 2 + 0.04, S.z], null, null, { j: 0.12, top: 0.2, uvk: 4 }); add(b, new THREE.CircleGeometry(S.r * 0.98, 9).rotateX(-PI / 2), K.cut, [S.x, S.h + 0.042, S.z], null, null, { j: 0.05 }); add(b, new THREE.RingGeometry(S.r * 0.4, S.r * 0.5, 9).rotateX(-PI / 2), K.cutRing, [S.x, S.h + 0.044, S.z], null, null, { j: 0.03 }); }
+    CP.MOSS.forEach(([deg, rk, sz], i) => { const a = deg * PI / 180, rr = R0 * rk; tuft(b, K, Math.cos(a) * rr, 0.0, -Math.sin(a) * rr, sz * 1.6, 90 + i * 5); });
+    const g = new THREE.Group(); g.name = 'campfire'; g.add(bodyMesh(sc, finish(b), 'campStone')); const F = CP.FLAME; g.add(flameMesh(sc, F)); const G = CP.GLOW; g.add(glowMesh(sc, G[0], 0.09, G[1], G[2] * 2, G[2] * 2, G[3], true)); g.add(emberPoints(sc, F.X, F.Y + 0.3, F.Z, 0.3, 7));
+    return g; }
+
+  // ---- clock: one tick for every fire (uniform writes only)
+  function step() { CLK.uTime.value = (performance.now() / 1000) % 3600; const h = (typeof innerHeight === 'number' ? innerHeight : 800) * (typeof devicePixelRatio === 'number' ? Math.min(devicePixelRatio, 2) : 1); if (CLK.uViewH.value !== h) CLK.uViewH.value = h; }
+  // ---- the dock campfires: placed beside each dock's bank end once the docks exist, shown with the dock
+  let SPOTS = null, FIRES = null, ROOT = null, COLS = null;
+  function spots() { if (SPOTS) return SPOTS; if (typeof FishDocks === 'undefined' || !C.CAMP.ON) return []; const D = FishDocks.list(); if (!D || !D.length) return []; const S = C.CAMP.SPOT, WS = FishDocks.CFG.M; SPOTS = D.map((d) => { const w = FishDocks.world(d, S.u, S.v, 0); return { d, x: w[0], z: w[2], r: C.CAMP.COL_R * C.CAMP.SCALE * WS }; }); return SPOTS; }
+  function cols() { if (COLS) return COLS; const L = spots(); if (!L.length) return []; COLS = L.map((q) => ({ x: q.x, y: q.z, r: q.r, key: 'campfire' })); return COLS; }
+  function hit(x, y, pad) { if (!C.ON || !C.CAMP.ON) return false; for (const q of spots()) if (Math.hypot(x - q.x, y - q.z) < q.r + (pad || 0) + FishDocks.CFG.M * 0.6) return true; return false; }
+  function tick(o) { if (!C.ON || !C.CAMP.ON || !o || !o.scene || !o.camera || typeof THREE === 'undefined' || typeof FishDocks === 'undefined') return; const L = spots(); if (!L.length) return; step();
+    if (!ROOT) { ROOT = new THREE.Group(); ROOT.name = 'campfires'; FIRES = []; o.scene.add(ROOT); } else if (!ROOT.parent) o.scene.add(ROOT); const cp = o.camera.position, DC = FishDocks.CFG;
+    for (const q of L) { const dist = Math.hypot(cp.x - q.d.cx, cp.z - q.d.cy, (cp.y - q.d.h0) * 0.5);
+      if (!q.g && !q.dead && dist < DC.BUILD_R * C.CAMP.BUILD_K) { try { const WS = DC.M, CS = C.CAMP.SCALE, f = camp({ scope: 'world', scale: WS * CS, stoneMat: (map) => new THREE.MeshLambertMaterial({ vertexColors: true, map, color: C.CAMP.TONE }) }), mh = o.meshH || M3.meshH; let gy = 0, n = 0; for (let a = 0; a < 6; a++) { const rr = a ? C.CAMP.RING_R * CS * WS : 0; gy += mh(q.x + Math.cos(a * 1.047) * rr, q.z + Math.sin(a * 1.047) * rr); n++; }
+          f.scale.setScalar(WS * CS); f.position.set(q.x, gy / n - C.CAMP.SINK * WS, q.z); f.rotation.y = C.CAMP.SPOT.yaw; ROOT.add(f); q.g = f; q.gy = gy / n; } catch (e) { q.dead = true; console.warn('FireProps camp failed', e && e.message || e); } }
+      if (q.g) q.g.visible = dist < DC.SHOW_R; } }
+  return { CFG: C, hearth, camp, step, tick, cols, hit, spots, info: () => ({ camps: SPOTS ? SPOTS.filter((q) => q.g).length : 0 }) };
+})();
 /* ===== Sfx: combat sound effects (Dominic, Art's chat 9:01 AM: "all variations of noises utilized in random fashion so it's not in a specific ordered sequence")
    - SFX_TABLE (below) is the one data table: each category's files and volume. Art's CC0 pack (/workspace/mia/audio/combat_sfx, credits in CREDITS.md).
    - shout: her attack effort, only the moment a sword swing starts (male / female set by her sex); swoosh: the blade through the air, ~9 dB under shout / hit;
@@ -18327,7 +18580,7 @@ const CharView = (() => {
     if (st.ledge) { ledgeTick(dt); const o = orbDrift(dt); if (LP.on) { camPose(sceneFollow('ledge', dt), o.d, o.tilt || 0, o.az, 1, (q) => q.y > LP.off.y + 0.25); if (st.homeCam) st.homeCam(cam); } else { const t = lpCamTgt(dt), ce = Math.cos(o.el); cam.position.set(t.x + Math.sin(o.az) * ce * o.d, t.y + Math.sin(o.el) * o.d, t.z + Math.cos(o.az) * ce * o.d); cam.lookAt(t); } if (st.ledgeCam) st.ledgeCam(cam); updHV(); (st.noRender || R.render(scene, cam)); return; }
     if (st.tree) { treeTick(dt); const o = orbDrift(dt), cf = sceneFollow('tree', dt); st.trCap = trZoomCap(cf); if (o.d > st.trCap) o.d = st.trCap; camPose(cf, o.d, o.tilt || 0, o.az, 1); occFade(TR.occ, dt); TR.tgt = st.camLook; if (st.homeCam) st.homeCam(cam); updHV(); (st.noRender || R.render(scene, cam)); return; }
     if (st.home) { homeTick(dt); const o = orbDrift(dt); if (HM.area === 'basement' && st.gnd) { bsFrame(dt, o); updHV(); (st.noRender || R.render(scene, cam)); return; } if (HM.mode === 'in' && st.gnd) { camPose(bsCam(sceneFollow('home', dt)), o.d, o.tilt || 0, o.az, 1); HM.tgt = st.camLook; } else { const want = V(HM.dx, 0.8, HM.FZ + 0.25), t = HM.tgt || (HM.tgt = want.clone()); t.lerp(want, st.paused ? 1 : 1 - Math.exp(-dt * 3)); const ce = Math.cos(o.el);
-      cam.position.set(t.x + Math.sin(o.az) * ce * o.d, t.y + Math.sin(o.el) * o.d, t.z + Math.cos(o.az) * ce * o.d); cam.lookAt(t); } if (st.homeCam) st.homeCam(cam); const cp = cam.position, Wl = HM.walls; const skIn = HM.mode === 'in' && !!st.gnd && st.gnd.z < HM.BZ - 0.3; houseCut(skIn); if (HM.cords) HM.cords.visible = !skIn; if (HM.ceil) HM.ceil.visible = HM.mode === 'in' && cp.y < HM.H - 0.05 && !skIn; homeLights(HM.mode === 'in'); if (Wl) { const nw = HM.mode === 'in' ? 0.45 : 0; /* near-wall culling: a wall the camera is at or beyond is cut away */ Wl.front.visible = !skIn && !!(HM.mode === 'door' || cp.z < HM.FZ - nw || (HM.anim && HM.anim.walk)); Wl.left.visible = cp.x > -HM.W / 2 + nw && !skIn; Wl.right.visible = cp.x < HM.W / 2 - nw && !skIn; Wl.back.visible = cp.z > HM.BZ + nw && !skIn; HM.door.visible = Wl.front.visible; skillRoomCull(cp, nw); for (const [m, sd] of HM.edge || []) m.visible = sd.every((k) => Wl[k].visible); for (const cd of HM.cordList || []) if (cd.userData.ext) cd.visible = HM.mode === 'door'; } if (HM.mode === 'in' && st.gnd) occFade(HM.occ || (HM.occ = homeOccList()), dt); else occFade(null, dt); updHV(); (st.noRender || R.render(scene, cam)); return; }
+      cam.position.set(t.x + Math.sin(o.az) * ce * o.d, t.y + Math.sin(o.el) * o.d, t.z + Math.cos(o.az) * ce * o.d); cam.lookAt(t); } if (st.homeCam) st.homeCam(cam); const cp = cam.position, Wl = HM.walls; const skIn = HM.mode === 'in' && !!st.gnd && st.gnd.z < HM.BZ - 0.3; houseCut(skIn); if (HM.cords) HM.cords.visible = !skIn; if (HM.ceil) HM.ceil.visible = HM.mode === 'in' && cp.y < HM.H - 0.05 && !skIn; homeLights(HM.mode === 'in'); if (Wl) { const nw = HM.mode === 'in' ? 0.45 : 0; /* near-wall culling: a wall the camera is at or beyond is cut away */ Wl.front.visible = !skIn && !!(HM.mode === 'door' || cp.z < HM.FZ - nw || (HM.anim && HM.anim.walk)); Wl.left.visible = cp.x > -HM.W / 2 + nw && !skIn; Wl.right.visible = cp.x < HM.XR - nw && !skIn; Wl.back.visible = cp.z > HM.BZ + nw && !skIn; HM.door.visible = Wl.front.visible; skillRoomCull(cp, nw); for (const [m, sd] of HM.edge || []) m.visible = sd.every((k) => Wl[k].visible); for (const cd of HM.cordList || []) if (cd.userData.ext) cd.visible = HM.mode === 'door'; } if (HM.mode === 'in' && st.gnd) occFade(HM.occ || (HM.occ = homeOccList()), dt); else occFade(null, dt); updHV(); (st.noRender || R.render(scene, cam)); return; }
     if (st.faceCam) { rig.root.updateMatrixWorld(true); const h = rig.B.headC.getWorldPosition(V(0, 0, 0)), fc = st.faceCam; cam.position.set(h.x, h.y + (fc.dy || 0), h.z + fc.d); updHV(); cam.lookAt(h.x, h.y + (fc.ly || 0), h.z); (st.noRender || R.render(scene, cam)); return; }
     const cf = camFollow(dt); const pl = st.pl = (st.pl || 0) + ((st.play ? 1 : 0) - (st.pl || 0)) * (st.paused ? 1 : 1 - Math.exp(-dt * 3)); camPose(cf, st.dist, st.tilt || 0, 0, pl); if (st.camFn) st.camFn(cam, rig); updHV(); (st.noRender || R.render(scene, cam)); }
   // THE follow camera, shared by every scene she walks around in (Playground, Ledge interior, Lumen Tree, Hanging Camp): from her damped foot point cf, zoom dist, tilt offset and orbit azimuth az
@@ -18426,7 +18679,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   function hide() { st.me = false; { const w0 = document.getElementById('charWrap'); if (w0) w0.classList.remove('me'); } soloOff(); if (st.tree) { treeMode(false); setAnim('idle'); } if (st.home) { homeMode(false); setAnim('idle'); } const w = document.getElementById('charWrap'); if (w) w.classList.add('hidden'); st.visible = false; stop(); }
   window.addEventListener('resize', () => { if (running) resize(); });
   /* ---------- Home: the delver's door in the cliff (Ledge Tether ports) and the room behind it ---------- */
-  // frame: door in the front wall plane z = HM.FZ, interior x in [-HM.W/2, HM.W/2], z in [HM.BZ, HM.FZ]; exterior ledge shelf in front (z > HM.FZ)
+  // frame: door in the front wall plane z = HM.FZ, interior x in [-HM.W/2, HM.XR], z in [HM.BZ, HM.FZ]; exterior ledge shelf in front (z > HM.FZ). (6 Dec, Art's cooking fireplace) the right (bed) wall sits at HM.XR and the front (door) wall at HM.FZ, both moved out by FIRE_CFG.HOME so the fireplace fits on the bed wall
   /* t626u (Dominic): the Skill Tree room behind the Ledge house - the old unopened back door is gone; an open arched walkway (AX centre, AW wide, AH high)
      runs through the back wall and a short corridor into a much larger room (X0..X1, Z0..Z1, RH high) where the lumenite Skill Tree hovers on its dais (tx, tz) */
   const SK_TREE = { url: 'assets/models/talent_tree_v10.glb', decalUrl: 'assets/models/talent_tree_v10_ring_decal.png', height: 4.0, ymin: -0.48916804790496826, ymax: 0.4895388185977936, xzR: 0.4697098433971405, discTop: -0.48072, decalQuad: 0.96, ringHideR: 0.374, ringHideY: -0.474 }; /* (tree-v10) Fal's talent_tree_v10 raw GLB: Y-up, front = +Z, 59,350 tris, 2048 JPEG albedo, no PBR; height 4.0 m is the whole bbox (floor included). Art's rune ring decal (2048, from the 4096 PNG) sits on a 0.96-model-unit quad at disc top; the baked ring is hidden in the shader, texture unchanged. */
@@ -18435,7 +18688,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   /* (30 Nov 2026, Dominic via Art) the Lumen Circle room behind the Skill Tree room: the same arch + walkway on the same centre line (SKR.AX), numbers in LUMEN_CIRCLE_CFG (src/lumen_circle.js) */
   function lumenLayout() { const C = LUMEN_CIRCLE_CFG, R = C.ROOM, AX = SKR.AX, CZ0 = SKR.Z0 - R.WALL, CZ1 = CZ0 - R.CL, Z1 = CZ1 - R.WALL, Z0 = Z1 - R.D; return { AX, AW: SKR.AW, AH: SKR.AH, CZ0, CZ1, Z1, Z0, X0: AX - R.W / 2, X1: AX + R.W / 2, RH: R.RH, cx: AX, cz: Z1 - C.CIRCLE.CZ }; }
   const LR = lumenLayout();
-  const HM = { W: 7.2, BZ: -2.8, FZ: 2.8, H: 2.6, dw: 0.92, dh: 1.55, dx: -1.5, pc: 0.86, ring: 0.3, mode: null, open: 0, ports: null, sel: 'c', g: null, ext: null, room: null, obs: [] };
+  const HM = { W: 7.2, XR: 3.6 + (FIRE_CFG.ON ? FIRE_CFG.HOME.EXT_RIGHT : 0), BZ: -2.8, FZ: 2.8 + (FIRE_CFG.ON ? FIRE_CFG.HOME.EXT_FRONT : 0), H: 2.6, dw: 0.92, dh: 1.55, dx: -1.5, pc: 0.86, ring: 0.3, mode: null, open: 0, ports: null, sel: 'c', g: null, ext: null, room: null, obs: [] };
   // (Dominic, 1 Dec 2026 via Art): no braided tethers in the game — not the door-to-orb-to-vault line inside the Ledge, not the cords hanging off the door outside, and not the map-door stubs. Port plug state still lives on homeState().ports (the Tether Orb UI is retired, t954u). Inventory coils (her pack, the item showcase) stay.
   const ROOM_BRAIDS = false;
   // (t954u) Tether Orb + its table are out of the world and UI. Explore.teleportTo (and plug / unplug / strand APIs) stay.
@@ -18506,37 +18759,37 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       for (let i = 0; i < 18; i++) { x.strokeStyle = `rgba(90,62,40,${0.08 + r() * 0.1})`; x.lineWidth = 0.8; x.beginPath(); let px = r() * w, py = r() * h; x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 18; py += r() * 12; x.lineTo(px, py); } x.stroke(); } }); }
   function stoneTex(seed, base = [112, 106, 98], cell = 34) { const r = prng(seed); return cv(256, 256, (x, w, h) => { x.fillStyle = '#2b2622'; x.fillRect(0, 0, w, h); for (let row = 0, y = 0; y < h; row++) { const rh = cell * (0.8 + r() * 0.4); let xx = row % 2 ? -cell * 0.5 : 0; while (xx < w) { const sw = cell * (1 + r() * 0.7), k = 0.78 + r() * 0.35, c = base.map((v) => Math.round(v * k));
           x.fillStyle = `rgb(${c})`; x.beginPath(); x.roundRect ? x.roundRect(xx + 2, y + 2, sw - 4, rh - 4, 7) : x.rect(xx + 2, y + 2, sw - 4, rh - 4); x.fill(); x.fillStyle = 'rgba(255,240,220,.1)'; x.fillRect(xx + 5, y + 4, sw - 12, 3); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(xx + 4, y + rh - 8, sw - 9, 3); xx += sw; } y += rh; } }); }
-  function makeRoom() { const g = new THREE.Group(), r = prng(57), W = HM.W, D = HM.FZ - HM.BZ, H = HM.H, zc = (HM.FZ + HM.BZ) / 2;
-    const fl = plankTex(21); fl.repeat.set(W / 1.7, D / 1.7); part(g, new THREE.BoxGeometry(W, 0.08, D), toon(0xffffff, fl), [0, -0.04, zc], null, null, { ink: false });
+  function makeRoom() { const g = new THREE.Group(), r = prng(57), W = HM.W, XR = HM.XR, WW = XR + W / 2, xc = (XR - W / 2) / 2, D = HM.FZ - HM.BZ, H = HM.H, zc = (HM.FZ + HM.BZ) / 2;
+    const fl = plankTex(21); fl.repeat.set(WW / 1.7, D / 1.7); part(g, new THREE.BoxGeometry(WW, 0.08, D), toon(0xffffff, fl), [xc, -0.04, zc], null, null, { ink: false });
     const plas = plasterTex(7); plas.repeat.set(3, 1); const pM = toon(0xffffff, plas), beam = toon(0x5a3820), beamD = toon(0x462b18);
-    HM.walls = {}; { const bs = new THREE.Shape(); bs.moveTo(-W / 2, 0); bs.lineTo(W / 2, 0); bs.lineTo(W / 2, H); bs.lineTo(-W / 2, H); bs.lineTo(-W / 2, 0); bs.holes.push(new THREE.Path(archShape(SKR.AW, SKR.AH).getPoints(40).map((p) => new THREE.Vector2(p.x + SKR.AX, p.y))));
+    HM.walls = {}; { const bs = new THREE.Shape(); bs.moveTo(-W / 2, 0); bs.lineTo(XR, 0); bs.lineTo(XR, H); bs.lineTo(-W / 2, H); bs.lineTo(-W / 2, 0); bs.holes.push(new THREE.Path(archShape(SKR.AW, SKR.AH).getPoints(40).map((p) => new THREE.Vector2(p.x + SKR.AX, p.y))));
       const bg = new THREE.ExtrudeGeometry(bs, { depth: 0.14, bevelEnabled: false, curveSegments: 24 }); { const P = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 2.4, P.getY(i) / H); } HM.walls.back = part(g, bg, pM, [0, 0, HM.BZ - 0.14]); }
     // the open walkway to the Skill Tree room (t626u: was an unopened plank door): a timber arch frame (t628u: no name plaque)
-    { const fr = archShape(SKR.AW + 0.2, SKR.AH + 0.1); fr.holes.push(new THREE.Path(archShape(SKR.AW, SKR.AH).getPoints(40))); part(g, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [SKR.AX, 0, HM.BZ - 0.02], null, null, { shadow: false }); } { const pr = plasterTex(8); pr.repeat.set(2.2, 1); HM.walls.right = part(g, new THREE.BoxGeometry(0.14, H, D), toon(0xffffff, pr), [W / 2 + 0.07, H / 2, zc]); }
+    { const fr = archShape(SKR.AW + 0.2, SKR.AH + 0.1); fr.holes.push(new THREE.Path(archShape(SKR.AW, SKR.AH).getPoints(40))); part(g, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [SKR.AX, 0, HM.BZ - 0.02], null, null, { shadow: false }); } { const pr = plasterTex(8); pr.repeat.set(2.2, 1); HM.walls.right = part(g, new THREE.BoxGeometry(0.14, H, D), toon(0xffffff, pr), [XR + 0.07, H / 2, zc]); }
     // left wall: the bare cliff, big rounded grey stones stacked tight on a dark backing (the vault is set into it)
     { const L = new THREE.Group(); HM.walls.left = L; g.add(L); part(L, new THREE.BoxGeometry(0.14, H + 1.2, D), toon(0x2e2925), [-W / 2 - 0.07, (H + 1.2) / 2, zc], null, null, { ink: false });
       const rm = [toon(0x5d5852), toon(0x524d48), toon(0x67615a), toon(0x48443f)]; for (let z = HM.BZ + 0.1; z < HM.FZ; z += 0.42 + r() * 0.18) for (let y = 0.15; y < H + 0.9; y += 0.42 + r() * 0.22) { if (Math.hypot(z - HMP.vault.z, y - HMP.vault.y) < 1.2) continue; const s = 0.3 + r() * 0.14;
           part(L, new THREE.DodecahedronGeometry(1, 0), rm[Math.floor(r() * 4)], [-W / 2 + 0.02 + r() * 0.07, y + (r() - 0.5) * 0.14, z + (r() - 0.5) * 0.12], [r() * 3, r() * 3, r() * 3], [0.2 + r() * 0.08, s * (0.9 + r() * 0.5), s * (0.85 + r() * 0.4)]); } }
     // front wall from inside (hidden when the camera is outside the room): two panels and a lintel round the doorway
-    const fw = new THREE.Group(); g.add(fw); HM.walls.front = fw; const sh = new THREE.Shape(); sh.moveTo(-W / 2, 0); sh.lineTo(W / 2, 0); sh.lineTo(W / 2, H); sh.lineTo(-W / 2, H); sh.lineTo(-W / 2, 0); sh.holes.push(new THREE.Path(archShape(HM.dw + 0.16, HM.dh + 0.08).getPoints(40).map((p) => new THREE.Vector2(p.x + HM.dx, p.y))));
+    const fw = new THREE.Group(); g.add(fw); HM.walls.front = fw; const sh = new THREE.Shape(); sh.moveTo(-W / 2, 0); sh.lineTo(XR, 0); sh.lineTo(XR, H); sh.lineTo(-W / 2, H); sh.lineTo(-W / 2, 0); sh.holes.push(new THREE.Path(archShape(HM.dw + 0.16, HM.dh + 0.08).getPoints(40).map((p) => new THREE.Vector2(p.x + HM.dx, p.y))));
     const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: false, curveSegments: 24 }); { const P = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 2.4, P.getY(i) / H); } part(fw, fg, pM, [0, 0, HM.FZ - 0.07]);
     const fr = archShape(HM.dw + 0.34, HM.dh + 0.17); fr.holes.push(new THREE.Path(archShape(HM.dw + 0.06, HM.dh + 0.03).getPoints(40))); part(fw, new THREE.ExtrudeGeometry(fr, { depth: 0.06, bevelEnabled: false, curveSegments: 24 }), beam, [HM.dx, 0, HM.FZ - 0.12]);
     // timber frame: corner + wall posts, a sill, the wall plate, diagonal braces into the posts
-    for (const [x, z] of [[W / 2, HM.BZ], [-W / 2 + 0.12, HM.BZ], [W / 2, HM.FZ], [-1.45, HM.BZ], [1.25, HM.BZ], [W / 2, -0.35], [W / 2, 1.5]]) part(g, rbox(0.2, H + 0.1, 0.2, 0.03), beam, [x, H / 2, z]);
-    part(g, rbox(W + 0.2, 0.2, 0.2, 0.03), beamD, [0, H, HM.BZ + 0.04]); part(g, rbox(0.2, 0.2, D + 0.2, 0.03), beamD, [W / 2, H, zc]); part(g, rbox(0.2, 0.2, D + 0.2, 0.03), beamD, [-W / 2 + 0.1, H, zc]); part(g, rbox(W + 0.2, 0.2, 0.2, 0.03), beamD, [0, H, HM.FZ - 0.04]);
+    for (const [x, z] of [[XR, HM.BZ], [-W / 2 + 0.12, HM.BZ], [XR, HM.FZ], [-1.45, HM.BZ], [1.25, HM.BZ], [XR, -0.35], [XR, 1.5]]) part(g, rbox(0.2, H + 0.1, 0.2, 0.03), beam, [x, H / 2, z]);
+    part(g, rbox(WW + 0.2, 0.2, 0.2, 0.03), beamD, [xc, H, HM.BZ + 0.04]); part(g, rbox(0.2, 0.2, D + 0.2, 0.03), beamD, [XR, H, zc]); part(g, rbox(0.2, 0.2, D + 0.2, 0.03), beamD, [-W / 2 + 0.1, H, zc]); part(g, rbox(WW + 0.2, 0.2, 0.2, 0.03), beamD, [xc, H, HM.FZ - 0.04]);
     const sa = SKR.AX - SKR.AW / 2 - 0.1, sb = SKR.AX + SKR.AW / 2 + 0.1; /* (the back skirting stops either side of the walkway) */
-    for (const [x, z, sx, sz] of [[(-W / 2 + sa) / 2, HM.BZ + 0.03, sa + W / 2, 0.06], [(sb + W / 2) / 2, HM.BZ + 0.03, W / 2 - sb, 0.06], [W / 2 - 0.03, zc, 0.06, D]]) part(g, rbox(sx, 0.12, sz, 0.01), beamD, [x, 0.06, z], null, null, { ink: false, shadow: false });
+    for (const [x, z, sx, sz] of [[(-W / 2 + sa) / 2, HM.BZ + 0.03, sa + W / 2, 0.06], [(sb + XR) / 2, HM.BZ + 0.03, XR - sb, 0.06], [XR - 0.03, zc, 0.06, D]]) part(g, rbox(sx, 0.12, sz, 0.01), beamD, [x, 0.06, z], null, null, { ink: false, shadow: false });
     for (const [x, sgn] of [[-1.45, 1], [1.25, -1], [-1.45, -1], [1.25, 1]]) part(g, rbox(0.12, 0.85, 0.1, 0.02), beam, [x + sgn * 0.3, H - 0.35, HM.BZ + 0.05], [0, 0, sgn * 0.78]);
-    for (const [z, sgn] of [[-0.35, 1], [-0.35, -1], [1.5, -1]]) part(g, rbox(0.1, 0.85, 0.12, 0.02), beam, [W / 2 - 0.05, H - 0.35, z + sgn * 0.3], [-sgn * 0.78, 0, 0]);
-    HM.edge = []; for (const m of g.children) { if (!m.isMesh) continue; const q = m.position, sd = []; if (q.x < -W / 2 + 0.2) sd.push('left'); if (q.x > W / 2 - 0.12) sd.push('right'); if (q.z < HM.BZ + 0.12) sd.push('back'); if (q.z > HM.FZ - 0.12) sd.push('front'); if (sd.length && !Object.values(HM.walls).includes(m)) HM.edge.push([m, sd]); } // posts and beams on a cut-away wall hide with it
+    for (const [z, sgn] of [[-0.35, 1], [-0.35, -1], [1.5, -1]]) part(g, rbox(0.1, 0.85, 0.12, 0.02), beam, [XR - 0.05, H - 0.35, z + sgn * 0.3], [-sgn * 0.78, 0, 0]);
+    HM.edge = []; for (const m of g.children) { if (!m.isMesh) continue; const q = m.position, sd = []; if (q.x < -W / 2 + 0.2) sd.push('left'); if (q.x > XR - 0.12) sd.push('right'); if (q.z < HM.BZ + 0.12) sd.push('back'); if (q.z > HM.FZ - 0.12) sd.push('front'); if (sd.length && !Object.values(HM.walls).includes(m)) HM.edge.push([m, sd]); } // posts and beams on a cut-away wall hide with it
     // vaulted ceiling (only when the camera is inside, under it): arched ribs across the room on the posts, a ridge beam, plaster panels between
-    { const C = new THREE.Group(); g.add(C); HM.ceil = C; const rise = 1.0, half = W / 2, arc = (t) => V(-half + t * W, H + Math.sin(Math.PI * t) * rise, 0); const vp = plasterTex(9); vp.repeat.set(2, 1);
+    { const C = new THREE.Group(); g.add(C); HM.ceil = C; C.position.x = xc; const rise = 1.0, half = WW / 2, arc = (t) => V(-half + t * W, H + Math.sin(Math.PI * t) * rise, 0); const vp = plasterTex(9); vp.repeat.set(2, 1);
       const vg = new THREE.CylinderGeometry(1, 1, D + 0.1, 28, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); vg.scale(half, rise, 1); const vm = toon(0xffffff, vp); vm.side = THREE.DoubleSide; part(C, vg, vm, [0, H, zc], null, null, { ink: false, shadow: false });
       { const gs = new THREE.Shape(); gs.moveTo(-half, 0); for (let i = 0; i <= 24; i++) { const a = Math.PI * (1 - i / 24); gs.lineTo(Math.cos(a) * half, Math.sin(a) * rise); } const gg = new THREE.ShapeGeometry(gs, 1), P = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 2.4, 0.5 + P.getY(i) / 2.6); part(C, gg, toon(0xffffff, vp), [0, H, HM.BZ + 0.001], null, null, { ink: false, shadow: false }); }
-      for (const z of [HM.BZ + 0.1, -1.0, 0.7, HM.FZ - 0.15]) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.PI * t; pts.push(V(-Math.cos(a) * (half - 0.05), H + Math.sin(a) * (rise - 0.04), z)); } part(C, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.09, 6), beam, null, null, null, { shadow: false }); }
+      for (const z of [HM.BZ + 0.1, -1.0, 0.7, 2.4, HM.FZ - 0.15]) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.PI * t; pts.push(V(-Math.cos(a) * (half - 0.05), H + Math.sin(a) * (rise - 0.04), z)); } part(C, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.09, 6), beam, null, null, null, { shadow: false }); }
       part(C, rbox(0.18, 0.18, D, 0.03), beamD, [0, H + rise - 0.1, zc], null, null, { shadow: false }); for (const x of [-2.4, 2.4]) part(C, rbox(0.14, 0.14, D, 0.02), beamD, [x, H + rise * Math.sin(Math.acos(x / half)) - 0.12, zc], null, null, { shadow: false }); }
     // the cliff ledge the room sits on (seen in the high cut-away view): rock under the floor, dropping away
-    { const rk = stoneTex(31, [96, 90, 84], 48); rk.repeat.set(3, 2); const rockM = toon(0xffffff, rk); part(g, rockGeo(W + 0.6, 2.4, D + 0.6, 12, 0.08), rockM, [0, -1.28, zc], null, null, { ink: false }); }
+    { const rk = stoneTex(31, [96, 90, 84], 48); rk.repeat.set(3, 2); const rockM = toon(0xffffff, rk); part(g, rockGeo(WW + 0.6, 2.4, D + 0.6, 12, 0.08), rockM, [xc, -1.28, zc], null, null, { ink: false }); }
     const dr = makeDoor(); dr.position.set(HM.dx, 0, HM.FZ); g.add(dr); HM.door = dr;
     // light: a soft warm ambience for the room's own fixtures to build on (the scene's daylight dims inside, see homeLights)
     const lamp = new THREE.PointLight(0xffb468, 0.15, 8, 1.3); lamp.position.set(0.2, 2.4, 0.3); g.add(lamp); HM.lamp = lamp; const amb = new THREE.HemisphereLight(0xffd9a8, 0x3a2414, 0.13); g.add(amb); HM.inLights = [lamp, amb];
@@ -18604,7 +18857,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     mat.userData.base = H.opacity; mat.userData.pulseHz = H.pulseHz; mat.userData.pulse = H.pulse; mat.userData.spin = H.spin;
     const m = part(v, new THREE.RingGeometry(rIn, rOut, 64, 1), mat, [0, 0, z], null, null, { ink: false, shadow: false }); m.name = 'vaultRuneHalo'; m.renderOrder = 4; m.raycast = () => {}; return m; }
 
-  function furnishRoom(g) { HM.obs = []; const W = HM.W, r = prng(64), wood = toon(0x6e4426), woodD = toon(0x4e301b), woodL = toon(0x8a5a32), iron = toon(0x45474b), ironD = toon(0x34363a), brass = toon(0xb8873a);
+  function furnishRoom(g) { HM.obs = []; const W = HM.W, XR = HM.XR, r = prng(64), wood = toon(0x6e4426), woodD = toon(0x4e301b), woodL = toon(0x8a5a32), iron = toon(0x45474b), ironD = toon(0x34363a), brass = toon(0xb8873a);
     // vault (2a / 2b / 3): a massive round iron door set in a stone-and-iron collar in the cliff rock. Stepped concentric faces (rim, riveted band,
     // inner plate, hub), a ring of big domed rivets, locking-bolt lugs round the rim, two heavy hinge blocks with pins on the left, a lever handle on
     // the right, and a thick brass porthole hub in the middle where the Ledge Tether plugs in. A lantern each side and a warm fill keep it readable.
@@ -18647,7 +18900,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     wallLantern(g, V(-W / 2 + 0.32, 1.6, HMP.vault.z - 1.25), Math.PI / 2);
     // grand bed along the right wall, head to the wall: turned posts with finials, a tall carved arched headboard with raised panels and a rosette crest,
     // panelled footboard, plump mattress, a layered patchwork quilt with a red border and gold piping, a folded sheet, big pillows and a cushion, a fur throw at the foot, a bedside chest
-    { const b = new THREE.Group(); b.position.set(W / 2 - 1.0, 0, 0.75); b.rotation.y = -Math.PI / 2; g.add(b); HM.bed = b; const L = 1.95, Wb = 1.15, wC = toon(0x5a3820), wL = toon(0x7d5130), gold = toon(0xc9963e), red = toon(0x7a2420), redD = toon(0x5a1a18), cream = toon(0xeadcbf), qt = quiltTex();
+    { const b = new THREE.Group(); b.position.set(XR - 1.0, 0, 0.75); b.rotation.y = -Math.PI / 2; g.add(b); HM.bed = b; const L = 1.95, Wb = 1.15, wC = toon(0x5a3820), wL = toon(0x7d5130), gold = toon(0xc9963e), red = toon(0x7a2420), redD = toon(0x5a1a18), cream = toon(0xeadcbf), qt = quiltTex();
       const post = (h) => lathe([[0.001, 0], [0.065, 0], [0.065, 0.28], [0.082, 0.31], [0.05, 0.36], [0.045, 0.62], [0.07, 0.66], [0.045, 0.7], [0.04, h - 0.2], [0.062, h - 0.16], [0.04, h - 0.11], [0.05, h - 0.06], [0.001, h - 0.06]], 14);
       for (const [x, z, h] of [[-Wb / 2, -L / 2, 1.72], [Wb / 2, -L / 2, 1.72], [-Wb / 2, L / 2, 1.05], [Wb / 2, L / 2, 1.05]]) { part(b, post(h), wC, [x, 0, z]); part(b, new THREE.SphereGeometry(0.06, 12, 8), wC, [x, h + 0.01, z]); part(b, new THREE.SphereGeometry(0.022, 8, 6), gold, [x, h + 0.08, z]); }
       { const s = new THREE.Shape(), hw = Wb / 2 - 0.03; s.moveTo(-hw, 0); s.lineTo(hw, 0); s.lineTo(hw, 0.9); s.quadraticCurveTo(hw * 0.5, 0.95, 0.2, 1.08); s.quadraticCurveTo(0, 1.2, -0.2, 1.08); s.quadraticCurveTo(-hw * 0.5, 0.95, -hw, 0.9); s.lineTo(-hw, 0);
@@ -18664,13 +18917,13 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       { const fg = ell(Wb / 2 + 0.14, 0.05, 0.3, 28, 12), P = fg.attributes.position, fr = prng(77); for (let i = 0; i < P.count; i++) { const k = 1 + (fr() - 0.5) * 0.12; P.setXYZ(i, P.getX(i) * k, P.getY(i) * (1 + fr() * 0.5), P.getZ(i) * k); } fg.computeVertexNormals(); part(b, fg, toon(0xb39670), [0, 0.63, L / 2 - 0.34]); { const tm = [toon(0xc2a67e), toon(0x9a7c56)]; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, ex = Math.cos(a) * (Wb / 2 + 0.13), ez = Math.sin(a) * 0.29; part(b, new THREE.ConeGeometry(0.022, 0.07, 5), tm[i % 2], [ex, 0.64, L / 2 - 0.34 + ez], [Math.PI / 2 * Math.sin(a), 0, -Math.PI / 2 * Math.cos(a)], null, { ink: false }); } for (let i = 0; i < 30; i++) part(b, new THREE.ConeGeometry(0.018, 0.05, 5), tm[i % 2], [(fr() - 0.5) * Wb, 0.67, L / 2 - 0.34 + (fr() - 0.5) * 0.4], [(fr() - 0.5) * 0.8, 0, (fr() - 0.5) * 0.8], null, { ink: false }); } HM.fur = true; }
       HM.obs.push({ x: b.position.x + 0.5, z: b.position.z, r: 0.62 }, { x: b.position.x - 0.45, z: b.position.z, r: 0.62 }); }
     // bedside chest by the head: iron-banded, domed lid, brass lock plate
-    { const c = new THREE.Group(); c.position.set(W / 2 - 0.38, 0, 1.68); c.rotation.y = -Math.PI / 2; g.add(c); HM.chest = c; const cw = toon(0x6a4024), ci = toon(0x3c3e42);
+    { const c = new THREE.Group(); c.position.set(XR - 0.38, 0, 1.68); c.rotation.y = -Math.PI / 2; g.add(c); HM.chest = c; const cw = toon(0x6a4024), ci = toon(0x3c3e42);
       part(c, rbox(0.6, 0.34, 0.38, 0.02), cw, [0, 0.19, 0]); part(c, new THREE.CylinderGeometry(0.19, 0.19, 0.6, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), cw, [0, 0.36, 0], null, [1, 0.5, 1]);
       for (const x of [-0.22, 0, 0.22]) { part(c, rbox(0.04, 0.35, 0.39, 0.005), ci, [x, 0.19, 0]); part(c, new THREE.TorusGeometry(0.19, 0.012, 4, 16, Math.PI).rotateY(Math.PI / 2), ci, [x, 0.36, 0], null, [1, 0.5, 1], { ink: false }); }
       part(c, rbox(0.1, 0.12, 0.02, 0.01), toon(0xc9963e), [0, 0.32, 0.2]); part(c, new THREE.TorusGeometry(0.02, 0.005, 4, 10), toon(0x9a6c2a), [0, 0.27, 0.212]); for (const s of [-1, 1]) part(c, new THREE.TorusGeometry(0.04, 0.008, 4, 12), ci, [s * 0.31, 0.24, 0], [0, Math.PI / 2, 0]);
       HM.obs.push({ x: c.position.x, z: c.position.z, r: 0.3 }); }
     // big arched window in the right wall, deep sill, cross bars; the cliffs and sky outside
-    { const wv = new THREE.Group(); wv.position.set(W / 2 + 0.005, 0.9, -1.55); wv.rotation.y = -Math.PI / 2; g.add(wv); HM.window = wv; const sky = cv(160, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fb9d8'); gr.addColorStop(0.45, '#e9e2cf'); gr.addColorStop(1, '#c9b494'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    { const wv = new THREE.Group(); wv.position.set(XR + 0.005, 0.9, -1.55); wv.rotation.y = -Math.PI / 2; g.add(wv); HM.window = wv; const sky = cv(160, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fb9d8'); gr.addColorStop(0.45, '#e9e2cf'); gr.addColorStop(1, '#c9b494'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
         x.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 4; i++) { x.beginPath(); x.ellipse(30 + i * 34, 40 + (i % 2) * 18, 26, 9, 0, 0, TAU); x.fill(); } const cliff = (x0, x1, top, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(x0, h); for (let k = 0; k <= 8; k++) { const xx = x0 + (x1 - x0) * k / 8; x.lineTo(xx, top + Math.sin(k * 1.7) * 14 + (k % 3) * 8); } x.lineTo(x1, h); x.fill(); x.strokeStyle = 'rgba(60,55,60,.35)'; for (let k = 0; k < 9; k++) { x.beginPath(); const xx = x0 + (x1 - x0) * (k + 0.5) / 9; x.moveTo(xx, top + 20); x.lineTo(xx + 4, h); x.stroke(); } };
         cliff(-10, 70, 90, 'rgb(122,116,120)'); cliff(95, 170, 60, 'rgb(104,98,104)'); cliff(40, 120, 150, 'rgb(150,140,135)'); });
       part(wv, new THREE.ShapeGeometry(archShape(1.0, 1.55), 20), new THREE.MeshBasicMaterial({ map: sky }), [0, 0, -0.06], null, null, { ink: false }); { const geo = wv.children[0].geometry, P = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 1.0 + 0.5, P.getY(i) / 1.55); }
@@ -18678,12 +18931,12 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
       part(wv, rbox(1.45, 0.08, 0.32, 0.02), woodL, [0, -0.06, 0.14]); plant(wv, V(-0.4, -0.02, 0.15), 0.6); plant(wv, V(0.42, -0.02, 0.15), 0.55, 1);
       const sun = new THREE.PointLight(0xffe2b8, 0.25, 3.5, 1.6); sun.position.set(0, 0.8, 0.6); wv.add(sun); HM.inLights.push(sun); }
     // shelves on the right wall, front of the window: books, jars, boxes
-    { const bs = new THREE.Group(); bs.position.set(W / 2 - 0.2, 0, -0.75); bs.rotation.y = -Math.PI / 2; g.add(bs); part(bs, rbox(0.06, 1.75, 0.32, 0.01), woodD, [-0.42, 0.875, 0]); part(bs, rbox(0.06, 1.75, 0.32, 0.01), woodD, [0.42, 0.875, 0]); part(bs, rbox(0.9, 1.7, 0.03, 0.01), toon(0x3e2616), [0, 0.85, -0.15]);
+    { const bs = new THREE.Group(); bs.position.set(XR - 0.2, 0, -0.75); bs.rotation.y = -Math.PI / 2; g.add(bs); part(bs, rbox(0.06, 1.75, 0.32, 0.01), woodD, [-0.42, 0.875, 0]); part(bs, rbox(0.06, 1.75, 0.32, 0.01), woodD, [0.42, 0.875, 0]); part(bs, rbox(0.9, 1.7, 0.03, 0.01), toon(0x3e2616), [0, 0.85, -0.15]);
       const cols = [0x7a2e24, 0x2e4a6a, 0x5a6a2e, 0x8a6a2e, 0x4e2e4a, 0x2a4440, 0x6a4a2a]; for (let s2 = 0; s2 < 4; s2++) { const y0 = 0.08 + s2 * 0.42; part(bs, rbox(0.84, 0.035, 0.3, 0.005), wood, [0, y0, 0.0]); let x = -0.38; while (x < 0.34) { if (r() < 0.18) { const bw = 0.12 + r() * 0.06; part(bs, r() < 0.5 ? cyl(0.05, 0.045, 0.13, 10) : rbox(bw, 0.1, 0.18, 0.01), toon(r() < 0.5 ? 0x9c7a52 : 0x6a4a30), [x + bw / 2, y0 + 0.08, 0.02]); x += bw + 0.02; continue; }
           const bw = 0.035 + r() * 0.035, bh = 0.22 + r() * 0.12; part(bs, rbox(bw, bh, 0.22, 0.006), toon(cols[Math.floor(r() * cols.length)]), [x + bw / 2, y0 + 0.02 + bh / 2, 0.02], [0, 0, r() < 0.12 ? 0.18 : 0], null, { shadow: false }); x += bw + 0.006; } } part(bs, rbox(0.9, 0.04, 0.34, 0.01), wood, [0, 1.76, 0]); plant(bs, V(0.2, 1.78, 0), 0.55);
-      HM.obs.push({ x: W / 2 - 0.25, z: -0.75, r: 0.4 }); }
+      HM.obs.push({ x: XR - 0.25, z: -0.75, r: 0.4 }); }
     // wall shelf of keepsakes over the bed's head (clock, figurine, jar of marbles) and a framed sketch
-    { const sf = new THREE.Group(); sf.position.set(W / 2 - 0.12, 1.98, 0.75); sf.rotation.y = -Math.PI / 2; g.add(sf); part(sf, rbox(1.1, 0.05, 0.22, 0.01), wood, [0, 0, 0.04]); for (const x of [-0.4, 0.4]) part(sf, rbox(0.05, 0.16, 0.16, 0.02), woodD, [x, -0.1, 0.02]);
+    { const sf = new THREE.Group(); sf.position.set(XR - 0.12, 1.98, 0.75); sf.rotation.y = -Math.PI / 2; g.add(sf); part(sf, rbox(1.1, 0.05, 0.22, 0.01), wood, [0, 0, 0.04]); for (const x of [-0.4, 0.4]) part(sf, rbox(0.05, 0.16, 0.16, 0.02), woodD, [x, -0.1, 0.02]);
       part(sf, cyl(0.075, 0.075, 0.03, 20).rotateX(Math.PI / 2), brass, [-0.32, 0.1, 0.04]); part(sf, new THREE.CircleGeometry(0.06, 20), toon(0xf1e6cf), [-0.32, 0.1, 0.057]); part(sf, new THREE.TorusGeometry(0.02, 0.006, 5, 10), brass, [-0.32, 0.19, 0.04]);
       part(sf, cyl(0.03, 0.035, 0.06, 8), toon(0x5a4a3a), [0, 0.05, 0.04]); part(sf, ell(0.04, 0.07, 0.035), toon(0x6a5440), [0, 0.13, 0.04]); part(sf, new THREE.SphereGeometry(0.035, 10, 8), toon(0x7a6450), [0, 0.22, 0.04]);
       part(sf, rbox(0.14, 0.2, 0.02, 0.01), woodD, [0.18, 0.12, -0.04], [0.15, 0, 0]); part(sf, cyl(0.065, 0.065, 0.16, 14, true), new THREE.MeshPhongMaterial({ color: 0xdde8f0, transparent: true, opacity: 0.35, shininess: 100 }), [0.38, 0.105, 0.04]);
@@ -18694,10 +18947,13 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
         const fm = toon(0xe6d6b4); for (const s of [-1, 1]) for (let i = 0; i < Math.round(d / 0.035); i++) part(q, new THREE.BoxGeometry(0.075, 0.006, 0.012), fm, [s * (w / 2 + 0.035), 0.004, -d / 2 + 0.02 + i * 0.035], null, null, { ink: false, shadow: false }); return q; };
       HM.mat = rug(1.3, 0.7, V(HM.dx, 0, HM.FZ - 0.55), 0, rugTex(5, '#2a3c5a', '#6a2420', '#c9963e', '#7a2420', '#d8c49a'), 0.0); HM.rugs = [rug(2.5, 1.8, V(HMP.table.x - 0.05, 0, HMP.table.z - 0.05), 0.03, rugTex(3, '#6a1e1c', '#1f2a44', '#c9963e', '#2f4f72', '#e0cca0'), 0.004), rug(1.6, 0.95, V(2.05, 0, 2.02), 0, rugTex(4, '#5a2422', '#2a2230', '#b8862f', '#3e6a66', '#d9c7a0'), 0.0)]; }
     // lanterns on the posts and walls, one hanging from the ridge
-    wallLantern(g, V(-1.45, 1.75, HM.BZ + 0.22), 0); wallLantern(g, V(1.25, 1.75, HM.BZ + 0.22), 0); wallLantern(g, V(-W / 2 + 0.32, 1.6, 0.85), Math.PI / 2); wallLantern(g, V(W / 2 - 0.22, 1.75, 1.5), -Math.PI / 2); HM.ceilLamp = wallLantern(HM.ceil || g, V(1.6, 2.6, -0.4), 0, true);
+    wallLantern(g, V(-1.45, 1.75, HM.BZ + 0.22), 0); wallLantern(g, V(1.25, 1.75, HM.BZ + 0.22), 0); wallLantern(g, V(-W / 2 + 0.32, 1.6, 0.85), Math.PI / 2); wallLantern(g, V(XR - 0.22, 1.75, 1.5), -Math.PI / 2); HM.ceilLamp = wallLantern(HM.ceil || g, V(1.6 - (XR - W / 2) / 2, 2.6, -0.4), 0, true);
     // plants and a few odds and ends
-    plant(g, V(-W / 2 + 0.45, 0, 0.35), 1.1); plant(g, V(-W / 2 + 0.4, 0, 1.9), 0.95, 1); plant(g, V(W / 2 - 0.4, 0, HM.FZ - 0.35), 0.8);
-    for (let i = 0; i < 4; i++) part(g, new THREE.DodecahedronGeometry(0.1 + r() * 0.08, 1), toon(0x6a655e), [-W / 2 + 0.35 + r() * 0.3, 0.06, HM.FZ - 0.5 + r() * 0.3], [r() * 3, r() * 3, 0], [1, 0.7, 1]); }
+    plant(g, V(-W / 2 + 0.45, 0, 0.35), 1.1); plant(g, V(-W / 2 + 0.4, 0, 1.9), 0.95, 1); plant(g, V(XR + (FIRE_CFG.ON ? FIRE_CFG.HOME.PLANT[0] : -0.4), 0, HM.FZ - (FIRE_CFG.ON ? FIRE_CFG.HOME.PLANT[1] : 0.35)), 0.8);
+    for (let i = 0; i < 4; i++) part(g, new THREE.DodecahedronGeometry(0.1 + r() * 0.08, 1), toon(0x6a655e), [-W / 2 + 0.35 + r() * 0.3, 0.06, HM.FZ - 0.5 + r() * 0.3], [r() * 3, r() * 3, 0], [1, 0.7, 1]);
+    // (6 Dec 2026, Dominic via Art: home_fireplace_prop_v5) the cooking fireplace on the bed wall, in the new length of the room; its numbers are FIRE_CFG.HEARTH (src/fire_props.js builds it, flame / embers / glow in one shader, no light)
+    if (FIRE_CFG.ON && typeof FireProps !== 'undefined') { const HF = FIRE_CFG.HOME, hg = FireProps.hearth({ stoneMat: (map) => toon(0xffffff, map, { vertexColors: true, color: FIRE_CFG.HOME.TONE, emissive: 0x100804 }) }); hg.position.set(XR, 0, HF.AT_Z); hg.rotation.y = -Math.PI / 2; hg.scale.setScalar(HF.SCALE); g.add(hg); HM.fireplace = hg;
+      for (const dz of HF.BLOCK.zs) HM.obs.push({ x: XR - HF.BLOCK.x * HF.SCALE, z: HF.AT_Z + dz * HF.SCALE, r: HF.BLOCK.r * HF.SCALE }); } }
   // (ROOM_BRAIDS off) the old interior line was door -> floor -> globe cradle -> vault port; globeRoute() still returns those points for tests and camera work, but no braid is drawn
   function globeRoute() { const v = HMP.vault, t = HMP.table, x0 = HM.dx, d = 0.15;
     const a = [V(x0, HM.pc, HM.FZ - 0.08), V(x0, HM.pc - 0.18, HM.FZ - 0.2), V(x0 + 0.05, 0.12, HM.FZ - 0.5), V(x0 + 0.3, 0.06, HM.FZ - 1.1), V(t.x - 0.75, 0.06, t.z + 0.6), V(t.x - 0.3, 0.06, t.z + 0.3), V(t.x - 0.25, 0.3, t.z + 0.25), V(t.x - 0.36, 0.6, t.z + 0.36), V(t.x - 0.37, 0.7, t.z + 0.37), V(t.x - 0.22, 0.68, t.z + 0.22), V(t.x - d, 0.76, t.z + d), V(t.x - 0.12, 0.84, t.z + 0.12)];
@@ -18892,7 +19148,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     orbRefresh(); HM.orbT = t; for (const m of HM.swirls) orbPaint(m, t); for (const m of HM.ringSpirals || []) orbPaint(m, t); if (HM.orbColsC) { const cs = HM.orbColsC, n = cs.length, x = (t * 0.05) % 1 * n, k = Math.floor(x) % n, f = x - Math.floor(x), cc = cs[k].clone().lerp(cs[(k + 1) % n], f * f * (3 - 2 * f)); HM.coreMid.material.color.copy(cc).lerp(new THREE.Color(0x2a5fe8), 0.35); HM.coreGlow.material.color.copy(cc).multiplyScalar(0.7).lerp(new THREE.Color(0x1d3fbf), 0.35); } HM.globeLight.intensity = (HM.offer ? 1.0 : 0.6) + 0.25 * fl; HM.globeHalo.material.opacity = (HM.offer ? 0.16 : 0.06) + 0.03 * Math.sin(t * 2); }
   // interior mood: inside the Ledge the scene's daylight rig drops to a dim warm ambience and the room is lit by its own lanterns, forge and globe
   // the camera's clear space in the Ledge room: inside the side and back walls and under the ceiling; the front is the open cut-away side
-  function homeInside(q) { const m = 0.22; return q.x > -HM.W / 2 + m && q.x < HM.W / 2 - m && q.z > HM.BZ + m && q.y > 0.3 && q.y < HM.H - m; }
+  function homeInside(q) { const m = 0.22; return q.x > -HM.W / 2 + m && q.x < HM.XR - m && q.z > HM.BZ + m && q.y > 0.3 && q.y < HM.H - m; }
   function homeLights(inside) { if (HM._lit === inside) return; HM._lit = inside; for (const o of scene.children) { if (!o.isLight) continue; if (o.userData.base === undefined) o.userData.base = o.intensity; o.intensity = o.userData.base * (inside ? (o.isHemisphereLight ? 0.2 : 0.16) : 1); }
     for (const l of HM.inLights || []) l.visible = inside; }
   /* ---------- the Vault: tap the safe for everything stored in the Ledge. Ores read the game's own counts where they exist (Iron ore, Breathcoal, Steel);
@@ -19123,7 +19379,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const funnel = (zDoor, sign) => { const d = (z - zDoor) * sign; return d >= 0 && d <= D.FUNNEL_Z && Math.abs(x - ax) <= half + D.FUNNEL * (d / D.FUNNEL_Z); };
     return funnel(zHi, 1) || funnel(zLo, -1); }
   function homeInb(x, z) { const R = SKR, L = LR, m = 0.35, mr = 0.45;
-    if (x >= -HM.W / 2 + m && x <= HM.W / 2 - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true;
+    if (x >= -HM.W / 2 + m && x <= HM.XR - m && z >= HM.BZ + 0.4 && z <= HM.FZ - 0.4) return true;
     if (doorGap(R.AX, R.AW, x, z, HM.BZ, R.Z1)) return true;
     if (x >= R.X0 + mr && x <= R.X1 - mr && z >= R.Z0 + mr && z <= R.Z1 - mr) return true;
     if (doorGap(L.AX, L.AW, x, z, R.Z0, L.Z1)) return true;
@@ -19205,7 +19461,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   function setHomeStrand(w, ch) { const hs = homeState(), P2 = hs.ports[HM.sel]; w = w === 'b' ? 'b' : 'a'; if (P2) { const t = twinOf(P2); Object.assign(t[w], ch); hs.ports[HM.sel] = t; refreshPorts(); } else { Object.assign(HM.tw[w], ch); HM.tw = twinOf(HM.tw); if (typeof S !== 'undefined' && S) { S.homeStrands = HM.tw; delete S.homeLine; } } if (typeof save === 'function') save(); homeMark(); }
   function unlockPort() { const hs = homeState(); if (hs.open >= 8) return false; hs.open++; if (typeof save === 'function') save(); refreshPorts(); homeUI(true); return true; }
   // walking: the shared ground walker with the room's bounds and furniture as round obstacles
-  function homeWalker(x, z, face) { st.gnd = { home: true, x, z, face, mv: 0, back: 0, bnd: HM.mode === 'in' ? { X0: SKR.X0 + 0.35, X1: HM.W / 2 - 0.35, Z0: LR.Z0 + 0.35, Z1: HM.FZ - 0.4 } : { X0: HM.dx - 1.05, X1: HM.dx + 1.05, Z0: HM.FZ + 0.32, Z1: HM.FZ + 0.82 }, obs: HM.mode === 'in' ? HM.obs : [], inb: HM.mode === 'in' ? homeInb : null }; } /* (t626u: 'in' spans the house, the walkway corridor and the Skill Tree room; inb says which cells of that box are floor) */
+  function homeWalker(x, z, face) { st.gnd = { home: true, x, z, face, mv: 0, back: 0, bnd: HM.mode === 'in' ? { X0: SKR.X0 + 0.35, X1: HM.XR - 0.35, Z0: LR.Z0 + 0.35, Z1: HM.FZ - 0.4 } : { X0: HM.dx - 1.05, X1: HM.dx + 1.05, Z0: HM.FZ + 0.32, Z1: HM.FZ + 0.82 }, obs: HM.mode === 'in' ? HM.obs : [], inb: HM.mode === 'in' ? homeInb : null }; } /* (t626u: 'in' spans the house, the walkway corridor and the Skill Tree room; inb says which cells of that box are floor) */
   function setHomeMode(m) { bsReset(); HM.mode = m === 'in' ? 'in' : 'door'; HM.ext.visible = HM.mode === 'door'; if (HM.sk) HM.sk.g.visible = HM.mode === 'in'; if (HM.lr) HM.lr.g.visible = HM.mode === 'in'; if (HM.mode === 'in') { homeWalker(HM.dx, HM.FZ - 0.75, Math.PI); Object.assign(st.orb, { az: 0.18, el: 0.75, d: 12 }); } else { homeWalker(HM.dx + 0.85, HM.FZ + 0.75, Math.PI); Object.assign(st.orb, { az: 0.3, el: 0.16, d: 3.9 }); } HM.open = 0; HM.anim = null; HM.menu = false; homeUI(true); doorMenu(false); }
   // the door menu: hidden until the door (or one of its ports) is tapped; Enter Ledge, Ledge Tether ports (plug/unplug, unlock upgrade, type, flow)
   function doorMenu(on) { HM.menu = !!on && HM.mode === 'door'; const box = document.getElementById('homeCtl'); if (box) box.classList.toggle('shut', HM.mode !== 'door' || !HM.menu); /* (t602u) inside the Ledge there is no bar: only the door menu uses this box */ homeMark(); }
@@ -19249,7 +19505,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
   function bsCam(cf) { return cf; }
   function bsFrame(dt, o) { const M = HM.bsM; camPose(bsCam(sceneFollow('home', dt)), o.d, o.tilt || 0, o.az, 1, HM.bsIn); HM.tgt = st.camLook; if (st.homeCam) st.homeCam(cam);
     for (const c of HM.g.children) if (c !== M.g && c.visible) { c.visible = false; (HM.bsHid || (HM.bsHid = new Set())).add(c); } homeLights(false); occFade(null, dt); if (st.gnd) bsKey(st.gnd); Basement.tickMeadow(M, HM.t || 0, st.gnd); if (typeof BasementPets !== 'undefined') BasementPets.tick(M, dt, st.gnd, cam); }
-  function homeTick(dt) { const A = HM.anim, G = st.gnd; HM.t = (HM.t || 0) + dt; iaHome(); iaTick(dt); smithTick(dt); globeTick(dt); skillRoomTick();
+  function homeTick(dt) { const A = HM.anim, G = st.gnd; HM.t = (HM.t || 0) + dt; if (typeof FireProps !== 'undefined') FireProps.step(); iaHome(); iaTick(dt); smithTick(dt); globeTick(dt); skillRoomTick();
     // fade transition (0.32 s out, switch scenes, 0.32 s in); the door leaf stays shut
     if (A && A.k === 'bs') bsAnim(A, dt); else if (A) { A.t += dt; if (A.k === 'fade') { const F = 0.32; if (A.t >= F && !A.sw) { A.sw = true; setHomeMode(A.to); HM.anim = A; } HM.fade = A.t < F ? ss(0, F, A.t) : 1 - ss(F, 2 * F, A.t); if (A.t >= 2 * F) { HM.anim = null; HM.fade = 0; } } }
     { const fe = document.getElementById('homeFade'); if (fe) { const o = (HM.fade || 0).toFixed(3); if (fe.style.opacity !== o) fe.style.opacity = o; const fc = HM.fadeCol || ''; if ((fe.dataset.c || '') !== fc) { fe.dataset.c = fc; fe.style.background = fc; } } } /* (the Basement ladders flash cream-gold, the door fade stays dark) */
@@ -20081,7 +20337,7 @@ const Explore = (() => {
      round her, cliff blocks - all circles in one spatial hash (64-unit cells). collide(x, y, r) pushes a body circle out of every overlap (deepest
      first, a few passes) and returns the corrected point: moving into an obstacle keeps the tangential part of the step, so she slides round it. */
   const COLH = { map: null, n: 0, S: 64, dyn: [], ext: [], extOff: false };
-  function colList() { const L = (M3.colliders ? M3.colliders() : []).slice(); oreSpots(); for (const n of ORE.nodes || []) if (!n.cliff && n.cls <= 3 && n.s > WS * 0.9) L.push({ x: n.x, y: n.y, r: n.s * 0.6, key: 'ore' }); for (const k of ORE.rocks || []) if (k.s > WS * 0.75 && !k.peb) L.push({ x: k.x, y: k.y, r: k.s * 0.75, key: 'oreRock' }); for (const d of ORE.deco || []) if (decoTall(d)) L.push({ x: d.x, y: d.y, r: Math.min(d.s * 3.2, WS * 1.7) * 0.42, key: 'oreXtal' }); for (const k of focalRocks()) if (k.s > WS * 0.75) L.push({ x: k.x, y: k.y, r: k.s * 0.7, key: 'focal' }); for (const c of ORE.cliffs || []) for (const b of c.blk || []) L.push(b); for (const c of hwColl()) L.push(c); if (typeof Town !== 'undefined') for (const q of Town.cols()) L.push(q); if (typeof FishDocks !== 'undefined') for (const q of FishDocks.cols()) L.push(q); /* the docks' guard rails */ return L; }
+  function colList() { const L = (M3.colliders ? M3.colliders() : []).slice(); oreSpots(); for (const n of ORE.nodes || []) if (!n.cliff && n.cls <= 3 && n.s > WS * 0.9) L.push({ x: n.x, y: n.y, r: n.s * 0.6, key: 'ore' }); for (const k of ORE.rocks || []) if (k.s > WS * 0.75 && !k.peb) L.push({ x: k.x, y: k.y, r: k.s * 0.75, key: 'oreRock' }); for (const d of ORE.deco || []) if (decoTall(d)) L.push({ x: d.x, y: d.y, r: Math.min(d.s * 3.2, WS * 1.7) * 0.42, key: 'oreXtal' }); for (const k of focalRocks()) if (k.s > WS * 0.75) L.push({ x: k.x, y: k.y, r: k.s * 0.7, key: 'focal' }); for (const c of ORE.cliffs || []) for (const b of c.blk || []) L.push(b); for (const c of hwColl()) L.push(c); if (typeof Town !== 'undefined') for (const q of Town.cols()) L.push(q); if (typeof FishDocks !== 'undefined') for (const q of FishDocks.cols()) L.push(q); /* the docks' guard rails */ if (typeof FireProps !== 'undefined') for (const q of FireProps.cols()) L.push(q); /* the dock campfires */ return L; }
   // the Lumen Tree: its trunk foot (a ring of circles hugging the buttressed outline) and every great root where it lies at or below head height
   let HWC = null; function hwColl() { if (HWC) return HWC; const X = M3.hwx; if (!X || !X.trunkRad || !X.ax) return []; HWC = []; const c = X.ax(0.02); let rMin = 1e9;
     const D = typeof GRAND !== 'undefined' && GRAND.door, dd = D ? Math.hypot(D.x - c.x, D.y - c.z) : 1e9, hw2 = D ? (D.w || 600) / 2 + 40 : 0;
@@ -20400,7 +20656,7 @@ const Explore = (() => {
   const ORE = { spots: null, nodes: [], grp: null, lab: null, near: null };
   const slopeAt = (x, y) => { const e = WS * 1.5; return Math.hypot(mH(x + e, y) - mH(x - e, y), mH(x, y + e) - mH(x, y - e)) / (2 * e); };
   // keep-outs for an ore field: houses (plus a walk-round margin), the Ledge door, bridge decks and their abutments, worn paths, water
-  function oreBad(x, y, r) { if (typeof FishDocks !== 'undefined' && FishDocks.hit(x, y, r + WS * 3)) return true; if (W.playerDoor && Math.hypot(x - W.playerDoor.x, y - W.playerDoor.y) < r + WS * 14) return true;
+  function oreBad(x, y, r) { if (typeof FishDocks !== 'undefined' && FishDocks.hit(x, y, r + WS * 3)) return true; if (typeof FireProps !== 'undefined' && FireProps.hit(x, y, r + WS * 2)) return true; if (W.playerDoor && Math.hypot(x - W.playerDoor.x, y - W.playerDoor.y) < r + WS * 14) return true;
     if (M3.solids) for (const S of M3.solids()) { const R = Math.max(Math.abs(S.b[0]), Math.abs(S.b[1]), Math.abs(S.b[2]), Math.abs(S.b[3])) * S.w * 1.42; if (Math.hypot(x - S.x, y - S.y) < R + r + WS * 3) return true; }
     for (const B0 of BRIDGES) { const B = brSpec(B0); if (onBridge(x, y, r + WS * 4) || Math.hypot(x - B.a[0], y - B.a[1]) < r + WS * 7 || Math.hypot(x - B.a[0] - B.ux * B.L, y - B.a[1] - B.uy * B.L) < r + WS * 7) return true; }
     for (let k = 0; k < 9; k++) { const a = k * 0.785, d = k ? r + WS * 1.5 : 0, qx = x + Math.cos(a) * d, qy = y + Math.sin(a) * d; if ((typeof GRAND !== 'undefined' && GRAND.spec && GRAND.wet(qx, qy, 4))) return true; }
