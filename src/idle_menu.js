@@ -69,13 +69,13 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
 #idleMenu .imSub{font:700 12px ${BODY};color:#5f4a33;margin:6px 0 4px}
-#idleMenu .lv,#idleAway .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
-#idleMenu .imChips,#idleAway .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
-#idleMenu .chip,#idleAway .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
-#idleMenu .chip img,#idleAway .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad,#idleAway .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
+#idleMenu .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
+#idleMenu .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#idleMenu .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
+#idleMenu .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
 #idleMenu .imState{display:flex;align-items:center;gap:6px;font:700 14px ${BODY};margin:0 0 4px}#idleMenu .imState img{width:20px;height:20px}
 #idleMenu .imBtns{display:flex;gap:12px;margin-top:8px;padding-top:4px}#idleMenu .imBtns.imHome{margin-top:4px}
-#idleMenu button.imB,#idleAway button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#idleMenu button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 #idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
 #idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
 #idleMenu button.imB.sm{height:28px;padding:0 10px;border-radius:9px;font-size:13px}#idleMenu button.imB.row{height:32px;padding:0 12px;font-size:13.5px;flex:none}
@@ -101,15 +101,9 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .rung i{position:absolute;left:7px;top:4px;font:700 10px ${BODY};font-style:normal}#idleMenu .rung b{position:absolute;right:6px;top:3px;font:700 11px ${BODY};color:#2c7f74}#idleMenu .rung img{position:absolute;right:4px;top:3px;width:15px;height:15px;opacity:.6}
 #idleMenu .rung.open{background:#d4efe5;border-color:#7fae9f;color:#245a50}#idleMenu .rung.next{background:#ffeec0;border:2px solid #e0a82e;color:#5a3c16}#idleMenu .rung.next img{opacity:.9}
 #idleMenu .imFoot{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:center}#idleMenu .imFoot .imB{height:40px;width:108px}
-#idleAway{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:72;width:min(327px,90vw);box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:12px 12px 12px 14px;color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
-#idleAway h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:18px ${BREE}}#idleAway h3 img{width:20px;height:20px}
-#idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
 #idleMenu .imSlot .por.fish{object-fit:contain;padding:6px;box-sizing:border-box}
 #idleMenu .chip.lure{background:#e8eef6;border-color:#7f95ae;cursor:pointer}#idleMenu .chip .dn{font-size:9px;opacity:.7;margin-left:1px}
 #idleMenu .imRow .med.fish{background:radial-gradient(circle at 50% 42%,#3f7f86,#10283a 72%)}#idleMenu .imRow .med.fish img{width:36px;height:36px;object-fit:contain}
-#idleAway .rar{display:inline-flex;align-items:center;gap:4px}#idleAway .rar i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #2b1a10}
-#idleAway .rar.c i{background:#f3e6c4}#idleAway .rar.r i{background:#4fd1c5}#idleAway .rar.s i{background:#f0c24a}
-#idleAway .chip.new{background:#e4f2ea;border-color:#7fae9f}#idleAway .chip.lvup{background:#fff1c9;border-color:#c9a24a}#idleAway .chip img.sp{width:22px;height:18px;object-fit:contain}
 `; })();
 const IdleMenu = (() => {
   const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all', titem: '' }; /* (tsock / tcat / titem: the Thread picker's socket, category chip, and open detail card, view 'thr') */
@@ -360,26 +354,7 @@ const IdleMenu = (() => {
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
-  // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
-  // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
-  const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
-    for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
-  // fishing's away card (Art's idle_fishing sheet): site + time, casts + Fishing XP, fish by rarity (reveal colours), new species, levels gained. No swords, coins or kills
-  function fishAwayHTML(L) { const F = FT(), x = L.ext || {}, R = x.fish || { common: 0, rare: 0, super: 0 }, fresh = x.fresh || [];
-    return `<h3>${gFish('')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-      + (L.reason ? `<div class="imChips"><span class="chip bad">${esc(fishWhy({ why: L.reason }))}</span></div>` : '')
-      + ((x.casts || 0) > 0 ? `<div class="imChips"><span class="chip">${gFish('')}${F.casts.replace('{n}', fmt(x.casts))}</span><span class="chip">${img('g_xp', '')}${F.xpGain.replace('{n}', fmt(L.xp))}</span></div>`
-        + `<div class="imChips"><span class="chip rar c"><i></i>${F.rar.common.replace('{n}', fmt(R.common))}</span><span class="chip rar r"><i></i>${F.rar.rare.replace('{n}', fmt(R.rare))}</span><span class="chip rar s"><i></i>${F.rar.super.replace('{n}', fmt(R.super))}</span></div>` : '')
-      + (fresh.length || x.L1 > x.L0 ? `<div class="imChips">${fresh.map((sp) => `<span class="chip new">${fishImg(sp, 'sp')}${esc(F.fresh.replace('{f}', typeof FishFood !== 'undefined' && FishFood.SP[sp] ? FishFood.SP[sp].name : sp))}</span>`).join('')}${x.L1 > x.L0 ? `<span class="chip lvup">${F.lvUp.replace('{a}', x.L0).replace('{b}', x.L1)}</span>` : ''}</div>` : '')
-      + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }
-  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || L.mode === 'smithing' || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0) || (L.mode === 'cooking' && L.ext && L.ext.cooked > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
-      if (fishing) { c.innerHTML = fishAwayHTML(L); return; }
-      if (L.mode === 'cooking' && CK()) { c.innerHTML = CK().awayHTML(L, { title: IDLE_CFG.TEXT.away, dur, max: T.max, ok: T.ok, img: img('g_xp', '') }); return; }
-      const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (mn ? `${L.ore > 0 ? `<div class="imChips">${mineTotals(L)}</div>` : ''}${L.reason ? `<div class="imChips"><span class="chip bad">${why({ why: L.reason })}</span></div>` : ''}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.oreLost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`
-          : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
-        + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
-  window.addEventListener('hd:idleaway', (e) => away(e.detail));
+  // ---- the 'While you were away' card is src/away_screen.js (AwayScreen), drawn from the same 'hd:idleaway' summary ----
   window.addEventListener('hd:lumencircle', () => refreshHud());
   setInterval(() => { if (M.hud && M.hud.classList.contains('on')) refreshHud(); }, Q.HUD_POLL_MS); // the number follows drills starting / stalling / pausing: re-read live (the DOM only changes when the number does)
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
