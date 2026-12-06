@@ -1,14 +1,14 @@
 /* ---------- DockSpots (GD-118 / t1067u): soft, lightly pulsing lights on the very edge of the dock planks, shown only while she stands on that site (data: DOCK_SPOTS_CFG).
    Each map frame (own rAF): where() -> the site's lights, projected with M3.project. A tap walks her to `stand` (Explore.goTo) and, on arrival, starts the live fishing
    sequence (Fishing.startActive — the same flow the rod-hold branch animates). Lights hide in fish view, while the map is off, and when one is behind the camera or off screen.
-   If idle fishing is on and she walks onto the dock, idleArrive() walks her to the nearest light and startActive. API: list(), tap(id), here(), idleArrive(), pending(). ---------- */
+   API: list(), tap(id), here(), pending(). (Idle-fishing auto-engage on the dock is wired in after the rod-hold branch lands.) ---------- */
 const DockSpots = (() => {
   const C = DOCK_SPOTS_CFG; let L = null, sig = '', want = null, last = null; const SHOWN = new Map();
   const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
 #dockSpots .ds{position:absolute;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
-#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(${C.COL},0.18) 0%,rgba(${C.COL},0) 70%);box-shadow:0 0 ${Math.round(C.RING_PX[1] * 0.55)}px ${Math.round(C.RING_PX[1] * 0.22)}px rgba(${C.COL},0.28);opacity:${C.ALPHA[0]};animation:dsHalo ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
+#dockSpots .ds i{position:absolute;left:50%;top:50%;width:${C.RING_PX[1]}px;height:${C.RING_PX[1]}px;margin:-${C.RING_PX[1] / 2}px 0 0 -${C.RING_PX[1] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(${C.COL},0.45) 0%,rgba(${C.COL},0.18) 45%,rgba(${C.COL},0) 72%);box-shadow:0 0 ${Math.round(C.RING_PX[1] * 0.5)}px ${Math.round(C.RING_PX[1] * 0.2)}px rgba(${C.COL},0.35);opacity:${C.ALPHA[0]};animation:dsHalo ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
 #dockSpots .ds i+i{animation-delay:${(C.PULSE_S * 0.5).toFixed(2)}s;width:${C.RING_PX[0] + 10}px;height:${C.RING_PX[0] + 10}px;margin:-${(C.RING_PX[0] + 10) / 2}px 0 0 -${(C.RING_PX[0] + 10) / 2}px;box-shadow:0 0 10px 4px rgba(${C.COL},0.2)}
-#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,250,0.9) 0%,rgba(${C.COL},0.55) 38%,rgba(${C.COL},0) 72%);box-shadow:0 0 10px 3px rgba(${C.COL},0.35);animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
+#dockSpots .ds b{position:absolute;left:50%;top:50%;width:${C.RING_PX[0]}px;height:${C.RING_PX[0]}px;margin:-${C.RING_PX[0] / 2}px 0 0 -${C.RING_PX[0] / 2}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,250,1) 0%,rgba(${C.COL},0.85) 42%,rgba(${C.COL},0) 74%);box-shadow:0 0 12px 4px rgba(${C.COL},0.5),0 0 0 1px ${C.SHADE};animation:dsCore ${C.PULSE_S}s ease-in-out infinite alternate;pointer-events:none}
 #dockSpots .ds.go b{animation:none;opacity:${C.CORE_ALPHA[1]}}
 @keyframes dsHalo{0%{opacity:${C.ALPHA[0]};transform:scale(0.92)}100%{opacity:${C.ALPHA[1]};transform:scale(1.08)}}
 @keyframes dsCore{0%{opacity:${C.CORE_ALPHA[0]};transform:scale(0.9)}100%{opacity:${C.CORE_ALPHA[1]};transform:scale(1.06)}}
@@ -57,12 +57,6 @@ const DockSpots = (() => {
     if (h && Math.hypot(h[0] - s.sx, h[1] - s.sy) < Explore.WS * 0.8) { go(); return { ok: true, id, site, already: true }; }
     const P = Explore.goTo(s.sx, s.sy, go, { noMark: true }); if (!P) { want = null; return { ok: false, why: 'path' }; }
     window.dispatchEvent(new CustomEvent('hd:dockspot', { detail: { id, site } })); return { ok: true, id, site }; }
-  // idle fishing on a dock (Dominic t1067u): walk to the nearest edge light and enter fish view via startActive (the full live sequence, including the rod-hold cast / reel when that branch is in). Not the idle credit shortcut.
-  function idleArrive() { if (!C.ON || C.IDLE_AUTO === false) return null; if (typeof Fishing === 'undefined' || !Fishing.where) return null; if (Fishing.active && Fishing.active()) return 'fishing';
-    if (want) return 'walking';
-    const H = here(); if (!H || !H.spots || !H.spots.length) return null; const h = (typeof Explore !== 'undefined' && Explore.here) ? Explore.here() : null; if (!h) return null;
-    let best = null, bd = 1e9; for (const s of H.spots) { const d = Math.hypot(s.sx - h[0], s.sy - h[1]); if (d < bd) { bd = d; best = s; } }
-    if (!best) return null; const r = tap(best.id); return (r && r.ok) ? 'walking' : null; }
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
-  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, idleArrive, pending: () => want };
+  return { CFG: C, covered, last: () => last, list: () => [...SHOWN.values()].map((s) => ({ id: s.id, x: s.x, y: s.y, wx: s.wx, wy: s.wy, sx: s.sx, sy: s.sy })), tap, here, pending: () => want };
 })();

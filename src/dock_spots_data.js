@@ -4,7 +4,6 @@
    just off the edge she faces as she casts. No text. ---------- */
 const DOCK_SPOTS_CFG = {
   ON: true,
-  IDLE_AUTO: true, // if idle fishing is on and she walks up onto the dock, go to the nearest edge light and enter fish view (full startActive sequence)
   SITES: {
     hollow_docks: {
       dock: true, // lights belong to the dock she is on (FishDocks.list()[where().dock]); only that dock's lights show
@@ -22,13 +21,13 @@ const DOCK_SPOTS_CFG = {
     },
   },
   // look: a soft, lightly pulsing light on the plank edge. No hard glowing ball / expanding ring.
-  TAP_PX: 56,            // CSS px: the round tap target (iPhone portrait: over the 44 pt minimum)
-  RING_PX: [16, 44],     // CSS px: soft halo size (inner glow / outer wash)
+  TAP_PX: 60,            // CSS px: the round tap target (iPhone portrait: over the 44 pt minimum)
+  RING_PX: [24, 72],     // CSS px: soft core / outer halo size
   PULSE_S: 3.2,          // s per gentle pulse
-  ALPHA: [0.35, 0.62],    // halo opacity lo -> hi
-  CORE_ALPHA: [0.40, 0.72],
-  COL: '186,230,224',    // r,g,b soft cool light
-  SHADE: 'rgba(8,48,52,.18)',
+  ALPHA: [0.55, 0.95],    // halo opacity lo -> hi
+  CORE_ALPHA: [0.70, 1],
+  COL: '120,236,214',    // r,g,b soft teal light (reads on white cloud and on planks)
+  SHADE: 'rgba(8,48,52,.30)',
   Z: 5,                  // over the map canvas, under #fishInput (6) and #fishBar (20)
   EDGE_PX: 8,            // a light this close to (or past) the screen edge is not drawn
   HIDE_WHEN: ['fishing'], // hidden while she is in fish view (Fishing.active()) and while the map is off

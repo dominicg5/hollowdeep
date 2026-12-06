@@ -91,11 +91,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(back, 'they come back when she stops');
     const BAR2 = await p.evaluate(() => { FishingUI.hud(); const bar = document.getElementById('fishBar'); return { on: !!(bar && bar.classList.contains('on')), cast: !!document.querySelector('#fishBar.on button.cast') }; });
     ok(!BAR2.on && !BAR2.cast, 'back on the deck, Cast stays hidden ' + JSON.stringify(BAR2));
-    // idle fishing on the dock auto-engages the full live sequence (Fishing.startActive), not the idle credit shortcut
-    const I = await p.evaluate(() => { Fishing.stopActive('stop'); const r = DockSpots.idleArrive(); return { r, pend: DockSpots.pending(), active: !!Fishing.active() }; });
-    const ifish = (I.r === 'fishing' || I.active) ? true : await wait(() => !!Fishing.active(), 150000);
-    const I2 = await p.evaluate(() => { const a = Fishing.active(); return { a: a && { site: a.site, dock: a.dock, phase: a.phase } }; });
-    ok(ifish && I2.a && I2.a.site === 'hollow_docks', 'idle-on-dock walks her to an edge light and starts the live fishing sequence (startActive, phase ' + (I2.a && I2.a.phase) + ') ' + JSON.stringify(I));
     ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   } finally { await b.close(); }
   process.exit(fails ? 1 : 0);
