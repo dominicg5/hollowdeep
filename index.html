@@ -978,7 +978,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='ca0a6a66';
+<script>window.HD_BUILD='d0d0f4e9';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -1000,8 +1000,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build ca0a6a66</div>
-<script src="assets/vendor/three.min.js?v=ca0a6a66"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build d0d0f4e9</div>
+<script src="assets/vendor/three.min.js?v=d0d0f4e9"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1935,21 +1935,21 @@ const FISHING_CFG = {
   // and the bobber flies FLY_S to the water, landing as the follow-through ends; DANGLE_PX = how far it hangs below the tip before the release, LAG = how late it swings behind the tip (0..1 per frame)
   CAST: { WIND_S: 0.30, PAUSE_S: 0.10, WHIP_S: 0.16, FOLLOW_S: 0.14, SETTLE_S: 0.35, OVERSHOOT: 1.6, SETTLE_OVERSHOOT: 0.9, RELEASE_S: 0.54, FLY_S: 0.45, HANG_ROD: 0.16, LAG: 0.22, ARC_FRAC: 0.3,
     POSE: { wind: { at: [-0.10, 0.90, 0.10], aim: [0.10, 0.80, -0.62] }, whip: { at: [-0.08, 0.88, 0.38], aim: [0.05, 0.40, 0.91] }, follow: { at: [-0.08, 0.78, 0.48], aim: [0.05, -0.02, 1.0] },
-      hook: { at: [-0.10, 0.82, 0.10], aim: [0.12, 0.96, 0.28] }, fightLo: { at: [-0.10, 0.72, 0.16], aim: [0.12, 0.80, 0.58] }, fightHi: { at: [-0.10, 0.80, 0.14], aim: [0.12, 0.95, 0.30] } } },
-  // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out
+      hook: { at: [-0.20, 0.82, 0.44], aim: [0.08, 0.92, 0.50] }, fightLo: { at: [-0.22, 0.64, 0.50], aim: [0.06, 0.50, 0.88] }, fightHi: { at: [-0.20, 0.76, 0.44], aim: [0.08, 0.78, 0.64] } } },
+  // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out (0.5: half of the old far point, 50% farther than the first third-distance pass)
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
   // hook set (a sharp pull back), the reel beat the fight (fast reel, the rod bent hard, the line darting). TIP_U: the line leaves the rod's tip (a fraction of its length: 1 = the very end)
-  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
+  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, SAG_M: 0.45, LINE_W: 0.006, LINE_REF: 6, LINE_W_MIN: 0.0025, LINE_W_MAX: 0.016, LINE_COL: 0x8ea49c, LINE_SEG: 20, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // LINE_W: half-width (m) at LINE_REF m from the camera, clamped to LINE_W_MIN..MAX so it stays a thin fishing line; LINE_COL: muted grey-green (not a bright glow); SAG_M: slack sag (m); BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
    
-    SPREAD: { DIST_FRAC: 1 / 3, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
+    SPREAD: { DIST_FRAC: 0.5, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
     LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
     RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04 },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m)
     HOOK: { SET_S: 0.25, BEND: 0.24, SNAP: 1 },     // the pull back takes SET_S; the rod flexes to BEND m at the tip
     FIGHT: { CRANK_HZ: 3.4, DART_M: 1.5, DART_HZ: 1.6, PULSE_HZ: 2.3, BEND: 0.36, BEND_PULSE: 0.1, PUMP_HZ: 0.85, LEAN: 1, NEAR_FRAC: 0.97 } },
-  // (Dominic 4 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (centred, aspect kept, the rays and card scale with it; the game shows around it, dimmed by DIM),
+  // (Dominic 4-6 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (0.75: 50% bigger than the first half-screen pass; centred, aspect kept, never wider than the viewport; the rays and card scale with it; the game shows around it, dimmed by DIM),
   // and it closes itself AUTO_S seconds after the clip is on screen if she does not tap (a tap still closes it early)
-  REVEAL: { SIZE: 0.5, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },
+  REVEAL: { SIZE: 0.75, AUTO_S: 5, DIM: 0.45, RADIUS: 14, START_FALLBACK_S: 2 },
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
   TEXT: { lvl: 'Fishing level {n}', lock: 'Fishing Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: 'Fishing Lv {n} for this lure' },
 };
@@ -3283,7 +3283,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.07, 0.68, 0.16], aim: [0.27, 0.75, 0.64], u: 0.05, uL: 0.43, elbowL: [-1.0, -0.5, 0.1] }, // (Dominic 6 Dec) the butt rests on her right thigh, the rod angled up and out; her left fist on the fore-grip uL (a fraction of L), elbow pole elbowL (out and down: the arm clear of her body)
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.12, 0.69, 0.38], aim: [0.20, 0.70, 0.74], u: 0.05, uL: 0.43, elbowL: [-1.15, -0.70, 0.55] }, // (Dominic 6 Dec) both hands out in front, clear of her torso; the rod angled up and out; her left fist on the reel / fore-grip uL, elbow pole elbowL (out, down and forward)
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
@@ -3338,7 +3338,7 @@ const Rods = (() => {
     return new THREE.Vector3(mz * s * (pz - R.foot[2]), yAt(R.seat) + s * (px - R.foot[0]), rAt(R.seat, g) + zAt(R.seat, g) + s * (py - R.foot[1])); }
   /* ---- the bend: a rod under load (FishRig fight). Rods.bend(rod, amt, dx, dz): the part of the rod above the collar curves by amt m at the tip toward the rod-frame direction (dx, dz) (x, z; the rod's own +y is butt -> tip): each vertex above the
      collar moves sideways by a t^2 (a = amt / span^2, tau = height above the collar) and up by -(2/3) a^2 tau^3 (the rod does not stretch); eyes, whips, bands and the blank all follow (their vertices are baked into the rod's frame on the first bend,
-     the shared reel + crank stay). Rods.pointAt(rod, u) gives the blank's centre line at u as bent, for the line's start (the tip) ---- */
+     the shared reel + crank stay). Rods.pointAt(rod, u, out) gives the blank's centre line at u as bent, for the line's start (the tip); writes into out when given one ---- */
   function bendPrep(rod) { if (rod.userData.bnd) return rod.userData.bnd; const L = [], seen = new Set(), yc = yAt(C.GRIP[1]);
     rod.traverse((m) => { if (!m.isMesh || m.userData.shared || m === rod) return; const M = new THREE.Matrix4(); for (let q = m; q && q !== rod; q = q.parent) { q.updateMatrix(); M.premultiply(q.matrix); } const geo = m.geometry.clone(); geo.applyMatrix4(M); m.geometry = geo; seen.add(geo);
       let ymax = -1e9; const P = geo.attributes.position; for (let i = 0; i < P.count; i++) ymax = Math.max(ymax, P.getY(i)); if (ymax > yc) L.push({ m, geo, p0: P.array.slice(), n0: geo.attributes.normal ? geo.attributes.normal.array.slice() : null }); m.userData.baked = M; });
@@ -3351,7 +3351,7 @@ const Rods = (() => {
       for (let i = 0; i < P.count; i++) { const x = p0[i * 3], y = p0[i * 3 + 1], z = p0[i * 3 + 2], t = Math.max(0, y - yc), d = a * t * t, sl = 2 * a * t; P.setXYZ(i, x + dx * d, y - (2 / 3) * a * a * t * t * t, z + dz * d);
         if (N && n0) { const nx = n0[i * 3], ny = n0[i * 3 + 1], nz = n0[i * 3 + 2], k = (nx * dx + nz * dz) * sl, X = nx, Y = ny - k, Z = nz, l2 = Math.hypot(X, Y, Z) || 1; N.setXYZ(i, X / l2, Y / l2, Z / l2); } }
       P.needsUpdate = true; if (N) N.needsUpdate = true; } }
-  function pointAt(rod, u) { const g = rod.userData.rod, B = rod.userData.bnd, y = yAt(u), z = zAt(u, g); if (!B || !B.amt) return new THREE.Vector3(0, y, z); const a = B.amt / (B.span * B.span), t = Math.max(0, y - B.yc), d = a * t * t; return new THREE.Vector3(B.dx * d, y - (2 / 3) * a * a * t * t * t, z + B.dz * d); }
+  function pointAt(rod, u, out) { const g = rod.userData.rod, B = rod.userData.bnd, y = yAt(u), z = zAt(u, g), v = out || new THREE.Vector3(); if (!B || !B.amt) return v.set(0, y, z); const a = B.amt / (B.span * B.span), t = Math.max(0, y - B.yc), d = a * t * t; return v.set(B.dx * d, y - (2 / 3) * a * a * t * t * t, z + B.dz * d); }
 
   /* ---- the rod ---- */
   const lin = (c) => new THREE.Color(c).convertSRGBToLinear(), srgb = (t) => { if (t) t.encoding = THREE.sRGBEncoding; return t; };
@@ -10007,6 +10007,7 @@ diffuseColor *= sdc;
     if (typeof CreviceMist !== 'undefined') CreviceMist.tick({ scene, camera, sky, night, meshH, hollowR, sunDir, sunCol: sun.color }); // the Hollow's mist sheets (src/crevice_mist.js)
     if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
     if (typeof SkyFish !== 'undefined') SkyFish.tick({ scene, camera, sky, night, meshH }); // a few far-off flying fish leaping in and out of the cloud ocean (src/sky_fish.js)
+    if (typeof DockClouds !== 'undefined') DockClouds.tick({ scene, camera, sky, night, meshH, sunDir, sunCol: sun.color }); // rolling clouds pushed up under the fishing docks (src/dock_clouds.js)
     // the Hollow: the great light (day values only - no night cycle)
     // Lumen: a rich pulse that drifts between warm gold and soft teal (tone-mapped, so it never clips to white)
     const hue = 0.5 + 0.5 * Math.sin(t * 0.23), LC = tmpL.setRGB(1.0, 0.58, 0.16).lerp(tmpT.setRGB(0.35, 0.9, 0.85), hue * 0.55 * (0.35 + 0.65 * night));
@@ -14078,7 +14079,7 @@ const CreviceMist = (() => {
     tc.shade.setRGB(C.COL_SHADE[0], C.COL_SHADE[1], C.COL_SHADE[2]); if (o.sky) tc.shade.lerp(o.sky, C.SKY_MIX); tc.warm.setRGB(C.COL_WARM[0], C.COL_WARM[1], C.COL_WARM[2]);
     for (const s of sheets) { const u = s.m.uniforms; u.uT.value = T; u.uLit.value.copy(tc.lit); u.uShade.value.copy(tc.shade); u.uWarm.value.copy(tc.warm); u.uTint.value.setRGB(dim, dim, dim + 0.04 * night); if (o.sunDir) u.uSun.value.copy(o.sunDir); } }
   const band = () => { const q = C.LAYERS.map((L, i) => ({ id: L.id, base: sheets[i] ? sheets[i].y0 : C.PIT_TOP - L.d * C.PIT_DEPTH, top: sheets[i] ? sheets[i].maxY : layerMaxY(L) })); return { rim: C.PIT_TOP, safeTop: C.PIT_TOP - C.MIN_BELOW_RIM_M * C.M, layers: q, seaBase: q[0].base, seaTop: q[0].top, cloudTop: Math.max(...q.map((x) => x.top)) }; };
-  return { tick, setEnabled: (b) => { on = !!b; if (grp) grp.visible = on && grp.visible; }, get enabled() { return on; }, cfg: C, band, surfaceY, topY, info: () => ({ built, on, sheets: sheets.length, visible: !!(grp && grp.visible), ys: sheets.map((s) => Math.round(s.y0)), maxYs: sheets.map((s) => Math.round(s.maxY)) }), get group() { return grp; }, get sheets() { return sheets; } };
+  return { tick, setEnabled: (b) => { on = !!b; if (grp) grp.visible = on && grp.visible; }, get enabled() { return on; }, cfg: C, band, surfaceY, topY, info: () => ({ built, on, sheets: sheets.length, visible: !!(grp && grp.visible), ys: sheets.map((s) => Math.round(s.y0)), maxYs: sheets.map((s) => Math.round(s.maxY)) }), get group() { return grp; }, get sheets() { return sheets; }, share: () => TEX ? { tex: TEX, VS, FS } : null };
 })();
 /* =====================================================================
    FISHING DOCKS (Dominic 4 Dec, approved via Art: "3 of these docks going out into the Hollow crevice, equal distance apart"). Three weathered timber piers
@@ -14280,6 +14281,169 @@ const FishDocks = (() => {
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
   return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+})();
+/* ---------- DOCK_CLOUDS_CFG (Dominic 6 Dec 2026, t1083u: "Push more rolling clouds up under the docks so it leaves it up to imagination more")
+   Extra rolling clouds that rise up under and around the three fishing docks, so the long posts and the void under the planks are hidden and left to the imagination.
+   Look matches the Hollow's cloud ocean (CreviceMist): the same shader and the same 256px noise texture, no new lights or shadows.
+   Cost: two meshes per dock (an opaque fill that plugs the void, and COUNT rolling pads batched on top), shared materials, no per-frame allocation, a few thousand triangles in all.
+   They stay CLEAR_M under the walkway so the planks, the pulsing edge lights and her feet stay clear, and they taper off before the open sea she casts into, so fish view and the sky fish still read.
+   Data only; src/dock_clouds.js draws them. ---------- */
+const DOCK_CLOUDS_CFG = {
+  ON: true,
+  M: 6.35,                 // map units per metre (same as DOCKS_CFG / CREVICE_MIST_CFG)
+  COUNT: 7,                // rolling pads per dock (batched into one mesh)
+  CLEAR_M: 1.8,            // tallest billow top, metres below the walkway (planks, edge lights and her feet stay clear)
+  FILL_CLEAR_M: 3.0,       // opaque fill's highest top, metres below the walkway
+  // opaque fill under the footprint (sea-style, depth written): plugs the void. Numbers are world units, same meaning as CREVICE_MIST_CFG.LAYERS
+  FILL: { amp: 32, swell: 14, swellLen: 900, swellSp: 26, sp: 10, dir: 2.1, cell: 700, gain: 1.55, skirt: 280, seed: 1.03 },
+  // rolling pads on top (bank-style, same look as the pit's tufts / crown)
+  PAD: { amp: 50, swell: 16, swellLen: 800, swellSp: 30, sp: 15, dir: 5.0, cell: 620, gain: 1.65, cov: [0.10, 0.36], covCell: 1000, edge: 0.55, op: 1, seed: 1.41, na: 12, nr: 7 },
+  RADIUS_M: [9, 13],       // each pad's radius (m), jittered per dock
+  // pad centres in local dock metres (u = out from the rim, v = sideways). Kept short of the open cast sea (the far plank is at u 27.5 / 28)
+  PADS: [
+    [6, 0], [12, -3.5], [12, 4], [18, 0], [22, -4], [24, 8], [28, 2],
+  ],
+  // fill grid in local dock metres, including a short fade past the planks. u starts at the rim so the bank / grass stays clear
+  U: [0, 44], V: [-36, 40], FADE_M: 16, GU: 24, GV: 20,
+  NEAR_FADE_M: [5, 14],    // pads fade only if the camera is inside one, so the lens never clouds over
+  SHOW_R: 6500,            // hidden past this, same as the docks (DOCKS_CFG.SHOW_R)
+  RENDER_ORDER: 8,         // after the pit cloud ocean; the planks still hide them by depth
+};
+/* ---------- DockClouds (Dominic 6 Dec 2026, t1083u): rolling clouds pushed up under the fishing docks. Numbers: DOCK_CLOUDS_CFG (src/dock_clouds_data.js).
+   Reuses CreviceMist's noise texture and shaders (CreviceMist.share()) so the look matches the Hollow's cloud ocean. Built lazily once the docks and the mist exist,
+   hidden when the camera is far. Look only: no collision, nothing to tap, not part of CreviceMist.topY (the sky fish keep using the pit ocean).
+   Public API: DockClouds.tick({ scene, camera, sky, night, meshH, sunDir, sunCol }) once per frame from M3.render; .setEnabled(bool); .info(); .CFG. ---------- */
+const DockClouds = (() => {
+  const C = DOCK_CLOUDS_CFG, WS = C.M, TAU = Math.PI * 2;
+  let root = null, built = false, on = C.ON, items = [], tc = { lit: null, shade: null, warm: null };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rng = (s) => { let x = (s * 1e4) >>> 0 || 1; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; };
+
+  function footDist(u, v) {
+    if (typeof DOCKS_CFG === 'undefined' || !DOCKS_CFG.PARTS) return 1e9;
+    let dmin = 1e9, inside = false;
+    for (const P of DOCKS_CFG.PARTS) {
+      const u0 = Math.max(P.u[0], 0), u1 = P.u[1], v0 = P.v[0], v1 = P.v[1];
+      if (u1 <= 0) continue;
+      const du = u < u0 ? u0 - u : u > u1 ? u - u1 : 0, dv = v < v0 ? v0 - v : v > v1 ? v - v1 : 0, dd = Math.hypot(du, dv);
+      if (dd === 0) inside = true; dmin = Math.min(dmin, dd);
+    }
+    return inside ? 0 : dmin;
+  }
+  function aRadAt(u, v) { let a = clamp(footDist(u, v) / C.FADE_M, 0, 1); if (u < 0) a = Math.max(a, clamp(-u / 2, 0, 1)); return a; }
+
+  function mat(share, L, sea, y0) {
+    const src = (typeof CreviceMist !== 'undefined' && CreviceMist.sheets && CreviceMist.sheets[sea ? 0 : 1]) ? CreviceMist.sheets[sea ? 0 : 1].m : null;
+    const dir = new THREE.Vector2(Math.cos(L.dir), Math.sin(L.dir)), sdir = new THREE.Vector2(Math.cos(L.dir + 0.7), Math.sin(L.dir + 0.7));
+    const apply = (U) => {
+      U.tN.value = share.tex; U.uT.value = 0; U.uCell.value = L.cell; U.uCovCell.value = L.covCell || 1; U.uSea.value = sea ? 1 : 0;
+      U.uAmp.value = L.amp; U.uY0.value = y0; U.uGain.value = L.gain; U.uSkirt.value = L.skirt || 0; U.uSeed.value = L.seed || 0;
+      U.uEdge.value = L.edge || 0.8; U.uDrift.value.set(dir.x * L.sp, dir.y * L.sp); U.uCov.value.set(L.cov ? L.cov[0] : 0, L.cov ? L.cov[1] : 1);
+      U.uSwell.value.set(L.swell, L.swellLen); U.uSwellSp.value = L.swellSp * TAU / L.swellLen; U.uSwellDir.value.copy(sdir);
+      U.uKeep.value.set(0, 0, 0, 0); U.uKeepY.value = 1e6; U.uOp.value = L.op || 1;
+      U.uNear.value.set(C.NEAR_FADE_M[0] * WS, C.NEAR_FADE_M[1] * WS);
+      if (typeof CREVICE_MIST_CFG !== 'undefined') { U.uWarmAmt.value = CREVICE_MIST_CFG.WARM_AMT; U.uBright.value = CREVICE_MIST_CFG.BRIGHT; }
+    };
+    if (src) { const m = src.clone(); apply(m.uniforms); m.transparent = !sea; m.depthWrite = !!sea; m.depthTest = true; m.side = THREE.DoubleSide; m.fog = false; m.needsUpdate = true; return m; }
+    const U = {
+      tN: { value: share.tex }, uT: { value: 0 }, uCell: { value: L.cell }, uCovCell: { value: L.covCell || 1 }, uSea: { value: sea ? 1 : 0 },
+      uAmp: { value: L.amp }, uY0: { value: y0 }, uGain: { value: L.gain }, uSkirt: { value: L.skirt || 0 }, uSeed: { value: L.seed || 0 },
+      uEdge: { value: L.edge || 0.8 }, uDrift: { value: new THREE.Vector2(dir.x * L.sp, dir.y * L.sp) }, uCov: { value: new THREE.Vector2(...(L.cov || [0, 1])) },
+      uSwell: { value: new THREE.Vector2(L.swell, L.swellLen) }, uSwellSp: { value: L.swellSp * TAU / L.swellLen }, uSwellDir: { value: sdir },
+      uKeep: { value: new THREE.Vector4(0, 0, 0, 0) }, uKeepY: { value: 1e6 }, uOp: { value: L.op || 1 },
+      uSun: { value: new THREE.Vector3(-0.55, 0.75, -0.45) }, uLit: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.6, 0.7, 0.86) },
+      uWarm: { value: new THREE.Color(1, 0.8, 0.56) }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uNear: { value: new THREE.Vector2(C.NEAR_FADE_M[0] * WS, C.NEAR_FADE_M[1] * WS) },
+      uWarmAmt: { value: CREVICE_MIST_CFG.WARM_AMT }, uBright: { value: CREVICE_MIST_CFG.BRIGHT }
+    };
+    return new THREE.ShaderMaterial({ uniforms: U, vertexShader: share.VS, fragmentShader: share.FS, transparent: !sea, depthWrite: !!sea, side: THREE.DoubleSide, fog: false });
+  }
+  function meshOf(g, m, name, order, cx, cy, y0, r) {
+    const mesh = new THREE.Mesh(g, m); mesh.name = name; mesh.renderOrder = order; mesh.frustumCulled = true; mesh.matrixAutoUpdate = false;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, y0, cy), r); mesh.updateMatrix(); return mesh;
+  }
+
+  function fillGeo(d) {
+    const u0 = C.U[0], u1 = C.U[1], v0 = C.V[0], v1 = C.V[1], nu = C.GU, nv = C.GV;
+    const pos = new Float32Array((nu + 1) * (nv + 1) * 3), rad = new Float32Array((nu + 1) * (nv + 1)), idx = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = u0 + (u1 - u0) * (i / nu), v = v0 + (v1 - v0) * (j / nv), k = j * (nu + 1) + i, w = FishDocks.world(d, u, v, 0);
+      pos[k * 3] = w[0]; pos[k * 3 + 1] = d.h0; pos[k * 3 + 2] = w[2]; rad[k] = aRadAt(u, v);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + (nu + 1), e = c + 1; idx.push(a, c, b, b, c, e); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aRad', new THREE.BufferAttribute(rad, 1)); g.setIndex(idx); return g;
+  }
+  function padsGeo(d) {
+    const L = C.PAD, NA = L.na, NR = L.nr, pads = C.PADS, rnd = rng(17 + d.k * 91), pos = [], rad = [], idx = [];
+    let base = 0;
+    for (let p = 0; p < pads.length; p++) {
+      const ju = (rnd() - 0.5) * 1.6, jv = (rnd() - 0.5) * 1.6, R = (C.RADIUS_M[0] + rnd() * (C.RADIUS_M[1] - C.RADIUS_M[0]));
+      const cu = pads[p][0] + ju, cv = pads[p][1] + jv, c = FishDocks.world(d, cu, cv, 0);
+      pos.push(c[0], d.h0, c[2]); rad.push(0);
+      for (let a = 0; a < NA; a++) {
+        const phi = (a / NA) * TAU, cs = Math.cos(phi), sn = Math.sin(phi);
+        for (let r = 1; r <= NR; r++) {
+          const f = r / NR, u = cu + cs * R * f, v = cv + sn * R * f, w = FishDocks.world(d, u, v, 0);
+          pos.push(w[0], d.h0, w[2]); rad.push(f);
+        }
+      }
+      const hub = base;
+      for (let a = 0; a < NA; a++) { const b = (a + 1) % NA; idx.push(hub, hub + 1 + a * NR, hub + 1 + b * NR); for (let r = 1; r < NR; r++) { const p0 = hub + 1 + a * NR + r - 1, p1 = hub + 1 + b * NR + r - 1; idx.push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1); } }
+      base += 1 + NA * NR;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aRad', new THREE.BufferAttribute(new Float32Array(rad), 1)); g.setIndex(idx); return g;
+  }
+
+  function y0Of(d, clearM, L, sea) {
+    const top = L.amp * (sea ? 0.65 : 1.25) + L.swell * (sea ? 1.5 : 0.75);
+    return d.h0 - clearM * WS - top;
+  }
+  function build(scene, share) {
+    const docks = (typeof FishDocks !== 'undefined' && FishDocks.ensure()) || []; if (!docks.length) return false;
+    root = new THREE.Group(); root.name = 'dockClouds';
+    let tris = 0;
+    for (const d of docks) {
+      const yFill = y0Of(d, C.FILL_CLEAR_M, C.FILL, true), yPad = y0Of(d, C.CLEAR_M, C.PAD, false);
+      const fillM = mat(share, C.FILL, true, yFill), padM = mat(share, C.PAD, false, yPad);
+      const fg = fillGeo(d), pg = padsGeo(d), r = Math.max(d.reach, 40 * WS);
+      const fm = meshOf(fg, fillM, 'dockCloudFill_' + d.id, C.RENDER_ORDER, d.cx, d.cy, yFill, r);
+      const pm = meshOf(pg, padM, 'dockCloudPads_' + d.id, C.RENDER_ORDER + 1, d.cx, d.cy, yPad, r);
+      root.add(fm); root.add(pm);
+      const fi = fm.geometry.index ? fm.geometry.index.count / 3 : 0, pi = pm.geometry.index ? pm.geometry.index.count / 3 : 0; tris += fi + pi;
+      items.push({ d, fill: fm, pads: pm, yFill, yPad, tris: fi + pi });
+    }
+    root.visible = false; scene.add(root); built = true; root.userData.tris = tris; return true;
+  }
+
+  function tick(o) {
+    if (!on || !C.ON || !o || !o.scene || !o.camera || typeof THREE === 'undefined') { if (root) root.visible = false; return; }
+    if (!built) {
+      const share = (typeof CreviceMist !== 'undefined' && CreviceMist.share) ? CreviceMist.share() : null;
+      if (!share) return;
+      try { if (!build(o.scene, share)) return; tc.lit = new THREE.Color(); tc.shade = new THREE.Color(); tc.warm = new THREE.Color(); }
+      catch (e) { built = true; root = null; console.warn('DockClouds: build failed', e); return; }
+    }
+    if (!root) return;
+    if (!root.parent) o.scene.add(root);
+    const cp = o.camera.position, T = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 + ((typeof CREVICE_MIST_CFG !== 'undefined' && CREVICE_MIST_CFG.T0) || 0);
+    const S0 = (typeof CreviceMist !== 'undefined' && CreviceMist.sheets && CreviceMist.sheets[0]) ? CreviceMist.sheets[0] : null;
+    const src = S0 && S0.m && S0.m.uniforms;
+    let any = false;
+    for (const it of items) {
+      const d = it.d, dist = Math.hypot(cp.x - d.cx, cp.z - d.cy, (cp.y - d.h0) * 0.5), vis = dist < C.SHOW_R;
+      it.fill.visible = vis; it.pads.visible = vis; if (vis) any = true;
+      for (const mesh of [it.fill, it.pads]) {
+        const u = mesh.material && mesh.material.uniforms; if (!u || !u.uT) continue;
+        u.uT.value = T;
+        if (src) { u.uLit.value.copy(src.uLit.value); u.uShade.value.copy(src.uShade.value); u.uWarm.value.copy(src.uWarm.value); u.uTint.value.copy(src.uTint.value); if (src.uSun) u.uSun.value.copy(src.uSun.value); }
+        else if (o.sunDir && u.uSun) u.uSun.value.copy(o.sunDir);
+      }
+    }
+    root.visible = any;
+  }
+
+  const info = () => ({ built, on, docks: items.length, visible: !!(root && root.visible), tris: root && root.userData.tris || 0, ys: items.map((it) => [Math.round(it.yFill), Math.round(it.yPad)]), meshes: items.length * 2 });
+  return { CFG: C, tick, setEnabled: (b) => { on = !!b; if (root && !on) root.visible = false; }, get enabled() { return on; }, info, get group() { return root; } };
 })();
 /* ---------- SKY FISH (Dominic 4 Dec 2026, t1026u; flight pass 6 Dec, t1067u: slightly smaller, closer to her, a brief flight instead of a jump, lower to the clouds)
    Ambience while she fishes at the Hollow: a few flying fish break the cloud ocean (CreviceMist) just off the dock, climb with a flap, glide and hover in a short
@@ -16479,7 +16643,7 @@ const CharView = (() => {
     const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, D, zt)), gR = root.localToWorld(V(...HT.at)), sR = o.getWorldScale(V(0, 0, 0)).y;
     // her left fist: on the rod's fore-grip (uL, a fraction of its length: out in front, the arm clear of her body) or, while she reels (CP.wl), on the reel's crank knob, which turns at CP.hz turns/s (Rods.crank turns the bar, Rods.knob says where the gripped knob is)
     const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) + (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
-    const gFore = gR.clone().addScaledVector(D, Rods.yAt(T2.uL ?? T2.u) * sR), wl = CP && o.userData.crank ? CP.wl : 0, kW = gR.clone().add(Rods.knob(o, c._crankA).multiplyScalar(sR).applyQuaternion(Q)), gL = gFore.clone().lerp(kW, wl), sL = wl > 0.001 ? D.clone().multiplyScalar(1 - wl).addScaledVector(V(1, 0, 0).applyQuaternion(Q), wl).normalize() : D;
+    const gFore = gR.clone().addScaledVector(D, Rods.yAt(T2.uL ?? T2.u) * sR), wl = CP && o.userData.crank ? CP.wl : 0, kW = gR.clone().add(Rods.knob(o, c._crankA).multiplyScalar(sR).applyQuaternion(Q)), gL = gFore.clone().lerp(kW, wl), upR = V(0, 0, 1).applyQuaternion(Q), sL = wl > 0.001 ? D.clone().multiplyScalar(1 - wl).addScaledVector(upR, wl).normalize() : D; /* (the crank hand: G.y, the fist's thumb channel, follows the reel's up (rod +z), not the spool (rod +x), so the wrist is not twisted inverted) */
     const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {};
     for (const [k, gp, G] of [['R', gR, GR], ['L', gL, GL]]) { const h = hs[k] = shaftArm(c, k, gp, k === 'L' ? sL : D, G, uaTw, null, k === 'L' ? T2.elbowL : T2.elbowR); A['ua' + k].quaternion.copy(h.ua); A['fa' + k].quaternion.copy(h.fa); A['hd' + k].quaternion.copy(h.hd); root.updateMatrixWorld(true); }
     if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => A[n + k].quaternion.copy(keep[i][j].clone().slerp(A[n + k].quaternion, w))));
@@ -21064,7 +21228,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   const VT = { cfg: null, k: 0, yaw: 0, aim: null, fov: 0, released: false }, vss = (x) => x * x * (3 - 2 * x), vwrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function vantageSeed(q) { if (!q) return; const yaw = q.yaw != null ? q.yaw : VT.yaw, back = q.back || 0, side = q.side || 0, fx = Math.sin(yaw), fz = Math.cos(yaw), sx = -Math.cos(yaw) * side, sz = Math.sin(yaw) * side;
     EX.az = Math.atan2(-fx * back + sx, -fz * back + sz); EX.d = Math.max(2.6, Math.min(60, Math.hypot(back, side))); const e0 = Math.atan2(0.7, EX.d + 1.4); EX.tilt = Math.max(-0.5, Math.min(0.9, (-(q.pitch || 0) * Math.PI / 180) - e0)); EX.fov = q.fov || 0; }
-  function vantageRelease() { if (VT.released) return; if (VT.cfg || VT.last) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
+  function vantageRelease() { if (VT.released) return; if ((VT.cfg || VT.k > 0.001) && (VT.cfg || VT.last)) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
   function vantage(cfg) { if (cfg) { if (!VT.cfg) VT.yaw = cfg.yaw; VT.cfg = cfg; VT.released = false; vantageSeed(cfg); } else { VT.cfg = null; if (VT.released) { VT.k = 0; VT.fov = 0; EX.fov = 0; VT.released = false; } } return !!VT.cfg; }
   function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
     VT.k += ((c ? 1 : 0) - VT.k) * (1 - Math.exp(-Math.max(dt, 1e-3) / ease)); if (c) VT.last = c; const q = c || VT.last; if (!q) return null; if (c) VT.yaw += vwrap(c.yaw - VT.yaw) * (1 - Math.exp(-Math.max(dt, 1e-3) / 0.35));
@@ -26170,7 +26334,12 @@ const Fishing = (() => {
   // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)
   function haltWalk() { try { const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G) { G.path = null; G.goal = null; }
       if (typeof Explore !== 'undefined' && Explore.markOff) Explore.markOff(); if (typeof ExMap !== 'undefined' && ExMap.cancel) ExMap.cancel(); } catch (e) {} }
-  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
+  // always drop the fish-view lock (input layer, pointer captures, reveal card, dock vantage, a pending dock-spot start), even when already off: startIdle / a second startActive / tap-away must never leave the camera stuck
+  function releaseView() {
+    try { if (typeof FishingUI !== 'undefined' && FishingUI.releaseView) FishingUI.releaseView(); } catch (e) {}
+    try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('stop'); } catch (e) {}
+    try { if (typeof Explore !== 'undefined' && Explore.vantage) Explore.vantage(null); } catch (e) {} }
+  function stopActive(why) { if (A.timer) clearInterval(A.timer); A.timer = null; if (typeof FishRig !== 'undefined') FishRig.end(); const was = A.on; A.on = false; releaseView(); if (was) fire('hd:fishing', { phase: 'stop', site: A.site, dock: A.dock, why: why || 'stop' }); return was; }
   function step(dtIn) { if (!A.on) return; const now = Date.now(), dt = Math.min(C.ACTIVE.DT_MAX_S, dtIn != null ? dtIn : (now - A.last) / 1000); A.last = now;
     if (A.spot) { const w = where(); if (!w || w.site !== A.site) return stopActive('far'); }
     const c = canCast(A.site); if (!c.ok) return stopActive(c.why);
@@ -26193,8 +26362,9 @@ const Fishing = (() => {
     stopActive('quiet'); if (I.main()) I.stop('quiet'); const now = Date.now(), s = siteOf(site), sp = stand(site, C.STAND_K)[0] || null;
     I.st().main = { mode: 'fishing', kind: site, name: s.name, level: s.need, anchor: sp ? { x: sp.x, y: sp.y } : null, target: null, state: 'walking', since: now, at: now, frac: 0, kills: 0, casts: 0, fish: 0, ore: 0, xp: 0, coins: 0 };
     if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(C.IDLE.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.IDLE.SLOT, C.IDLE.TASK + site); LumenCircle.setActive(C.IDLE.SLOT, true); } catch (e) {} }
+    releaseView(); /* again after idle main is set, so a late HUD tick cannot leave #fishInput on */
     if (typeof save === 'function') save(); fire('hd:idle', { main: I.main() }); return { ok: true, site }; }
-  const stopIdle = (why) => (idleMain() ? IC().stop(why || 'stop') : false);
+  const stopIdle = (why) => { const was = idleMain() ? IC().stop(why || 'stop') : false; if (A.on) stopActive(why || 'stop'); else releaseView(); return was; };
   // the timer's payout. Online: each cast is its own fish. Away: ROLL_MAX casts rolled one by one, the rest scaled, landed as grouped stacks (species + rarity + grade)
   function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
     if (r.ok) { const f = (m.frac || 0) + r.castsH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }
@@ -26518,18 +26688,20 @@ const FishingUI = (() => {
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
   const hudRefresh = () => { try { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); } catch (e) { console.error(e); } };
   function tick() { const s = playOk() ? state() : null; ensure();
-    if (!s) { setInput(false); if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); U.paint.querySelector('#fpG').innerHTML = ''; U.sig = ''; } if (!(typeof FishRig !== 'undefined' && FishRig.active())) stopRaf(); return; }
+    if (!s) { setInput(false); if (U.bar.classList.contains('on')) { U.bar.classList.remove('on'); U.call.classList.remove('on'); clearPaint(); U.sig = ''; } if (!(typeof FishRig !== 'undefined' && FishRig.active())) stopRaf(); return; }
     const sig = [s.run ? 1 : 0, s.site, s.run ? s.a.phase : '', Fishing.lure(), Fishing.level(), Fishing.rod().grade, strN()].join('|');
     if (sig !== U.sig) { const ph0 = U.ph; U.sig = sig; U.ph = s.run ? s.a.phase : ''; U.bar.innerHTML = barHTML(s); U.bar.classList.add('on'); callout(s); if (ph0 !== U.ph) hudRefresh(); }
-    setInput(!!s.run); live(s); if (s.run || (typeof FishRig !== 'undefined' && FishRig.active())) startRaf(); else { stopRaf(); U.paint.querySelector('#fpG').innerHTML = ''; } } /* (the idle fishing path runs FishRig with no active session: the rig keeps painting) */
+    setInput(!!s.run); live(s); if (s.run || (typeof FishRig !== 'undefined' && FishRig.active())) startRaf(); else { stopRaf(); clearPaint(); } } /* (the idle fishing path runs FishRig with no active session: the rig keeps painting) */
   function callout(s) { const ph = s.run ? s.a.phase : null; U.call.className = ''; if (ph === 'bite') { U.call.textContent = T.callBite; U.call.className = 'on hot'; } else if (ph === 'reel') { U.call.textContent = T.callReel; U.call.className = 'on'; } }
   function live(s) { const now = U.bar.querySelector('.now'); if (!s.run) { if (now) now.textContent = ''; return; } const B = Fishing.beats(Fishing.rod().speed || 1), b = B.find((q) => q.id === s.a.phase), i = U.bar.querySelector('.beats b.on i');
     if (b && i) i.style.width = Math.round(Math.max(0, Math.min(1, (s.a.t - b.at) / Math.max(0.001, b.s))) * 100) + '%'; if (now) now.textContent = nowTxt(s.a.phase, B, s.a.t); }
   const startRaf = () => { if (!U.raf) U.raf = requestAnimationFrame(frame); };
-  const stopRaf = () => { if (U.raf) cancelAnimationFrame(U.raf); U.raf = 0; };
-  // one loop while a catch's rig is live (active fishing, or the idle path via FishRig): the rod's bend every frame, and the line + lure paint
+  const hideLine = () => { if (U.line) U.line.visible = false; };
+  const clearPaint = () => { const g = U.paint && U.paint.querySelector('#fpG'); if (g) g.innerHTML = ''; hideLine(); };
+  const stopRaf = () => { if (U.raf) cancelAnimationFrame(U.raf); U.raf = 0; hideLine(); };
+  // one loop while a catch's rig is live (active fishing, or the idle path via FishRig): the rod's bend every frame, and the 3D line (in the map scene, depth-tested)
   function frame() { U.raf = 0; const s = playOk() ? state() : null, N = typeof FishRig !== 'undefined' ? FishRig.now() : null; if ((!s || !s.run) && !N && !(U.bamt > 1e-4)) { rigTick(null); return tick(); }
-    if (s && s.run) live(s); try { rigTick(N); } catch (e) {} try { const ps = s && s.run ? s : N ? ((w) => (w ? { site: w.site, dock: w.dock, run: false } : null))(Fishing.where()) : null; if (ps && playOk()) paint(ps, N); else { U.why = 'noPs'; U.paint.querySelector('#fpG').innerHTML = ''; } } catch (e) { U.err = String(e && e.stack || e); } U.raf = requestAnimationFrame(frame); }
+    if (s && s.run) live(s); try { rigTick(N); } catch (e) {} try { const ps = s && s.run ? s : N ? ((w) => (w ? { site: w.site, dock: w.dock, run: false } : null))(Fishing.where()) : null; if (ps && playOk()) paint(ps, N); else { U.why = 'noPs'; clearPaint(); } } catch (e) { U.err = String(e && e.stack || e); } U.raf = requestAnimationFrame(frame); }
   window.addEventListener('hd:fishrig', () => startRaf());
 
   // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
@@ -26541,7 +26713,13 @@ const FishingUI = (() => {
   function ensureInput() { if (FI.el && FI.el.isConnected) return FI.el; const el = FI.el = document.createElement('div'); el.id = 'fishInput'; host().appendChild(el);
     el.addEventListener('pointerdown', fiDown); el.addEventListener('pointermove', fiMove); el.addEventListener('pointerup', fiUp); el.addEventListener('pointercancel', fiUp);
     el.addEventListener('wheel', fiWheel, { passive: false }); return el; }
-  function setInput(on) { ensureInput(); FI.el.classList.toggle('on', !!on); if (!on) { FI.pts.clear(); FI.g = null; } }
+  function releaseCaptures(el) { if (!el) return; for (const id of FI.pts.keys()) { try { el.releasePointerCapture(id); } catch (e) {} } }
+  // drop the fish-view lock: pointer captures, leftover #fishInput copies, and the .on class. Safe to call when already off (or never on).
+  function setInput(on) {
+    if (on) { const el = ensureInput(); el.classList.add('on'); }
+    else { const el = (FI.el && FI.el.isConnected) ? FI.el : document.getElementById('fishInput'); if (el) { releaseCaptures(el); el.classList.remove('on'); } FI.pts.clear(); FI.g = null; }
+    document.querySelectorAll('#fishInput').forEach((n) => { if (n !== FI.el) { try { n.classList.remove('on'); n.remove(); } catch (e) {} } }); }
+  function releaseView() { setInput(false); try { hideLine(); } catch (e) {} try { clearPaint(); } catch (e) {} try { if (U.call) U.call.classList.remove('on'); } catch (e) {} }
   const fiPinch = () => { const p = [...FI.pts.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
   function fiDown(e) { if (!FI.el.classList.contains('on')) return; e.stopPropagation(); try { FI.el.setPointerCapture(e.pointerId); } catch (x) {}
     FI.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() }); FI.g = FI.pts.size === 1 ? { tap: true } : { tap: false, d: fiPinch() }; }
@@ -26560,9 +26738,11 @@ const FishingUI = (() => {
   const scr = (x, y, up, abs) => { if (typeof M3 === 'undefined' || !M3.project) return null; const p = M3.project(x, y, up, abs); if (!(p && p[0] > -999)) return null; const cv = document.getElementById('city3d'), sv = U.paint;
     if (cv && sv && sv.isConnected) { const a = cv.getBoundingClientRect(), b = sv.getBoundingClientRect(); return [p[0] + a.left - b.left, p[1] + a.top - b.top]; } return p; };
   // the rod in her right hand (her pose, the two-handed hold, the bend under load all included); null when no rod is built in her hand
-  const _V = () => (typeof THREE !== 'undefined' ? new THREE.Vector3() : null);
+  // reused temps (iPhone Safari: no new Vector3 / Quaternion / .clone per frame in rigTick / rigWorld / tipWorld)
+  const VT = { v: null, q: null, tip: null, local: null, lure: null, land: null, near: null, hang: null, scale: null };
+  function temps() { if (typeof THREE === 'undefined') return null; if (!VT.v) { VT.v = new THREE.Vector3(); VT.q = new THREE.Quaternion(); VT.tip = new THREE.Vector3(); VT.local = new THREE.Vector3(); VT.lure = new THREE.Vector3(); VT.land = new THREE.Vector3(); VT.near = new THREE.Vector3(); VT.hang = new THREE.Vector3(); VT.scale = new THREE.Vector3(); } return VT; }
   function rodObj() { try { const rg = typeof CharView !== 'undefined' ? CharView.rig : null, o = rg && rg.built && rg.built.swords && rg.built.swords.R; return o && o.userData.rod && o.visible && typeof Rods !== 'undefined' ? o : null; } catch (e) { return null; } }
-  function tipWorld(o) { try { o.updateWorldMatrix(true, false); return o.localToWorld(Rods.pointAt(o, C.RIG.TIP_U)); } catch (e) { return null; } }
+  function tipWorld(o) { try { o.updateWorldMatrix(true, false); const T = temps(); if (!T) return o.localToWorld(Rods.pointAt(o, C.RIG.TIP_U)); Rods.pointAt(o, C.RIG.TIP_U, T.local); return o.localToWorld(T.tip.copy(T.local)); } catch (e) { return null; } }
   // where the catch is fished: the old far landing point (map x, y: the dock's DOCK_U / DOCK_V, or the crevice's lip) = the distance the casts are a third of, and the water / cloud height at any point
   function ground(s) { const w = WS();
     if (s.dock != null && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[s.dock]; if (!d) return null; const a = FishDocks.world(d, Q.DOCK_U, Q.DOCK_V, 0); let bd = null; try { bd = typeof CreviceMist !== 'undefined' && CreviceMist.band ? CreviceMist.band() : null; } catch (e) {}
@@ -26573,16 +26753,16 @@ const FishingUI = (() => {
   const _cl = (x, a, b) => Math.max(a, Math.min(b, x)), _ss = (x) => x * x * (3 - 2 * x);
   /* the rig's world points for this frame: the rod tip, the lure (cast: hanging from the tip, then flying to its landing; retrieve: sliding back toward her; hook + fight: close in, darting left and right) and her hand. All in the map's
      world (x, height, z = map y) so the line stays right from any camera angle. The landing comes from FishRig (a random angle and distance, never twice the same), her position and her facing (CharView.st.gnd.face): a third of the old distance out. */
-  function rigWorld(s, N) { const h = Explore.here(), gr = ground(s), o = rodObj(); if (!h || !gr || !o) return null; const w = WS(), R = C.RIG, tip = tipWorld(o); if (!tip) return null; const gnd = CharView.st.gnd, base = gnd && isFinite(gnd.face) ? gnd.face : Math.atan2(gr.far[0] - h[0], gr.far[1] - h[1]);
+  function rigWorld(s, N) { const h = Explore.here(), gr = ground(s), o = rodObj(), T = temps(); if (!h || !gr || !o || !T) return null; const w = WS(), R = C.RIG, tip = tipWorld(o); if (!tip) return null; const gnd = CharView.st.gnd, base = gnd && isFinite(gnd.face) ? gnd.face : Math.atan2(gr.far[0] - h[0], gr.far[1] - h[1]);
     const d0 = Math.hypot(gr.far[0] - h[0], gr.far[1] - h[1]) || 20 * w, ang = base + N.land.a * Math.PI / 180, Ld = d0 * R.SPREAD.DIST_FRAC * N.land.k, lx = h[0] + Math.sin(ang) * Ld, ly = h[1] + Math.cos(ang) * Ld, Yw = (x, y) => gr.Y(x, y);
-    const L = _V().set(lx, Yw(lx, ly), ly), nx = h[0] + Math.sin(base) * R.NEAR_M * w, ny = h[1] + Math.cos(base) * R.NEAR_M * w, Nr = _V().set(nx, Yw(nx, ny), ny), px = Math.cos(base), py = -Math.sin(base), sR = o.getWorldScale(_V()).y, K = C.CAST;
-    const lure = _V(), now = performance.now() / 1000; let air = false, slack = 1, lat = 0;
-    if (N.part === 'cast') { const hang = _V().copy(tip); hang.y -= K.HANG_ROD * Rods.CFG.L * sR; if (!U.lg || N.ct < 0.05) U.lg = hang.clone(); else U.lg.lerp(hang, K.LAG); const ct = N.ct;
-      if (ct < K.RELEASE_S) { lure.copy(U.lg); U.rel = lure.clone(); } else { const fl = _cl((ct - K.RELEASE_S) / K.FLY_S, 0, 1), e = 1 - Math.pow(1 - fl, 2), R0 = U.rel || tip; lure.lerpVectors(R0, L, e); lure.y += K.ARC_FRAC * R0.distanceTo(L) * 4 * e * (1 - e); air = fl < 1; slack = air ? 0.15 : 1; N.fl = fl; } }
+    const L = T.land.set(lx, Yw(lx, ly), ly), nx = h[0] + Math.sin(base) * R.NEAR_M * w, ny = h[1] + Math.cos(base) * R.NEAR_M * w, Nr = T.near.set(nx, Yw(nx, ny), ny), px = Math.cos(base), py = -Math.sin(base), sR = o.getWorldScale(T.scale).y, K = C.CAST;
+    const lure = T.lure, now = performance.now() / 1000; let air = false, slack = 1, lat = 0;
+    if (N.part === 'cast') { const hang = T.hang.copy(tip); hang.y -= K.HANG_ROD * Rods.CFG.L * sR; if (!U.lg) U.lg = new THREE.Vector3(); if (N.ct < 0.05) U.lg.copy(hang); else U.lg.lerp(hang, K.LAG); const ct = N.ct;
+      if (ct < K.RELEASE_S) { lure.copy(U.lg); if (!U.rel) U.rel = new THREE.Vector3(); U.rel.copy(lure); } else { const fl = _cl((ct - K.RELEASE_S) / K.FLY_S, 0, 1), e = 1 - Math.pow(1 - fl, 2), R0 = U.rel || tip; lure.lerpVectors(R0, L, e); lure.y += K.ARC_FRAC * R0.distanceTo(L) * 4 * e * (1 - e); air = fl < 1; slack = air ? 0.15 : 1; N.fl = fl; } }
     else { let ret = 0; if (N.part === 'retrieve') ret = N.rp * R.IN_FRAC; else ret = R.IN_FRAC + (R.FIGHT.NEAR_FRAC - R.IN_FRAC) * (N.part === 'fight' ? N.fp : 0) + (N.part === 'reveal' ? R.FIGHT.NEAR_FRAC - R.IN_FRAC : 0); ret = _cl(ret, 0, 1);
       lure.lerpVectors(L, Nr, ret); if (N.part === 'retrieve') lat = Math.sin(now * Math.PI * 2 * R.RETRIEVE.WOBBLE_HZ + 1.7) * R.RETRIEVE.WOBBLE_M * w * (1 - ret * 0.5); else if (N.part === 'fight') lat = N.dart * R.FIGHT.DART_M * w; else if (N.part === 'hook') lat = 0;
       lure.x += px * lat; lure.z += py * lat; lure.y = Yw(lure.x, lure.z) + (N.part === 'fight' ? Math.abs(N.dart) * 0.25 * w : 0); slack = N.part === 'retrieve' ? 1 - N.tension : 0; }
-    U.lureW = lure.clone(); return { tip, lure, air, slack, sR, o, hand: h }; }
+    if (!U.lureW) U.lureW = new THREE.Vector3(); U.lureW.copy(lure); return { tip, lure, air, slack, sR, o, hand: h }; }
   function anchors(s, N) { const h = Explore.here(); if (!h) return null; const w = WS(); let deck = null; try { deck = typeof FishDocks !== 'undefined' ? FishDocks.deckAt(h[0], h[1]) : null; } catch (e) {}
     const hand = deck != null ? scr(h[0], h[1], deck + Q.HAND_M * w, true) : scr(h[0], h[1], Q.HAND_M * w), W = rigWorld(s, N); if (!hand || !W) return null;
     const T = scr(W.tip.x, W.tip.z, W.tip.y, true), Lp = scr(W.lure.x, W.lure.z, W.lure.y, true); return T && Lp ? { hand, tip: T, lure: Lp, air: W.air, slack: W.slack, W } : null; }
@@ -26592,28 +26772,29 @@ const FishingUI = (() => {
   function rigTick(N) { const o = rodObj(); if (!o) return; const R = C.RIG, now = performance.now(), dt = Math.min(0.1, (now - (U.bt || now)) / 1000); U.bt = now; let tgt = 0;
     if (N) { if (N.part === 'retrieve') tgt = R.RETRIEVE.BEND * (0.4 + N.tension); else if (N.part === 'hook') tgt = R.HOOK.BEND * _ss(_cl(N.ht / R.HOOK.SET_S, 0, 1)); else if (N.part === 'fight') tgt = R.FIGHT.BEND + R.FIGHT.BEND_PULSE * (N.tension - 0.85) / 0.15; }
     const ease = _cl(dt * (tgt > (U.bamt || 0) ? R.BEND_IN : R.BEND_OUT), 0, 1); U.bamt = (U.bamt || 0) + (tgt - (U.bamt || 0)) * ease; if (U.bamt < 1e-4 && !tgt) { U.bamt = 0; }
-    let dx = U.bdx ?? 0, dz = U.bdz ?? -1; const tip = tipWorld(o); if (tip && U.lureW && N) { const v = U.lureW.clone().sub(tip), q = o.getWorldQuaternion(new THREE.Quaternion()).invert(); v.applyQuaternion(q); const l = Math.hypot(v.x, v.z); if (l > 1e-6) { const k = _cl(dt * 10, 0, 1); dx += (v.x / l - dx) * k; dz += (v.z / l - dz) * k; } }
+    let dx = U.bdx ?? 0, dz = U.bdz ?? -1; const tip = tipWorld(o), T = temps(); if (tip && U.lureW && N && T) { const v = T.v.copy(U.lureW).sub(tip); o.getWorldQuaternion(T.q).invert(); v.applyQuaternion(T.q); const l = Math.hypot(v.x, v.z); if (l > 1e-6) { const k = _cl(dt * 10, 0, 1); dx += (v.x / l - dx) * k; dz += (v.z / l - dz) * k; } }
     U.bdx = dx; U.bdz = dz; if (U.bamt > 0 || (o.userData.bnd && o.userData.bnd.amt)) Rods.bend(o, U.bamt, dx, dz); }
-  const line = (d, w) => `<path d="${d}" fill="none" stroke="#7ff3e8" stroke-width="${(w || 1.4) + 2.4}" opacity=".35" filter="url(#fpGl)"/><path d="${d}" fill="none" stroke="#dffcf6" stroke-width="${w || 1.4}" stroke-linecap="round"/>`;
-  // the line's end: a small lure (no float): a tiny amber teardrop with a glint, always drawn at the line's end
-  const lureSvg = (x, y, ang) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(0)})"><circle r="${(C.RIG.LURE_R * 2.2).toFixed(1)}" fill="#ffd46b" opacity=".28" filter="url(#fpGl)"/><path d="M0 ${(-C.RIG.LURE_R * 1.2).toFixed(1)} Q${(C.RIG.LURE_R).toFixed(1)} 0 0 ${(C.RIG.LURE_R * 1.6).toFixed(1)} Q${(-C.RIG.LURE_R).toFixed(1)} 0 0 ${(-C.RIG.LURE_R * 1.2).toFixed(1)}Z" fill="#ffcf5a" stroke="#5b3a12" stroke-width=".8"/><circle cx="${(-C.RIG.LURE_R * 0.3).toFixed(1)}" cy="${(-C.RIG.LURE_R * 0.4).toFixed(1)}" r=".7" fill="#fff6d0"/></g>`;
-  const ripple = (x, y, n, o) => Array.from({ length: n }, (_, k) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + 3).toFixed(1)}" rx="${((15 + k * 9) * C.RIG.RIPPLE_K).toFixed(1)}" ry="${((4 + k * 2.4) * C.RIG.RIPPLE_K).toFixed(1)}" fill="none" stroke="#f4fbff" stroke-width="1.3" opacity="${Math.max(0, (o || .8) - k * .22).toFixed(2)}"/>`).join('');
-  const splash = (x, y) => `<g fill="#f4fbff" opacity=".95" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${C.RIG.RIPPLE_K}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})"><circle cx="${x - 12}" cy="${y - 8}" r="2.2"/><circle cx="${x + 14}" cy="${y - 10}" r="2"/><circle cx="${x - 6}" cy="${y - 16}" r="1.6"/><circle cx="${x + 9}" cy="${y - 18}" r="1.5"/></g>`;
-  const P = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-  // the line from the rod's tip to the lure: slack (retrieve, cast) sags under its own weight, taut (hook, fight) is nearly straight with a slight bow that follows the darts
-  const lineD = (T, Lp, slack, bow) => { const mx = (T[0] + Lp[0]) / 2 + (bow || 0), my = (T[1] + Lp[1]) / 2 + C.RIG.SAG_PX * slack; return `M${P(T)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${P(Lp)}`; };
-  function paint(s, N) { const g = U.paint.querySelector('#fpG'); if (!N || N.part === 'reveal') { g.innerHTML = ''; return; } const A = anchors(s, N); if (!A) { U.why = 'noAnchors'; g.innerHTML = ''; return; }
-    const T = A.tip, Lp = A.lure, now = performance.now() / 1000; let svg = '';
-    if (N.part === 'cast') { const ang = Math.atan2(Lp[0] - T[0], -(Lp[1] - T[1])) * 180 / Math.PI * 0; svg = line(lineD(T, Lp, A.slack, 0)) + lureSvg(Lp[0], Lp[1], ang) + (!A.air && N.fl >= 1 ? ripple(Lp[0], Lp[1], 2, 0.9 * (1 - _cl((N.ct - C.CAST.RELEASE_S - C.CAST.FLY_S) / 0.5, 0, 1))) : ''); }
-    else if (N.part === 'retrieve') { svg = line(lineD(T, Lp, A.slack, 0), 1.4) + ripple(Lp[0], Lp[1], 1, 0.55) + lureSvg(Lp[0], Lp[1], 0); }
-    else if (N.part === 'hook') { if (U.bang !== N.n) { U.bang = N.n; try { if (navigator.vibrate) navigator.vibrate(Q.HAPTIC_MS); } catch (e) {} }
-      svg = line(lineD(T, Lp, 0, 0), 1.9) + ripple(Lp[0], Lp[1], 3, 0.95) + lureSvg(Lp[0], Lp[1], 0) + splash(Lp[0], Lp[1])
-        + `<g transform="translate(${Lp[0].toFixed(1)} ${(Lp[1] - Q.BANG_UP).toFixed(1)})"><circle r="15" fill="#ffd46b" stroke="#2b1a10" stroke-width="2"/><text x="0" y="7" text-anchor="middle" font-family="Bree Serif, Georgia, serif" font-size="21" fill="#a8322a">!</text></g>`; }
-    else { const x = Lp[0], y = Lp[1], m = Q.REEL_MARK, rot = (now * 360 * C.RIG.FIGHT.CRANK_HZ * 0.5) % 360, dir = Math.sign(N.dart) || 1;
-      svg = line(lineD(T, Lp, 0, -N.dart * 6), 1.9) + ripple(x, y - 2, 2, 0.8)
-        + `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${dir} 1)"><path d="M-8 -2 Q-2 -14 10 -10 Q4 -2 12 4 Q0 6 -8 -2 Z" fill="#5cc0b4" stroke="#1f4c4a" stroke-width="1.3"/><circle cx="-3" cy="-4" r="1.3" fill="#1f4c4a"/></g>` + lureSvg(x, y, 0)
-        + `<g fill="#f4fbff"><circle cx="${(x - 10).toFixed(1)}" cy="${(y - 10).toFixed(1)}" r="1.8"/><circle cx="${(x + 12).toFixed(1)}" cy="${(y - 8).toFixed(1)}" r="1.6"/><circle cx="${(x - 4).toFixed(1)}" cy="${(y - 18).toFixed(1)}" r="1.3"/></g>`; }
-    g.innerHTML = svg; }
+  /* the fishing line lives in the map scene (M3.scene), not as an always-on-top SVG: depthTest and depthWrite on, normal render order, DoubleSide, frustumCulled off
+     (and the bounding sphere is recomputed each frame) so it hides behind her and the dock, and stays visible from every camera angle unless something is actually in front of it.
+     Only the line is drawn: no lure, hook or weight at the end, in every phase including the cast flight. */
+  const _lp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function lineMesh() { if (U.line && U.line.parent) return U.line; if (typeof M3 === 'undefined' || !M3.scene || typeof THREE === 'undefined') return null;
+    const n = Math.max(4, C.RIG.LINE_SEG || 20), g = new THREE.BufferGeometry(), pos = new Float32Array((n + 1) * 2 * 3), idx = [];
+    for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false });
+    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; M3.scene.add(m); U.line = m; return m; }
+  function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
+    const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
+    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
+    let prev = null; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.set(u * u * A.x + 2 * u * t * mid.x + t * t * B.x, u * u * A.y + 2 * u * t * mid.y + t * t * B.y, u * u * A.z + 2 * u * t * mid.z + t * t * B.z);
+      if (i === 0) T.subVectors(mid, A); else if (i === n) T.subVectors(B, mid); else T.subVectors(P, prev || A); if (T.lengthSq() < 1e-10) T.set(0, 1, 0);
+      if (cam) { cam.getWorldPosition(S); S.sub(P); } else S.set(0, 0, 1); S.cross(T); if (S.lengthSq() < 1e-10) { S.set(0, 1, 0).cross(T); } S.normalize().multiplyScalar(hw);
+      pos.setXYZ(i * 2, P.x - S.x, P.y - S.y, P.z - S.z); pos.setXYZ(i * 2 + 1, P.x + S.x, P.y + S.y, P.z + S.z); prev = _lp[6]; prev.copy(P); }
+    pos.needsUpdate = true; m.geometry.computeBoundingSphere(); m.visible = true; }
+  function paint(s, N) { if (!N || N.part === 'reveal') { hideLine(); return; }
+    if (N.part === 'hook' && U.bang !== N.n) { U.bang = N.n; try { if (navigator.vibrate) navigator.vibrate(Q.HAPTIC_MS); } catch (e) {} }
+    const W = rigWorld(s, N); if (!W) { U.why = 'noAnchors'; hideLine(); return; } paintLine(N, W); }
 
   // ---- the catch: the reveal clip if FishReveal plays one, then (or else at once) the XP float + the one-line toast
   function landed(d) { const f = d.fish, gname = typeof FishFood !== 'undefined' ? FishFood.grade(f.g).name : f.g, w = typeof FishFood !== 'undefined' ? FishFood.fmtW(f.w) : String(f.w);
@@ -26645,7 +26826,7 @@ const FishingUI = (() => {
     const t = e.target.closest('[data-lu]'); if (t) { U.pick = t.dataset.lu; U.sheet.innerHTML = pickerHTML(); } }
   function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; fire('hd:fishlure', { closed: true }); return true; }
   U.poll = setInterval(() => { try { tick(); } catch (e) {} }, 250);
-  return { picker, closePicker, hud: tick, hit: hitFx, fishSrc, lureSrc, lureSet, lureImg, fishName, get st() { return U; } };
+  return { picker, closePicker, hud: tick, hit: hitFx, fishSrc, lureSrc, lureSet, lureImg, fishName, releaseView, setInput, get st() { return U; } };
 })();
 /* ---------- STRINGER_MENU: the Fishing Stringer menu's numbers, colours and words (Art's Fishing Stringer v2 sheet, /workspace/mia/concepts/fish_ui_v1/stringer_sheet_v2.jpg, built by
    build_fish_ui_v2.py; Dominic 4 Dec 2026 t1051u: "Yes without the food pouch and shift the views so it covers the empty space afterwards").
