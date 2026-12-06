@@ -61,7 +61,11 @@ const Beasts = (() => {
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
     // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
     const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
-    const f = (i, k) => { let v = d.base[i] + d.growth[i] * (L - 1); if (pk && pk.T > 0) v = (v + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); if (ps) v *= 1 + ps; return Math.round(v * (1 + (bt ? bt.statBonus(k, ctx) : 0))); }; return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
+    // the same path, with the addends named for the pet view (Art's pet_view_v3). The % step's code name is might; the player-facing name is Pack Bonus. { parts: true } returns each addend before rounding.
+    const part = (i, k) => { const base = d.base[i] + d.growth[i] * (L - 1); let afterPack = base; if (pk && pk.T > 0) afterPack = (base + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); const afterStars = ps ? afterPack * (1 + ps) : afterPack; const fangPct = bt ? bt.statBonus(k, ctx) : 0, unrounded = afterStars * (1 + fangPct);
+      return { base, pack: afterPack - base, stars: afterStars - afterPack, fang: unrounded - afterStars, total: Math.round(unrounded) }; };
+    const hp = part(0, 'hp'), str = part(1, 'str'), def = part(2, 'def'), acc = part(3, 'acc'), out = { level: L, hp: hp.total, str: str.total, def: def.total, acc: acc.total, atkS: 3 };
+    if (opt && opt.parts) out.parts = { hp, str, def, acc }; return out; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }

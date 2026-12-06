@@ -7,6 +7,8 @@ const MOLE_SMITH_CFG = {
   AWAY_S: 90,                    // a gap longer than this counts as time away
   AWAY_EFF: 0.5, AWAY_H: 8,      // time away pays this share of the cycles, for at most this many hours
   AUTO: ['furnace', 'anvil'],    // with no recipe chosen he takes the best unlocked recipe of the first station he can feed from the vault
+  // the Working chip's station names (Art's mole_view_control_v1): the real cycle spots, title-cased. 'top' on the anvil face counts as the anvil.
+  STATION: { vault: 'Vault', furnace: 'Furnace', anvil: 'Anvil' },
   // one item per cycle. Each phase: s seconds. walk: [from, to] between named spots; arms: [fwd deg, down deg] for the left and right arm (rest = [0, 15]); item: what is in his paws ('in' = the recipe's input, 'out' = its product)
   CYCLE: {
     furnace: [

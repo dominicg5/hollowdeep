@@ -13,6 +13,9 @@ const PET_VIEW_CFG = {
   STARS: 5,
   // the stats book (Art's pet_view_v2, Dominic approved 6 Dec 2026): the Journal tab art as a button left of the Pet / Beast label; opens the star boosts (BOND_CFG.PERSONAL / STAR_AT) and the raw combat stats every STEP levels up to Combat.LV_MAX (CAP when it is missing)
   BOOK: { ICON: 'assets/ui/tabs/tab_journal.webp', KIND: 'pvbook', STEP: 10, CAP: 300, FIRST: 1 },
+  // Pack Bonus + per-stat tiles (Art's pet_view_v3). The pack formula itself is BOND_CFG.PACK; these are display only (decimals, the first tile, the four labels).
+  STATS: { keys: ['hp', 'str', 'def', 'acc'], labels: { hp: 'HP', str: 'Str', def: 'Def', acc: 'Acc' }, first: 'hp' },
+  PACK: { dec: 1, brk: 2 },
   ART: { beast: 'assets/ui/creatures/{id}.webp' },
   FOOD_RE: /^food:lv(\d+)_(common|rare|super)$/,
   RARITY_CHIP: { common: 'rc', rare: 'rr', super: 'rs' }, RARITY_ORDER: ['super', 'rare', 'common'], // picker order: highest food level first, then Super, Rare, Common
@@ -21,7 +24,8 @@ const PET_VIEW_CFG = {
     combatLv: 'Combat Lv {n}', combatXp: 'Combat XP', daily: 'Daily Bond XP', today: '{n} today', feeding: 'Feeding', idle: 'Idle', combat: 'Combat', uncapped: 'Uncapped',
     feed: '🍲 Feed', nearby: 'Nearby', notNearby: 'Not nearby', close: 'Close', pickTitle: 'Feed {name}', pickBtn: 'Feed', lvCount: 'Lv {lv} · ×{n}', bondChip: '+{n} Bond XP', starsAria: '{n} of {t} Bond stars',
     book: 'Stats book', bookTitle: '{name} · Stats', boosts: 'Star boosts', boostsSub: 'on all four combat stats', boostFx: '+{n}% HP, Str, Def, Acc', boostXp: '{n} XP', boostStar: '{n}★',
-    petNote: 'Tethered Pet. First pet of a species adds pack tokens that boost every owned beast.', tableTitle: 'Combat stats', tableSub: 'Lv {a}–{b} · base, before star boosts', lvRow: 'Lv {n}', cols: ['Lv', 'HP', 'Str', 'Def', 'Acc'], closeBook: 'Close',
+    petNote: 'Tethered Pet. First pet of a species adds pack tokens toward Pack Bonus.', tableTitle: 'Combat stats', tableSub: 'Lv {a}–{b} · base, before star boosts', lvRow: 'Lv {n}', cols: ['Lv', 'HP', 'Str', 'Def', 'Acc'], closeBook: 'Close',
+    packBonus: 'Pack Bonus', packTokens: 'pack tokens', packHp: 'HP', packFlat: 'flat', brkBase: 'Base', brkStars: 'Stars', brkFang: 'Fang', view: 'View',
     toast: { max: 'Bond is full', cap: 'Daily feeding cap reached', far: 'Not nearby', none: 'No cooked food' },
   },
   CSS: `
@@ -81,5 +85,21 @@ const PET_VIEW_CFG = {
 .petv .hdrR{display:flex;align-items:center;gap:8px;flex:none}
 .petv .bkbtn{flex:none;width:36px;height:36px;padding:3px;border:0;border-radius:10px;cursor:pointer;background:radial-gradient(circle at 50% 46%,#f7ead0 0 54%,#6e4a1c 57%,#f0cd82 64%,#b07a34 80%,#5e3c14 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .petv .bkbtn img{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none}
+.petv .stsBox{position:relative;margin-top:2px;padding-top:2px}
+.petv .pkline{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 8px 6px;border-radius:12px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);color:#2b1a10;font:700 11.5px Georgia,serif}
+.petv .pkline .lb{font:700 12.5px Georgia,serif;color:#2b1a10;white-space:nowrap}
+.petv .pkline .nums{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;color:#5f4a33;font:700 11.5px Georgia,serif}
+.petv .pkline .nums b{color:#2b1a10;font-weight:700}
+.petv .sts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.petv .sw{display:flex;justify-content:space-between;align-items:center;height:28px;padding:0 8px;border:0;border-radius:8px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);font:700 12px Georgia,serif;color:#5f4a33;cursor:pointer;width:100%;text-align:left}
+.petv .sw b{font:700 15px Georgia,serif;color:#2b1a10}
+.petv .sw.on{box-shadow:inset 0 0 0 1.5px #8a6234;background:rgba(240,205,130,.28)}
+.petv .brk{margin-top:6px;padding:4px 8px 6px;border-radius:10px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font:700 11.5px Georgia,serif;color:#2b1a10}
+.petv .brk .nm{grid-column:1/-1;font:700 11.5px Georgia,serif;color:#5f4a33;margin-bottom:1px}
+.petv .brk span{display:flex;justify-content:space-between;gap:6px;align-items:baseline;min-width:0}
+.petv .brk i{font:700 11.5px Georgia,serif;font-style:normal;color:#5f4a33;white-space:nowrap}
+.petv .brk em{font:700 11.5px Georgia,serif;font-style:normal;color:#2b1a10;white-space:nowrap}
+.petv .frow .btn[data-pv="mview"]{flex:none;min-width:84px;padding:10px 16px;min-height:46px}
+
 `,
 };

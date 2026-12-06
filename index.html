@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='b3a7c583';
+<script>window.HD_BUILD='08e694d2';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build b3a7c583</div>
-<script src="assets/vendor/three.min.js?v=b3a7c583"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 08e694d2</div>
+<script src="assets/vendor/three.min.js?v=08e694d2"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -23902,7 +23902,7 @@ const IDLE_MENU = {
     rateToVault: 'ore/h → vault · status', slotsInUse: '{a} / {b} slots in use', drillNow: '{n} running · {r} ore/h now · vault coal {c}', nextSlot: 'Next slot: Mining {n}', allSlots: 'All 9 slots unlocked (last at Mining 90)', miningLv: 'Mining Lv {n}',
     oreHr: '{n} ore/hr',  // (Dominic 4 Dec) one plain rate on the drill panel, not the old two-number 'rate → vault' tile
     mine: 'Idle mining', pickOre: 'Nearby ore', noOre: 'No ore nearby', veins: '{n} veins', oreChip: '{n} ore', oreH: '≈ {n} ore/h', xpH: '≈ {n} XP/h', changeOre: 'Change ore', noPick: 'Needs a pickaxe', weakPick: 'Needs a stronger pickaxe', fullBag: 'Bag and vault full', oreLost: '{n} ore lost',
-    start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
+    start: 'Start', beast: 'Beast', noBeast: 'No beast', send: 'Send', recall: 'Recall', view: 'View', working: 'Working', workingAt: 'Working · {n}', sendTitle: '{s} · Send a beast', noBeasts: 'No beasts yet: capture one in combat', lv: 'Lv {n}', combatLv: 'Combat Lv {n}', max: 'Max', lost: '{n} coins lost', ok: 'OK',
     states: { walking: 'Walking', fighting: 'Fighting', resting: 'Resting', waiting: 'Waiting', mining: 'Mining', fishing: FISHING_CFG.NAME, cooking: 'Cooking', dead: 'Dead', paused: 'Paused' }, drill: { running: 'Running', stalled: 'Stalled', paused: 'Paused' } },
 };
 const IDLE_MENU_CSS = (() => { const A = IDLE_MENU.ART, Q = IDLE_MENU, C = Q.CIRCLE, BREE = '"Bree Serif",Georgia,serif', BODY = 'Georgia,serif'; return `
@@ -23960,6 +23960,8 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
 #idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
 #idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
+#idleMenu .imBeast .imActs{display:flex;gap:6px;flex:none;align-items:center}#idleMenu .imBeast .imActs .imB.row{padding:0 9px}
+#idleMenu .imBeast .dl{white-space:normal;overflow:visible;text-overflow:unset}#idleMenu .imBeast .wk{white-space:nowrap}
 #idleMenu .wk{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;background:#e4f2ea;border:.9px solid #7fae9f;color:#1e5a4e;font:700 11px/16px Georgia,serif;vertical-align:middle}
 #idleMenu .imEmpty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5f4a33;font:13.5px ${BODY}}#idleMenu .imEmpty img{width:30px;height:30px;opacity:.75}
 #idleMenu .imTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#idleMenu .imTiles[data-drill-stats]{gap:${Q.DRILL.tileGap}px;margin-top:${Q.DRILL.tileMt}px}#idleMenu .imTiles[data-drill-stats]+.imBtns{margin-top:${Q.DRILL.btnMt}px;padding-top:${Q.DRILL.btnPt}px}#idleMenu .imDrillMeta{font:12.5px ${BODY};color:#5f4a33;margin:5px 0 0;line-height:1.35}
@@ -24170,7 +24172,8 @@ const IdleMenu = (() => {
   // the Mole (a 5-star Pet) can take a slot too: he runs the Ledge's smithing station (src/mole_smith.js); his row is the same Beast row, Send / Recall and all
   const MSM = () => (typeof MoleSmith !== 'undefined' && typeof PetView !== 'undefined' ? MoleSmith : null);
   function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null, ms = MSM(), mr = ms && ms.slotOf() === id ? PetView.moleRow() : null;
-    if (mr) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="mole"><span class="med">${creatureImg(mr.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(mr.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(mr))} · ${esc(roleOf(mr.id))}<span class="wk">${T.working}</span></div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
+    if (mr) { const stn = ms.stationName ? ms.stationName() : null, wk = stn ? T.workingAt.replace('{n}', stn) : T.working;
+      return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="mole"><span class="med">${creatureImg(mr.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(mr.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(mr))} · ${esc(roleOf(mr.id))}<span class="wk">${wk}</span></div></div><div class="imActs"><button class="imB ghost row" data-act="bview">${T.view}</button><button class="imB ghost row" data-act="brecall">${T.recall}</button></div></div>`; }
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length || MSM() ? '' : ' disabled'}>${T.send}</button></div>`; }
   function beastPickHTML(id) { const b = BS(), ms = MSM(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).concat(ms && ms.slotOf() !== id ? [PetView.moleRow()] : []).sort((x, y) => b.level(y) - b.level(x) || (typeof x.uid === 'number' && typeof y.uid === 'number' ? x.uid - y.uid : typeof x.uid === 'number' ? 1 : -1)) : [];
@@ -24218,7 +24221,7 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bview') { if (MSM() && MSM().view()) close(); return; } if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
     if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }
@@ -24488,7 +24491,11 @@ const Beasts = (() => {
     const w = b && !(opt && opt.raw) ? where(b.uid) : null, ctx = w && w.mode === 'active' ? { slot: w.slot, others: activeBeasts().filter((q) => q.uid !== b.uid && awake(q.uid)).length } : {}, bt = typeof BeastTree !== 'undefined' && !(opt && opt.raw) ? BeastTree : null;
     // Tether Bond (pet_bond_v3.md): level stat -> Pack Start (flat) -> Pack Might (%) -> this beast's own stars (%) -> Fang. The pack reaches every owned beast and a new catch (a species id too), never her; { raw: true } = the formula alone.
     const BB = typeof BeastBond !== 'undefined' && !(opt && opt.raw) ? BeastBond : null, pk = BB ? BB.pack() : null, ps = BB && b ? BB.personal(b) : 0;
-    const f = (i, k) => { let v = d.base[i] + d.growth[i] * (L - 1); if (pk && pk.T > 0) v = (v + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); if (ps) v *= 1 + ps; return Math.round(v * (1 + (bt ? bt.statBonus(k, ctx) : 0))); }; return { level: L, hp: f(0, 'hp'), str: f(1, 'str'), def: f(2, 'def'), acc: f(3, 'acc'), atkS: 3 }; }
+    // the same path, with the addends named for the pet view (Art's pet_view_v3). The % step's code name is might; the player-facing name is Pack Bonus. { parts: true } returns each addend before rounding.
+    const part = (i, k) => { const base = d.base[i] + d.growth[i] * (L - 1); let afterPack = base; if (pk && pk.T > 0) afterPack = (base + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); const afterStars = ps ? afterPack * (1 + ps) : afterPack; const fangPct = bt ? bt.statBonus(k, ctx) : 0, unrounded = afterStars * (1 + fangPct);
+      return { base, pack: afterPack - base, stars: afterStars - afterPack, fang: unrounded - afterStars, total: Math.round(unrounded) }; };
+    const hp = part(0, 'hp'), str = part(1, 'str'), def = part(2, 'def'), acc = part(3, 'acc'), out = { level: L, hp: hp.total, str: str.total, def: def.total, acc: acc.total, atkS: 3 };
+    if (opt && opt.parts) out.parts = { hp, str, def, acc }; return out; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
   function xpToNext(x) { const b = B(x); if (!b) return 0; const L = level(b); if (L >= herLevel() || L >= lvMax()) return 0; const c = CB(); return Math.max(0, Math.ceil(c.xpTo(L + 1) - b.xp)); }
@@ -28022,6 +28029,9 @@ const PET_VIEW_CFG = {
   STARS: 5,
   // the stats book (Art's pet_view_v2, Dominic approved 6 Dec 2026): the Journal tab art as a button left of the Pet / Beast label; opens the star boosts (BOND_CFG.PERSONAL / STAR_AT) and the raw combat stats every STEP levels up to Combat.LV_MAX (CAP when it is missing)
   BOOK: { ICON: 'assets/ui/tabs/tab_journal.webp', KIND: 'pvbook', STEP: 10, CAP: 300, FIRST: 1 },
+  // Pack Bonus + per-stat tiles (Art's pet_view_v3). The pack formula itself is BOND_CFG.PACK; these are display only (decimals, the first tile, the four labels).
+  STATS: { keys: ['hp', 'str', 'def', 'acc'], labels: { hp: 'HP', str: 'Str', def: 'Def', acc: 'Acc' }, first: 'hp' },
+  PACK: { dec: 1, brk: 2 },
   ART: { beast: 'assets/ui/creatures/{id}.webp' },
   FOOD_RE: /^food:lv(\d+)_(common|rare|super)$/,
   RARITY_CHIP: { common: 'rc', rare: 'rr', super: 'rs' }, RARITY_ORDER: ['super', 'rare', 'common'], // picker order: highest food level first, then Super, Rare, Common
@@ -28030,7 +28040,8 @@ const PET_VIEW_CFG = {
     combatLv: 'Combat Lv {n}', combatXp: 'Combat XP', daily: 'Daily Bond XP', today: '{n} today', feeding: 'Feeding', idle: 'Idle', combat: 'Combat', uncapped: 'Uncapped',
     feed: '🍲 Feed', nearby: 'Nearby', notNearby: 'Not nearby', close: 'Close', pickTitle: 'Feed {name}', pickBtn: 'Feed', lvCount: 'Lv {lv} · ×{n}', bondChip: '+{n} Bond XP', starsAria: '{n} of {t} Bond stars',
     book: 'Stats book', bookTitle: '{name} · Stats', boosts: 'Star boosts', boostsSub: 'on all four combat stats', boostFx: '+{n}% HP, Str, Def, Acc', boostXp: '{n} XP', boostStar: '{n}★',
-    petNote: 'Tethered Pet. First pet of a species adds pack tokens that boost every owned beast.', tableTitle: 'Combat stats', tableSub: 'Lv {a}–{b} · base, before star boosts', lvRow: 'Lv {n}', cols: ['Lv', 'HP', 'Str', 'Def', 'Acc'], closeBook: 'Close',
+    petNote: 'Tethered Pet. First pet of a species adds pack tokens toward Pack Bonus.', tableTitle: 'Combat stats', tableSub: 'Lv {a}–{b} · base, before star boosts', lvRow: 'Lv {n}', cols: ['Lv', 'HP', 'Str', 'Def', 'Acc'], closeBook: 'Close',
+    packBonus: 'Pack Bonus', packTokens: 'pack tokens', packHp: 'HP', packFlat: 'flat', brkBase: 'Base', brkStars: 'Stars', brkFang: 'Fang', view: 'View',
     toast: { max: 'Bond is full', cap: 'Daily feeding cap reached', far: 'Not nearby', none: 'No cooked food' },
   },
   CSS: `
@@ -28090,6 +28101,22 @@ const PET_VIEW_CFG = {
 .petv .hdrR{display:flex;align-items:center;gap:8px;flex:none}
 .petv .bkbtn{flex:none;width:36px;height:36px;padding:3px;border:0;border-radius:10px;cursor:pointer;background:radial-gradient(circle at 50% 46%,#f7ead0 0 54%,#6e4a1c 57%,#f0cd82 64%,#b07a34 80%,#5e3c14 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .petv .bkbtn img{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none}
+.petv .stsBox{position:relative;margin-top:2px;padding-top:2px}
+.petv .pkline{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 8px 6px;border-radius:12px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);color:#2b1a10;font:700 11.5px Georgia,serif}
+.petv .pkline .lb{font:700 12.5px Georgia,serif;color:#2b1a10;white-space:nowrap}
+.petv .pkline .nums{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;color:#5f4a33;font:700 11.5px Georgia,serif}
+.petv .pkline .nums b{color:#2b1a10;font-weight:700}
+.petv .sts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.petv .sw{display:flex;justify-content:space-between;align-items:center;height:28px;padding:0 8px;border:0;border-radius:8px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);font:700 12px Georgia,serif;color:#5f4a33;cursor:pointer;width:100%;text-align:left}
+.petv .sw b{font:700 15px Georgia,serif;color:#2b1a10}
+.petv .sw.on{box-shadow:inset 0 0 0 1.5px #8a6234;background:rgba(240,205,130,.28)}
+.petv .brk{margin-top:6px;padding:4px 8px 6px;border-radius:10px;background:rgba(74,46,26,.07);box-shadow:inset 0 0 0 1px rgba(110,80,40,.25);display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font:700 11.5px Georgia,serif;color:#2b1a10}
+.petv .brk .nm{grid-column:1/-1;font:700 11.5px Georgia,serif;color:#5f4a33;margin-bottom:1px}
+.petv .brk span{display:flex;justify-content:space-between;gap:6px;align-items:baseline;min-width:0}
+.petv .brk i{font:700 11.5px Georgia,serif;font-style:normal;color:#5f4a33;white-space:nowrap}
+.petv .brk em{font:700 11.5px Georgia,serif;font-style:normal;color:#2b1a10;white-space:nowrap}
+.petv .frow .btn[data-pv="mview"]{flex:none;min-width:84px;padding:10px 16px;min-height:46px}
+
 `,
 };
 /* ---------- PET / BEAST VIEW (Dominic 6 Dec 2026, Art's pet_view_v1; numbers, words and styles in src/pet_view_data.js). Tap a beast or pet, in the Basement or following her on the map: this one view opens.
@@ -28100,7 +28127,7 @@ const PET_VIEW_CFG = {
    API: open(ref) close() model(ref) near(ref) feed(ref, foodId) foods() refresh() isOpen() moleRow() setDist(fn|null) | CFG ---------- */
 const PetView = (() => {
   const C = PET_VIEW_CFG, X = C.TEXT;
-  let cur = null, timer = null, distFn = null;
+  let cur = null, timer = null, distFn = null, selStat = null;
   const has = () => typeof S !== 'undefined' && !!S && typeof BeastBond !== 'undefined' && typeof Beasts !== 'undefined';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
@@ -28145,13 +28172,26 @@ const PetView = (() => {
       + `<div class="dr"><b><u class="fc"></u>${X.feeding}</b><div class="sb"><i class="fc" style="width:${Math.min(100, p)}%"></i></div><em>${fmt(D.feed)} / ${fmt(D.cap)}</em></div>`
       + `<div class="dr"><b><u class="ic2"></u>${X.idle}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.idle)}</em></div>`
       + `<div class="dr"><b><u class="cc"></u>${X.combat}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.combat)}</em></div></div>`; }
-  const feedRow = (m) => `<button class="btn alt" data-pv="feed" ${m.canFeed ? '' : 'disabled'}>${X.feed}</button><span class="st ${m.near ? 'ok' : 'no'}">${m.near ? X.nearby : X.notNearby}</span>`;
-  const SEC = { stars, bond, combat, daily, feed: feedRow };
+  // display helpers for Pack Bonus (Art's pet_view_v3): one decimal on the pack line, two on the breakdown; a leading + on every addend (including 0)
+  const decN = (n, d) => Number(n).toFixed(d);
+  const signed = (n, d) => { const t = decN(n, d); return (Number(t) >= 0 ? '+' : '') + t; };
+  function statsBox(m) { const q = rowOf(m.ref), S = q ? Beasts.stats(q, m.level, { parts: true }) : null, pk = BeastBond.pack(), K = C.STATS, P = C.PACK;
+    if (!S || !S.parts) return '';
+    const sel = K.keys.indexOf(selStat) >= 0 ? selStat : K.first, row = S.parts[sel];
+    const tiles = K.keys.map((k) => `<button type="button" class="sw${k === sel ? ' on' : ''}" data-pv="stat" data-k="${k}"><span>${K.labels[k]}</span><b>${S[k]}</b></button>`).join('');
+    return `<div class="stsBox"><div class="pkline"><span class="lb">${X.packBonus}</span><span class="nums"><b>${pk.T}</b> ${X.packTokens}<span><b>${signed(pk.flatHp, P.dec)}</b> ${X.packHp}</span><span><b>${signed(pk.flat, P.dec)}</b> ${X.packFlat}</span><span><b>${signed(pk.might * 100, P.dec)}</b>%</span></span></div>`
+      + `<div class="sts">${tiles}</div><div class="brk" data-st="${sel}"><div class="nm">${K.labels[sel]}</div>`
+      + `<span><i>${X.brkBase}</i><em>${decN(row.base, P.brk)}</em></span><span><i>${X.packBonus}</i><em>${signed(row.pack, P.brk)}</em></span>`
+      + `<span><i>${X.brkStars}</i><em>${signed(row.stars, P.brk)}</em></span><span><i>${X.brkFang}</i><em>${signed(row.fang, P.brk)}</em></span></div></div>`; }
+  // View sits beside Feed only while he is on a smithing job (Art's mole_view_control_v1). Nearby is the real distance, including MoleSmith.dist(); smithing itself does not flip the chip.
+  const feedRow = (m) => { const v = m.mole && typeof MoleSmith !== 'undefined' && MoleSmith.on() ? `<button class="btn ghost" data-pv="mview">${X.view}</button>` : '';
+    return `<button class="btn alt" data-pv="feed" ${m.canFeed ? '' : 'disabled'}>${X.feed}</button>${v}<span class="st ${m.near ? 'ok' : 'no'}">${m.near ? X.nearby : X.notNearby}</span>`; };
+  const SEC = { stars, bond, combat, stats: statsBox, daily, feed: feedRow };
   const secHtml = (k, m) => SEC[k](m);
   function picture(m) { const art = m.mole && typeof Mole !== 'undefined' && Mole.preview ? null : C.ART.beast.replace('{id}', m.mole ? C.MOLE.id : m.creature);
     return art ? `<div class="mprev"><div class="gr"></div><img class="art" src="${art}" alt="" draggable="false"></div>` : `<div class="mprev" id="molePrev"><small>${X.hint}</small></div>`; }
   function viewHtml(m) { return `<div class="cxp moleScr petv" data-cxv="pet"><div class="row between"><h2>${fill(X.title, { name: esc(m.name) })}</h2><div class="hdrR"><button class="bkbtn" type="button" data-pv="book" aria-label="${X.book}"><img src="${C.BOOK.ICON}" alt="" draggable="false"></button><span class="tag${m.cat === 'pet' ? ' good' : ''}" data-pv-sec="cat">${X[m.cat]}</span></div></div>${picture(m)}`
-    + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
+    + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="stats">${statsBox(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
     + `<button class="btn ghost" data-pv="close">${X.close}</button></div>`; }
   function rowsHtml(m) { const U = typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.UI : null, H = typeof CookingPanel !== 'undefined' ? CookingPanel.H : null;
     return m.foods.map((f) => { const ic = U && H ? H.food(U, f.tier, f.rarity).replace(' class="ckFood"', '') : '🍲', xp = Number.isInteger(f.xp) ? f.xp : f.xp.toFixed(1);
@@ -28171,7 +28211,7 @@ const PetView = (() => {
   // ---- open / refresh / close
   function css() { if (typeof document === 'undefined' || document.getElementById('pvCss')) return; const s = document.createElement('style'); s.id = 'pvCss'; s.textContent = C.CSS; document.head.appendChild(s); }
   const isOpen = () => !!cur && typeof ui !== 'undefined' && ui.modal === C.MODAL;
-  function open(ref) { if (!has() || typeof openModal !== 'function') return false; const m = model(ref); if (!m) return false; css(); if (typeof BeastBook !== 'undefined') BeastBook.close(); cur = ref;
+  function open(ref) { if (!has() || typeof openModal !== 'function') return false; const m = model(ref); if (!m) return false; css(); if (typeof BeastBook !== 'undefined') BeastBook.close(); cur = ref; selStat = C.STATS.first;
     openModal(viewHtml(m), C.MODAL); if (m.mole && typeof Mole !== 'undefined' && Mole.preview) Mole.preview(document.querySelector('#modalBody #molePrev')); else if (typeof Mole !== 'undefined' && Mole.stopPreview) Mole.stopPreview();
     clearInterval(timer); timer = setInterval(refresh, C.REFRESH_MS); return true; }
   function refresh() { if (!isOpen()) { if (timer) { clearInterval(timer); timer = null; } return false; } const m = model(cur), root = document.querySelector('#modalBody .petv'); if (!m || !root) return false;
@@ -28188,7 +28228,7 @@ const PetView = (() => {
   function openPicker() { const m = cur && model(cur); if (!m) return false; if (!m.near) { say(X.toast.far); return false; } if (!m.foods.length) { say(X.toast.none); return false; }
     BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
-    if (a === 'close') return close(); if (a === 'book') return void openBook(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
+    if (a === 'close') return close(); if (a === 'book') return void openBook(); if (a === 'stat') { selStat = t.dataset.k; return void refresh(); } if (a === 'mview') { if (typeof MoleSmith !== 'undefined' && MoleSmith.view()) close(); return; } if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
   const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
   return { CFG: C, petRow, open, openBook, bookHtml, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();
@@ -28201,6 +28241,8 @@ const MOLE_SMITH_CFG = {
   AWAY_S: 90,                    // a gap longer than this counts as time away
   AWAY_EFF: 0.5, AWAY_H: 8,      // time away pays this share of the cycles, for at most this many hours
   AUTO: ['furnace', 'anvil'],    // with no recipe chosen he takes the best unlocked recipe of the first station he can feed from the vault
+  // the Working chip's station names (Art's mole_view_control_v1): the real cycle spots, title-cased. 'top' on the anvil face counts as the anvil.
+  STATION: { vault: 'Vault', furnace: 'Furnace', anvil: 'Anvil' },
   // one item per cycle. Each phase: s seconds. walk: [from, to] between named spots; arms: [fwd deg, down deg] for the left and right arm (rest = [0, 15]); item: what is in his paws ('in' = the recipe's input, 'out' = its product)
   CYCLE: {
     furnace: [
@@ -28271,6 +28313,12 @@ const MoleSmith = (() => {
     Object.assign(s, { on: true, slot: opts.slot == null ? 'c' : opts.slot, k: p.k, i: p.i, acc: 0, last: Date.now(), made: 0 }); persist(); fire('start'); return { ok: true, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const s = st(); if (!s.on) return false; s.on = false; persist(); fire(why || 'stop'); return false; }
   const on = () => has() && !!st().on, slotOf = () => (on() ? st().slot : null);
+  // the station he is at right now (vault / furnace / anvil), from the cycle clock the same way frame() sets A.near. Used by the Idle Menu Working chip.
+  function station() { if (!on()) return null; const s = st(), L = C.CYCLE[s.k] || []; let u = Math.max(0, +s.acc || 0), p = null, f = 1;
+    for (const q of L) { if (u < q.s) { p = q; f = q.s ? u / q.s : 0; break; } u -= q.s; } if (!p && L.length) p = L[L.length - 1];
+    let n = null; if (p) { if (p.hop) n = 'anvil'; else if (p.at) n = p.at === 'top' ? 'anvil' : p.at; else if (p.walk) n = f < 0.5 ? p.walk[0] : p.walk[1]; }
+    if (!n) n = A.near === 'top' ? 'anvil' : A.near; return (n === 'vault' || n === 'furnace' || n === 'anvil') ? n : null; }
+  const stationName = () => { const n = station(); return n && C.STATION ? C.STATION[n] : null; };
   setInterval(() => { try { if (!MS.manual) step(); } catch (e) { console.error(e); } }, C.TICK_MS);
 
   // ---- the animation: a pure function of the cycle clock (s.acc), so a View, a reload and time away all agree
@@ -28356,7 +28404,7 @@ const MoleSmith = (() => {
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = st(); if (!s.on) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.last = Date.now(); return true; } t += p.s; } return false; }
   const state = () => { const s = st(); return { on: !!s.on, slot: s.slot, k: s.k, i: s.i, acc: s.acc, made: s.made, phase: A.ph, near: A.near, pos: [A.pos.x, A.pos.y, A.pos.z], yaw: A.yaw, out: rec(s) && rec(s).out, hammer: !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on }; };
-  const MS = { cfg: C, manual: false, hold: false, on, slotOf, start, send: start, recall: () => stop('recall'), stop, step, advance, frame, dist, view, unview, at, state, pick, cycle: cyc, get actor() { return A; } };
+  const MS = { cfg: C, manual: false, hold: false, on, slotOf, start, send: start, recall: () => stop('recall'), stop, step, advance, frame, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
   return MS;
 })();
 </script>

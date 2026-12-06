@@ -33,6 +33,12 @@ const MoleSmith = (() => {
     Object.assign(s, { on: true, slot: opts.slot == null ? 'c' : opts.slot, k: p.k, i: p.i, acc: 0, last: Date.now(), made: 0 }); persist(); fire('start'); return { ok: true, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const s = st(); if (!s.on) return false; s.on = false; persist(); fire(why || 'stop'); return false; }
   const on = () => has() && !!st().on, slotOf = () => (on() ? st().slot : null);
+  // the station he is at right now (vault / furnace / anvil), from the cycle clock the same way frame() sets A.near. Used by the Idle Menu Working chip.
+  function station() { if (!on()) return null; const s = st(), L = C.CYCLE[s.k] || []; let u = Math.max(0, +s.acc || 0), p = null, f = 1;
+    for (const q of L) { if (u < q.s) { p = q; f = q.s ? u / q.s : 0; break; } u -= q.s; } if (!p && L.length) p = L[L.length - 1];
+    let n = null; if (p) { if (p.hop) n = 'anvil'; else if (p.at) n = p.at === 'top' ? 'anvil' : p.at; else if (p.walk) n = f < 0.5 ? p.walk[0] : p.walk[1]; }
+    if (!n) n = A.near === 'top' ? 'anvil' : A.near; return (n === 'vault' || n === 'furnace' || n === 'anvil') ? n : null; }
+  const stationName = () => { const n = station(); return n && C.STATION ? C.STATION[n] : null; };
   setInterval(() => { try { if (!MS.manual) step(); } catch (e) { console.error(e); } }, C.TICK_MS);
 
   // ---- the animation: a pure function of the cycle clock (s.acc), so a View, a reload and time away all agree
@@ -118,6 +124,6 @@ const MoleSmith = (() => {
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = st(); if (!s.on) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.last = Date.now(); return true; } t += p.s; } return false; }
   const state = () => { const s = st(); return { on: !!s.on, slot: s.slot, k: s.k, i: s.i, acc: s.acc, made: s.made, phase: A.ph, near: A.near, pos: [A.pos.x, A.pos.y, A.pos.z], yaw: A.yaw, out: rec(s) && rec(s).out, hammer: !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on }; };
-  const MS = { cfg: C, manual: false, hold: false, on, slotOf, start, send: start, recall: () => stop('recall'), stop, step, advance, frame, dist, view, unview, at, state, pick, cycle: cyc, get actor() { return A; } };
+  const MS = { cfg: C, manual: false, hold: false, on, slotOf, start, send: start, recall: () => stop('recall'), stop, step, advance, frame, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
   return MS;
 })();

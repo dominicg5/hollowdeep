@@ -6,7 +6,7 @@
    API: open(ref) close() model(ref) near(ref) feed(ref, foodId) foods() refresh() isOpen() moleRow() setDist(fn|null) | CFG ---------- */
 const PetView = (() => {
   const C = PET_VIEW_CFG, X = C.TEXT;
-  let cur = null, timer = null, distFn = null;
+  let cur = null, timer = null, distFn = null, selStat = null;
   const has = () => typeof S !== 'undefined' && !!S && typeof BeastBond !== 'undefined' && typeof Beasts !== 'undefined';
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
@@ -51,13 +51,26 @@ const PetView = (() => {
       + `<div class="dr"><b><u class="fc"></u>${X.feeding}</b><div class="sb"><i class="fc" style="width:${Math.min(100, p)}%"></i></div><em>${fmt(D.feed)} / ${fmt(D.cap)}</em></div>`
       + `<div class="dr"><b><u class="ic2"></u>${X.idle}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.idle)}</em></div>`
       + `<div class="dr"><b><u class="cc"></u>${X.combat}</b><span class="unc">${X.uncapped}</span><em>${fmt(D.combat)}</em></div></div>`; }
-  const feedRow = (m) => `<button class="btn alt" data-pv="feed" ${m.canFeed ? '' : 'disabled'}>${X.feed}</button><span class="st ${m.near ? 'ok' : 'no'}">${m.near ? X.nearby : X.notNearby}</span>`;
-  const SEC = { stars, bond, combat, daily, feed: feedRow };
+  // display helpers for Pack Bonus (Art's pet_view_v3): one decimal on the pack line, two on the breakdown; a leading + on every addend (including 0)
+  const decN = (n, d) => Number(n).toFixed(d);
+  const signed = (n, d) => { const t = decN(n, d); return (Number(t) >= 0 ? '+' : '') + t; };
+  function statsBox(m) { const q = rowOf(m.ref), S = q ? Beasts.stats(q, m.level, { parts: true }) : null, pk = BeastBond.pack(), K = C.STATS, P = C.PACK;
+    if (!S || !S.parts) return '';
+    const sel = K.keys.indexOf(selStat) >= 0 ? selStat : K.first, row = S.parts[sel];
+    const tiles = K.keys.map((k) => `<button type="button" class="sw${k === sel ? ' on' : ''}" data-pv="stat" data-k="${k}"><span>${K.labels[k]}</span><b>${S[k]}</b></button>`).join('');
+    return `<div class="stsBox"><div class="pkline"><span class="lb">${X.packBonus}</span><span class="nums"><b>${pk.T}</b> ${X.packTokens}<span><b>${signed(pk.flatHp, P.dec)}</b> ${X.packHp}</span><span><b>${signed(pk.flat, P.dec)}</b> ${X.packFlat}</span><span><b>${signed(pk.might * 100, P.dec)}</b>%</span></span></div>`
+      + `<div class="sts">${tiles}</div><div class="brk" data-st="${sel}"><div class="nm">${K.labels[sel]}</div>`
+      + `<span><i>${X.brkBase}</i><em>${decN(row.base, P.brk)}</em></span><span><i>${X.packBonus}</i><em>${signed(row.pack, P.brk)}</em></span>`
+      + `<span><i>${X.brkStars}</i><em>${signed(row.stars, P.brk)}</em></span><span><i>${X.brkFang}</i><em>${signed(row.fang, P.brk)}</em></span></div></div>`; }
+  // View sits beside Feed only while he is on a smithing job (Art's mole_view_control_v1). Nearby is the real distance, including MoleSmith.dist(); smithing itself does not flip the chip.
+  const feedRow = (m) => { const v = m.mole && typeof MoleSmith !== 'undefined' && MoleSmith.on() ? `<button class="btn ghost" data-pv="mview">${X.view}</button>` : '';
+    return `<button class="btn alt" data-pv="feed" ${m.canFeed ? '' : 'disabled'}>${X.feed}</button>${v}<span class="st ${m.near ? 'ok' : 'no'}">${m.near ? X.nearby : X.notNearby}</span>`; };
+  const SEC = { stars, bond, combat, stats: statsBox, daily, feed: feedRow };
   const secHtml = (k, m) => SEC[k](m);
   function picture(m) { const art = m.mole && typeof Mole !== 'undefined' && Mole.preview ? null : C.ART.beast.replace('{id}', m.mole ? C.MOLE.id : m.creature);
     return art ? `<div class="mprev"><div class="gr"></div><img class="art" src="${art}" alt="" draggable="false"></div>` : `<div class="mprev" id="molePrev"><small>${X.hint}</small></div>`; }
   function viewHtml(m) { return `<div class="cxp moleScr petv" data-cxv="pet"><div class="row between"><h2>${fill(X.title, { name: esc(m.name) })}</h2><div class="hdrR"><button class="bkbtn" type="button" data-pv="book" aria-label="${X.book}"><img src="${C.BOOK.ICON}" alt="" draggable="false"></button><span class="tag${m.cat === 'pet' ? ' good' : ''}" data-pv-sec="cat">${X[m.cat]}</span></div></div>${picture(m)}`
-    + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
+    + `<div class="well2" data-pv-sec="stars">${stars(m)}</div><div data-pv-sec="bond">${bond(m)}</div><div data-pv-sec="combat">${combat(m)}</div><div data-pv-sec="stats">${statsBox(m)}</div><div data-pv-sec="daily">${daily(m)}</div><div class="frow" data-pv-sec="feed">${feedRow(m)}</div>`
     + `<button class="btn ghost" data-pv="close">${X.close}</button></div>`; }
   function rowsHtml(m) { const U = typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.UI : null, H = typeof CookingPanel !== 'undefined' ? CookingPanel.H : null;
     return m.foods.map((f) => { const ic = U && H ? H.food(U, f.tier, f.rarity).replace(' class="ckFood"', '') : '🍲', xp = Number.isInteger(f.xp) ? f.xp : f.xp.toFixed(1);
@@ -77,7 +90,7 @@ const PetView = (() => {
   // ---- open / refresh / close
   function css() { if (typeof document === 'undefined' || document.getElementById('pvCss')) return; const s = document.createElement('style'); s.id = 'pvCss'; s.textContent = C.CSS; document.head.appendChild(s); }
   const isOpen = () => !!cur && typeof ui !== 'undefined' && ui.modal === C.MODAL;
-  function open(ref) { if (!has() || typeof openModal !== 'function') return false; const m = model(ref); if (!m) return false; css(); if (typeof BeastBook !== 'undefined') BeastBook.close(); cur = ref;
+  function open(ref) { if (!has() || typeof openModal !== 'function') return false; const m = model(ref); if (!m) return false; css(); if (typeof BeastBook !== 'undefined') BeastBook.close(); cur = ref; selStat = C.STATS.first;
     openModal(viewHtml(m), C.MODAL); if (m.mole && typeof Mole !== 'undefined' && Mole.preview) Mole.preview(document.querySelector('#modalBody #molePrev')); else if (typeof Mole !== 'undefined' && Mole.stopPreview) Mole.stopPreview();
     clearInterval(timer); timer = setInterval(refresh, C.REFRESH_MS); return true; }
   function refresh() { if (!isOpen()) { if (timer) { clearInterval(timer); timer = null; } return false; } const m = model(cur), root = document.querySelector('#modalBody .petv'); if (!m || !root) return false;
@@ -94,7 +107,7 @@ const PetView = (() => {
   function openPicker() { const m = cur && model(cur); if (!m) return false; if (!m.near) { say(X.toast.far); return false; } if (!m.foods.length) { say(X.toast.none); return false; }
     BeastBook.showSheet(pickerHtml(m), 'pvfeed'); return true; }
   if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const t = e.target.closest('[data-pv]'); if (!t || t.disabled || !cur) return; const a = t.dataset.pv;
-    if (a === 'close') return close(); if (a === 'book') return void openBook(); if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
+    if (a === 'close') return close(); if (a === 'book') return void openBook(); if (a === 'stat') { selStat = t.dataset.k; return void refresh(); } if (a === 'mview') { if (typeof MoleSmith !== 'undefined' && MoleSmith.view()) close(); return; } if (a === 'feed') return void openPicker(); if (a === 'eat') return void feed(cur, t.dataset.id); });
   const petRow = (id) => (id === C.MOLE.id ? moleRow() : null);
   return { CFG: C, petRow, open, openBook, bookHtml, close, model, near, feed, foods, refresh, isOpen, moleRow, setDist: (fn) => { distFn = typeof fn === 'function' ? fn : null; } };
 })();

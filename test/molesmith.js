@@ -1,7 +1,8 @@
 // (Dominic 6 Dec 2026) Mole idle smithing (src/mole_smith.js, src/mole_smith_data.js): the Mole, a 5-star Pet, is sent to an idle slot from the Idle Menu's own Beast row and works the Ledge's vault / furnace / anvil loop.
 //  1. Send from the Idle Menu (the Beast row's Send / Recall): he comes off her side, one item per cycle comes out of the vault's ore and goes back into it, time away pays half, Recall stops it
 //  2. the vault carry, the furnace feed (stills), 3. the hop onto the anvil and the swing with Theus' forge hammer scaled down (stills; the head lands on the work piece, on the anvil face),
-//  4. View: the Ledge camera follows him and a tap on the scene releases it, 5. the Idle Menu slot (still), 6. the 8 side slots (Send / Recall / lock / one slot at a time, a still, the loop from a side slot). Waits on game state (no fixed delays). Stills: SHOTS=dir (default /workspace/hd-notes/screens/mole_smith); EXTRA=1 adds more phases.
+//  4. View: the Ledge camera follows him and a tap on the scene releases it, 5. the Idle Menu slot (still), 6. the 8 side slots (Send / Recall / lock / one slot at a time, a still, the loop from a side slot),
+//  7. Art's mole_view_control_v1: a View text button beside Recall (centre and side slots) and beside Feed on his pet view while he is smithing; both call MoleSmith.view(); the Working chip names the station. Waits on game state (no fixed delays). Stills: SHOTS=dir (default /workspace/hd-notes/screens/mole_smith); EXTRA=1 adds more phases.
 const { chromium } = require('playwright-core');
 const URL = process.env.URL || 'http://localhost:8765/index.html', SHOTS = process.env.SHOTS || '/workspace/hd-notes/screens/mole_smith', EXTRA = !!process.env.EXTRA;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -77,17 +78,39 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const cr = await E(() => { const r = document.querySelector('#charWrap canvas').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }); await p.touchscreen.tap(cr[0] + 14, cr[1] + cr[3] * 0.4);
     const W2 = await E(() => ({ hook: CharView.st.homeCam != null, v: MoleSmith.state().viewing }));
     ok(W1.hook && (W1.d == null || W1.d < 4) && !W2.hook && !W2.v, 'View keeps the camera on him, and a tap on the scene gives it back ' + JSON.stringify({ W1, W2 }));
-    // ---- the Idle Menu slot with him on it (the existing Beast row)
-    await E(() => { MoleSmith.hold = true; document.querySelector('nav#tabs [data-tab=home]').click(); IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'); if (r) r.scrollIntoView({ block: 'center' }); });
-    const rowOk = await E(() => !!document.querySelector('#idleMenu [data-beast-row][data-uid=mole] .wk')); await shot('mole_smith_e_idle_slot'); await E(() => { IdleMenu.close(); MoleSmith.recall(); });
-    ok(rowOk, 'the Idle Menu slot shows the Mole Working in the Beast row');
-    // ---- a side slot: the loop is the same, only the slot differs
+    // ---- the Idle Menu slot with him on it (the existing Beast row) + Art's View control
+    await E(() => { MoleSmith.hold = true; MoleSmith.unview(); MoleSmith.recall(); MoleSmith.start({ slot: 'c', k: 'furnace', i: 0 }); MoleSmith.at('feed', 0.4); document.querySelector('nav#tabs [data-tab=home]').click(); CharView.st.noRender = false; CharView.advance(0, 4); IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'); if (r) r.scrollIntoView({ block: 'center' }); });
+    const rowOk = await E(() => { const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'), wk = r && r.querySelector('.wk'), view = r && r.querySelector('[data-act=bview]'), rec = r && r.querySelector('[data-act=brecall]'), acts = r && r.querySelector('.imActs');
+      return { wk: wk && wk.textContent.trim(), view: view && view.textContent.trim(), rec: rec && rec.textContent.trim(), beside: !!(acts && view && rec && acts.contains(view) && acts.contains(rec) && view.nextElementSibling === rec), station: MoleSmith.station(), name: MoleSmith.stationName() }; });
+    await shot('mole_smith_e_idle_slot'); await shot('mole_view_a_idle_row');
+    ok(rowOk.wk === 'Working · Furnace' && rowOk.station === 'furnace' && rowOk.name === 'Furnace' && rowOk.view === 'View' && rowOk.rec === 'Recall' && rowOk.beside, 'the Idle Menu slot shows Working · Furnace and a View text button beside Recall ' + JSON.stringify(rowOk));
+    // View on the row calls MoleSmith.view() and closes the menu
+    await E(() => document.querySelector('#idleMenu [data-act=bview]').click());
+    const opened = await E(() => { CharView.st.noRender = false; CharView.advance(0, 6); return { menu: !!(document.querySelector('#idleMenu') && document.querySelector('#idleMenu').classList.contains('on')), viewing: MoleSmith.state().viewing, hook: CharView.st.homeCam != null, tab: (document.querySelector('nav#tabs button.on') || {}).getAttribute('data-tab') }; });
+    await shot('mole_view_b_opened');
+    ok(!opened.menu && opened.viewing && opened.hook, 'View on the Working row closes the Idle Menu and frames him at the station ' + JSON.stringify(opened));
+    // his pet view, while smithing, gets the same View button beside Feed; Nearby follows the real distance (smithing does not force Not nearby)
+    await E(() => { MoleSmith.unview(); PetView.setDist(() => 2); PetView.open({ kind: 'mole' }); });
+    const PV1 = await E(() => { const r = document.querySelector('#modalBody .petv'), frow = r && r.querySelector('.frow'), view = frow && frow.querySelector('[data-pv=mview]'), feed = frow && frow.querySelector('[data-pv=feed]'), st = frow && frow.querySelector('.st');
+      return { view: view && view.textContent.trim(), ghost: !!(view && view.classList.contains('ghost')), feed: !!(feed && feed.nextElementSibling === view), chip: st && st.textContent.trim(), near: PetView.near({ kind: 'mole' }), might: /might/i.test(r.innerText) }; });
+    await shot('mole_view_c_pet_view');
+    ok(PV1.view === 'View' && PV1.ghost && PV1.feed && PV1.chip === 'Nearby' && PV1.near && !PV1.might, 'pet view while smithing: View (ghost) sits beside Feed; at 2 m he is Nearby ' + JSON.stringify(PV1));
+    await E(() => { PetView.setDist(() => 12); PetView.refresh(); });
+    const PV2 = await E(() => { const st = document.querySelector('#modalBody .petv .frow .st'); return { chip: st && st.textContent.trim(), near: PetView.near({ kind: 'mole' }), view: !!document.querySelector('#modalBody [data-pv=mview]') }; });
+    ok(PV2.chip === 'Not nearby' && !PV2.near && PV2.view, 'at 12 m Feed reads Not nearby for the real distance, and View stays ' + JSON.stringify(PV2));
+    await E(() => { document.querySelector('#modalBody [data-pv=mview]').click(); });
+    const PV3 = await E(() => ({ open: PetView.isOpen(), viewing: MoleSmith.state().viewing, hook: CharView.st.homeCam != null }));
+    ok(!PV3.open && PV3.viewing && PV3.hook, 'View on the pet view closes it and frames him ' + JSON.stringify(PV3));
+    await E(() => { MoleSmith.unview(); PetView.setDist(null); PetView.close(); });
+    // ---- a side slot: the loop is the same, only the slot differs; View and the station chip work there too
     await E(() => { MoleSmith.recall(); MoleSmith.start({ slot: 'e', k: 'anvil', i: 0 }); MoleSmith.view(); });
     const Sw = await at('swing', 0.14, 'mole_smith_g_side_slot_working');
     await E(() => { MoleSmith.unview(); MoleSmith.hold = true; IdleMenu.open(); IdleMenu.select('e'); IdleMenu.view('task'); const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'); if (r) r.scrollIntoView({ block: 'center' }); });
-    const sideRow = await E(() => !!document.querySelector('#idleMenu [data-beast-row][data-uid=mole] .wk') && document.querySelector('#idleMenu .imSlot.sel').dataset.slot === 'e'); await shot('mole_smith_f_side_slot');
+    const sideRow = await E(() => { const r = document.querySelector('#idleMenu [data-beast-row][data-uid=mole]'), sel = document.querySelector('#idleMenu .imSlot.sel');
+      return { wk: r && r.querySelector('.wk') && r.querySelector('.wk').textContent.trim(), view: !!(r && r.querySelector('[data-act=bview]')), rec: !!(r && r.querySelector('[data-act=brecall]')), slot: sel && sel.dataset.slot }; });
+    await shot('mole_smith_f_side_slot');
     await E(() => { IdleMenu.close(); MoleSmith.recall(); Combat.setLevel(1, S); });
-    ok(Sw.phase === 'swing' && Sw.hammer && Sw.slot === 'e' && sideRow, 'side slot E: the same loop (anvil swing with the hammer) and the slot shows him Working ' + JSON.stringify([Sw.phase, Sw.hammer, Sw.slot]));
+    ok(Sw.phase === 'swing' && Sw.hammer && Sw.slot === 'e' && sideRow.slot === 'e' && sideRow.wk === 'Working · Anvil' && sideRow.view && sideRow.rec, 'side slot E: the same loop (anvil swing with the hammer), Working · Anvil, and View beside Recall ' + JSON.stringify([Sw.phase, Sw.hammer, Sw.slot, sideRow]));
     ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs.slice(0, 3)));
   } catch (e) { console.error(e); fails++; } finally { await b.close(); }
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
