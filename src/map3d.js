@@ -1250,7 +1250,7 @@ diffuseColor *= sdc;
     const sky = tmpC.copy(cDay).lerp(cNight, night); scene.background.copy(sky); scene.fog.color.copy(sky);
     scene.fog.near = D * 1.4 + 1500; scene.fog.far = D * 5 + 12000;
     if (typeof CreviceMist !== 'undefined') CreviceMist.tick({ scene, camera, sky, night, meshH, hollowR, sunDir, sunCol: sun.color }); // the Hollow's mist sheets (src/crevice_mist.js)
-    if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
+    if (typeof FishDocks !== 'undefined') FishDocks.tick({ scene, camera, meshH, night }); if (typeof FireProps !== 'undefined') FireProps.tick({ scene, camera, meshH, night }); // the dock campfires (src/fire_props.js) // the three fishing docks round the Hollow rim (src/fishing_docks.js): built when near, hidden when far
     if (typeof SkyFish !== 'undefined') SkyFish.tick({ scene, camera, sky, night, meshH }); // a few far-off flying fish leaping in and out of the cloud ocean (src/sky_fish.js)
     // the Hollow: the great light (day values only - no night cycle)
     // Lumen: a rich pulse that drifts between warm gold and soft teal (tone-mapped, so it never clips to white)
