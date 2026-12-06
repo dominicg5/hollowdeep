@@ -41,6 +41,8 @@ const Equip = (() => {
   const rodNow = () => { if (!has() || !S.rod) return null; const c = Cr(); if (typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[S.rod] || (c && c.rodOwned && !c.rodOwned(S.rod))) { S.rod = null; return null; } return S.rod; };
   // the Reel (src/fish_gear.js, FISH_GEAR): S.reel = it sits in Tool 2. Only ever with a rod in Tool 1, and only while she still owns it; anything else clears the flag.
   const reelNow = () => { if (!has() || !S.reel) return false; const c = Cr(); if (!rodNow() || !c || !(c.have(FISH_GEAR.REEL.id) > 0)) { S.reel = false; return false; } return true; };
+  // both the rod and the Reel must be on to fish (Fishing.rod / canCast use the same rule; IdleView.gearOk honours this when present)
+  const fishReady = () => !!(rodNow() && (typeof FISH_GEAR === 'undefined' || reelNow()));
   function fresh(pick) { return { v: C.V, pick: !!pick, pets: Array.from({ length: C.PET_SLOTS }, () => null), tether: null, companion: C.DEFAULT_COMPANION || null }; }
   // old saves (once): she always had a pickaxe in hand (a real one in S.worn.pick, or the Stickaxe) unless swords filled her hands. Lossless: a real pickaxe
   // stays equipped (its swords come off - swords never leave the backpack, so nothing moves); a Stickaxe-only save with swords keeps the swords. Her back gear is gone.
@@ -184,5 +186,5 @@ const Equip = (() => {
   if (typeof window !== 'undefined') window.addEventListener('hd:beast', (e) => { const d = e.detail || {}; if (d.why !== 'assign' || !has() || !S.eq) return;
     if (d.mode === 'active' && d.slot === 0 && d.uid != null) { const E = S.eq; if (E.companion === 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop(); E.companion = 'beast:' + d.uid; S.mole = Object.assign(S.mole || {}, { out: false }); render(); }
     else if (d.mode == null && d.uid != null && S.eq.companion === 'beast:' + d.uid) { S.eq.companion = null; render(); } });
-  return { CFG: C, state, pickOn, canMine, migrate, mergePetBeast, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, mergePetBeast, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, fishReady, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
