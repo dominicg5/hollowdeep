@@ -134,6 +134,45 @@ const ROOT = path.join(__dirname, '..'), ORDER = ['twig', 'bronze', 'iron', 'ste
   ok(Cl.minCastArm > LIM && Cl.minCastRod > LIM, 'cast clearance: arms and the rod stay off her body on a one-handed overhead backswing (arm ' + Cl.minCastArm.toFixed(3) + (Cl.worstCastArm ? ' t=' + Cl.worstCastArm.t + ' sub=' + Cl.worstCastArm.sub : '') + ', rod ' + Cl.minCastRod.toFixed(3) + (Cl.worstCastRod ? ' at ' + Cl.worstCastRod.where + ' t=' + Cl.worstCastRod.t : '') + ')');
   ok(Cl.minHookArm > LIM && Cl.minFightArm > LIM, 'fight / hook clearance: neither arm enters her torso, chest or hip (hook ' + Cl.minHookArm.toFixed(3) + ', fight ' + Cl.minFightArm.toFixed(3) + ')');
 
+  // ---- (Dominic 6 Dec) a fishing session keeps the ready hold; the idle shoulder carry stays locked
+  const Hands = await p.evaluate(() => {
+    const c = CharView.rig, V = THREE.Vector3, k = c.root.getWorldScale(new V()).x;
+    const meas = () => { const o = c.built.swords.R, T = c._rodT, by = {}; for (const bn of c.art.bones) by[bn.name] = bn; c.root.updateMatrixWorld(true); o.updateMatrixWorld(true);
+      const hR = by.handR.getWorldPosition(new V()), hL = by.handL.getWorldPosition(new V()), origin = new V().setFromMatrixPosition(o.matrixWorld);
+      const knob = o.userData.crank && typeof Rods.knob === 'function' ? o.localToWorld(Rods.knob(o, c._crankA || 0)) : null;
+      return { mode: T && T.mode, carry: !!(T && T.carry), one: !!(T && T.one), part: T && T.part, dGrip: origin.distanceTo(hR) / k, dKnob: knob ? knob.distanceTo(hL) / k : null }; };
+    FishRig.begin({ biteS: 10, hookS: 0.8, fightS: 3, revealS: 2.5 });
+    const fight = []; for (let t = 10.85; t <= 13.7; t += 0.2) { FishRig.hold(t); CharView.sim(1 / 60, 4); fight.push(Object.assign({ t: +t.toFixed(2) }, meas())); }
+    const ret = (FishRig.hold(5), CharView.sim(1 / 60, 4), meas());
+    FishRig.hold(null); FishRig.end();
+    return { fight, ret, maxGrip: Math.max(...fight.map((r) => r.dGrip)), maxKnob: Math.max(...fight.map((r) => r.dKnob || 0)), modes: fight.map((r) => r.mode + (r.carry ? '*c' : '')).join(',') }; });
+  ok(Hands.maxGrip < 0.08 && Hands.maxKnob < 0.10 && Hands.fight.every((r) => r.mode === 'fight' && !r.carry), 'during the fight both hands stay on the rod and the crank (right grip ' + Hands.maxGrip.toFixed(3) + ' m, left to the spindle ' + Hands.maxKnob.toFixed(3) + ' m) ' + Hands.modes);
+  ok(Hands.ret.mode === 'retrieve' && !Hands.ret.carry && Hands.ret.dKnob < 0.10, 'while retrieving, her left hand stays on the reel crank (' + (Hands.ret.dKnob != null ? Hands.ret.dKnob.toFixed(3) : '?') + ' m)');
+
+  const Ready = await p.evaluate(() => {
+    const c = CharView.rig, step = () => { CharView.st.paused = false; CharView.setAnim('idle'); CharView.st.paused = true; CharView.sim(1 / 60, 20); const T = c._rodT; return { mode: T && T.mode, carry: !!(T && T.carry), one: !!(T && T.one), sess: !!(typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()), rigOn: !!(typeof FishRig !== 'undefined' && FishRig.active && FishRig.active()), now: !!(FishRig.now && FishRig.now()) }; };
+    const r = Fishing.startActive('hollow_docks', { anywhere: true }); FishRig.end(); const mid = step();
+    FishRig.begin({ biteS: 1, hookS: 0.2, fightS: 0.4, revealS: 0.3 }); FishRig.hold(3); const afterRev = step();
+    Fishing.stopActive('quiet'); FishRig.hold(null); FishRig.end(); const afterStop = step();
+    return { ok: !!(r && r.ok), mid, afterRev, afterStop }; });
+  ok(Ready.ok && Ready.mid.sess && Ready.mid.mode === 'ready' && !Ready.mid.carry && !Ready.mid.now, 'while a fishing session is on with no live catch, she keeps a ready two-hand hold (the rod does not go to her shoulder) ' + JSON.stringify(Ready.mid));
+  ok(Ready.afterRev.sess && Ready.afterRev.mode === 'ready' && !Ready.afterRev.carry && !Ready.afterRev.now, 'after a reveal, with the session still on, the rod stays in her hands (ready), not on her shoulder ' + JSON.stringify(Ready.afterRev));
+  ok(Ready.afterStop.carry && Ready.afterStop.mode === 'carry' && !Ready.afterStop.sess, 'once fishing stops, the rod returns to the shoulder carry ' + JSON.stringify(Ready.afterStop));
+
+  const Steady = await p.evaluate(() => {
+    if (typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()) Fishing.stopActive('quiet');
+    FishRig.hold(null); FishRig.end();
+    const c = CharView.rig, V = THREE.Vector3, rows = [];
+    CharView.st.paused = false; CharView.setAnim('idle'); CharView.st.paused = true;
+    for (let i = 0; i < 90; i++) { CharView.sim(1 / 60, 1); const T = c._rodT, o = c.built && c.built.swords && c.built.swords.R; if (!o) { rows.push({ i, bad: true, why: 'no-rod' }); continue; }
+      c.root.updateMatrixWorld(true); const hp = new V().setFromMatrixPosition(o.matrixWorld), tip = new V(0, (o.userData.L || 1.4) * 0.6, 0).applyMatrix4(o.matrixWorld);
+      const rq = c.root.getWorldQuaternion(new THREE.Quaternion()).invert(), loc = (v) => v.applyQuaternion(rq), rel = loc(tip.clone().sub(hp)), tipUp = tip.y - hp.y, tipBack = -rel.z;
+      rows.push({ i, mode: T && T.mode, carry: !!(T && T.carry), tipUp, tipBack, bad: !T || T.mode !== 'carry' || !T.carry || tipUp < 0.15 || tipBack < 0.15 }); }
+    const bad = rows.filter((r) => r.bad);
+    return { n: rows.length, bad: bad.length, first: rows[0], last: rows[rows.length - 1], sample: bad.slice(0, 3) }; });
+  ok(Steady.bad === 0, 'idle, not fishing: the shoulder carry stays locked over 90 frames (no random flip off the shoulder) ' + JSON.stringify(Steady));
+
+
   // ---- no page errors
   await p.waitForTimeout(500);
 
