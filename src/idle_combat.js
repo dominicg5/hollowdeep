@@ -167,7 +167,7 @@ const IdleCombat = (() => {
     T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0, fighter: who, fighterName: fighterName(who) }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
     R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false; R.skip = new Set();
     if (typeof LumenCircle !== 'undefined') { const sl = LumenCircle.slot(C.SLOT); if (!(sl && sl.task && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.SLOT, C.TASK + kind); /* (Dominic 4 Dec) a drill linked to the main port keeps its link */ LumenCircle.setActive(C.SLOT, true); }
-    if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
+    if (fighterIsHer(who)) { if (W().eng) WorldGolems.disengage(); go(g); } /* (a beast fighter goes to the spawn itself: she is not walked there) */ say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
   function stop(why) { const m = main(); if (!m) return false; try { accrue(Date.now(), 'force'); } catch (e) { console.error(e); } /* the time up to now still pays; nothing after */ st().main = null; R.tgt = null; R.restOn = false;
     if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot(C.SLOT); if (s && s.task && String(s.task).indexOf('idle:') === 0) { LumenCircle.setActive(C.SLOT, false); LumenCircle.setTask(C.SLOT, null); } }
     if (typeof WorldGolems !== 'undefined' && W().eng) WorldGolems.disengage(); const G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; if (G && why !== 'tap') { G.path = null; G.goal = null; }
@@ -190,7 +190,7 @@ const IdleCombat = (() => {
     setState(m, 'walking', g.id); }
 
   // ---- each map frame (after WorldGolems.tick) ----
-  function tick(dt) { if (typeof document !== 'undefined' && document.hidden) return; /* (no motion loop while the page is hidden: the timer pays by maths) */ const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; const h = here(); R.walkT -= dt;
+  function tick(dt) { if (typeof document !== 'undefined' && document.hidden) return; /* (no motion loop while the page is hidden: the timer pays by maths) */ const m = main(); if (m && MODES[m.mode]) { try { MODES[m.mode].tick(m, dt); } catch (e) { console.error(e); } return; } if (!m || m.mode !== 'combat' || typeof WorldGolems === 'undefined') return; if (!fighterIsHer(m.fighter)) return setState(m, Explore.on ? 'fighting' : 'paused', null); /* (7 Dec, t1211u) a beast fighter fights at the spawn itself (src/beast_fight.js): she is free and is not walked or engaged */ const h = here(); R.walkT -= dt;
     if (!h || (typeof S !== 'undefined' && S.mosbyRide && S.mosbyRide.on)) return setState(m, 'paused', m.target);
     const w = W();
     if (w.kills !== R.lastKills) { R.lastKills = w.kills; R.deaths = 0; R.tgt = null; R.walkT = 0; if (R.skip) R.skip.clear(); } // (visual only: a visible kill pays nothing, the timer does: accrue())
@@ -216,7 +216,7 @@ const IdleCombat = (() => {
   // batch = { kind, id, name, level, row, kills, xp, coins, ms, source: 'timer' | 'away', away, rate, at }. Return { chips: ['text', ...] } to add chips to the While you were away card (kept in last.ext[name]).
   // The same batch is announced on window 'hd:idlebatch' { detail: batch }. A visible kill never pays (visualOnly()), so a drop table must roll HERE, not in WorldGolems.die, while idle combat is on.
   function onBatch(name, fn) { if (typeof fn !== 'function') return false; const k = hooks.findIndex((q) => q.name === name); if (k >= 0) hooks.splice(k, 1); hooks.push({ name, fn }); return true; }
-  const visualOnly = () => { const m = main(); return !!(m && m.mode === 'combat'); }; // true while the timer pays: a visible fight (die()) pays nothing
+  const visualOnly = () => { const m = main(); return !!(m && m.mode === 'combat' && fighterIsHer(m.fighter)); }; // (a beast fighter: her own map kills pay as usual; the beast's are the timer's) // true while the timer pays: a visible fight (die()) pays nothing
   function credit(m, ms, away, extra) { const r = mainRate(m, away), h = ms / 3600e3; let kills = 0;
     if (r && r.ok) { const f = (m.frac || 0) + r.killsH * h; kills = Math.floor(f + 1e-9); m.frac = Math.max(0, f - kills); }
     const row = m.row || {}, xp = kills * (row.xp || 0); let coins = 0;
@@ -261,6 +261,6 @@ const IdleCombat = (() => {
   // the map frame + a player tap overrides idle combat
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
-    Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
+    Explore.tap = function () { const m0 = main(); if (m0 && Explore.on && !((m0.mode === 'combat' || !m0.mode) && !fighterIsHer(m0.fighter))) stop('tap'); /* (a beast fighting for her keeps fighting when she walks off) */ return tp0.apply(this, arguments); }; }
   return { CFG: C, registerMode, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, fighter, fighterIsHer, fighterName, setFighter, fighterStats, packBeasts, settleParty, slotJob, slotJobs, slotFighter, setSlotFighter, startSlot, stopSlot, vacate, findBeastSlot, get R() { return R; } };
 })();

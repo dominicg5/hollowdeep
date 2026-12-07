@@ -12,7 +12,10 @@ const IDLE_VIEW_CFG = {
     combat: { SIDE: 0.55, D: 9, TILT: 0.25 },
     drill:  { SIDE: 0.55, D: 8.5, TILT: 0.2 },
     fishing: { SIDE: 0, D: 7.6, TILT: 0.2 },
+    cooking: { SIDE: 0.45, D: 6.4, TILT: 0.22 },
   },
+  // (7 Dec, t1211u) idle tasks that only show in the Ledge room (her idle smithing; idle cooking at the Ledge fireplace): on load she is taken into the Ledge and to the station
+  LEDGE_SEAT: { AFTER_MS: 400, TRY_S: 20 },
   COMBAT_STAND_M: 7,    // seated this far (m) from the mob group's anchor, on the side she was last standing
   DRILL_STAND_M: 4,     // seated this far (m) from a field drill
   DEFAULT_SPOT: 'end',  // the dock fishing spot (DOCK_SPOTS_CFG id) idle fishing walks her to when none was chosen (m.spot): the main deck's far edge

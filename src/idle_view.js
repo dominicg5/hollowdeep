@@ -38,7 +38,20 @@ const IdleView = (() => {
     mining(m) { const n = typeof IdleMine !== 'undefined' ? IdleMine.pickNode(m) : null; if (!n) return null; const st = Explore.oreStand(n); if (!st) return null; return { mode: 'mining', x: st[0], y: st[1], face: faceTo(st[0], st[1], n.x, n.y) }; },
     combat(m) { const a = m.anchor; if (!a) return null; const ref = saved() || { x: a.x + 1, y: a.y }; let dx = ref.x - a.x, dy = ref.y - a.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; const k = Explore.reach(a.x + dx * C.COMBAT_STAND_M * WS(), a.y + dy * C.COMBAT_STAND_M * WS());
       return k ? { mode: 'combat', x: k[0], y: k[1], face: faceTo(k[0], k[1], a.x, a.y) } : null; },
+    // (7 Dec, t1211u) idle cooking at a dock campfire: back at that fire (where she stood if still in its reach, else its stand spot), facing it. The Ledge fireplace is ledgeTask() below
+    cooking(m) { const f = m.fire; if (!f || f.type !== 'camp' || typeof Cooking === 'undefined') return null; const q = Cooking.FS()[f.i]; if (!q) return null; const sv = saved(), reach = q.r + COOKING_CFG.FIRE.REACH_M * Cooking.wsM();
+      let p = sv && Math.hypot(sv.x - q.x, sv.y - q.z) <= reach ? [sv.x, sv.y] : null; if (!p) { try { p = Cooking.campStand(f.i); } catch (e) { p = null; } } if (!p) return null; return { mode: 'cooking', x: p[0], y: p[1], face: faceTo(p[0], p[1], q.x, q.z) }; },
   };
+  // the idle tasks seen only in the Ledge room: her idle smithing, idle cooking at the Ledge fireplace -> 'smithing' | 'hearth' | null
+  function ledgeTask() { if (!has()) return null; const m = IdleCombat.main(); if (!m) return null; if (m.mode === 'smithing' && (m.smither || 'her') === 'her') return 'smithing'; if (m.mode === 'cooking' && m.fire && m.fire.type === 'hearth') return 'hearth'; return null; }
+  // on load: into the Ledge (the Home tab, as the Mole's View does), then for the fireplace she walks to it (CharView.smithGo, the same walk as a tap on it); her smithing walks its own route (MoleSmith)
+  function ledgeSeat() { const k = ledgeTask(); if (!k || typeof CharView === 'undefined' || !CharView.st) return false; const L = C.LEDGE_SEAT; R.ledge = { k, t: L.TRY_S, sent: false };
+    setTimeout(() => { const tab = document.querySelector('nav#tabs [data-tab=home]'); if (tab && !CharView.st.home) tab.click(); }, L.AFTER_MS); return true; }
+  function ledgeStep(dt) { const q = R.ledge; if (!q) return; if ((q.t -= dt) <= 0 || ledgeTask() !== q.k) { R.ledge = null; return; } const G = CharView.st.gnd; if (!CharView.st.home || !G || !G.home) return;
+    if (CharView.HM && CharView.HM.area === 'basement' && CharView.bsTo) { CharView.bsTo('ledge'); return; }
+    if (q.k === 'hearth') { if (Cooking.hearthNear()) { R.ledge = null; return; } if (!q.sent && CharView.smithSpot && CharView.smithGo) { const sp = CharView.smithSpot('fireplace'); if (sp && CharView.smithGo(sp.x, sp.z)) q.sent = true; } return; }
+    R.ledge = null; }
+  if (typeof window !== 'undefined' && !window.__hdIdleLedge) { window.__hdIdleLedge = true; let last = 0; const f = (t) => { const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t; try { if (R.ledge) ledgeStep(dt); } catch (e) { console.error(e); } requestAnimationFrame(f); }; if (typeof requestAnimationFrame === 'function') requestAnimationFrame(f); }
   function drillScene() { const T = S.lumenCircle && S.lumenCircle.task, D = S.drills && S.drills.list, t = T && T.c; if (!t || !D || t.indexOf((typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.LINK.PREFIX) || 'drill:') !== 0) return null;
     const d = D.find((q) => q.id === t.slice(t.indexOf(':') + 1)); if (!d || d.camp || !isFinite(d.sx)) return null; const ref = saved() || { x: d.sx + 1, y: d.sy }; let dx = ref.x - d.sx, dy = ref.y - d.sy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
     const k = Explore.reach(d.sx + dx * C.DRILL_STAND_M * WS(), d.sy + dy * C.DRILL_STAND_M * WS()); return k ? { mode: 'drill', x: k[0], y: k[1], face: faceTo(k[0], k[1], d.sx, d.sy) } : null; }
@@ -48,7 +61,7 @@ const IdleView = (() => {
   function wrapEnter() { if (typeof Explore === 'undefined' || Explore.enter._idleView) return; const e0 = Explore.enter;
     Explore.enter = function (x, y, vw) { let a = arguments;
       if (R.first && has() && (x == null ? !vw : !!(vw && S.mapView && vw === S.mapView.char)) && performance.now() < C.SEAT_WITHIN_S * 1000) { R.first = false;
-        try { IdleCombat.pulse(); } catch (e) {} const sc = scene(); if (sc) { R.pend = sc; a = [sc.x, sc.y, Object.assign({}, vw || {}, sc.cam)]; } }
+        try { IdleCombat.pulse(); } catch (e) {} const sc = scene(); if (sc) { R.pend = sc; a = [sc.x, sc.y, Object.assign({}, vw || {}, sc.cam)]; } else ledgeSeat(); }
       else if (R.first && performance.now() >= C.SEAT_WITHIN_S * 1000) R.first = false;
       return e0.apply(this, a); }; Explore.enter._idleView = true; }
   wrapEnter();
@@ -80,5 +93,5 @@ const IdleView = (() => {
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else resume(); });
   for (const e of ['pagehide', 'freeze']) window.addEventListener(e, pause); window.addEventListener('pageshow', () => { if (!document.hidden) resume(); });
 
-  return { CFG: C, scene, engage, step, owns, walkState, targetSpot, gearOk, latched: () => R.latch, get R() { return R; } };
+  return { CFG: C, scene, engage, ledgeTask, ledgeSeat, step, owns, walkState, targetSpot, gearOk, latched: () => R.latch, get R() { return R; } };
 })();
