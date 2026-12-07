@@ -332,10 +332,16 @@ function doTap(x, y) {
 }
 
 /* ---------- modal ---------- */
+function navBtn(kind, attrs) {
+  const back = kind === 'back';
+  const extra = attrs ? ' ' + attrs : '';
+  const aria = /aria-label=/.test(extra) ? '' : ` aria-label="${back ? 'Back' : 'Close'}"`;
+  return `<button type="button" class="navBtn ${back ? 'navBack' : 'navClose'}"${extra}${aria}></button>`;
+}
 function openModal(html, kind) { ui.modalAt = performance.now(); ui.modal = kind || 'x'; $('#modal').dataset.k = ui.modal; /* skins the field-kit panels (vault, backpack, transfer) */ $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
 function closeModal() { ui.modal = null; $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; rerender(true); if (S.pendingReveal && CONFIG.raidsEnabled) { const r = S.pendingReveal; setTimeout(() => showReveal(r), 250); } }
 function settingsModal() {
-  openModal(`<h2>⚙️ Settings</h2>
+  openModal(`<div class="row between"><h2>⚙️ Settings</h2>${typeof navBtn === 'function' ? navBtn('close', 'data-act="close"') : ''}</div>
     <div class="switch"><div><b>Skip ahead</b><div class="dim">Simulate game time instantly (idle stock goes to the Vault).</div></div>
       <div class="wrapgap"><button class="btn ghost sm" data-act="skip" data-id="1">+1h</button><button class="btn ghost sm" data-act="skip" data-id="8">+8h</button><button class="btn ghost sm" data-act="skip" data-id="24">+1d</button></div></div>
     <div class="switch"><div><b>Game clock</b><div class="dim">Day ${dayIndex() + 1}, ${fmtDur(S.gameTime % DAY)} in. Save is stored in this browser.</div></div></div>
@@ -343,7 +349,7 @@ function settingsModal() {
     <div class="switch"><div><b>Graphics quality</b><div class="dim">${QUALITY.override ? 'Set by hand' : 'Auto (this device: ' + QUALITY.auto + ')'}. Mobile caps resolution, shadows and frame rate to keep phones cool.</div></div><div class="wrapgap">${['auto', 'high', 'mobile'].map((k) => `<button class="btn sm ${(k === 'auto' ? !QUALITY.override : QUALITY.override === k) ? 'alt' : 'ghost'}" data-act="quality" data-id="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
     <div class="switch"><div><b>Character dev view</b><div class="dim">The Character view with every option (Try gear, animations, Attack Playground).</div></div><button class="btn ghost sm" data-act="chardev">🛠 Open</button></div>
     <div class="switch"><div><b>Reset save</b><div class="dim">Wipes all progress. No undo.</div></div><button class="btn red sm" data-act="reset">Reset</button></div>
-    <button class="btn ghost" style="width:100%;margin-top:12px" data-act="close">Close</button>`, 'settings');
+    `, 'settings');
 }
 // coming back after time away: the idle accrual has already run (simulateAway); stock lands in the Vault and Wren still writes her journal entry - no popup
 function awayReturn(sum) { writeJournal(sum); ui.lastAway = sum; }

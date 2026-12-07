@@ -98,7 +98,7 @@ const MillUI = (() => {
     const qb = [1, 5, 10, 'max'].map((v) => { const n = v === 'max' ? maxN : v, dis = n < 1 || n * ips > owned; return `<button type="button" class="mlQb${P.qty === v ? ' on' : ''}" data-ml="q" data-v="${v}"${dis ? ' disabled' : ''}>${v === 'max' ? 'Max ' + maxN : v}</button>`; }).join('');
     const go = !TetherShelf.enabled() ? 'Resting for now' : full ? 'Queue full' : short ? `Need ${num(short)} more ingots` : 'Start rolling';
     r.innerHTML = `<i class="mlCap tl"></i><i class="mlCap tr"></i><i class="mlCap bl"></i><i class="mlCap br"></i><div class="mlScroll">`
-      + `<div class="mlHead"><div class="mlPort"></div><div class="mlTit"><h2>Tether Mill</h2><small>Brannick · Hammer Keeper</small></div><button type="button" class="mlX" data-ml="x" aria-label="Close"></button></div>`
+      + `<div class="mlHead"><div class="mlPort"></div><div class="mlTit"><h2>Tether Mill</h2><small>Brannick · Hammer Keeper</small></div><button type="button" class="navBtn navClose mlX" data-ml="x" aria-label="Close"></button></div>`
       + `<div class="mlCard mlLv"><div class="mlMed"><small>LV</small><b>${L}</b></div><div class="mlLvB"><div class="mlRow"><h3>Tethercraft</h3><span class="mlPct">${pct}% to Lv ${L + 1}</span></div>`
       + `<div class="mlBar"><i style="width:${Math.max(3, pct)}%"></i></div><div class="mlRow"><span class="mlXp">${fx(into)} / ${fx(need)} XP</span><span class="mlSpd">Mill speed&nbsp; +${Math.round((bonus(k, L) - 1) * 100)}%</span></div></div></div>`
       + `<div class="mlCard mlMake"><div class="mlLab">GRADE</div><div class="mlGrid">${tiles}</div><hr>`
@@ -152,7 +152,7 @@ const MillUI = (() => {
         else q += `<div class="mlGW">${ico(outId(j.tab, j.grade), 'mlJI sm')}<b>${nm}${cl ? ' Wren\'s Tether' : ''}&nbsp; · &nbsp;${j.n} ${cl ? '' : j.n === 1 ? 'spool' : 'spools'}${cl ? '' : '&nbsp; · '}&nbsp;waiting</b><small>${dur(j.n * unitLen(j.tab, j.grade, L))}</small></div>`; }); }
     const ids = Object.keys(m.rack).filter((id) => m.rack[id] > 0);
     const rk = ids.length ? ids.map((id) => { const k = id.split(/[:_]/).pop(); return id.startsWith('tether:') ? `${Math.round(m.rack[id] / SPOOL_M)} spools&nbsp; · &nbsp;${num(m.rack[id])} m ${esc(NM(k))}` : `${m.rack[id]} ${esc(NM(k))} Wren's Tether${m.rack[id] === 1 ? '' : 's'}`; }).map((t) => `<b class="mlGR">${t}</b>`).join('') : '<b class="mlGR dim">Nothing ready yet</b>';
-    G.el.innerHTML = `<i class="mlCap tl"></i><i class="mlCap tr"></i><i class="mlCap bl"></i><i class="mlCap br"></i><div class="mlScroll"><div class="mlHead mlGH"><div class="mlTit"><h2>Tether Mill</h2><small>Rolling while you're away · up to 72 h</small></div><button type="button" class="mlX" data-ml="x" aria-label="Close"></button></div>`
+    G.el.innerHTML = `<i class="mlCap tl"></i><i class="mlCap tr"></i><i class="mlCap bl"></i><i class="mlCap br"></i><div class="mlScroll"><div class="mlHead mlGH"><div class="mlTit"><h2>Tether Mill</h2><small>Rolling while you're away · up to 72 h</small></div><button type="button" class="navBtn navClose mlX" data-ml="x" aria-label="Close"></button></div>`
       + `<div class="mlCard">${q}</div><div class="mlCard"><div class="mlLab">READY ON THE RACK</div>${rk}${ids.length && ids.some((id) => id.startsWith('tether:')) ? '<small class="mlGS">Collected as coil metres, not separate items.</small>' : ''}<div class="mlGC">Collect from Brannick at the Tether Mill</div></div>`
       + `<p class="mlGF">Finished spools stay safe on the rack.<br>New jobs: talk to Brannick at the mill.</p></div>`; void n; }
 
@@ -182,7 +182,7 @@ const MillUI = (() => {
 .mlP .mlHead{display:flex;align-items:center;gap:12px;margin:-3px 0 6px;position:relative}
 .mlP .mlPort{flex:none;width:60px;height:60px;border-radius:50%;background:#f4e8c8 center/112% no-repeat;box-shadow:0 0 0 5px #c48a3a,0 0 0 6.5px #2b1a10,inset 0 0 0 1.5px #2b1a10,0 3px 6px rgba(0,0,0,.4);margin:6px}
 .mlP .mlTit{flex:1;min-width:0}.mlP .mlTit h2{margin:0;font:400 22px/1.05 ${BREE};color:#2b1a10;text-shadow:0 1px 0 rgba(255,228,180,.35)}.mlP .mlTit small{font:700 10.5px ${SANS};color:#3a2414}
-.mlP .mlX{position:absolute;right:-4px;top:-4px;width:40px;height:40px;border:0;padding:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat;cursor:pointer}.mlP .mlX:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
+.mlP .mlX{position:absolute;right:-4px;top:-4px}
 .mlP .mlCard{position:relative;border-radius:8px;background:${PARCH};box-shadow:0 0 0 1.5px #8c6428;padding:8px 10px;margin-bottom:6px}
 .mlP .mlCard:before{content:"";position:absolute;left:8px;right:8px;top:4px;height:1px;background:repeating-linear-gradient(90deg,#b08a50 0 4px,transparent 4px 8px);opacity:.8;pointer-events:none}
 .mlP .mlRow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}

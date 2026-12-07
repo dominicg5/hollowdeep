@@ -113,16 +113,16 @@ const TetherSlots = (() => {
       return `<button type="button" class="trow" data-tt="pick" data-id="${esc(id)}"><span class="ic">${picOf(id, n)}</span><span class="nm"><b>${esc(nm(id))}</b><small>${esc(subOf(id))}</small></span><span class="tot">×${fmt(n)}<small>${T.inVault}</small></span></button>`; }).join('')
       || `<div class="tnone">${T.pickNone}</div>`}</div><div class="tfoot">${fill(ids.length === 1 ? T.pickFoot1 : T.pickFoot, { chip: chipName(V.chip), k: ids.length })}</div>`; }
   const VIEWS = {
-    pick: () => `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog" aria-label="${esc(fill(T.pickT, { n: V.i + 1 }))}"><div class="tsh-h">${mini('open')}<div><h3>${fill(T.pickT, { n: V.i + 1 })}</h3><small>${T.pickS}</small></div><button type="button" class="kX" data-tt="close" aria-label="Close">✕</button></div>`
+    pick: () => `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog" aria-label="${esc(fill(T.pickT, { n: V.i + 1 }))}"><div class="tsh-h">${mini('open')}<div><h3>${fill(T.pickT, { n: V.i + 1 })}</h3><small>${T.pickS}</small></div><button type="button" class="navBtn navClose kX" data-tt="close" aria-label="Close"></button></div>`
       + `<label class="tsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15L21 21"/></svg><input type="search" data-tt-q placeholder="${T.search}" autocomplete="off" enterkeyhint="search"></label>`
       + `<div class="tchips">${C.CHIPS.map(([k, l]) => `<button type="button" class="tchip${V.chip === k ? ' on' : ''}" data-tt="chip" data-v="${k}" aria-pressed="${V.chip === k}">${l}</button>`).join('')}</div><div class="tbody">${listHTML()}</div></div>`,
     conf: () => { const id = V.id, n = count(id), est = estimate(id, n);
       return `<div class="tdim" data-tt="back"></div><div class="tcard kKit" role="dialog"><h3>${esc(fill(T.confT, { item: nm(id), n: V.i + 1 }))}</h3>`
         + `<div class="pair"><div class="src">${picOf(id, n)}<em>×${fmt(n)}</em></div><span class="arr">→</span>${slotHTML(V.i, { look: lookOf(n), id, n })}</div>`
         + `<p>${fill(T.confP, { n: V.i + 1 })}</p><div class="facts"><div><b>×${fmt(n)}</b>${T.inVault}</div>${est ? `<div><b>${est}</b>${T.estS}</div>` : ''}</div>`
-        + `<div class="tbtns"><button type="button" class="kBtn kCream" data-tt="back">${T.back}</button><button type="button" class="kBtn" data-tt="ok">${T.tether}</button></div></div>`; },
+        + `<div class="tbtns"><button type="button" class="navBtn navBack" data-tt="back" aria-label="${T.back}"></button><button type="button" class="kBtn" data-tt="ok">${T.tether}</button></div></div>`; },
     menu: () => { const id = idOf(V.i), n = count(id), est = estimate(id, n);
-      return `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog"><div class="tsh-h">${mini(stateOf(V.i))}<div><h3>${esc(fill(T.menuT, { n: V.i + 1, item: nm(id) }))}</h3><small>${fill(T.menuS, { c: fmt(n) })}</small></div><button type="button" class="kX" data-tt="close" aria-label="Close">✕</button></div>`
+      return `<div class="tdim" data-tt="close"></div><div class="tsheet kKit" role="dialog"><div class="tsh-h">${mini(stateOf(V.i))}<div><h3>${esc(fill(T.menuT, { n: V.i + 1, item: nm(id) }))}</h3><small>${fill(T.menuS, { c: fmt(n) })}</small></div><button type="button" class="navBtn navClose kX" data-tt="close" aria-label="Close"></button></div>`
         + `<div class="facts">${est ? `<div><b>${est}</b>${T.estS2}</div>` : ''}<div><b>${esc(fill(T.lowB, { n: C.LOW_BELOW }))}</b>${T.lowS}</div></div>`
         + `<div class="tbtns"><button type="button" class="kBtn" data-tt="change">${T.change}</button><button type="button" class="kBtn kRed" data-tt="untether">${T.untether}</button></div><div class="tfoot">${T.untetherNote}</div></div>`; },
     lock: () => { const lv = C.UNLOCK[V.i], have = level();
@@ -179,7 +179,7 @@ const TetherSlots = (() => {
 #ttLayer .tsh-h .mini{position:relative;flex:0 0 46px;height:46px}#ttLayer .tsh-h .mini .cxs.tt{position:absolute;left:7px;top:7px;width:32px;height:32px}
 #ttLayer .tsh-h h3{margin:0;font:700 18px Georgia,serif;color:var(--kInk)}
 #ttLayer .tsh-h small{display:block;font:italic 12.5px Georgia,serif;color:#5a3c20}
-#ttLayer .tsh-h .kX{margin-left:auto;width:38px;height:38px;min-width:38px;min-height:38px;line-height:38px;font-size:16px;border:0;display:grid;place-items:center}
+#ttLayer .tsh-h .kX{margin-left:auto}
 #ttLayer .tsearch{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:#fbf3df;box-shadow:inset 0 2px 4px rgba(60,30,10,.25),0 0 0 1.5px #a76d33;color:#8a7250;font:15px Georgia,serif}
 #ttLayer .tsearch svg{flex:none;width:18px;height:18px;stroke:#6e4a1c;fill:none;stroke-width:2.4;stroke-linecap:round}
 #ttLayer .tsearch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--kInk);font:16px Georgia,serif;padding:0;-webkit-appearance:none;appearance:none}#ttLayer .tsearch input::placeholder{color:#8a7250}

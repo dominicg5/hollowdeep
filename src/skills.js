@@ -413,7 +413,7 @@ const Skills = (() => {
       + `<div class="skProg"><div class="skBar skBar-empty"></div></div><div class="skTotal"><b>—</b></div></article>`;
   }
   function sheetHTML() {
-    return `<div class="skHead"><h2>Skills</h2><button type="button" class="kX skClose" data-sk="close" aria-label="Close">✕</button></div>`
+    return `<div class="skHead"><h2>Skills</h2><button type="button" class="navBtn navClose kX skClose" data-sk="close" aria-label="Close"></button></div>`
       + `<div class="skCols"><span>LEVEL</span><span>PROGRESS TO NEXT LEVEL</span><span>TOTAL XP</span><span>NEXT UNLOCK</span></div>`
       + `<div class="skList">${BOOK_KEYS.map((k) => rowHTML(skillState(k))).join('')}</div>`; // (no corner caps, no skill-list pill, no footer pill: Dominic)
   }
@@ -456,10 +456,10 @@ const Skills = (() => {
       : skill === 'fishing' || skill === 'cooking' ? [] // (Dominic: no explanatory text unless he asks)
       : ['Levels keep going past 125 — there is no cap.', 'Further prestige rewards are proposals; there are no extra drill slots.'];
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
-    return `<div class="skDetHead"><button type="button" class="kX skBack back" data-sk="back" aria-label="Back"></button>`
+    return `<div class="skDetHead"><button type="button" class="navBtn navBack kX skBack back" data-sk="back" aria-label="Back"></button>`
       + `<h2>${esc(st.name)} unlocks</h2>`
       + `<div class="skTabs">${BOOK_KEYS.map((k) => `<button type="button" data-sk-tab="${k}"${skill === k ? ' class="on"' : ''}>${esc(NAMES[k])}</button>`).join('')}</div>`
-      + `<button type="button" class="kX skClose" data-sk="close" aria-label="Close">✕</button></div>`
+      + `<button type="button" class="navBtn navClose kX skClose" data-sk="close" aria-label="Close"></button></div>`
       + `<div class="skSum"><div class="skIco" aria-hidden="true"><img src="${itemSrc(st.icon)}" alt=""></div>`
       + `<div class="skSumId"><div class="skName">${esc(st.name)}</div><div class="skSumMeta"><span>Total ${fmtXp(st.total)} XP</span><span>${st.max ? `Lv ${st.level} · MAX` : `${fmtXp(st.into)} / ${fmtXp(st.need)} XP · ${st.pct}%`}</span></div>`
       + `<div class="skBar skBar-${st.skill}"><i style="width:${Math.max(0, Math.min(100, st.pct))}%"></i></div></div>`

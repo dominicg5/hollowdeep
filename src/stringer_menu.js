@@ -15,15 +15,14 @@ const STRINGER_CSS = (() => { const M = STRINGER_MENU, P = M.PANEL, R = M.ROW, M
 #strMenu .pn::before{content:'';position:absolute;inset:0;background:#844e24}
 #strMenu .pn::after{content:'';position:absolute;inset:0;border:24px solid transparent;border-image:url(assets/ui/kit_leather.webp) 62 fill / 24px stretch;pointer-events:none}
 #strMenu .sc{position:absolute;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:${P.pad}px ${P.pad}px ${P.under + 24}px;box-sizing:border-box}
-#strMenu button{font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;touch-action:manipulation}
+#strMenu button{font:inherit;color:inherit;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;touch-action:manipulation}#strMenu button:not(.navBtn):not(.x){background:none}
 #strMenu .card{position:relative;border-radius:8px;background:linear-gradient(#fcf4e2,#f4e8ce);box-shadow:0 1.5px 3px rgba(0,0,0,.31),0 0 0 .5px #b49664,inset 0 1px 0 rgba(255,255,255,.31)}
 #strMenu .hd{position:relative;height:${M.HEAD_H}px;border-radius:9px;background:linear-gradient(#faf0da,#ecdcbe)}
 #strMenu .hd h2{position:absolute;left:12px;top:5px;margin:0;font:700 18px/24px ${SER};color:#33200f;white-space:nowrap}
 #strMenu .hd .sub{position:absolute;left:12px;top:25px;font:400 11.5px/16px ${SAN};color:#5a3c20;white-space:nowrap}
-#strMenu .hd.bk h2,#strMenu .hd.bk .sub{left:44px}
-#strMenu .hd .x{min-width:0;min-height:0;position:absolute;top:15px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 46%,#f7ead0 0 37%,#6e4a1c 40%,#f0cd82 48%,#c99a46 70%,#8a5c22 90%,#5e3c14 100%);box-shadow:0 3px 0 #2a1808,0 5px 6px rgba(0,0,0,.4);color:#3a2412;font:700 20px/24px ${SER};text-align:center}
-#strMenu .hd .x.cl{right:10px;top:11px}#strMenu .hd .x.bk{left:10px}
-#strMenu .hd .x.cl::before,#strMenu .hd .x.cl::after{content:'';position:absolute;left:50%;top:50%;width:11px;height:1.6px;margin:-.8px 0 0 -5.5px;border-radius:1px;background:#3a2412;transform:rotate(45deg)}#strMenu .hd .x.cl::after{transform:rotate(-45deg)}
+#strMenu .hd.bk h2,#strMenu .hd.bk .sub{left:52px}
+#strMenu .hd .x{position:absolute;top:2px}
+#strMenu .hd .x.cl{right:2px}#strMenu .hd .x.bk{left:2px}
 #strMenu .pl{display:block;width:max-content;height:${M.PLAQUE.h}px;margin-top:${M.PLAQUE.gap}px;padding:0 ${M.PLAQUE.padX}px;border-radius:${M.PLAQUE.h / 2}px;background:linear-gradient(#fbf1d8,#ecd9ae);box-shadow:0 1px 2px rgba(0,0,0,.3),0 0 0 .75px #966e3c;font:700 12px/${M.PLAQUE.h}px ${SER};color:#33200f;white-space:nowrap}
 #strMenu .rw{position:relative;display:block;width:100%;height:${R.h}px;margin-top:${R.gap}px;border-radius:8px;background:linear-gradient(#faf2de,#f0e2c8);box-shadow:0 1.5px 3px rgba(0,0,0,.31),0 0 0 .5px #beA06e,inset 0 1px 0 rgba(255,255,255,.31)}
 #strMenu .pl+.rw{margin-top:7px}
@@ -88,7 +87,7 @@ const StringerMenu = (() => {
   // ---- parts
   const med = (n, cls) => `<b class="md${n >= 10 ? ' n2' : ''}${cls ? ' ' + cls : ''}">${n}</b>`;
   const tiles = (sp, cn) => gradeIds().map((g, i) => `<span class="tg${cn[i] ? '' : ' z'}" style="left:${R.tileX + i * R.tileW}px">${tileImg(sp, g)}${med(cn[i])}</span>`).join('');
-  const header = (title, sub, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button class="x bk" data-st="back" aria-label="${X.back}">‹</button>` : `<button class="x cl" data-st="close" aria-label="${X.close}"></button>`}<h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>`;
+  const header = (title, sub, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button type="button" class="navBtn navBack x bk" data-st="back" aria-label="${X.back}"></button>` : `<button type="button" class="navBtn navClose x cl" data-st="close" aria-label="${X.close}"></button>`}<h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div></div>`;
   function listHTML() { const G = groups(), n = G.reduce((a, g) => a + g.n, 0);
     const rows = G.map((g) => { const cn = counts(g.sp), nm = g.name;
       return `<button class="rw" data-st="sp" data-sp="${g.sp}">${art(`fish_${g.sp}`, 'ic')}<span class="nr"><b class="nm">${esc(nm)}</b><i class="rc r-${rarityOf(g.sp)}">${esc(rarName(g.sp))}</i></span><span class="st">${esc(siteName(g.sp))}</span><span class="ct">${fmt(X.fish, { n: g.n })}</span>${tiles(g.sp, cn)}</button>`; }).join('');

@@ -29,7 +29,7 @@ const FishStringer = (() => {
   }
   function html() {
     const G = F().groups(), n = F().count();
-    return `<div class="ffSheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎣 ${T.title}</h2><button class="btn ghost sm" data-ffx="close" style="padding:4px 10px">Close</button></div>`
+    return `<div class="ffSheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🎣 ${T.title}</h2>${navBtn('close', 'data-ffx="close"')}</div>`
       + `<div style="font:12px system-ui;opacity:.7;margin-top:2px">${n} fish hanging</div>` + feedHtml()
       + (G.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:700 13px system-ui;opacity:.75">By species · tap for each fish</b><button class="btn sm deep" data-ffx="all" style="padding:5px 10px">${T.processAll}</button></div>${G.map(groupHtml).join('')}` : '') + '</div>';
   }

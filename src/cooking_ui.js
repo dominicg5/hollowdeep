@@ -23,11 +23,11 @@ const CookingPanel = (() => {
 #${ID} .ckSheet.em{height:348px}
 #${ID} .lea{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426);padding:10px 10px 8px}
 #${ID} .lea::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
-#${ID} .lh{position:relative;display:flex;align-items:center;height:36px;padding:0 2px 0 4px}
+#${ID} .lh{position:relative;display:flex;align-items:center;height:44px;padding:0 2px 0 4px}
 #${ID} .lh h2{margin:0 0 0 7px;font:23px/1 "Bree Serif",Georgia,serif;color:#2b1a10}
 #${ID} .lh .g{width:30px;height:30px}
-#${ID} .lh .lv{margin-left:auto;margin-right:38px;font:700 12px Georgia,serif;color:#3a2210;background:rgba(244,232,200,.55);border:1px solid #7a5a2e;border-radius:8px;padding:2px 7px;white-space:nowrap}
-#${ID} .lh .x{position:absolute;right:-2px;top:-1px;width:36px;height:36px;padding:0;border:0;background:center/contain no-repeat}
+#${ID} .lh .lv{margin-left:auto;margin-right:44px;font:700 12px Georgia,serif;color:#3a2210;background:rgba(244,232,200,.55);border:1px solid #7a5a2e;border-radius:8px;padding:2px 7px;white-space:nowrap}
+#${ID} .lh .x{position:absolute;right:-2px;top:0}
 #${ID} .lsub{margin:2px 6px 6px;font:700 12px Georgia,serif;color:#3a2210}
 #${ID} .ckGrid{display:block;padding:4px 6px 2px;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
 #${ID} .ckRows{max-height:var(--ckrows);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}#${ID} .ckRows::-webkit-scrollbar{display:none}
@@ -98,12 +98,12 @@ const CookingPanel = (() => {
       + `<div class="ckTx"><div class="ckN">${esc(h.food)}</div><div class="ckK">${esc(fill(T.FROM, { rarity: rar(h.rarity), fish: h.name }))}</div><div class="ckOd"><span class="ckChip">${esc(fill(T.EACH, { s: fmtS(v.secs) }))}</span><span class="ckChip">${esc(fill(T.XP, { n: h.xp.toLocaleString('en-US') }))}</span></div></div>`
       + `<div class="ckLeft"><b>${h.n}</b><span>${esc(T.LEFT)}</span></div></div>` : '';
     const sub = ready ? fill(T.SUB, { fire: fn }) : fill(T.SUB_EMPTY, { fire: fn });
-    return `<div class="ckDim" data-ck="close"></div><div class="ckSheet ${ready ? 'rd' : 'em'}"><div class="lea"><div class="lh"><img class="g" src="${U.SKILL}" alt=""><h2>${esc(T.TITLE)}</h2><span class="lv">${esc(fill(T.LV, { n: v.level }))}</span><button type="button" class="x" data-ck="close" aria-label="${esc(T.CLOSE)}" style="background-image:url(${U.CLOSE})"></button></div>`
+    return `<div class="ckDim" data-ck="close"></div><div class="ckSheet ${ready ? 'rd' : 'em'}"><div class="lea"><div class="lh"><img class="g" src="${U.SKILL}" alt=""><h2>${esc(T.TITLE)}</h2><span class="lv">${esc(fill(T.LV, { n: v.level }))}</span><button type="button" class="navBtn navClose x" data-ck="close" aria-label="${esc(T.CLOSE)}"></button></div>`
       + `<div class="lsub">${esc(sub)}</div>`
       + (ready ? `<div class="ckGrid"><div class="ckRows" style="--ckrows:${rows * 44}px">${list}</div>${n > rows ? `<div class="ckMore" data-ck="more">${esc(T.MORE)}</div>` : ''}</div>${det}${qchips(U, v.queue)}`
         + `<div class="ckProw"><div class="now">${esc(fill(T.READY, { n: v.queue.length }))}</div><div class="cyc">${esc(T.CYCLE)}</div></div><div class="ckPbar"><i style="width:0%"></i></div>`
         : `<div class="ckEmpty"><div class="eb">${esc(T.EMPTY)}</div><div class="es">${esc(T.EMPTY_SUB)}</div></div>`)
-      + `<div class="ckWarn">${esc(T.WARN)}</div><div class="ckBtns"><button type="button" class="imB brown" data-ck="close">${esc(T.CLOSE)}</button><button type="button" class="imB teal" data-ck="cook"${v.canStart ? '' : ' disabled'}>${esc(T.COOK)}</button></div></div></div>`; }
+      + `<div class="ckWarn">${esc(T.WARN)}</div><div class="ckBtns"><button type="button" class="imB teal" data-ck="cook"${v.canStart ? '' : ' disabled'}>${esc(T.COOK)}</button></div></div></div>`; }
   function bar(v) { const T = v.text, U = v.ui, h = v.head; if (!h) return '';
     return `<div class="ckBar"><div class="ckHd"><img src="${U.SKILL}" alt="">${esc(T.TITLE)} &middot; ${esc((v.fire && v.fire.name) || '')}<span class="l">${esc(fill(T.LV, { n: v.level }))}</span></div>`
       + `<div class="ckBmid"><div class="ckBig"><div class="ckOrd">${h.ord}</div>${fish(U, h.sp)}</div><div class="ckArr">&#10140;</div>${food(U, h.tier, h.rarity)}<div class="ckTx"><div class="ckN">${esc(h.food)}</div><div class="ckK">${esc(rar(h.rarity))} &middot; ${esc(fill(T.XP_EACH, { n: h.xp.toLocaleString('en-US') }))}</div></div><div class="ckLeft"><b id="ckLeft">${h.n}</b><span>${esc(T.LEFT)}</span></div></div>`
