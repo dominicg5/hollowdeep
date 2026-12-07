@@ -17,10 +17,8 @@ function costHtml(cost) { return Object.keys(cost).map((k) => `<span class="cost
 function pbar(start, end, cls) { const p = clamp((S.gameTime - start) / Math.max(1, end - start), 0, 1) * 100; return `<div class="bar ${cls || ''}"><i data-pstart="${start}" data-pend="${end}" style="width:${p}%"></i></div>`; }
 function countdown(end) { return `<span data-end="${end}">${realLeft(end)}</span>`; }
 
-// top bar: just the speed pill (the resource counters are gone - the Vault is where stock is seen)
-function renderResbar() {
-  const p = $('#speedPill'); p.className = 'pill' + (S.testMode ? ' test' : ''); p.textContent = S.testMode ? `⏩ TEST ×${speed()}` : 'Real time';
-}
+// top bar: title + settings (the ×60 speed pill is gone; the Vault is where stock is seen)
+function renderResbar() {}
 
 /* ---------- Capital ---------- */
 function capitalScene() {
@@ -338,8 +336,6 @@ function openModal(html, kind) { ui.modalAt = performance.now(); ui.modal = kind
 function closeModal() { ui.modal = null; $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; rerender(true); if (S.pendingReveal && CONFIG.raidsEnabled) { const r = S.pendingReveal; setTimeout(() => showReveal(r), 250); } }
 function settingsModal() {
   openModal(`<h2>⚙️ Settings</h2>
-    <div class="switch"><div><b>Test mode</b><div class="dim">Speeds every timer: 1 game hour = ${fmtDur(HOUR / CONFIG.testMode.speed)} real. Training thresholds scale ×${CONFIG.tap.testScale}.</div></div>
-      <button class="btn sm ${S.testMode ? 'alt' : 'ghost'}" data-act="toggletest">${S.testMode ? 'ON' : 'OFF'}</button></div>
     <div class="switch"><div><b>Skip ahead</b><div class="dim">Simulate game time instantly (idle stock goes to the Vault).</div></div>
       <div class="wrapgap"><button class="btn ghost sm" data-act="skip" data-id="1">+1h</button><button class="btn ghost sm" data-act="skip" data-id="8">+8h</button><button class="btn ghost sm" data-act="skip" data-id="24">+1d</button></div></div>
     <div class="switch"><div><b>Game clock</b><div class="dim">Day ${dayIndex() + 1}, ${fmtDur(S.gameTime % DAY)} in. Save is stored in this browser.</div></div></div>
@@ -423,7 +419,6 @@ function onAct(act, ds) {
     case 'settings': return settingsModal();
     case 'close': return closeModal();
     case 'quality': return QUALITY.set(ds.id);
-    case 'toggletest': S.testMode = !S.testMode; save(); settingsModal(); return rerender(true);
     case 'skip': { const sum = simulateAway(+ds.id * HOUR); closeModalQuiet(); awayReturn(sum); save(); return rerender(true); }
     case 'reset': if (confirm('Reset all Colossus Idle progress?')) resetSave(); return;
     case 'chardev': closeModalQuiet(); return setTab('char');

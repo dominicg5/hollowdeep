@@ -124,9 +124,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } console.
   if (await page2.isVisible('#rscene')) await page2.click('#modal [data-act=close]');
   page2.on('dialog', (d) => d.accept());
   await page2.click('[data-act=settings]');
-  await page2.click('[data-act=toggletest]');
-  assert(await page2.evaluate(() => HD.S.testMode === false), 'test mode toggles off');
-  await page2.click('[data-act=toggletest]');
+  assert(await page2.evaluate(() => HD.S.testMode === false && !document.querySelector('[data-act=toggletest]')), 'no test mode switch; the clock is real time');
   await page2.click('[data-act=reset]');
   await page2.waitForTimeout(300);
   assert(await page2.evaluate(() => HD.S.gameTime < 3600e3 && HD.S.hero.level === 1), 'reset works');

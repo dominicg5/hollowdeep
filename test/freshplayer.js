@@ -22,11 +22,11 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     await p.waitForFunction(() => ui.modal === 'welcome', null, { timeout: 150000 });
     const A = await p.evaluate(() => { const t = document.querySelector('#modalBody').textContent, bag = S.backpack || {};
       const btn = document.querySelector('.cityBtns'), vis = btn && btn.offsetParent !== null, devVis = (() => { const d = document.querySelector('[data-city=vdev]'); return !!(d && d.offsetParent !== null); })();
-      return { t, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, bit: bag['bit:bronze'] || 0, coal: Math.round(S.res.coal), tm: S.testMode, pill: document.querySelector('#speedPill').textContent, goal: S.goal, tetherM: S.drills && S.drills.tetherM, owner: IdleSlots.owner(), vis, devVis, cls: document.documentElement.className }; });
+      return { t, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, bit: bag['bit:bronze'] || 0, coal: Math.round(S.res.coal), tm: S.testMode, pill: !!document.querySelector('#speedPill'), goal: S.goal, tetherM: S.drills && S.drills.tetherM, owner: IdleSlots.owner(), vis, devVis, cls: document.documentElement.className }; });
     console.log(JSON.stringify({ coins: A.coins, tether: A.tether, bit: A.bit, coal: A.coal, tm: A.tm, pill: A.pill, goal: A.goal, owner: A.owner, vis: A.vis }));
     ok(/Colossus/.test(A.t) && /Ledge/.test(A.t) && /Mining/.test(A.t) && /Smithing/.test(A.t) && /Combat/.test(A.t) && /Beast/.test(A.t) && /Idle Menu/.test(A.t) && /Hollow/.test(A.t), 'the Welcome describes Colossus, Ledge, Mining, Smithing, Combat, Beasts, the Idle Menu and the Hollow');
     ok(!/Capital|Outpost|Raid|Training|TEST MODE/.test(A.t), 'the Welcome no longer mentions Capital, Outposts, Raids, Training or test mode');
-    ok(A.tm === false && A.pill === 'Real time', 'a new save runs in real time (test mode off)');
+    ok(A.tm === false && !A.pill, 'a new save runs in real time (no speed pill, test mode off)');
     ok(A.coins === 250 && A.tether === 0 && A.bit === 1 && A.coal === 200 && !A.tetherM, `new-save kit is modest: ${A.coins} coins, ${A.bit} bit, ${A.coal} coal, ${A.tether} m tether coil`);
     ok(A.goal && A.goal.id === 'mine' && !A.goal.done, 'a new save has the first goal');
     ok(!A.owner && !A.vis && !A.devVis && !/hdOwner/.test(A.cls), 'a player does not see the Dev view buttons');
@@ -63,7 +63,7 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     await pOld.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(pOld);
     const E = await pOld.evaluate(() => { const bag = S.backpack || {}; return { modal: ui.modal, tm: S.testMode, goal: S.goal, coins: Gold.getGold(), tether: bag['tether:bronze'] || 0, coal: Math.round(S.res.coal || 0), card: !!(document.getElementById('firstGoal') && document.getElementById('firstGoal').classList.contains('on')), shelved: (S.shelved && S.shelved.tetherMeters && (S.shelved.tetherMeters.byGrade && S.shelved.tetherMeters.byGrade.bronze || S.shelved.tetherMeters.total)) || 0 }; });
     console.log(JSON.stringify(E));
-    ok(E.modal !== 'welcome' && E.tm === true && !E.goal && !E.card, 'an existing save keeps test mode, shows no Welcome and no first-goal card');
+    ok(E.modal !== 'welcome' && E.tm === false && !E.goal && !E.card, 'an existing save drops test mode, shows no Welcome and no first-goal card');
     ok(E.coins >= 2555 && E.tether === 0 && E.coal === 5000 && E.shelved >= 1500, `an existing save keeps its kit; coils are on the shelf (${E.coins} coins, ${E.tether} m in bag, ${E.shelved} m shelved, ${E.coal} coal)`);
     await pOld.context().close();
 
@@ -112,11 +112,11 @@ const CTX = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: t
     ok(H2 === 'Tether here', 'with no task the centre panel keeps "Tether here" (' + H2 + ')');
     ok(!p.errs.length, 'no page errors' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));
 
-    // ---- G. the owner's device keeps test mode and the Dev view buttons
+    // ---- G. the owner's device still sees the Dev view buttons; the clock is real time
     const o = await mk(() => { try { localStorage.setItem('hollowdeep.owner', '8128a02c03b72acbd31833a7358d2b370267b4e6547ad4d4edd106a48bf00155'); } catch (e) {} });
     await o.goto(URL, { timeout: 180000, waitUntil: 'load' }); await ready(o);
-    const O = await o.evaluate(() => ({ tm: S.testMode, vis: !!(document.querySelector('[data-city=vdev]') || {}).offsetParent, owner: IdleSlots.owner(), pill: document.querySelector('#speedPill').textContent }));
-    ok(O.owner && O.tm === true && O.vis && /TEST/.test(O.pill), 'the owner device keeps test mode on and sees the Dev view buttons');
+    const O = await o.evaluate(() => ({ tm: S.testMode, vis: !!(document.querySelector('[data-city=vdev]') || {}).offsetParent, owner: IdleSlots.owner(), pill: !!document.querySelector('#speedPill') }));
+    ok(O.owner && O.tm === false && O.vis && !O.pill, 'the owner device runs in real time (no speed pill) and still sees the Dev view buttons');
     ok(!o.errs.length, 'no page errors on the owner device');
   } finally { await b.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
