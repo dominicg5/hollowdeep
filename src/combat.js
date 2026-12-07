@@ -96,12 +96,14 @@ const Combat = (() => {
 
   // ---- player stats: level + both swords + the tree. swords = { L: { g, t }, R: { g, t } } (defaults to her saved swords); a missing hand counts nothing ----
   function equippedSwords(s) { s = sv(s); const o = {}; for (const k of ['L', 'R']) { const g = s && s['sword' + k]; const dt = s && s['swordT' + k]; /* (t629u: Try gear, the dev tool, saves the tier it equipped) */ o[k] = g && SWORD_PAIR[g] ? { g, t: g === 'stick' ? 0 : clampT(dt != null ? dt : s.tswords && s.tswords[g]) } : null; } return o; }
-  function playerStats(s, swords, opt) { s = sv(s); const L = (opt && opt.level) || level(s), W = swords || equippedSwords(s), E = applyNodes(s), sw = { str: 0, acc: 0, hp: 0 };
+  function playerStats(s, swords, opt) { return alcStats(playerStats0(s, swords, opt)); }
+  function playerStats0(s, swords, opt) { s = sv(s); const L = (opt && opt.level) || level(s), W = swords || equippedSwords(s), E = applyNodes(s), sw = { str: 0, acc: 0, hp: 0 };
     for (const k of ['L', 'R']) { const h = W[k]; if (!h) continue; const q = swordStats(h.g, h.t); sw.str += q.str; sw.acc += q.acc; sw.hp += q.hp; }
     const str = BASE_STR + Math.floor(L / 3) + sw.str + E.str, hp = BASE_HP + L + sw.hp + E.hp, def = defFromLevel(L) + E.def;
     return { level: L, str: Math.round(str), hp: Math.round(hp), acc: Math.round(sw.acc), def: Math.round(def), parry: Math.min(1, E.parry), atkSpeed: 1 + E.atkSpeed, regen: E.quickMend ? REGEN_MEND : REGEN, regenInCombat: 0,
       lifesteal: E.lifesteal, bossDmg: E.bossDmg, heavyBlow: E.heavyBlow, secondWind: E.secondWind, victoryBreath: E.victoryBreath, ward: E.ward, coinMult: 1 + E.coinMult, beastMult: 1 + E.beastMult, bossBeastMult: 1 + E.bossBeastMult,
       swords: { L: W.L ? Object.assign({ g: W.L.g, t: W.L.t }, swordStats(W.L.g, W.L.t)) : null, R: W.R ? Object.assign({ g: W.R.g, t: W.R.t }, swordStats(W.R.g, W.R.t)) : null, pair: sw } }; }
+  const alcStats = (P) => (typeof Alchemy !== 'undefined' && Alchemy.stats ? Alchemy.stats(P) : P); // (Alchemy) potions, the Super she stands in, sword coatings (src/alchemy.js)
 
   // ---- hit + damage ----
   const defFromLevel = (L) => Math.floor(Math.max(1, Math.min(LV_MAX, L | 0)) / DEF_PER_LV); // (Lv 1: 0 · Lv 300: 100)
@@ -109,14 +111,14 @@ const Combat = (() => {
   // one swing: a hit deals full Strength, otherwise a random whole value 0..Strength. opt: { def, swing (1-based count this fight), boss, rng }
   function rollDamage(stats, opt = {}) { const rng = opt.rng || Math.random, p = hitChance(stats.acc, opt.def || 0), hit = rng() < p, str = Math.max(0, Math.round(stats.str || 0));
     let dmg = hit ? str : Math.floor(rng() * (str + 1)); let k = 1; if (stats.heavyBlow && opt.swing && opt.swing % 5 === 0) k *= 1.5; if (opt.boss && stats.bossDmg) k *= 1 + stats.bossDmg; dmg = Math.round(dmg * k);
-    return { hit, dmg, chance: p, heavy: k > 1 && !!stats.heavyBlow && opt.swing % 5 === 0 }; }
+    const r = { hit, dmg, chance: p, heavy: k > 1 && !!stats.heavyBlow && opt.swing % 5 === 0 }; return typeof Alchemy !== 'undefined' && Alchemy.swing ? Alchemy.swing(stats, r) : r; } // (Alchemy) a coated sword spends a charge on a hit
   // (GD-15) a creature's swing at her: c = { str, acc } (its data row), P = her playerStats. Parry first (blocks it fully), then the same hit / graze roll as hers
   function creatureAttack(c, P, opt = {}) { const rng = opt.rng || Math.random, par = Math.max(0, (P && P.parry) || 0); if (par > 0 && rng() < par) return { parried: true, hit: false, dmg: 0, chance: 0 };
     const p = hitChance(c.acc, (P && P.def) || 0), hit = rng() < p, str = Math.max(0, Math.round(+c.str || 0)); return { parried: false, hit, dmg: hit ? str : Math.floor(rng() * (str + 1)), chance: p }; }
   const swingTime = (base, stats) => base / ((stats && stats.atkSpeed) || 1); // seconds per swing at her attack speed
 
   // ---- one fight's healing / shield bookkeeping (in-fight healing capped at 15% of max HP per fight; Second wind is outside the cap) ----
-  function newFight(stats) { const max = stats.hp; return { max, hp: max, shield: stats.ward ? Math.round(max * 0.1) : 0, healed: 0, cap: Math.round(max * HEAL_CAP * 100) / 100, swWind: false, stats, swings: 0 }; }
+  function newFight(stats) { const max = stats.hp; return { max, hp: max, shield: (stats.ward ? Math.round(max * 0.1) : 0) + Math.round(stats.wardHp || 0), /* (Alchemy) Ward potions */ healed: 0, cap: Math.round(max * HEAL_CAP * 100) / 100, swWind: false, stats, swings: 0 }; }
   function fightHeal(F, amt, kind) { if (F.hp <= 0) return 0; let a = Math.max(0, +amt || 0); const free = kind === 'secondWind' || kind === 'food'; /* (Second wind and fish food (flat HP by tier, Art's food tiers) are outside the in-fight cap and do not use it up) */ if (!free) { a = Math.min(a, Math.max(0, F.cap - F.healed)); } a = Math.min(a, F.max - F.hp); if (!free) F.healed += a; F.hp += a; return a; }
   function fightDealt(F, dmg) { return F.stats.lifesteal ? fightHeal(F, dmg * F.stats.lifesteal, 'lifesteal') : 0; }
   function fightKill(F) { return F.stats.victoryBreath ? fightHeal(F, F.max * 0.05, 'victory') : 0; }

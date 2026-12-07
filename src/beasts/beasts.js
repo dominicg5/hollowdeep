@@ -81,6 +81,7 @@ const Beasts = (() => {
     const part = (i, k) => { const base = d.base[i] + d.growth[i] * (L - 1); let afterPack = base; if (pk && pk.T > 0) afterPack = (base + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); const afterStars = ps ? afterPack * (1 + ps) : afterPack; const fangPct = bt ? bt.statBonus(k, ctx) : 0, unrounded = afterStars * (1 + fangPct);
       return { base, pack: afterPack - base, stars: afterStars - afterPack, fang: unrounded - afterStars, total: Math.round(unrounded) }; };
     const hp = part(0, 'hp'), str = part(1, 'str'), def = part(2, 'def'), acc = part(3, 'acc'), out = { level: L, hp: hp.total, str: str.total, def: def.total, acc: acc.total, atkS: 3 };
+    if (b && !(opt && opt.raw) && typeof Alchemy !== 'undefined' && Alchemy.beastBoost) Alchemy.beastBoost(b, out); // (Alchemy) a tonic on this beast, Hunt Circle
     if (opt && opt.parts) out.parts = { hp, str, def, acc }; return out; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }

@@ -150,7 +150,7 @@ const WorldGolems = (() => {
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
   function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } threadKill(g); }
   // (Thread + Braid drops, src/threads/drops.js) every map kill: the Thread roll (4 % active / 1 % idle, bosses 5 % / 1.25 % + a Braid roll), at the creature's own level
-  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } }
+  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } if (typeof Alchemy !== 'undefined') try { Alchemy.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } } // (+ Alchemy creature drops, src/alchemy.js)
   // (t886u) the popbug's blast on the map: same death as a kill (coins, XP), plus blastDmg if she is within blastR m (centre to centre, as in the arena)
   function blastOff(g) { const C = g.C, F = C.fuse, q = rel(g), d = q ? q.cd : 1e9, inR = !!(F && d <= F.blastR); W.blasts = (W.blasts || 0) + 1; W.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR && F ? F.blastDmg : 0 };
     if (g.inst && typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(g.inst, F, U());
