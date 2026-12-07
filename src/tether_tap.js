@@ -37,7 +37,7 @@ const TetherTap = (() => {
     const rows = near
       ? O.map((o) => `<button class="tbGo kBlue" data-k="${o.key}" data-side="${lbl(o).toLowerCase()}"><span>✨</span><b>Teleport to ${lbl(o).toLowerCase()}</b><small>${esc(o.name)}${o.sub ? ' \u00b7 ' + esc(o.sub) : ''}</small></button>`).join('')
       : `<button class="tbGo kBlue dis" disabled data-side="far"><span>✨</span><b>Teleport</b><small>Walk closer to the tether to teleport</small></button>`;
-    d.innerHTML = `<div class="tbTop"><span class="tbI">${KI[T.kind] || '🪢'}</span><span class="tbN"><b>${esc(T.name)}</b><small>${T.kind === 'main' ? 'Your house door \u2192 the Hanging Camp' : KN[T.kind] || 'Tether'}</small></span><button class="kX tbX" data-k="close" aria-label="Close">✕</button></div>` +
+    d.innerHTML = `<div class="tbTop"><span class="tbI">${KI[T.kind] || '🪢'}</span><span class="tbN"><b>${esc(T.name)}</b><small>${T.kind === 'main' ? 'Your house door \u2192 the Hanging Camp' : KN[T.kind] || 'Tether'}</small></span><button type="button" class="navBtn navClose kX tbX" data-k="close" aria-label="Close"></button></div>` +
       rows + vaultRow(T, near) + '<i class="tbTail"></i>';
     d.classList.remove('hidden'); const P = d.parentElement.getBoundingClientRect(), w = d.offsetWidth, hgt = d.offsetHeight; let x = sx - w / 2, y = sy - hgt - 22, up = true; if (y < 8) { y = sy + 22; up = false; }
     x = Math.max(8, Math.min(P.width - w - 8, x)); d.style.left = x + 'px'; d.style.top = y + 'px'; d.classList.toggle('below', !up); d.style.setProperty('--tx', Math.max(18, Math.min(w - 18, sx - x)) + 'px'); return true; }

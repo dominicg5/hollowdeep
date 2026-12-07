@@ -382,7 +382,7 @@ const CityMap = (() => {
     const el = $('#cityInfo'); if (el && el.textContent !== txt) el.textContent = txt;
   }
   function buildLegend() {
-    $('#legend').innerHTML = `<div class="row between"><b>🗺️ Colossus</b><button class="btn ghost sm" data-city="legend">✕</button></div>
+    $('#legend').innerHTML = `<div class="row between"><b>🗺️ Colossus</b><button type="button" class="navBtn navClose" data-city="legend" aria-label="Close"></button></div>
       <div class="legrow" data-city="home"><span class="sw" style="background:#ffd46b"></span><div><b>★ Your ${CITY.homeTerm}</b><br><span class="dim">Tap to fly home.</span></div></div>
       <div class="legrow"><span class="sw" style="background:#18203a"></span><div><b>🕳️ The Hollow</b><br><span class="dim">Tether lifts drop into it from the lip.</span></div></div>
       <div class="legrow"><span class="sw" style="background:#3a3430"></span><div><b>Crevices</b><br><span class="dim">Deep cracks spreading out across the lowlands below the plateau; ${W.rifts.length} rift mouths may lead back down.</span></div></div>
@@ -480,14 +480,14 @@ const CityMap = (() => {
     openModal(`<h2>🏠 ${esc(h.name)}</h2><div class="small">Home of <b>${esc(h.owner)}</b> · ${typeof tierName === 'function' ? tierName(h) : ''}</div>
       ${rimLines(h)}
       <div class="dim" style="margin-top:6px">The Rim is a safe place: homes nearer the Hollow belong to those who have delved deepest.</div>
-      ${btnRow(`<button class="btn" data-act="mapvisit" data-id="${h.id}">👋 Visit</button><button class="btn ghost" data-act="close">Close</button>`)}`, 'city');
+      ${btnRow(`<button class="btn" data-act="mapvisit" data-id="${h.id}">👋 Visit</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>`)}`, 'city');
   }
   function boardModal() { const B = rimBoard(), me = B.indexOf(W.player);
     const row = (h, i, pin) => `<tr class="${h.isPlayer ? 'me' : ''}"${h.isPlayer ? ` style="background:#ffe7a3;font-weight:700${pin ? ';position:sticky;top:0;z-index:2;box-shadow:0 2px 4px rgba(0,0,0,.15)' : ''}"` : ''}><td>#${i + 1}</td><td>${esc(h.isPlayer ? 'You' : h.owner)}${pin ? ' 📌' : ''}</td><td>Lv ${h.deepest}</td><td>${rimRing(h)}</td></tr>`;
     openModal(`<h2>🏆 Colossus Leaderboard</h2><div class="small">Ranked by deepest Hollow level reached. Ten rings, each a tenth of the Rim, from the summit lip (ring 1) out to the far mountains (ring 10). Perks for rim proximity: <span class="dim">(coming soon)</span></div>
       <table class="board" style="width:100%;margin-top:6px;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Rank</th><th align="left">Player</th><th align="left">Deepest</th><th align="left">Ring</th></tr></thead>
       <tbody id="boardPin">${row(W.player, me, true)}</tbody><tbody><tr><td colspan="4"><hr style="margin:4px 0"></td></tr>${B.slice(0, 100).map((h, i) => row(h, i)).join('')}</tbody></table>
-      ${me >= 100 ? `<div class="dim small">… you are #${me + 1} of ${B.length}</div>` : ''}${btnRow('<button class="btn" data-act="mapgohome">🏠 Fly to my home</button><button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${me >= 100 ? `<div class="dim small">… you are #${me + 1} of ${B.length}</div>` : ''}${btnRow('<button class="btn" data-act="mapgohome">🏠 Fly to my home</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
   /* ---------- the Exchange: a free player market, resources for gold coins at player-set prices (simple order-book stub). (Dominic: gold is the only free-to-play currency) ---------- */
   const EX_RES = ['stone', 'timber', 'moss', 'iron', 'coal', 'steel', 'amber', 'obsidian'], EX_BASE = { stone: 4, timber: 4.5, moss: 6, iron: 9, coal: 8, steel: 22, amber: 30, obsidian: 35 }; // gold per unit
@@ -508,7 +508,7 @@ const CityMap = (() => {
         <button class="btn" data-act="exsell">Post listing</button></div>
       ${ex.mine.length ? `<h3 style="margin:10px 0 4px">Your listings</h3>${ex.mine.map((m) => `<div class="small">${R[m.k].icon} ${m.qty} ${R[m.k].name} @ ${m.price}${CI}/u <button class="btn ghost small" data-act="excancel" data-id="${m.id}">Cancel</button></div>`).join('')}<div class="dim small">Buyers for player listings are coming soon; cancelling returns the goods.</div>` : ''}
       ${typeof Theus !== 'undefined' && Theus.exHTML ? Theus.exHTML() : ''}
-      ${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
   function exAct(act, ds) { const ex = exState();
     if (act === 'exbuy') { const o = exListings().find((x) => x.id === ds.id); if (!o) return; const cost = Math.ceil(o.qty * o.price); if (!Gold.spendGold(cost)) return toast('Not enough gold.'); addRes(o.k, o.qty); ex.bought[o.id] = 1; toast(`⚖️ Bought ${o.qty} ${CONFIG.resources[o.k].name} from ${o.seller} for ${cost} gold`); }
@@ -519,7 +519,7 @@ const CityMap = (() => {
     openModal(`<h2>★ Your ${CITY.homeTerm}</h2><div class="small">Lantern Hall Lv ${S.buildings.hall} · ${typeof tierName === 'function' ? tierName(W.player) : ''}</div>
       ${rimLines(W.player)}
       <div class="dim" style="margin-top:6px">Reach deeper Hollow levels and your home moves to an inner ring, closer to the rim.</div>
-      ${btnRow('<button class="btn" data-act="mapboard">🏆 Colossus Leaderboard</button><button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button class="btn" data-act="mapboard">🏆 Colossus Leaderboard</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
   function marketCard(m) {
     const R = REGIONS[m.region], spike = marketSpike(m.idx), mult = spike ? CITY.spikeMult : 1, P = CONFIG.market, lot = P.lot;
@@ -533,7 +533,7 @@ const CityMap = (() => {
       <div class="small" style="margin-top:8px"><b>Buy local goods</b></div>${btnRow(buys)}
       <div class="small" style="margin-top:8px"><b>Sell to the bazaar</b></div>${btnRow(sells)}
       <div class="dim" style="margin-top:8px">You have 🪙 ${fmt(Gold.getGold())} gold coins · storage cap ${fmt(storageCap())}. Caravans deliver instantly (prototype).</div>
-      ${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
     marketCard.last = m;
   }
   function vaultCard(v) {
@@ -542,45 +542,45 @@ const CityMap = (() => {
       <p class="small">Vaults are cut into the old bedrock under the Rim. Building your own <b>Rim Vault</b> raises every storage cap by <b>+${Math.round(CONFIG.vault.capPerLevel * 100)}%</b> per level and keeps <b>+${Math.round(CONFIG.vault.protectPerLevel * 100)}%</b> more of your stock safe from raiders.</p>
       <div class="wrapgap"><span class="tag">Your Vault: Lv ${lvl}</span><span class="tag">Storage cap ${fmt(storageCap())}</span><span class="tag">Raid-safe ${Math.round(protectedShare() * 100)}%</span></div>
       ${cost ? `<div class="wrapgap" style="margin-top:8px">${costHtml(cost)}<span class="dim">⏱ ${gameDur(buildTime('vault'))}</span></div>` : ''}
-      ${btnRow(`${cost ? `<button class="btn" data-act="build" data-id="vault" ${block || !canAfford(cost) ? 'disabled' : ''}>${block && block !== 'Builders busy' ? block : S.build ? 'Builders busy' : lvl ? `Upgrade to Lv ${lvl + 1}` : 'Build your Vault'}</button>` : '<span class="tag good">Max level</span>'}<button class="btn ghost" data-act="close">Close</button>`)}`, 'city');
+      ${btnRow(`${cost ? `<button class="btn" data-act="build" data-id="vault" ${block || !canAfford(cost) ? 'disabled' : ''}>${block && block !== 'Builders busy' ? block : S.build ? 'Builders busy' : lvl ? `Upgrade to Lv ${lvl + 1}` : 'Build your Vault'}</button>` : '<span class="tag good">Max level</span>'}<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>`)}`, 'city');
   }
   function liftCard(L) {
     openModal(`<h2>🧵 ${L.name}</h2><p class="small">A public Tether lift on the lip of the Hollow. Cages go down to the Terraces and back all day. Your own Spine is the Tether Lift in your capital (Lv ${S.buildings.lift}, reaches layer ${liftReach()}).</p>
-      ${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">🕳️ Go to the Hollow</button><button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">🕳️ Go to the Hollow</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
-  function loreCard(o) { const L = LORE[o.type]; openModal(`<h2>${L.icon || (o.type === 'statue' ? '🗿' : o.type === 'memorial' ? '🕯️' : '🚪')} ${o.type === 'outpost' ? o.name : L.title}</h2><p>${L.text}</p>${o.type === 'memorial' ? `<p class="dim">${S.stats.expeditions} of your expeditions have returned. Wren's name is not on the Wall.</p>` : ''}${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city'); }
+  function loreCard(o) { const L = LORE[o.type]; openModal(`<h2>${L.icon || (o.type === 'statue' ? '🗿' : o.type === 'memorial' ? '🕯️' : '🚪')} ${o.type === 'outpost' ? o.name : L.title}</h2><p>${L.text}</p>${o.type === 'memorial' ? `<p class="dim">${S.stats.expeditions} of your expeditions have returned. Wren's name is not on the Wall.</p>` : ''}${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city'); }
   function riftCard(o) { discoverRegion(o.region); const d = Math.round(Math.hypot(o.x, o.y) / 100) / 10;
-    openModal(`<h2>✨ ${o.name}</h2><p class="small">A fissure far out in the lands, ${d} leagues from the Hollow's lip. Cold air breathes out of it, and deep down the walls glow with the same Lumen as the Hollow. Climbers swear the cracks out here all run back to it underground, and that a brave rope team could go down this way.</p><p class="dim">Nobody has charted a way through yet.</p>${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">🕳️ Go to the Hollow</button><button class="btn ghost" data-act="close">Close</button>')}`, 'city'); }
+    openModal(`<h2>✨ ${o.name}</h2><p class="small">A fissure far out in the lands, ${d} leagues from the Hollow's lip. Cold air breathes out of it, and deep down the walls glow with the same Lumen as the Hollow. Climbers swear the cracks out here all run back to it underground, and that a brave rope team could go down this way.</p><p class="dim">Nobody has charted a way through yet.</p>${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">🕳️ Go to the Hollow</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city'); }
   // a crevice running out of the Hollow: the way down to the portaledges (the climbing mode that builds them comes later)
   function climbCard(c) { openModal(`<h2>⤓ ${c.name}</h2><p class="small">A crack in the Hollow's rim, wide enough to climb down. Glowing Lumen seeps from its walls.</p><button class="btn" data-act="climbSoon" disabled>Climb down (coming soon)</button>`, 'climb'); }
-  function hollowCard() { openModal(`<h2>🕳️ The Hollow</h2><p class="small">A chasm with no bottom anyone has seen. Lumen glows in its depths; the layers step down like terraces: ${CONFIG.layers.map((l) => l.name).join(' → ')} → …</p><p class="dim">It sits on the summit of the old mountain; the whole cracked land below drains toward it. At night the Lumen breathes up out of it.</p>${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">Send Wren down</button><button class="btn ghost" data-act="close">Close</button>')}`, 'city'); }
+  function hollowCard() { openModal(`<h2>🕳️ The Hollow</h2><p class="small">A chasm with no bottom anyone has seen. Lumen glows in its depths; the layers step down like terraces: ${CONFIG.layers.map((l) => l.name).join(' → ')} → …</p><p class="dim">It sits on the summit of the old mountain; the whole cracked land below drains toward it. At night the Lumen breathes up out of it.</p>${btnRow('<button class="btn deep" data-act="gotab" data-id="hollow">Send Wren down</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city'); }
   function regionCard(i) {
     const R = REGIONS[i];
-    if (!isDiscovered(i)) return openModal(`<h2>❔ Unexplored lands</h2><p class="small">Nobody you know has mapped this stretch of the Rim yet. Linger here with the map zoomed in, raid a Lanternhold, or fight what digs up out of the ground to learn what the land holds.</p><div class="wrapgap"><span class="tag">??? resources</span><span class="tag">??? bazaar</span></div>${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+    if (!isDiscovered(i)) return openModal(`<h2>❔ Unexplored lands</h2><p class="small">Nobody you know has mapped this stretch of the Rim yet. Linger here with the map zoomed in, raid a Lanternhold, or fight what digs up out of the ground to learn what the land holds.</p><div class="wrapgap"><span class="tag">??? resources</span><span class="tag">??? bazaar</span></div>${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
     const n = W.homes.filter((h) => h.region === i).length, m = W.markets.find((mm) => mm.region === i);
     openModal(`<h2>${R.icon} ${R.name}</h2><p class="small">${R.blurb}</p><div class="wrapgap">${R.res.map((r) => `<span class="tag">${r}</span>`).join('')}</div>
       <div class="dim" style="margin-top:6px">${n} ${CITY.homeTerm}s · Bazaar trades ${R.sells.map((k) => CONFIG.resources[k].icon + ' ' + CONFIG.resources[k].name).join(', ')}${R.key === 'bluffs' && frostLevel() > 0 ? ' · ❄️ frost is creeping in' : ''}</div>
-      ${btnRow(`${m ? `<button class="btn alt" data-act="mopen" data-id="${m.idx}">🏪 Open ${m.name}</button>` : ''}<button class="btn ghost" data-act="close">Close</button>`)}`, 'city');
+      ${btnRow(`${m ? `<button class="btn alt" data-act="mopen" data-id="${m.idx}">🏪 Open ${m.name}</button>` : ''}<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>`)}`, 'city');
   }
   function npcCard(n, t) {
     const lines = n.npc.id === 'kip' ? [currentRumor || 'Nothing new on the Rim!'] : n.npc.lines; const line = lines[n.talk % lines.length]; n.talk++;
     bubbles.set(n.npc.id, { text: line.length > 54 ? line.slice(0, 52) + '…' : line, until: t + 5 });
     const extra = !W.markets.length ? '' : n.npc.id === 'greta' ? `<button class="btn alt" data-act="mopen" data-id="${W.markets.findIndex((m) => m.region === 0)}">🏪 Docks Bazaar</button>` : n.npc.id === 'hennick' ? `<button class="btn" data-act="vopen">🏦 About Vaults</button>` : n.npc.id === 'juniper' ? `<button class="btn alt" data-act="mopen" data-id="${W.markets.findIndex((m) => m.region === 5)}">🏪 Goldenstep Bazaar</button>` : '';
     openModal(`<h2>${n.npc.icon} ${n.npc.name}</h2><div class="dim">${n.npc.role}</div><p style="font-family:Georgia,serif;font-size:16px;margin:10px 0">“${esc(line)}”</p>
-      ${btnRow(`<button class="btn ghost" data-act="npcmore" data-id="${n.npc.id}">💬 Keep talking</button>${extra}<button class="btn ghost" data-act="close">Close</button>`)}`, 'city');
+      ${btnRow(`<button class="btn ghost" data-act="npcmore" data-id="${n.npc.id}">💬 Keep talking</button>${extra}<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>`)}`, 'city');
   }
   function moleCard(m) {
     const P = molePower(), ch = clamp(attackPower() / P, 0.15, 0.95);
     openModal(`<h2>⚠️ A Rim Mole surfaced!</h2><div class="scene paint molescene">${pic('molebg', 'bg')}${pic('wren_b', 'fighter')}</div><p class="small">A house-sized mole has burst out of a fissure in <b>${REGIONS[m.region].name}</b>. Half the street has come out to watch. It digs back down in ${countdown(m.end)}.</p>
       <div class="wrapgap"><span class="tag bad">Mole power ${P}</span><span class="tag">You ${Math.round(attackPower())}</span><span class="tag">~${Math.round(ch * 100)}% to win</span></div>
       <div class="dim" style="margin-top:6px">Win: gold coins, Amber, Iron, a skull trophy for your ${CITY.homeTerm} and big XP. Lose: Wren limps home with a little loot.</div>
-      ${btnRow(`<button class="btn red" data-act="molefight" data-id="${m.k}" ${!heroHome() ? 'disabled' : ''}>⚔️ Join the fight</button><button class="btn ghost" data-act="close">Close</button>`)}`, 'city');
+      ${btnRow(`<button class="btn red" data-act="molefight" data-id="${m.k}" ${!heroHome() ? 'disabled' : ''}>⚔️ Join the fight</button><button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>`)}`, 'city');
   }
   function journalModal() {
     const J = S.journal || [];
     openModal(`<h2>📔 ${CONFIG.hero.name}'s Journal</h2><div class="dim">${CONFIG.hero.name} writes an entry whenever you come back after time away.</div>
       <div class="log" style="max-height:60vh">${J.map((e) => `<div style="padding:8px 0"><span class="t">Day ${e.day} · ${new Date(e.real).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span><div style="font-family:Georgia,serif">${e.text}</div></div>`).join('') || '<div class="dim">No entries yet. Leave for a while and come back.</div>'}</div>
-      ${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
   function seasonModal() {
     const si = seasonInfo();
@@ -588,7 +588,7 @@ const CityMap = (() => {
       <div class="dim">The cycle: 🌸 Bloomtide → ☀️ Lumen Summer (Lumen Festival late in the season) → 🍂 Ambertide (Harvest Fair mid-season) → ❄️ Frostfall (frost creeps over the Bluffs). Each season lasts ${S.testMode ? CITY.testSeasonDays : CITY.seasonDays} game day(s)${S.testMode ? ' in test mode' : ''}.</div>
       <div class="small" style="margin-top:8px"><b>Debug</b></div>
       ${btnRow(`<button class="btn ghost sm" data-act="season" data-id="next">Next season ⏭</button><button class="btn ghost sm" data-act="season" data-id="fest">${S.festivalOverride ? 'Festival OFF' : 'Force festival 🎉'}</button><button class="btn ghost sm" data-act="season" data-id="auto">Reset season ↺</button>`)}
-      ${btnRow('<button class="btn ghost" data-act="close">Close</button>')}`, 'city');
+      ${btnRow('<button type="button" class="navBtn navClose" data-act="close" aria-label="Close"></button>')}`, 'city');
   }
   function onAct(act, ds) {
     switch (act) {

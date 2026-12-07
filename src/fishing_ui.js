@@ -50,10 +50,10 @@ const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; retur
 #lureSheet{position:fixed;left:50%;transform:translateX(-50%);width:min(374px,calc(100vw - 16px));bottom:calc(6px + env(safe-area-inset-bottom,0px));height:${FISHING_UI.PICKER_H}px;z-index:75;box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#667c36,#2f3b18);box-shadow:0 6px 18px rgba(0,0,0,.6);color:#2b1a10;font:13.5px Georgia,serif;font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none}
 #lureSheet .lea{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426);padding:10px}
 #lureSheet .lea::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
-#lureSheet .lh{position:relative;display:flex;align-items:center;height:36px;padding:0 2px 0 4px}
+#lureSheet .lh{position:relative;display:flex;align-items:center;height:44px;padding:0 2px 0 4px}
 #lureSheet .lh h2{margin:0 0 0 6px;font:24px/1 ${BREE};color:#2b1a10}
 #lureSheet .lh .g{width:22px;height:22px}
-#lureSheet .lh .x{position:absolute;right:-2px;top:-1px;width:36px;height:36px;border:0;padding:0;background:url(${FISHING_UI.CLOSE}) center/contain no-repeat;cursor:pointer}
+#lureSheet .lh .x{position:absolute;right:-2px;top:0}
 #lureSheet .lsub{margin:2px 6px 6px;font:700 12px Georgia,serif;color:#3a2210}
 #lureSheet .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 3px;padding:10px 4px 8px;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
 #lureSheet .lt{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
@@ -281,11 +281,11 @@ const FishingUI = (() => {
       return `<div class="lt${sel ? ' sel' : ''}${lock ? ' lock' : ''}${pk ? ' pick' : ''}" data-lu="${x.id}"><div class="tile">${lureImg(x.id, 'ic')}${lock ? G(Q.G_LOCK, 'pl') : ''}${sel ? '<span class="ck">✓</span>' : ''}</div><div class="nm">${esc(x.name)}</div><div class="lv">${T.lv.replace('{n}', x.level)}</div></div>`; };
     const lock = !u.unlocked, sel = u.id === cur;
     const btn = sel ? `<button class="imB teal" disabled>${T.inUse}</button>` : lock ? `<button class="imB teal" disabled>${T.lock.replace('{n}', u.level)}</button>` : `<button class="imB teal" data-lu-act="use">${esc(T.use.replace('{n}', u.name))}</button>`;
-    return `<div class="lea"><div class="lh">${G(Q.G_FISH, 'g')}<h2>${T.lures}</h2></div>`
+    return `<div class="lea"><div class="lh">${G(Q.G_FISH, 'g')}<h2>${T.lures}</h2><button type="button" class="navBtn navClose x" data-lu-act="close" aria-label="${T.close}"></button></div>`
       + `<div class="lsub">${esc(T.lureSub.replace('{n}', lv))}</div><div class="grid">${L.map(tile).join('')}</div>`
       + `<div class="det"><div class="big${lock ? ' lock' : ''}">${G(lureSrc(u.id))}</div><div class="tx"><div class="n">${esc(u.name)}</div>${lock ? `<div class="k"><span style="color:#a33a2a">${T.needs.replace('{n}', u.level)}</span></div>` : ''}`
       + `<div class="fav"><b>${T.favours}</b>${u.fav.map((f) => `<span>${G(fishSrc(f))}${esc(fishName(f))}</span>`).join('')}</div><div class="od"><span class="chip r">${T.rare.replace('{n}', one(u.odds[1]))}</span><span class="chip s">${T.sup.replace('{n}', one(u.odds[2]))}</span></div></div></div>`
-      + `<div class="btns"><button class="imB brown" data-lu-act="close">${T.close}</button>${btn}</div></div>`; }
+      + `<div class="btns">${btn}</div></div>`; }
   function picker(pick) { css(); U.pick = pick || null; if (!U.sheet) { const d = U.dim = document.createElement('div'); d.id = 'lureDim'; const s = U.sheet = document.createElement('div'); s.id = 'lureSheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', T.lures);
       for (const el of [d, s]) { stopEv(el); document.body.appendChild(el); } d.addEventListener('click', (e) => { e.stopPropagation(); closePicker(); }); s.addEventListener('click', onSheet); }
     U.sheet.innerHTML = pickerHTML(); return true; }

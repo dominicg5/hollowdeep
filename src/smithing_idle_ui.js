@@ -46,7 +46,7 @@ const IdleSmithUI = (() => {
 
   function pickerHTML() {
     const rowOf = (w, name, src) => `<div class="imRow" data-who="${w}"><span class="med">${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span><div class="txt"><div class="nm">${esc(name)}</div></div><button class="imB teal row" data-act="sgo" data-who="${w}">${esc(X.START)}</button></div>`;
-    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button class="imB ghost sm" data-act="sback">${esc(X.BACK)}</button></div>`
+    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button type="button" class="navBtn navBack" data-act="sback" aria-label="${esc(X.BACK)}"></button></div>`
       + `<div class="imList" data-smith-pick>` + rowOf('her', X.YOU, U.YOU) + rowOf('mole', X.MOLE, U.MOLE) + `</div>`; }
 
   // slist opens the picker; sgo starts or hands the task over (setSmither); sback returns to the list; sview frames the Mole and closes the menu; sstop ends the task

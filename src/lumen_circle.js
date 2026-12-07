@@ -93,7 +93,7 @@ const LumenCircle = (() => {
     const X = C.TEXT, T = st(), cur = linkOf(id), L = linkable(), slotOf = (did) => Object.keys(T.task).find((k) => T.task[k] === C.LINK.PREFIX + did);
     const rows = L.map((d) => { const on = d.id === cur, other = !on && slotOf(d.id), btn = on ? `<button class="btn ghost sm" data-lc="unlink">${X.unlink}</button>` : `<button class="btn sm" data-lc="link" data-id="${esc(d.id)}">${other ? X.move : X.link}</button>`;
       return `<div class="switch" data-lc-row="${esc(d.id)}"><div><b>${esc(d.name || d.id)}</b><div class="dim">${esc(drillLine(d))}${other ? ' \u00b7 ' + esc(X.elsewhere.replace('{slot}', C.NAMES[other] || other)) : ''}${on ? ' \u00b7 ' + esc(X.linked) + ' this slot' : ''}</div></div>${btn}</div>`; }).join('');
-    openModal(`<h2>\u2726 ${esc(X.title)} \u00b7 ${esc(C.NAMES[id] || id)}</h2><div class="small">${esc(X.intro)}</div><div data-lc-list>${rows || `<p class="dim">${esc(X.none)}</p>`}</div><div class="wrapgap" style="margin-top:10px"><button class="btn ghost" data-act="close">${esc(X.close)}</button></div>`, 'lumen');
+    openModal(`<h2>\u2726 ${esc(X.title)} \u00b7 ${esc(C.NAMES[id] || id)}</h2><div class="small">${esc(X.intro)}</div><div data-lc-list>${rows || `<p class="dim">${esc(X.none)}</p>`}</div><div class="wrapgap" style="margin-top:10px">${navBtn('close', 'data-act="close"')}</div>`, 'lumen');
     const root = document.getElementById('modalBody'); if (root) root.onclick = (e) => { const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); if (b.dataset.lc === 'link') link(id, b.dataset.id); else if (b.dataset.lc === 'unlink') unlink(id); openPicker(id); };
     PK.id = id; return true; }
   const PK = { id: null };

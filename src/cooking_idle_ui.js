@@ -54,7 +54,7 @@ const IdleCookUI = (() => {
       return `<div class="icRow${o ? ' sel' : ''}${g.ok ? '' : ' lock'}" data-act="${g.ok ? 'cpick' : ''}" data-k="${esc(g.sp)}"><div class="icTile">${o ? `<div class="icOrd">${o}</div>` : ''}${fishI(g.sp)}</div>`
         + `<div class="icNm">${esc(g.name)} ${g.rars.map((x) => `<span class="chip ${H().rc(x.r)}">${esc(H().rar(x.r))}</span>`).join('')}</div>`
         + (g.ok ? `<div class="icCnt">&times;${g.n}</div>${o ? '<div class="icX">&#10005;</div>' : ''}` : `<div class="icNeed">${esc(fill(T.COOK_LV, { n: g.need }))}</div>`) + `</div>`; }).join('');
-    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button class="imB ghost sm" data-act="back">${esc(X.BACK)}</button></div>`
+    return `<div class="imTR"><div class="imT">${esc(X.NAME)}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${esc(X.BACK)}"></button></div>`
       + (sp.length ? `<div class="icSub">${esc(X.SUB)}</div><div class="imList" data-cook-species>${rows}</div>${qchips(q)}`
         : `<div class="icEmpty"><div class="eb">${esc(T.EMPTY)}</div><div class="es">${esc(T.EMPTY_SUB)}</div></div>`)
       + warn() + `<div class="imBtns icStart"><button class="imB teal" data-act="cgo" style="flex:1"${q.length ? '' : ' disabled'}>${esc(X.START)}</button></div>`; }

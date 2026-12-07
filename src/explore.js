@@ -979,7 +979,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     return { slots, nxt, lv, nrun, nw, tot, nextTxt }; }
   function drillHeadHTML(D, L) {
     const s = drillSum(D, L);
-    return `<div class="dhead"><h2>Drills</h2><span class="dtag">stats only · actions are at each drill</span><span class="dk" data-k="x"><button data-v="x" class="kX" title="Close">✕</button></span></div>`
+    return `<div class="dhead"><h2>Drills</h2><span class="dtag">stats only · actions are at each drill</span><span class="dk" data-k="x"><button type="button" data-v="x" class="navBtn navClose kX" title="Close" aria-label="Close"></button></span></div>`
       + `<div class="dmeta"><span class="dplate dbrass" data-k="slots">${L.length} / ${s.slots} slots in use</span>`
       + `<span class="dplate dgreen" data-k="next">${s.nextTxt}</span>`
       + `<span class="dsum" data-k="sum">${s.nrun} running · ${fmtOreH(s.tot)} ore/h now · vault coal ${Math.floor(vaultCoal())}</span>`
@@ -1045,7 +1045,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
 
   function drillUseUI() { const box = document.getElementById('drillUse'), d = DRILL.sel, D = drillState(); if (!box || !d || !D) return;
     const bitN = d.tier && bitOf(d.tier) ? bitOf(d.tier).name : 'No bit', pdeg = drillAngDeg(d), need = drillNeed(d), owned = tetherOwned(), free = tetherFree(D);
-    const xbtn = `<span class="dk" data-k="x"><button data-v="x" class="kX" title="Close">✕</button></span>`;
+    const xbtn = `<span class="dk" data-k="x"><button type="button" data-v="x" class="navBtn navClose kX" title="Close" aria-label="Close"></button></span>`;
     const prow = (v, icon, lab, extra) => `<button data-k="act" data-v="${v}" class="prow${extra || ''}">${pico(icon)}<span>${lab}</span></button>`;
     if (DRILL.view === 'swap') {
       const have = (k) => typeof Craft !== 'undefined' && Craft.have('bit:' + k) > 0;
@@ -1054,7 +1054,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
       box.innerHTML = `<div class="dhead"><b>Swap</b>${xbtn}</div>`
         + `<div class="wells">${well('bit', bitFill, 'Bit', d.tier ? bitN + ' · fitted' : 'empty')}</div>`
         + `<div class="blab">Bits in backpack</div><div class="chips bagbits" data-k="bit">${BITS.filter((q) => have(q.k)).map((q) => `<button data-v="${q.k}" class="${q.k === d.tier ? 'on' : ''}">${typeof itemIco === 'function' && itemIco('bit:' + q.k) || ''}${q.name}</button>`).join('') || '<span class="sval">None</span>'}</div>`
-        + `<div class="lrow extras"><button data-k="act" data-v="back">Back</button></div>`;
+        + `<div class="lrow extras"><button type="button" class="navBtn navBack" data-k="act" data-v="back" aria-label="Back"></button></div>`;
       return;
     }
     if (DRILL.view === 'tether') {
@@ -1064,7 +1064,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
         + `<div class="drow">${seti(d.port || d.camp ? 'set_ledge_tether_wired' : 'set_ledge_tether_unwired')}${tet}</div>`
         + (strand ? `<div class="drow" data-k="strand">${strand}</div>` : '')
         + (d.camp ? '' : `<div class="lrow"><div class="chips" data-k="act">${prow('wire', 'tether_to_ledge', d.port ? 'Untether' : 'Tether to Ledge', !d.port && need > free ? ' dis' : '')}</div></div>`)
-        + `<div class="lrow extras"><button data-k="act" data-v="back">Back</button></div>`;
+        + `<div class="lrow extras"><button type="button" class="navBtn navBack" data-k="act" data-v="back" aria-label="Back"></button></div>`;
       return;
     }
     box.innerHTML = `<div class="dhead"><b>Drill${d.tier ? ' · ' + bitN + ' bit' : ' · no bit'}</b>${xbtn}</div><div class="prows">`

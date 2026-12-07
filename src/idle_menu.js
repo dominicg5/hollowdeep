@@ -47,7 +47,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imLeather::before{content:'';position:absolute;inset:5px;border-radius:9px;border:1px dashed rgba(232,207,152,.6);pointer-events:none}
 #idleMenu .imHead{position:absolute;left:12px;top:12px;right:8px;height:40px;display:flex;align-items:center}
 #idleMenu .imHead h2{margin:0 0 0 6px;font:27px/1 ${BREE};color:#2b1a10}#idleMenu .imHead .g{width:24px;height:24px}
-#idleMenu .imX{position:absolute;right:0;top:1px;width:38px;height:38px;border:0;padding:0;border-radius:50%;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat;cursor:pointer}#idleMenu .imX:active{background-image:url(assets/ui/icons/btn_close_pressed.webp)}
+#idleMenu .imX{position:absolute;right:-2px;top:-2px}
 #idleMenu .imCircle{position:absolute;left:${(Q.SHEET.w - 16 - C.d) / 2}px;top:${C.top}px;width:${C.d}px;height:${C.d}px}
 #idleMenu .imPlate{position:absolute;left:${(C.d - C.plate) / 2}px;top:${(C.d - C.plate) / 2}px;width:${C.plate}px;height:${C.plate}px;pointer-events:none}
 #idleMenu .imGlow{position:absolute;left:${C.d / 2 - 60}px;top:${C.d / 2 - 60}px;width:120px;height:120px;pointer-events:none}
@@ -226,13 +226,13 @@ const IdleMenu = (() => {
     return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
   const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : m.mode === 'smithing' && SM() ? SM().task.name() : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
   function listHTML() { const who = M.sel !== 'c' && IdleCombat.slotFighter ? IdleCombat.slotFighter(M.sel) : undefined, L = IdleCombat.nearby(who);
-    return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+    return `<div class="imTR"><div class="imT">${T.pick}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
         + `<div class="dl">${T.nearby.replace('{n}', b.alive)} · ${ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
         + `<button class="go" data-act="go" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
       : `<div class="imEmpty">${img('g_title', '')}<span>${T.none}</span></div>`); }
   function mineListHTML() { const L = typeof IdleMine !== 'undefined' ? IdleMine.nearby() : [];
-    return `<div class="imTR"><div class="imT">${T.pickOre}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
+    return `<div class="imTR"><div class="imT">${T.pickOre}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med ore">${oreImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
         + `<div class="dl">${T.veins.replace('{n}', b.alive)} · ${ok ? `${T.oreH.replace('{n}', fmt(b.est.oreH))} · ${T.xpH.replace('{n}', fmt(b.est.xpH))}` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
         + `<button class="go" data-act="mgo" data-kind="${esc(b.kind)}" aria-label="${esc(b.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('') + `</div>`
@@ -245,7 +245,7 @@ const IdleMenu = (() => {
       return `<div class="imRow${ok ? '' : ' no'}" data-site="${esc(id)}"><span class="med fish">${fishImg(ico, '')}</span><div class="txt"><div class="nm">${esc(S0.name)}<span class="lv">${T.lv.replace('{n}', S0.need)}</span></div>`
         + `<div class="dl">${F.fishOf.replace('{a}', open.length).replace('{b}', all.length)} · ${ok ? T.xpH.replace('{n}', fmt(r.xpH)) : `<span class="bad">${esc(r && r.why === 'level' ? F.spotLock.replace('{n}', S0.need) : fishWhy(r))}</span>`}</div></div><span class="dm">${dm}</span>`
         + `<button class="go" data-act="fgo" data-kind="${esc(id)}" aria-label="${esc(S0.name)}"${ok ? '' : ' disabled'}></button></div>`; }).join('');
-    return `<div class="imTR"><div class="imT">${F.spots}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div><div class="imList" data-fish-spots>${rows}</div>`; }
+    return `<div class="imTR"><div class="imT">${F.spots}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div><div class="imList" data-fish-spots>${rows}</div>`; }
   // ---- Idle Task registry: add an entry here to offer a new idle skill (timer modes still register with IdleCombat.registerMode) ----
   const IDLE_TASKS = [
     { id: 'combat', act: 'fpick', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
@@ -276,7 +276,7 @@ const IdleMenu = (() => {
   function fighterPickHTML() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, side = M.sel !== 'c', you = side ? '' : `<div class="imRow" data-who="her"><span class="med"><img src="${F.YOU}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(X.you)}</div></div><button class="imB teal row" data-act="cgo" data-who="her">${esc(X.start)}</button></div>`;
     const L = (typeof Beasts !== 'undefined' ? Beasts.owned() : []).filter((q) => q.id !== 'mole' && q.id !== 'mole_pet').slice().sort((a, b) => Beasts.level(b) - Beasts.level(a) || a.uid - b.uid);
     const rows = L.map((q) => `<div class="imRow" data-who="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(Beasts.name(q.id))}</div><div class="dl">${esc(X.warn)}</div></div><button class="imB teal row" data-act="cgo" data-who="${q.uid}">${esc(X.start)}</button></div>`).join('');
-    return `<div class="imTR"><div class="imT">${esc(T.combat)}</div><button class="imB ghost sm" data-act="back">${esc(T.back)}</button></div><div class="imList" data-fighter-pick>${you}${rows}</div>`; }
+    return `<div class="imTR"><div class="imT">${esc(T.combat)}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${esc(T.back)}"></button></div><div class="imList" data-fighter-pick>${you}${rows}</div>`; }
   function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); if (t.mode === 'combat') return combatRow(); const m = IdleCombat.main(), on = taskIsOn(t, m);
     if (!on) return `<div class="imRow" data-task="${t.id}"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}</div></div><button class="imB teal row" data-act="${t.act}">${T.start}</button></div>`;
     const x = taskRunBits(t, m);
@@ -289,9 +289,9 @@ const IdleMenu = (() => {
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
     if (M.view === 'clist' && CK()) return CK().setupHTML();
     if (M.view === 'slist' && SM()) return SM().pickerHTML();
-    return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
+    return `<div class="imTR"><div class="imT">${T.idleTask}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>`; }
-  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
+  function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
   function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = !m ? centreDrill() : null;
     if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
     return `<div class="imTR"><div class="imT">${esc(taskTitle(m))}</div></div>` + runningChip(m) + lastAwayHTML(m ? null : last) + homeBtns(); }
@@ -318,7 +318,7 @@ const IdleMenu = (() => {
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
   function beastPickHTML(id) { if (id === 'c') return taskHTML(); const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
-    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
   const slotTxt = () => (typeof IdleCombat !== 'undefined' && IdleCombat.CFG.SLOT) ? IdleCombat.CFG.SLOT.TEXT : { working: T.working, combat: T.combat, smithing: T.mine };
   const moleOwned = () => { try { if (typeof Equip !== 'undefined' && Equip.ownedCompanions && Equip.ownedCompanions().some((d) => d.id === 'mole')) return true; } catch (e) {} try { if (typeof Beasts !== 'undefined' && Beasts.owned && Beasts.owned().some((q) => q.id === 'mole' || q.id === 'mole_pet')) return true; } catch (e) {} return false; };
   const moleOn = (id) => !!(typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === id);
@@ -355,9 +355,9 @@ const IdleMenu = (() => {
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
-    const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
+    const html = `<div class="imStage"><div class="imSheet"><div class="imLeather"><div class="imHead">${img('g_title', 'g')}<h2>${T.title}</h2><button class="navBtn navClose imX" data-act="close" aria-label="${T.close}"></button></div>${circleHTML()}`
       + `<div class="imCard imPanel" data-slot-panel="${M.sel}" data-view="${M.view || 'home'}"${M.view === 'thr' ? ' data-thread-picker="' + M.tsock + '"' : ''}><div class="imScroll">${panelHTML()}</div></div>`
-      + `<div class="imFoot"><button class="imB" data-act="close">${T.close}</button></div>${card}</div></div></div>`;
+      + `${card}</div></div></div>`;
     if (html === M.sig) return;
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;

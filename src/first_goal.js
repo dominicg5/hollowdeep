@@ -9,7 +9,7 @@ const FIRST_GOAL = {
   CHECK_MS: 500,
   TOP: { city: 112, home: 58 },     // CSS px below the top of the screen (the map's info line sits at the top of the Colossus screen; the Ledge's card starts lower)
   CSS: `#firstGoal{position:fixed;left:12px;right:12px;z-index:30;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;border:1.4px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);color:#2b1a10;font:600 13px/1.3 Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:auto}
-#firstGoal.on{display:flex}#firstGoal .fgT{flex:1}#firstGoal .fgX{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(74,46,26,.14);color:#4a2e1a;font:700 15px/26px system-ui;padding:0;cursor:pointer}`,
+#firstGoal.on{display:flex}#firstGoal .fgT{flex:1}#firstGoal .fgX{flex:none}`,
 };
 const FirstGoal = (() => {
   const G = FIRST_GOAL; let el = null, tm = 0, last = '';
@@ -18,7 +18,7 @@ const FirstGoal = (() => {
   const seed = (s) => { s.goal = { id: G.ID, done: false }; return s; };
   const mined = () => typeof Skills !== 'undefined' && Skills.xp && Skills.xp('mining') > 0;
   function ensure() { if (el) return el; const c = document.createElement('style'); c.id = 'firstGoalCss'; c.textContent = G.CSS; document.head.appendChild(c);
-    el = document.createElement('div'); el.id = 'firstGoal'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="fgT"></span><button class="fgX" type="button" aria-label="Hide">×</button>';
+    el = document.createElement('div'); el.id = 'firstGoal'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="fgT"></span><button class="navBtn navClose fgX" type="button" aria-label="Hide"></button>';
     el.querySelector('.fgX').addEventListener('click', dismiss); document.body.appendChild(el); return el; }
   const hide = () => { if (el) el.classList.remove('on'); last = ''; };
   function finish(state) { const g = st(); if (!g || g.done) return; g.done = true; if (state === 'done' && typeof toast === 'function') toast(G.DONE); hide(); if (typeof save === 'function') save(); fire(state); }

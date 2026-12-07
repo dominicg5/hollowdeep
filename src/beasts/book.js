@@ -11,7 +11,7 @@ const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan 
 #bkBook h2{margin:0;font:700 20px/1.15 ${SER};color:#2b1a10;text-shadow:0 1px 0 rgba(255,228,180,.35)}#bkBook .sub{margin-top:3px;font:12px ${SER};color:#5f4a33}
 #bkBook .cnt{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:9px;background:linear-gradient(#fcf2da,#e6cfa0);box-shadow:0 0 0 1.5px #8a6234,0 2px 3px rgba(0,0,0,.4);color:#2a160a;font:700 13px ${SER};white-space:nowrap}
 #bkBook .cnt img{width:20px;height:20px}
-#bkBook .kX{flex:none;width:40px;height:40px;min-width:40px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);color:#3a2412;font:700 22px/40px ${SER};box-shadow:0 2px 4px rgba(0,0,0,.45);cursor:pointer;padding:0}
+#bkBook .kX{flex:none}
 #bkBook .lab{font:700 12px ${SER};color:#6b4c2c;margin:10px 2px 6px}
 #bkBook .well{border-radius:9px;background:linear-gradient(#3a2414,#26170c);box-shadow:0 0 0 2px #b88a46,0 0 0 3px #5e3c14,inset 0 2px 6px rgba(0,0,0,.6)}
 #bkBook .cover{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;padding-bottom:10px;border-bottom:1px solid rgba(95,66,38,.35)}
@@ -71,7 +71,7 @@ const BEAST_BOOK_CSS = (() => { const A = BEAST_BOOK.ART, SER = 'Georgia,"Iowan 
 #bkSheet .btns{display:flex;gap:12px}#bkSheet .btns button{flex:1;height:44px;border-radius:12px;font:700 15px Georgia,serif;cursor:pointer}
 #bkSheet .b0{border:1.5px solid #8a6234;background:linear-gradient(#fdf6e4,#ead8b0);color:#2b1a10}#bkSheet .b1{border:1.5px solid #f0cd82;background:linear-gradient(#d4583c,#a8322a);color:#fff3df;box-shadow:0 0 0 1px #5e3c14}
 #bkSheet .ph{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1.5px solid #a98454}#bkSheet .ph h3{margin:0;text-align:left}
-#bkSheet .ph .x{width:36px;height:36px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);font:700 17px Georgia,serif;color:#3a2412;cursor:pointer}
+#bkSheet .ph .x{flex:none}
 #bkSheet .lst{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #bkSheet .pr{display:flex;align-items:center;gap:10px;min-height:58px;padding:4px 4px;border-bottom:1px solid rgba(122,90,46,.3)}#bkSheet .pr.on{background:rgba(240,205,130,.35);border-radius:8px}
 #bkSheet .pr .ic{width:46px;height:46px}#bkSheet .pr .ic img{width:40px;height:40px}#bkSheet .pr .tx{flex:1;min-width:0}#bkSheet .pr b{display:block;font:700 15px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -113,12 +113,12 @@ const BeastBook = (() => {
   function petsRowHTML() { const ids = petIds(); if (!ids.length) return '';
     return `<div class="lab">${X.pets}</div><div class="rows"><button class="row well pets" data-bk="pets" data-id="${ids[0]}" type="button"><span class="emb">${im(Bk.PETS.emblem)}</span><span class="tx"><span class="nm">${X.pets}</span></span><span class="mk">${ids.map((id) => im(icon(id))).join('')}</span><span class="ch">›</span></button></div>`; }
   function petHTML(id) { const q = petRow(id), d = info(id); if (!q) return coverHTML(); const L = B().level(q), S = B().stats(q, L);
-    return `<div class="bkP" data-page="${Bk.PETS.page}${id}"><div class="bkHd"><div class="t"><h2>${esc(B().name(id))}</h2><div class="sub">${X.pets}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>`
+    return `<div class="bkP" data-page="${Bk.PETS.page}${id}"><div class="bkHd"><div class="t"><h2>${esc(B().name(id))}</h2><div class="sub">${X.pets}</div></div><button type="button" class="navBtn navBack kX" data-bk="cover" aria-label="${X.back}"></button></div>`
       + `<div class="det"><div class="big well pet">${im(icon(id), 'pic')}<span class="lvb cm">${sub(X.petCombat, { n: L })}</span>${BB() ? BB().starsHtml(BB().xpOf(q), { size: Bk.PETS.starSize }) : ''}</div>`
       + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div></div>`; }
   // ---- pages ----
   function coverHTML() { const t = totals(), of = { seen: [t.seen, t.n], killed: [t.killed, t.n], captured: [t.cap, t.n], bosses: [t.bosses, t.nb] };
-    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span><button class="kX" data-bk="home" aria-label="${X.back}">‹</button></div>`
+    return `<div class="bkP" data-page="cover"><div class="bkHd"><div class="t"><h2>${X.title}</h2><div class="sub">${sub(X.sub, { k: t.killed, s: t.seen, n: t.n })}</div></div><span class="cnt">${im(art('knot'))}${sub(X.captured, { n: t.cap, t: t.n })}</span><button type="button" class="navBtn navBack kX" data-bk="home" aria-label="${X.back}"></button></div>`
       + `<div class="lab">${X.cover}</div><div class="cover">` + Bk.COVER.map((m) => { const [a, b] = of[m.of], on = a >= b && b > 0; return `<div data-cover="${m.k}">${im(art(`cover_${m.k}_${on ? 'on' : 'off'}`))}<b>${esc(m.name)}</b><i>${a}/${b}</i></div>`; }).join('') + `</div>`
       + petsRowHTML() + `<div class="lab">${X.chapters}</div><div class="rows">` + Bk.CHAPTERS.map((c) => { const p = prog(c);
         return `<button class="row well" data-bk="ch" data-n="${c.n}"><span class="emb${p.seen ? '' : ' dim'}">${c.motif}</span><span class="tx"><span class="nm">${c.n}&nbsp; ${esc(c.name)}</span><span class="pr">${p.seen}/${p.n} seen · ${p.killed}/${p.n} killed · ${p.cap}/${p.n} captured</span></span>`
@@ -131,7 +131,7 @@ const BeastBook = (() => {
     const stars = s === 'captured' && BB() && bondBest(id) ? BB().starsHtml(BB().xpOf(bondBest(id)), { size: 12 }) : '';
     return `<button class="${cls}" data-bk="sp" data-id="${id}" data-st="${s}">${d.boss ? `<span class="bp">${X.boss}</span>` : ''}${ore && s !== 'unseen' ? `<img class="ore" src="${Bk.ORE_ICON.replace('{id}', ore)}" alt="">` : ''}${im(icon(id), 'pic')}${stars}<span class="n">${nm}</span>${q}${s === 'captured' ? im(art('knot_badge'), 'kb') : ''}</button>`; }
   function chapterHTML(n) { const c = Bk.CHAPTERS[n - 1], p = prog(c);
-    return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button class="kX" data-bk="cover" aria-label="${X.back}">‹</button></div>${strip(n)}`
+    return `<div class="bkP" data-page="ch${n}"><div class="bkHd"><div class="t"><h2>${esc(c.name)}</h2><div class="sub">${sub(X.chapterOf, { n })}</div></div><button type="button" class="navBtn navBack kX" data-bk="cover" aria-label="${X.back}"></button></div>${strip(n)}`
       + `<div class="pills"><span class="pill well">${mark(c, 'stamp', p.stamp)}${p.seen}/${p.n} ${X.seen}</span><span class="pill well">${mark(c, 'knot', p.knot)}${p.killed}/${p.n} ${X.killed}</span><span class="pill well">${mark(c, 'seal', p.seal)}${p.cap}/${p.n} captured</span></div>`
       + `<div class="grid">${c.ids.map(cellHTML).join('')}</div>`
       + `<div class="rw well"><h3>${X.rewards} <small>· ${X.soon}</small></h3>` + [[X.seenAll, X.stamp, 'stamp', p.stamp], [X.killedAll, c.kb, 'knot', p.knot], [X.capAll, c.cb, 'seal', p.seal]].map(([a, b, k, on]) => `<div class="r${on ? ' on' : ''}">${mark(c, k, on)}<div><b>${a}</b><span>${esc(b)}</span></div></div>`).join('') + `</div></div>`; }
@@ -139,7 +139,7 @@ const BeastBook = (() => {
     const pity = d.boss ? '' : Math.floor(100 * B().meter(id) + 1e-9);
     const ticks = [25, 50, 75].map((x) => `<u style="left:${x}%"></u>`).join('');
     const bindOn = !!sp, why = n < 2 ? X.lastCopy : !sp ? X.allAssigned : '';
-    return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button class="kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}">‹</button></div>`
+    return `<div class="bkP" data-page="sp:${id}"><div class="bkHd"><div class="t"><h2>${esc(d.name)}</h2><div class="sub">${c ? esc(c.name) + ' · Chapter ' + c.n : ''}</div></div><button type="button" class="navBtn navBack kX" data-bk="${c ? 'ch' : 'cover'}" data-n="${c ? c.n : ''}" aria-label="${X.back}"></button></div>`
       + `<div class="det"><div class="big well ${s}">${im(icon(id), 'pic')}${s === 'captured' ? im(art('knot_badge'), 'kb') + `<span class="lvb">${sub(X.lv, { n: L })}</span>` + (BB() && q ? BB().starsHtml(BB().xpOf(q), { size: 18 }) : '') : ''}</div>`
       + `<div class="stats"><span class="role well">${esc(X.roles[d.role] || d.role)}</span>${[['HP', S.hp], ['Str', S.str], ['Def', S.def], ['Acc', S.acc]].map(([a, v]) => `<div class="sw well">${a}<b>${v}</b></div>`).join('')}</div></div>`
       + (n >= 1 && BB() ? BB().panelHtml(bondBest(id)) : '')
@@ -167,7 +167,7 @@ const BeastBook = (() => {
   function picker(i) { if (typeof Beasts === 'undefined') return false; const cur = B().activeUid(i), L = pickRows(cur);
     const rows = L.map((q) => { const d = info(q.id), on = q.uid === cur; return `<div class="pr${on ? ' on' : ''}" data-uid="${q.uid}"><span class="ic">${im(icon(q.id))}</span><div class="tx"><b>${esc(BB() ? BB().nameOf(q) : d.name)}</b><span>${sub(X.lv, { n: B().level(q) })} · ${esc(X.roles[d.role] || d.role)} ${whereChip(q.uid)}</span>${BB() ? BB().starsHtml(BB().xpOf(q)) : ''}</div>`
       + `<button class="pb${on ? ' un' : ''}" data-bk="${on ? 'uneq' : 'eq'}" data-slot="${i}" data-uid="${q.uid}">${on ? X.unequip : cur != null ? X.swap : X.equip}</button></div>`; }).join('');
-    showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button class="x" data-bk="x" aria-label="${X.back}">✕</button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
+    showSheet(`<div class="cs pick" data-slot="${i}"><div class="ph"><h3>${sub(X.slot, { n: i + 1 })}</h3><button type="button" class="navBtn navClose x" data-bk="x" aria-label="${X.back}"></button></div><div class="lst">${rows || `<div class="empty">${X.none}</div>`}</div></div>`, 'pick'); return true; }
   function onClick(e) { const t = e.target.closest('[data-bk]'); if (!t || t.disabled) return; const a = t.dataset.bk, id = t.dataset.id;
     if (a === 'home') { if (typeof Journal !== 'undefined' && Journal.home) return Journal.home(); if (typeof setTab === 'function') return setTab('city'); return; }
     if (a === 'cover') return open('cover'); if (a === 'pets') return open(Bk.PETS.page + t.dataset.id); if (a === 'ch') return open(+t.dataset.n);

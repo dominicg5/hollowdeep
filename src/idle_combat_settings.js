@@ -95,7 +95,7 @@ const IdleCombatSettings = (() => {
 
   function sheetHTML() {
     const s = get();
-    return `<div class="imTR" data-idle-set-sheet="1"><div class="imT">${T.title}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
+    return `<div class="imTR" data-idle-set-sheet="1"><div class="imT">${T.title}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>`
       + `<div class="imSetBody">`
       + chk('waitHp', s.waitHp, T.wait)
       + (s.waitHp ? `<div class="imStepWrap"><div class="imSub">${T.restTo.replace('{n}', pct(s.restTo))}</div>`

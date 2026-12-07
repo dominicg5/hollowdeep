@@ -11,7 +11,7 @@ const JOURNAL_CSS = (() => { const J = JOURNAL, SER = 'Georgia,Gelasio,"Iowan Ol
     + `#jnBook .gbar i.g-${g}{background:linear-gradient(${s.fill},${s.fill2})}`).join('\n');
   return `
 #jnBook{max-width:366px;margin:0 auto;color:#33200f;font:13px ${SAN};font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none}
-#jnBook button{font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left}
+#jnBook button{font:inherit;color:inherit;padding:0;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left}#jnBook button:not(.navBtn):not(.jnX){background:none}
 #jnBook .jnP{position:relative;padding:13px 13px 16px;min-height:calc(100dvh - 166px);box-sizing:border-box}
 #jnBook .jnP::before{content:'';position:absolute;inset:0;border-radius:14px;background:#844e24}
 #jnBook .jnP::after{content:'';position:absolute;inset:0;border:24px solid transparent;border-image:url(assets/ui/kit_leather.webp) 62 fill / 24px stretch;pointer-events:none}
@@ -20,8 +20,8 @@ const JOURNAL_CSS = (() => { const J = JOURNAL, SER = 'Georgia,Gelasio,"Iowan Ol
 #jnBook .hd{position:relative;height:48px;border-radius:9px;background:linear-gradient(#faf0da,#ecdcbe)}
 #jnBook .hd h2{position:absolute;left:12px;top:5px;margin:0;font:700 18px/24px ${SER};color:#33200f;white-space:nowrap}
 #jnBook .hd .sub{position:absolute;left:12px;top:25px;font:400 11.5px/16px ${SAN};color:#5a3c20;white-space:nowrap}
-#jnBook .hd.bk h2,#jnBook .hd.bk .sub{left:44px}
-#jnBook .hd .jnX{min-width:0;min-height:0;padding:0;position:absolute;left:10px;top:15px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 46%,#f7ead0 0 50%,#6e4a1c 53%,#f0cd82 60%,#b07a34 76%,#5e3c14 100%);box-shadow:0 2px 4px rgba(0,0,0,.45);color:#3a2412;font:700 20px/24px ${SER};text-align:center}
+#jnBook .hd.bk h2,#jnBook .hd.bk .sub{left:52px}
+#jnBook .hd .jnX{position:absolute;left:2px;top:2px}
 /* the Journal home: two book covers */
 #jnBook .books{display:flex;gap:33px;margin:22px 0 0 -1px}
 #jnBook .cv{position:relative;flex:none;width:${C.w}px;height:clamp(${C.minH}px,calc(100dvh - ${C.reserve}px),${C.h}px);border-radius:9px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
@@ -120,7 +120,7 @@ const Journal = (() => {
   // the five grade bands of one species, read from FISH_FOOD (species min / max + GRADES cut points and portions: Art's weight grades v2, the same table the roll uses)
   function bands(sp) { const d = FF().SP[sp], span = d.max - d.min; let lo = 0; return FISH_FOOD.GRADES.map((g) => { const hi = Math.min(1, g.below); const b = { id: g.id, name: g.name, portions: g.portions, lo: d.min + span * lo, hi: d.min + span * hi, t0: lo, t1: hi }; lo = hi; return b; }); }
   // ---- pages ----
-  const header = (title, subTxt, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button class="jnX" data-jn="${back}" aria-label="${X.back}">‹</button>` : ''}<h2>${esc(title)}</h2><div class="sub">${esc(subTxt)}</div></div>`;
+  const header = (title, subTxt, back) => `<div class="hd card${back ? ' bk' : ''}">${back ? `<button type="button" class="navBtn navBack jnX" data-jn="${back}" aria-label="${X.back}"></button>` : ''}<h2>${esc(title)}</h2><div class="sub">${esc(subTxt)}</div></div>`;
   function homeHTML() { const s = stats(), bt = typeof BeastBook !== 'undefined' && BeastBook.totals ? BeastBook.totals() : null, BX = typeof BEAST_BOOK !== 'undefined' ? BEAST_BOOK : null;
     const beastCnt = bt && BX ? sub(BX.TEXT.captured, { n: bt.cap, t: bt.n }) : '', fishCnt = sub(X.fishCaught, { n: s.n, t: s.t });
     const emb = (k) => { const e = J.COVER_EMBLEM[k]; return k === 'beast' ? `<img src="${BX ? BX.ICON.replace('{id}', e.icon) : ''}" alt="" draggable="false">` : img(`fish_${e.icon}_big`); };
