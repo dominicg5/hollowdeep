@@ -112,6 +112,7 @@ const IdleMenu = (() => {
   const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
   const cap = (t) => (t ? String(t)[0].toUpperCase() + String(t).slice(1) : '');
   const img = (n, cls) => `<img class="${cls || 'g'}" src="${A}${n}.webp" alt="" draggable="false">`;
+  const skillImg = (skill, cls) => (typeof Skills !== 'undefined' && Skills.iconImg ? Skills.iconImg(skill, cls || '') : '');
   const COIN = '<img src="assets/ui/icons/coin.webp" alt="" draggable="false">';
   function css() { if (document.getElementById('idleMenuCss')) return; const s = document.createElement('style'); s.id = 'idleMenuCss'; s.textContent = IDLE_MENU_CSS + (typeof ThreadUI !== 'undefined' ? ThreadUI.CSS : '') + (typeof ThreadItemCard !== 'undefined' ? ThreadItemCard.CSS : '') + (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.CSS ? IdleCombatSettings.CSS : '') + (typeof IdleCookUI !== 'undefined' ? IdleCookUI.CSS : '') + (typeof IdleSmithUI !== 'undefined' ? IdleSmithUI.CSS : ''); document.head.appendChild(s); }
   const LC = () => (typeof LumenCircle !== 'undefined' ? LumenCircle : null);
@@ -249,9 +250,9 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${F.spots}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div><div class="imList" data-fish-spots>${rows}</div>`; }
   // ---- Idle Task registry: add an entry here to offer a new idle skill (timer modes still register with IdleCombat.registerMode) ----
   const IDLE_TASKS = [
-    { id: 'combat', act: 'fpick', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
-    { id: 'mining', act: 'mlist', mode: 'mining', name: () => T.mine, ready: () => typeof IdleMine !== 'undefined', ico: () => oreImg('copper', '') },
-    { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => gFish('') },
+    { id: 'combat', act: 'fpick', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => skillImg('combat') },
+    { id: 'mining', act: 'mlist', mode: 'mining', name: () => T.mine, ready: () => typeof IdleMine !== 'undefined', ico: () => skillImg('mining') },
+    { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => skillImg('fishing') },
   ];
   if (typeof IdleCookUI !== 'undefined') IDLE_TASKS.push(IdleCookUI.task); // (Idle cooking: its own row, card and timer mode live in src/cooking_idle*.js)
   if (typeof IdleSmithUI !== 'undefined') IDLE_TASKS.push(IdleSmithUI.task); // (Idle smithing: its own row, picker and working rows live in src/smithing_idle_ui.js)
@@ -271,8 +272,8 @@ const IdleMenu = (() => {
   function fighterMed(who) { const F = IdleCombat.CFG.FIGHTER; if (who === 'her' || who == null) return `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`;
     const q = typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+who) : null; return q ? `<span class="whoMed">${creatureImg(q.id, '')}</span>` : `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`; }
   function combatRow() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, m = IdleCombat.main(), on = !!(m && (m.mode === 'combat' || !m.mode)), who = IdleCombat.fighter(), lab = IdleCombat.fighterName(), her = IdleCombat.fighterIsHer(), warn = her ? '' : `<div class="dl">${esc(X.warn)}</div>`;
-    if (!on) return `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
-    return `<div class="imRow on" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
+    if (!on) return `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    return `<div class="imRow on" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
       + `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="stop" style="flex:1">${esc(X.stop)}</button></div>`; }
   function fighterPickHTML() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, side = M.sel !== 'c', you = side ? '' : `<div class="imRow" data-who="her"><span class="med"><img src="${F.YOU}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(X.you)}</div></div><button class="imB teal row" data-act="cgo" data-who="her">${esc(X.start)}</button></div>`;
     const L = (typeof Beasts !== 'undefined' ? Beasts.owned() : []).filter((q) => q.id !== 'mole' && q.id !== 'mole_pet').slice().sort((a, b) => Beasts.level(b) - Beasts.level(a) || a.uid - b.uid);
@@ -328,7 +329,7 @@ const IdleMenu = (() => {
     return D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join(''); }
   function sideOfferHTML(id) { const L = LC(), cur = L ? drillById(L.linkOf(id)) : null, X = IdleCombat.CFG.FIGHTER.TEXT, Sx = slotTxt(), name = slotName(id);
-    const combat = `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(Sx.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    const combat = `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(Sx.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
     const smith = (moleOwned() && SM()) ? `<div class="imRow" data-task="smithing"><span class="med smith">${SM().glyph('')}</span><div class="txt"><div class="nm">${esc(Sx.smithing)}</div></div><button class="imB teal row" data-act="sside">${esc(X.start)}</button></div>` : '';
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.empty))}</div></div><div class="imList" data-side-offer="${esc(id)}">` + drillRows(id, cur) + combat + smith + `</div>` + homeBtns(); }
   function sideCombatHTML(id) { const j = IdleCombat.slotJob(id), X = IdleCombat.CFG.FIGHTER.TEXT, name = slotName(id); if (!j) return sideOfferHTML(id);
@@ -336,7 +337,7 @@ const IdleMenu = (() => {
     const btns = j.kind ? `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`
       : `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1.4">${esc(X.start)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`;
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, X.working))}</div></div>`
-      + `<div class="imRow on" data-task="combat" data-slot-job="${esc(id)}"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(slotTxt().combat)}</div><div class="dl who">${fighterMed(j.fighter)}${esc(lab)}${wk}</div>${warn}</div></div>` + btns + homeBtns(); }
+      + `<div class="imRow on" data-task="combat" data-slot-job="${esc(id)}"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(slotTxt().combat)}</div><div class="dl who">${fighterMed(j.fighter)}${esc(lab)}${wk}</div>${warn}</div></div>` + btns + homeBtns(); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
     const job = (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) ? IdleCombat.slotJob(id) : null;
