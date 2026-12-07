@@ -11,7 +11,7 @@ const IdleCookUI = (() => {
   const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
   const H = () => (typeof CookingPanel !== 'undefined' ? CookingPanel.H : null);
   const fishI = (sp, cls) => H().fish(UI, sp, cls || '');
-  const glyph = (cls) => `<img class="${cls || 'g'}" src="${I.GLYPH}" alt="" draggable="false">`;
+  const glyph = (cls) => (typeof Skills !== 'undefined' && Skills.iconImg ? Skills.iconImg('cooking', cls || 'g') : `<img class="${cls || 'g'}" src="${I.GLYPH}" alt="" draggable="false">`);
   const task = { id: 'cooking', act: 'clist', mode: I.MODE, med: 'cook', name: () => X.NAME, ready: () => typeof IdleCook !== 'undefined' && typeof Cooking !== 'undefined' && !!H(), ico: () => glyph('') };
 
   const CSS = `#idleMenu .imRow .med.cook{background:radial-gradient(circle at 50% 42%,#c9a24a,#5a3a14 72%)}

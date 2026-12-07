@@ -6,7 +6,7 @@ const IdleSmithUI = (() => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : m));
   const MS = () => (typeof MoleSmith !== 'undefined' ? MoleSmith : null);
-  const glyph = (cls) => `<img class="${cls || 'g'}" src="${U.GLYPH}" alt="" draggable="false">`;
+  const glyph = (cls) => (typeof Skills !== 'undefined' && Skills.iconImg ? Skills.iconImg('smithing', cls || 'g') : `<img class="${cls || 'g'}" src="${U.GLYPH}" alt="" draggable="false">`);
   const task = { id: 'smithing', act: 'slist', mode: I.MODE, med: 'smith', name: () => X.NAME, ready: () => !!MS(), ico: () => glyph('') };
 
   const CSS = `
@@ -27,6 +27,7 @@ const IdleSmithUI = (() => {
 `;
 
   const whoOf = () => { const m = MS(); return m && m.smither ? m.smither() : I.WHO_DEFAULT; };
+  const picked = () => { try { const s = (typeof S !== 'undefined' && S && S.mole) || {}; return I.WHO.indexOf(s[I.PREF]) >= 0; } catch (e) { return false; } }; // a saved You / Mole pick (not the implicit default)
   const labOf = (w) => (w === 'mole' ? X.MOLE : X.YOU);
   const whoSrc = (w) => (w === 'mole' ? U.MOLE : U.YOU);
   const whoMed = (w) => `<span class="whoMed"><img src="${whoSrc(w)}" alt="" draggable="false"></span>`;
@@ -42,7 +43,8 @@ const IdleSmithUI = (() => {
       return `<div class="imRow on" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed('mole')}${esc(lab)}</div>${wkChip(stn)}</div>`
         + `<div class="imActs"><button class="imB ghost row" data-act="sview">${esc(X.VIEW)}</button><button class="imB ghost row" data-act="sstop">${esc(X.STOP)}</button></div></div>`;
     }
-    return `<div class="imRow" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div><div class="dl who">${whoMed(w)}${esc(lab)}</div></div><button class="imB teal row" data-act="slist">${esc(X.START)}</button></div>`; }
+    const who = picked() ? `<div class="dl who">${whoMed(w)}${esc(lab)}</div>` : '';
+    return `<div class="imRow" data-task="smithing"><span class="med smith">${glyph('')}</span><div class="txt"><div class="nm">${esc(X.NAME)}</div>${who}</div><button class="imB teal row" data-act="slist">${esc(X.START)}</button></div>`; }
 
   function pickerHTML() {
     const rowOf = (w, name, src) => `<div class="imRow" data-who="${w}"><span class="med">${src ? `<img src="${src}" alt="" draggable="false">` : ''}</span><div class="txt"><div class="nm">${esc(name)}</div></div><button class="imB teal row" data-act="sgo" data-who="${w}">${esc(X.START)}</button></div>`;

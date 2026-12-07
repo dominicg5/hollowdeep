@@ -279,6 +279,7 @@ const Skills = (() => {
   const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
   const itemSrc = (id) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.itemSrc(id) : (id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png'));
+  const iconImg = (skill, cls) => { const src = itemSrc(SKILL_ICONS[skill]); return src ? `<img class="${cls || ''}" src="${src}" alt="" draggable="false">` : ''; };
   const unlockSrc = (u) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.unlockSrc(u) : itemSrc(u && u.id));
 
   // Soonest unlock above L. Mining: ores + drill slots (ore wins a tie). If the soonest is not an ore, also return the next ore as "then".
@@ -587,7 +588,7 @@ const Skills = (() => {
     yieldChance, levelSpeedBonus, swingBonus, characterOrePerHour, drillOrePerHour, characterXpPerHour, drillXpPerHour,
     bestPickTier, bestAct, tessDrillQuestDone, slotsUnlocked, nextSlotLevel, hoursToLevel, bitBurn, BIT_BURN, bitTier, pickTierFromGrade,
     equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, cookGate, cookXp, cookEntries, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
-    nextUnlock, skillState, itemSrc, unlockSrc, unlockEntries, openDetail,
+    nextUnlock, skillState, itemSrc, iconImg, unlockSrc, unlockEntries, openDetail,
     get onDetail() { return onDetail; }, set onDetail(fn) { onDetail = fn; },
     get detailSkill() { return detailSkill; },
     get view() { return ui.view; },
