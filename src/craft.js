@@ -27,7 +27,7 @@ const Craft = (() => {
   // fishing rods (Dominic via Art): nine, Twig + the eight metals, from ROD_CFG (src/rods.js). Items only (no Fly Fishing yet): one per grade, held in Tool 1 like a sword (it stays in the backpack).
   ROD_CFG.ORDER.forEach((k) => { const G = ROD_CFG.GRADES[k]; ITEMS['tool:rod_' + k] = { name: G.name + ' Fishing Rod', short: G.name, emoji: '\ud83c\udfa3', col: G.col, kind: 'tool', tool: 'rod', tier: G.tier, grade: k, rod: true }; });
   // (Dominic 4 Dec, t1051u) the Fishing Stringer and the Reel are items (FISH_GEAR, src/fish_gear_data.js; FishGear.ensure gives them): the Stringer opens its menu from the backpack,
-  // the one shared Reel equips into Tool 2 once a rod is in Tool 1. Neither can be dropped (keep): there is exactly one of each and a rod needs its reel.
+  // the one shared Reel equips into Tool 2 once a rod is in Tool 1 (it leaves the backpack, and comes back when unequipped). Neither can be dropped (keep): there is exactly one of each and a rod needs its reel.
   { const S_ = FISH_GEAR.STRINGER, R_ = FISH_GEAR.REEL;
     ITEMS[S_.id] = { name: S_.name, short: S_.short, emoji: S_.emoji, col: S_.col, kind: 'tool', tool: 'stringer', fishGear: true, open: true, keep: true };
     ITEMS[R_.id] = { name: R_.name, short: R_.short, emoji: R_.emoji, col: R_.col, kind: 'tool', tool: 'reel', fishGear: true, reel: true, keep: true }; }
@@ -225,7 +225,8 @@ const Craft = (() => {
   function addAll(where, list) { const done = []; for (const [id, n] of list) { if (!(n > 0)) continue; if (!add(where, id, n)) { UNDO++; try { for (const [i2, n2] of done) add(where, i2, -n2); } finally { UNDO--; } return false; } done.push([id, n]); } return true; }
   function addUpTo(where, id, n) { const r = Math.min(Math.floor(n), room(where, id)); return r > 0 ? add(where, id, r) : 0; } // as many as fit (mining: the rest of that strike is left in the rock)
   const spare = (id) => get('bag', id) + ((TDRAW && isTeth(id)) || isSlotted(id) ? get('vault', id) : 0); // what can be spent, sold or moved: the backpack only (the vault rule; the Ledge Tether draw also reaches the vault); never the equipped gear
-  const have = (id) => isClimbPick(id) ? 0 : get('bag', id) + get('vault', id) + (isNote(id) ? 0 : noteCount(id)) + (isBase(id) || (id && worn().pick === id) ? 1 : 0); // owned, the equipped one included; climbing picks retired
+  const reelWorn = (id) => typeof FISH_GEAR !== 'undefined' && id === FISH_GEAR.REEL.id && typeof S !== 'undefined' && S && S.reel && !get('bag', id) && !get('vault', id); // equipped reel lives in Tool 2, not the backpack or vault
+  const have = (id) => isClimbPick(id) ? 0 : get('bag', id) + get('vault', id) + (isNote(id) ? 0 : noteCount(id)) + (isBase(id) || (id && worn().pick === id) || reelWorn(id) ? 1 : 0); // owned, the equipped one included; climbing picks retired
   const TPICK = (k) => 'tool:tpick_' + k;
   function pickTier(k) { if (typeof S === 'undefined' || !S || have(TPICK(k)) <= 0) return 0; return Math.max(1, Math.min(10, Math.floor((S.tpicks && S.tpicks[k]) || 1))); } // the tiered pickaxe's own tier; no tiered pickaxe = T0
   // the equipped pickaxe's own tier: the tiered one only while it is the one in her hand (plain pickaxes are T0)
