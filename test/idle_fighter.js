@@ -57,7 +57,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         job: job && { fighter: job.fighter, slot: job.slot, mode: job.mode }, pref: IdleCombat.fighter(), name: IdleCombat.fighterName(), her: IdleCombat.fighterIsHer(), text: IdleCombat.CFG.FIGHTER.TEXT };
     });
     ok(M1.drop && M1.fighter === M1.a && !M1.her && M1.pref === M1.a && Object.keys(M1.idle).length === 0 && (M1.nOk ? (M1.job && M1.job.fighter === M1.b2) : true), 'a centre-slot helper becomes the saved fighter; a clean side-slot helper becomes that slot\'s idle combat job ' + JSON.stringify({ fighter: M1.fighter, a: M1.a, idle: M1.idle, job: M1.job, drop: M1.drop, nOk: M1.nOk, b2: M1.b2 }));
-    ok(M1.text && M1.text.you === 'You' && /Combat XP/.test(M1.text.warn) && M1.text.working === 'Working' && M1.text.change === 'Change', 'fighter labels live in IDLE_CFG.FIGHTER.TEXT');
+    ok(M1.text && M1.text.you === 'You' && M1.text.warn === "You won't receive Combat XP. The beast will." && M1.text.working === 'Working' && M1.text.change === 'Change', 'fighter labels live in IDLE_CFG.FIGHTER.TEXT');
+    ok(WARN === "You won't receive Combat XP. The beast will.", 'the beast idle combat warning uses the You / beast wording');
 
     // reset to a known roster: You default, one equipped beast, one extra
     const R = await E(() => {
@@ -86,7 +87,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(P1.view === 'fpick' && P1.title === 'Idle combat' && P1.who0 === 'her' && P1.youFirst === YOU && !P1.warnOnYou, 'Start on Idle combat opens the fighter picker; You is first, with no warning ' + JSON.stringify({ view: P1.view, title: P1.title, rows: P1.rows }));
     ok(P1.hasEq && P1.hasExtra && P1.beastWarn.length >= 2 && P1.beastWarn.every((d) => d === WARN), 'owned beasts follow You; each beast row shows the Combat-XP warning in list typography');
     ok(!P1.beastRow && !P1.send, 'the picker has no leftover Beast / Send row');
+    const Fit = await E(() => {
+      const away = document.getElementById('idleAway'); if (away) away.remove();
+      return [...document.querySelectorAll('#idleMenu [data-fighter-pick] .imRow .dl')].map((el) => {
+        const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || 16;
+        return { t: el.textContent, whiteSpace: cs.whiteSpace, textOverflow: cs.textOverflow, overflowX: cs.overflowX, scrollW: el.scrollWidth, clientW: el.clientWidth, lines: Math.round(el.scrollHeight / lh) };
+      });
+    });
+    ok(Fit.length && Fit.every((q) => q.t === WARN && q.whiteSpace === 'normal' && q.textOverflow !== 'ellipsis' && q.lines >= 1 && q.lines <= 2), 'the warning is fully visible on picker beast rows (wraps to at most two lines, no ellipsis) ' + JSON.stringify(Fit));
     await show('#idleMenu [data-fighter-pick]');
+    await shot('picker_v2');
     await shot('picker');
 
     // idle list with no Beast row (after backing out of the picker)

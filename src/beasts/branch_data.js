@@ -33,7 +33,7 @@ const BEAST_TREE = {
 
     { id: 'night_lure', limb: 'camp', name: 'Night Lure', max: 5, cost: 40, req: { combat: 20, own: 1 }, fx: 'capIdle', live: 'live', per: 3, u: '% idle', text: '+3% idle capture / rank', long: '+3% capture chance on regulars in idle and offline combat only. Max +15%.' },
     { id: 'pack_hunt', limb: 'camp', name: 'Pack Hunt', max: 5, cost: 60, req: { combat: 50, limb: 40 }, fx: 'packHunt', live: 'live', per: 1, u: '% kills', text: '+1% idle kills/h / rank', long: '+1% idle kills per hour while a beast is awake. Max +5%.' },
-    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Her hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Her share of the even split drops 5% per rank. Max \u221220%: with one beast she takes 40% instead of 50%.' },
+    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Your hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Your share of the even split drops 5% per rank. Max \u221220%: with one beast you take 40% instead of 50%.' },
 
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },

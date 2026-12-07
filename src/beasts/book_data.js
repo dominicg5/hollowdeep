@@ -36,6 +36,6 @@ const BEAST_BOOK = {
     bindQ: 'Bind a spare {name}?', lowest: 'Lv {n} · lowest spare copy', keep: 'You keep the other: Lv {n}', keepN: 'You keep {n} others', knots: 'Beast Knots',
     yourKnots: 'Your Beast Knots', cancel: 'Cancel', bindBtn: 'Bind', notCaught: 'Not captured yet', roles: { tank: 'Tank', striker: 'Striker', sharpshooter: 'Sharpshooter', bruiser: 'Bruiser', allrounder: 'All-rounder' },
     slot: 'Beast slot {n}', equip: 'Equip', swap: 'Swap', unequip: 'Unequip', none: 'No beasts yet: capture one in combat', where: { active: 'Slot {n}', idle: 'Idle {s}', free: 'Book' },
-    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside her in idle combat',
+    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside you in idle combat',
   },
 };

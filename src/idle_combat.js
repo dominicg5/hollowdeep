@@ -36,7 +36,7 @@ const IDLE_CFG = {
   // (6 Dec: Idle combat is a You / Beast fighter pick, like Idle smithing. Labels live here, not as scattered strings.)
   FIGHTER: { DEFAULT: 'her', YOU: 'assets/ui/idle/you.png',
     TEXT: { you: 'You', working: 'Working', change: 'Change', stop: 'Stop', start: 'Start',
-      warn: 'She will not receive Combat XP for beast combat.' } },
+      warn: 'You won\'t receive Combat XP. The beast will.' } },
   // a ring slot holds one thing: a drill, a beast on idle combat, or the Mole on idle smithing. Labels for those rows and socket text.
   SLOT: { TEXT: { working: 'Working', combat: 'Idle combat', smithing: 'Idle smithing' } },
 };

@@ -973,7 +973,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='cc7c65fa';
+<script>window.HD_BUILD='29f64308';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +995,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build cc7c65fa</div>
-<script src="assets/vendor/three.min.js?v=cc7c65fa"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 29f64308</div>
+<script src="assets/vendor/three.min.js?v=29f64308"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3908,7 +3908,7 @@ const Craft = (() => {
     if (it.tiered) return 'Its tier lives on this pickaxe. Equip it to mine; trade it with players at the Colossus Exchange (the shop will not buy it).';
     if (it.kind === 'tool' && it.tool === 'pick') return 'Equip it to mine ore out on the map.';
     if (it.climbGear) return 'Everyone carries these; they climb the same in any look. New looks are cosmetic skins at the Lumen Crystal.';
-    if (it.winch) return 'The ascender winch on her hip. Everyone carries an Iron Winch; it reels her up the rope at the same speed for everyone.';
+    if (it.winch) return 'The ascender winch on your hip. Everyone carries an Iron Winch; it reels you up the rope at the same speed for everyone.';
     if (it.kind === 'ore') return w === 'bag' ? 'Carried in the backpack. Smelt it at the Ledge, or move it to the vault (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
     if (it.kind === 'ingot') return w === 'bag' ? 'Smelted metal, ready to smith. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
     return w === 'bag' ? 'Carried in the backpack. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
@@ -6132,7 +6132,7 @@ const NPCS = [
   { id: 'greta', name: 'Greta Saltline', role: 'Fishmonger', icon: '🐟', color: '#5d9bb3',
     lines: ['Glassfin, fresh this morning! Two for a Crown!', 'Mirrorlake eels! Smoked, salted, or still wriggling!', 'Lamp oil pressed from lakefish, cheaper than the Mines!', 'If the sky-fish came down to the lake I\'d be rich. Clever things never do.'] },
   { id: 'ilse', name: 'Sister Ilse', role: 'Keeper of the Wall', icon: '🕊️', color: '#9a9488',
-    lines: ['Every name on the Wall of Lanterns Out went down and did not come up. We light a candle for each, each night.', 'Your Wren\'s name isn\'t here. Let\'s keep it that way. Bring her home.', 'The oldest stone has no name, just a carved lantern. We think it was the first climber who never returned.'] },
+    lines: ['Every name on the Wall of Lanterns Out went down and did not come up. We light a candle for each, each night.', 'Your Wren\'s name isn\'t here. Let\'s keep it that way. Bring yourself home.', 'The oldest stone has no name, just a carved lantern. We think it was the first climber who never returned.'] },
   { id: 'kip', name: 'Kip', role: 'Courier', icon: '📯', color: '#c8634c', lines: ['RUMOR', 'RUMOR', 'RUMOR'] },
   { id: 'juniper', name: 'Juniper Fernsby', role: 'Farmer & fair host', icon: '🌾', color: '#6b8f4a',
     lines: ['Goldenstep feeds the whole Rim. Bring stone or timber to the Bazaar and I\'ll pay you proper gold.', 'Harvest Fair\'s the best week of the year. Pie-throwing, mole-racing, and old Maddox dancing.', 'Windmills turn even when there\'s no wind. Nobody asks why. It\'s the Hollow breathing.'] },
@@ -23355,7 +23355,7 @@ const IDLE_CFG = {
   // (6 Dec: Idle combat is a You / Beast fighter pick, like Idle smithing. Labels live here, not as scattered strings.)
   FIGHTER: { DEFAULT: 'her', YOU: 'assets/ui/idle/you.png',
     TEXT: { you: 'You', working: 'Working', change: 'Change', stop: 'Stop', start: 'Start',
-      warn: 'She will not receive Combat XP for beast combat.' } },
+      warn: 'You won\'t receive Combat XP. The beast will.' } },
   // a ring slot holds one thing: a drill, a beast on idle combat, or the Mole on idle smithing. Labels for those rows and socket text.
   SLOT: { TEXT: { working: 'Working', combat: 'Idle combat', smithing: 'Idle smithing' } },
 };
@@ -24133,7 +24133,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
 #idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
 #idleMenu .imRow .txt{flex:1;min-width:0}#idleMenu .imRow .nm{font:15px/1.25 ${BREE};color:#2b1a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .nm .lv{margin-left:4px}
-#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}
+#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}#idleMenu [data-fighter-pick] .imRow .dl{white-space:normal;overflow:visible;text-overflow:unset}
 #idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
 #idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
 #idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
@@ -25132,7 +25132,7 @@ const FRESH_PLAYER = {
       ['⛏️', 'Ledge', 'your camp on the Silverseam cliff. Tap the vein to mine ore. <b>Mining</b> and <b>Smithing</b> level up as you work.'],
       ['⚔️', 'Combat', 'tap a creature to fight it. Kills give XP and coins, and some creatures can be tamed.'],
       ['📖', 'Beasts', 'every creature you meet is added to your Beast Book.'],
-      ['💤', 'Idle Menu', 'set her fighting or mining and she keeps going while you are away (up to 72 hours).'],
+      ['💤', 'Idle Menu', 'set yourself fighting or mining and you keep going while you are away (up to 72 hours).'],
       ['🕳️', 'The Hollow', 'the chasm at the heart of the map. Lumen, a living light, glows far below.'],
     ],
     kit: 'You start with <b>{coins} coins</b>, a <b>bronze drill bit</b> and a little <b>coal</b> for the Ledge drill.',
@@ -25169,7 +25169,7 @@ const FreshPlayer = (() => {
 const FIRST_GOAL = {
   ID: 'mine',
   TABS: { city: 'Your first goal: mine some ore. Tap <b>Ledge</b> below, then tap the ore vein on the cliff.', home: 'Your first goal: tap the ore vein on the cliff to mine your first ore.' },
-  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set her idling from the Idle Menu.',
+  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set yourself idling from the Idle Menu.',
   CHECK_MS: 500,
   TOP: { city: 112, home: 58 },     // CSS px below the top of the screen (the map's info line sits at the top of the Colossus screen; the Ledge's card starts lower)
   CSS: `#firstGoal{position:fixed;left:12px;right:12px;z-index:30;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;border:1.4px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);color:#2b1a10;font:600 13px/1.3 Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:auto}
@@ -25231,7 +25231,7 @@ const BEAST_TREE = {
 
     { id: 'night_lure', limb: 'camp', name: 'Night Lure', max: 5, cost: 40, req: { combat: 20, own: 1 }, fx: 'capIdle', live: 'live', per: 3, u: '% idle', text: '+3% idle capture / rank', long: '+3% capture chance on regulars in idle and offline combat only. Max +15%.' },
     { id: 'pack_hunt', limb: 'camp', name: 'Pack Hunt', max: 5, cost: 60, req: { combat: 50, limb: 40 }, fx: 'packHunt', live: 'live', per: 1, u: '% kills', text: '+1% idle kills/h / rank', long: '+1% idle kills per hour while a beast is awake. Max +5%.' },
-    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Her hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Her share of the even split drops 5% per rank. Max \u221220%: with one beast she takes 40% instead of 50%.' },
+    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Your hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Your share of the even split drops 5% per rank. Max \u221220%: with one beast you take 40% instead of 50%.' },
 
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
@@ -25346,7 +25346,7 @@ const BEAST_BOOK = {
     bindQ: 'Bind a spare {name}?', lowest: 'Lv {n} · lowest spare copy', keep: 'You keep the other: Lv {n}', keepN: 'You keep {n} others', knots: 'Beast Knots',
     yourKnots: 'Your Beast Knots', cancel: 'Cancel', bindBtn: 'Bind', notCaught: 'Not captured yet', roles: { tank: 'Tank', striker: 'Striker', sharpshooter: 'Sharpshooter', bruiser: 'Bruiser', allrounder: 'All-rounder' },
     slot: 'Beast slot {n}', equip: 'Equip', swap: 'Swap', unequip: 'Unequip', none: 'No beasts yet: capture one in combat', where: { active: 'Slot {n}', idle: 'Idle {s}', free: 'Book' },
-    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside her in idle combat',
+    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside you in idle combat',
   },
 };
 /* ---------- THE TETHER BEAST BOOK (Art's Beast book v2, Dominic approved 3 Dec 2026). The Beasts tab (in place of the Backpack tab; the Backpack stays one tap

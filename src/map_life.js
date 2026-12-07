@@ -17,7 +17,7 @@ const NPCS = [
   { id: 'greta', name: 'Greta Saltline', role: 'Fishmonger', icon: '🐟', color: '#5d9bb3',
     lines: ['Glassfin, fresh this morning! Two for a Crown!', 'Mirrorlake eels! Smoked, salted, or still wriggling!', 'Lamp oil pressed from lakefish, cheaper than the Mines!', 'If the sky-fish came down to the lake I\'d be rich. Clever things never do.'] },
   { id: 'ilse', name: 'Sister Ilse', role: 'Keeper of the Wall', icon: '🕊️', color: '#9a9488',
-    lines: ['Every name on the Wall of Lanterns Out went down and did not come up. We light a candle for each, each night.', 'Your Wren\'s name isn\'t here. Let\'s keep it that way. Bring her home.', 'The oldest stone has no name, just a carved lantern. We think it was the first climber who never returned.'] },
+    lines: ['Every name on the Wall of Lanterns Out went down and did not come up. We light a candle for each, each night.', 'Your Wren\'s name isn\'t here. Let\'s keep it that way. Bring yourself home.', 'The oldest stone has no name, just a carved lantern. We think it was the first climber who never returned.'] },
   { id: 'kip', name: 'Kip', role: 'Courier', icon: '📯', color: '#c8634c', lines: ['RUMOR', 'RUMOR', 'RUMOR'] },
   { id: 'juniper', name: 'Juniper Fernsby', role: 'Farmer & fair host', icon: '🌾', color: '#6b8f4a',
     lines: ['Goldenstep feeds the whole Rim. Bring stone or timber to the Bazaar and I\'ll pay you proper gold.', 'Harvest Fair\'s the best week of the year. Pie-throwing, mole-racing, and old Maddox dancing.', 'Windmills turn even when there\'s no wind. Nobody asks why. It\'s the Hollow breathing.'] },
