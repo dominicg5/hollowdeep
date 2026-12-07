@@ -16,12 +16,12 @@ const IdleSmithUI = (() => {
 #idleMenu .imRow .who{display:flex;align-items:center;gap:6px;margin-top:1px;color:#5f4a33;font:12.5px/1.25 Georgia,serif;white-space:nowrap}
 #idleMenu .imRow .whoMed{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:#12302f;display:block}
 #idleMenu .imRow .whoMed img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
-#idleMenu .imRow[data-task=smithing] .dl{white-space:normal;overflow:visible;text-overflow:unset}
-#idleMenu .imRow[data-task=smithing] .imActs{display:flex;gap:6px;flex:none;align-items:center}
-#idleMenu .imRow[data-task=smithing] .imActs .imB.row{padding:0 9px}
-#idleMenu .imRow[data-task=smithing] .wk{white-space:nowrap}
-#idleMenu .imRow[data-task=smithing].on{align-items:center;min-height:56px}
-#idleMenu .imRow[data-task=smithing].on .txt .wk{display:inline-block;margin:3px 0 0}
+#idleMenu .imRow[data-task=smithing] .dl,#idleMenu .imRow[data-task=combat] .dl{white-space:normal;overflow:visible;text-overflow:unset}
+#idleMenu .imRow[data-task=smithing] .imActs,#idleMenu .imRow[data-task=combat] .imActs{display:flex;gap:6px;flex:none;align-items:center}
+#idleMenu .imRow[data-task=smithing] .imActs .imB.row,#idleMenu .imRow[data-task=combat] .imActs .imB.row{padding:0 9px}
+#idleMenu .imRow[data-task=smithing] .wk,#idleMenu .imRow[data-task=combat] .wk{white-space:nowrap}
+#idleMenu .imRow[data-task=smithing].on,#idleMenu .imRow[data-task=combat].on{align-items:center;min-height:56px}
+#idleMenu .imRow[data-task=smithing].on .txt .wk,#idleMenu .imRow[data-task=combat].on .txt .wk{display:inline-block;margin:3px 0 0}
 #idleMenu .imRow .med.smith img{width:34px;height:34px;object-fit:contain}
 #idleMenu .imSlot .por.smith{object-fit:contain;padding:6px;box-sizing:border-box}
 `;

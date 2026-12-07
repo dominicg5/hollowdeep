@@ -49,7 +49,7 @@ const MoleSmith = (() => {
     if (centre && typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return { ok: false, why: 'port' }; /* (no idle task on a locked tether port) */
     const c = cur(); if (c) { if (c === main() && centre) { if (wh !== who(c)) setSmither(wh); return { ok: true, again: true, smither: who(c) }; }
       if (c === st() && !centre && wh === 'mole') { c.slot = slot; return { ok: true, again: true, smither: 'mole' }; } if (c === main() && !centre) return { ok: false, why: 'busy' }; stop('swap'); }
-    const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
+    const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(slot, 'mole'); if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
     const now = Date.now();
     if (!centre) { Object.assign(st(), { on: true, smither: 'mole', slot, k: p.k, i: p.i, acc: 0, at: now, made: 0 }); persist(); fire('start'); return { ok: true, smither: 'mole', k: p.k, i: p.i, out: p.r.out }; }
     const I = IC(); if (!I) return { ok: false, why: 'nogame' };
