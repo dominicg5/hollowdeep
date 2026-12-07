@@ -14,6 +14,8 @@ const COOKING_CFG = {
   XP: { FROM: 'fishing', SIZE: false, MULT: 1 },
   // how close she must be to a fire to start cooking there (and stay, for it to keep cooking)
   FIRE: { REACH_M: 4.0, TAP_PAD_PX: 26, NEAR_PAD_PX: 48, TAP_H_M: 1.3, HOME_NEAR: 2.0 }, // REACH_M: how far (m past a dock campfire's ring) she may be to start or keep cooking there; HOME_NEAR: the same at the Ledge fireplace (m from where she stands to cook). A tap on a dock campfire walks her up, then the panel opens. NEAR_PAD_PX: extra screen px around the fire so a ground tap beside it walks there instead of snapping onto the dock.
+  // (6 Dec, t1192u) while she cooks at a fire: the furnace reach clip (char3d workBody), with a slighter knee bend, a lean, and a reach toward the fire, looping while cooking. SINK / LEAN are fractions of the furnace motion; REACH keeps the arms at full stretch so the hand goes to the fire.
+  POSE: { LOOP_MS: 1700, SINK: 0.52, LEAN: 0.80, REACH: 1.0 },
   TICK_MS: 200,           // how often a running cook checks its clock (a step is capped so a background tab never catches up in a burst)
   MAX_STEP_S: 0.5,
   EVENTS: { COOK: 'hd:cook', STATE: 'hd:cookstate' }, // window events: one per cooked item, and one on every start / stop (why: stop | empty | full | gate | away | closed | swap)
