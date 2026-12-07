@@ -239,14 +239,25 @@ const FishingUI = (() => {
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false, transparent: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; host.add(m); U.line = m; return m; }
+    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false;
+    // (Dominic 6 Dec) the old lumen glow, back as a faint halo hugging the thin core: a 3-wide additive strip (black at both edges, soft teal on the centre line), so the core line itself is unchanged
+    { const gh = new THREE.BufferGeometry(), idh = [], col = new Float32Array((n + 1) * 3 * 3), gc = new THREE.Color(C.RIG.LINE_GLOW || 0x7ff3e8), k = C.RIG.LINE_GLOW_K ?? 0.3;
+      for (let i = 0; i <= n; i++) { col.set([0, 0, 0, gc.r * k, gc.g * k, gc.b * k, 0, 0, 0], i * 9); }
+      for (let i = 0; i < n; i++) { const a = i * 3; idh.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); }
+      gh.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3 * 3), 3)); gh.setAttribute('color', new THREE.BufferAttribute(col, 3)); gh.setIndex(idh);
+      const hm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false });
+      const h = new THREE.Mesh(gh, hm); h.name = 'fishLineGlow'; h.frustumCulled = false; h.renderOrder = 1; h.castShadow = false; h.receiveShadow = false; m.add(h); m.userData.glow = h; }
+    host.add(m); U.line = m; return m; }
   function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
     const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
-    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
+    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; const gp = m.userData.glow && m.userData.glow.geometry.attributes.position; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
     let prev = null; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.set(u * u * A.x + 2 * u * t * mid.x + t * t * B.x, u * u * A.y + 2 * u * t * mid.y + t * t * B.y, u * u * A.z + 2 * u * t * mid.z + t * t * B.z);
       if (i === 0) T.subVectors(mid, A); else if (i === n) T.subVectors(B, mid); else T.subVectors(P, prev || A); if (T.lengthSq() < 1e-10) T.set(0, 1, 0);
       if (cam) { cam.getWorldPosition(S); S.sub(P); } else S.set(0, 0, 1); S.cross(T); if (S.lengthSq() < 1e-10) { S.set(0, 1, 0).cross(T); } S.normalize().multiplyScalar(hw);
-      pos.setXYZ(i * 2, P.x - S.x, P.y - S.y, P.z - S.z); pos.setXYZ(i * 2 + 1, P.x + S.x, P.y + S.y, P.z + S.z); prev = _lp[6]; prev.copy(P); }
+      pos.setXYZ(i * 2, P.x - S.x, P.y - S.y, P.z - S.z); pos.setXYZ(i * 2 + 1, P.x + S.x, P.y + S.y, P.z + S.z);
+      if (gp) { const k = C.RIG.LINE_GLOW_W || 2.4; gp.setXYZ(i * 3, P.x - S.x * k, P.y - S.y * k, P.z - S.z * k); gp.setXYZ(i * 3 + 1, P.x, P.y, P.z); gp.setXYZ(i * 3 + 2, P.x + S.x * k, P.y + S.y * k, P.z + S.z * k); }
+      prev = _lp[6]; prev.copy(P); }
+    if (gp) { gp.needsUpdate = true; m.userData.glow.geometry.computeBoundingSphere(); }
     pos.needsUpdate = true; m.geometry.computeBoundingSphere(); m.visible = true; }
   function paint(s, N) { if (!N || N.part === 'reveal') { hideLine(); return; }
     if (N.part === 'hook' && U.bang !== N.n) { U.bang = N.n; try { if (navigator.vibrate) navigator.vibrate(Q.HAPTIC_MS); } catch (e) {} }

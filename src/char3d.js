@@ -1464,20 +1464,22 @@ const CharView = (() => {
     const wl = (two || (CP.part === 'cast' && CP.wl > 0.02)) ? (two ? 1 : CP.wl) : 0;
     const gFore = o.localToWorld(new THREE.Vector3(0, Rods.yAt(T2.uL ?? T2.u), 0));
     const kWkn = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, axL = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
-    const gL = (wl > 0.001 && o.userData.crank) ? kWkn.clone().addScaledVector(axL, 0.005) : gFore, sL = (wl > 0.001 && o.userData.crank) ? ((T2.reelDown || T2.reelTop) ? crankAim(c, 'L', kWkn, GL, HT.elbowL) : D.clone().multiplyScalar(0.65).addScaledVector(axL, 0.35).normalize()) : D;
+    /* (Dominic 6 Dec) the LEFT arm as the live build has it: the left fist goes to the crank knob (lerped from the fore-grip by wl) with the grip line along the reel's up (the rod's +z), the elbow pole HT.elbowL, plain two-bone solve (no wrist preference, no body-capsule weighting) */
+    const upL = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), crL = wl > 0.001 && !!o.userData.crank, gL = crL ? gFore.clone().lerp(kWkn, wl) : gFore, sL = crL ? D.clone().multiplyScalar(1 - wl).addScaledVector(upL, wl).normalize() : D, clearL = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
     const useL = two || wl > 0.02;
-    if (useL) { let hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, wrL, HT.elbowL, clear, CP.part !== 'cast', (T2.reelDown || T2.reelTop) && o.userData.crank ? 0.115 : 0, CP.part !== 'cast' ? 4 : 1); const lw = Math.max(wl, two ? 1 : 0);
+    if (useL) { let hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clearL); const lw = Math.max(wl, two ? 1 : 0);
       // if the pumped fight pose puts the crank out of her left hand's reach, pull the right-hand target back toward the ready hold and solve once more so both hands stay on
-      const missL = (hL.miss || 0) + (hL.ok ? 0 : 0); if (two && (missL > 0.02 || !hL.ok)) { const pull = 0.8, at2 = HT.at.map((v, i) => v + (T2.at[i] - v) * pull), aim2 = HT.aim.map((v, i) => v + (T2.aim[i] - v) * pull);
+      const missL = (hL.miss || 0) + (hL.ok ? 0 : 0), kW0 = A.hdL.getWorldScale(V(0, 0, 0)).x, rch0 = (A.faL.position.length() + A.hdL.position.length()) * kW0, tooStraight = A.uaL.getWorldPosition(V(0, 0, 0)).distanceTo(gL) > 0.93 * rch0; /* (Dominic 6 Dec) never let her left elbow lock out straight: past ~93% of her arm's reach (about a 137 deg elbow) the whole hold comes in toward her */
+      if (two && (missL > 0.02 || !hL.ok || tooStraight)) { const pull = 0.8, at2 = HT.at.map((v, i) => v + (T2.at[i] - v) * pull), aim2 = HT.aim.map((v, i) => v + (T2.aim[i] - v) * pull);
         // the crank swings round a 7 cm circle: on its far side it is past her left arm's reach, so bring the whole hold in toward her by the shortfall (a few cm, back and toward her left) and solve again
-        if (CP.part === 'fight' || CP.part === 'hook' || CP.part === 'retrieve') { const kWl = A.hdL.getWorldScale(V(0, 0, 0)).x, shL = A.uaL.getWorldPosition(V(0, 0, 0)), rch = (A.faL.position.length() + A.hdL.position.length()) * kWl, need = Math.min(0.04, Math.max(0, shL.distanceTo(gL) - 0.97 * rch) / kWl); at2[2] -= need * 0.3; at2[0] += need; }
+        if (CP.part === 'fight' || CP.part === 'hook' || CP.part === 'retrieve') { const kWl = A.hdL.getWorldScale(V(0, 0, 0)).x, shL = A.uaL.getWorldPosition(V(0, 0, 0)), rch = (A.faL.position.length() + A.hdL.position.length()) * kWl, need = Math.min(0.07, Math.max(0, shL.distanceTo(gL) - 0.93 * rch) / kWl); at2[2] -= need * 0.8; at2[0] += need * 0.4; }
         const D2v = V(...aim2).normalize().applyQuaternion(RQ), gR2 = root.localToWorld(V(...at2));
         const hR2 = shaftArm(c, 'R', gR2, D2v, GR, uaTw, wrR, HT.elbowR, clear, CP.part !== 'cast', 0, CP.part !== 'cast' ? 4 : 1); A.uaR.quaternion.copy(hR2.ua); A.faR.quaternion.copy(hR2.fa); A.hdR.quaternion.copy(hR2.hd);
         for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
         seatRod(c, o, GR); if (T2.reelDown || T2.reelTop) { Rods.reelSide(o, T2.reelTop ? 0 : 1); hangReel(o, T2.reelTop ? 1 : -1); } else { rollReelUp(c, 'R', o); seatRod(c, o, GR); } if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA); o.updateMatrixWorld(true);
         const k2 = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, ax2 = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
-        const gL2 = o.userData.crank ? k2.clone().addScaledVector(ax2, 0.0) : gFore, sL2 = o.userData.crank ? ((T2.reelDown || T2.reelTop) ? crankAim(c, 'L', k2, GL, HT.elbowL) : D2v.clone().multiplyScalar(0.72).addScaledVector(ax2, 0.28).normalize()) : D2v;
-        hL = hs.L = shaftArm(c, 'L', gL2, sL2, GL, uaTw, wrL, HT.elbowL, clear, CP.part !== 'cast', (T2.reelDown || T2.reelTop) && o.userData.crank ? 0.115 : 0, CP.part !== 'cast' ? 4 : 1); hs.R = hR2; }
+        const up2 = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), gL2 = o.userData.crank ? gFore.clone().lerp(k2, wl) : gFore, sL2 = o.userData.crank ? D2v.clone().multiplyScalar(1 - wl).addScaledVector(up2, wl).normalize() : D2v;
+        hL = hs.L = shaftArm(c, 'L', gL2, sL2, GL, uaTw, null, HT.elbowL, clearL); hs.R = hR2; }
       A.uaL.quaternion.copy(keep[1][0].clone().slerp(hL.ua, lw)); A.faL.quaternion.copy(keep[1][1].clone().slerp(hL.fa, lw)); A.hdL.quaternion.copy(keep[1][2].clone().slerp(hL.hd, lw)); }
     for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) if (c.B[n + k]) c.B[n + k].quaternion.copy(A[n + k].quaternion); root.updateMatrixWorld(true);
     // rod stays seated in the right hand — do not re-place it after the left arm solve
