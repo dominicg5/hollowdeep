@@ -360,44 +360,56 @@ const Craft = (() => {
     if (it.kind === 'ingot') return w === 'bag' ? 'Smelted metal, ready to smith. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
     return w === 'bag' ? 'Carried in the backpack. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
   }
-  // (t662u, Dominic: no descriptive text on the vault screen) from the Backpack ⇄ Vault screen (menu.x) only the name and the count; no blurb
-  function infoHead(id, c, blurb) {
-    const X = !!(st.menu && st.menu.x), stats = itemStats(id, c).slice(0, X ? 1 : 99).map(([k, v]) => `<small>${esc(k)}</small><b>${esc(v)}</b>`).join('');
-    return `<div class="cxmh">${pic(id)}<div class="cxmd"><b>${esc(nm(id))}</b><div class="cxsts">${stats}</div>${blurb && !X ? `<p class="cxds">${blurb}</p>` : ''}</div></div>`;
+  // (t662u, Dominic: no descriptive text on the vault screen) Art's item tab v2 still shows the flavour line on the transfer card; how-to blurbs stay off
+  function infoHead(id, c) { // (Art, item tab v2) medallion + count, name, kind chip, one flavour line, the stats that matter
+    const it = ITEMS[id] || {}, T = ITEM_TAB, col = it.col || '#b08a4a', fd = it.kind === 'food' && typeof FishFood !== 'undefined' && FishFood.foodOfId ? FishFood.foodOfId(id) : null;
+    const name = it.tiered ? `${TIERS[it.tier][1]} Pickaxe` : it.name;
+    const kind = it.kind === 'tool' ? (it.tool === 'pick' ? 'Pickaxe' : it.sword ? 'Sword' : it.rod ? 'Fishing rod' : it.reel ? 'Reel' : it.fishGear ? 'Tool' : 'Gear') : (T.KIND[it.kind] || 'Item');
+    const lvTile = (need, lbl, locked) => `<div class="itS${locked ? ' lk' : ''}">${locked ? `<img src="${T.IC.lock}" alt="">` : ''}<b>Lv ${need}</b><small>${lbl} to equip</small></div>`, tile = (ico, v, l, cls) => `<div class="itS ${cls || ''}">${ico ? `<img src="${ico}" alt="">` : ''}<b>${v}</b><small>${l}</small></div>`;
+    const X = !!(st.menu && st.menu.x), chips = [fd ? `<img class="itp" src="${T.PILL[fd.rarity]}" alt="${esc(fd.rarity)}">` : '', `<span class="itk"><i style="background:${col}"></i>${kind}</span>`]; let tiles = [];
+    if (it.sword && typeof Combat !== 'undefined') { const t = it.grade === 'stick' ? 0 : swordTier(it.grade), a = Combat.fmt(Combat.swordStats(it.grade, t)), lk = !Combat.canEquip(it.grade); chips.push(`<span class="itk">T${t}</span>`, `<span class="itk${lk ? ' lk' : ''}">${lk ? `<img class="itl" src="${T.IC.lock}" alt="">` : ''}Combat Lv ${Combat.swordUnlock(it.grade)}</span>`);
+      tiles = [tile('', a.str, 'Str', 'col'), tile('', a.acc, 'Acc', 'col'), tile('', a.hp, 'HP', 'col')]; }
+    else if (it.kind === 'bit' && typeof Explore !== 'undefined' && Explore.BITS) { const b = Explore.BITS.find((q) => q.k === it.grade); if (b) tiles = [tile(T.IC.speed, '\u2153', 'Ore / hour'), tile(T.IC.burn, b.burn, 'Coal / hour')]; }
+    else if (it.tiered && typeof Skills !== 'undefined') { const t = pickTier(it.grade), lk = pickLocked(id) && !equipped(id); tiles = [tile('', Skills.multLabel ? Skills.multLabel(Skills.tierMult(t)).replace('x', '\u00d7') : '', 'Mining'), lvTile(pickNeed(id), 'Mining', lk)]; }
+    else if (it.rod) tiles = [lvTile(ROD_CFG.GRADES[it.grade].need || 1, FISHING_CFG.NAME, false)];
+    else if (fd) tiles = [tile(T.IC.heal, '+' + FishFood.hpOf(fd.tier, fd.rarity), 'HP'), tile(T.IC.bond, FishFood.bondOf(fd.tier, fd.rarity), 'Bond XP')];
+    const fl = T.FLAVOUR[id] || (fd && T.FLAVOUR['food:' + fd.tier]) || T.FLAVOUR_KIND[it.kind] || T.FLAVOUR_KIND.tool;
+    return `<div class="itH"><div class="itM${fd ? ' r-' + fd.rarity : ''}" style="--tc:${col}">${pic(id, c)}${badge(id, c)}</div><div class="itN"><b>${esc(name)}</b><div class="itC">${chips.join('')}</div></div></div><i class="itD"></i><p class="itF">${esc(fl)}</p>${tiles.length && !X ? `<div class="itT">${tiles.join('')}</div>` : ''}`;
   }
+  const itb = (cls, ico, label, attrs) => `<button class="btn itb ${cls}" ${attrs || ''}>${ico ? `<img src="${ico}" alt="">` : ''}<span>${label}</span></button>`;
   // (Dominic) Drop: any backpack item can be thrown away for good from its tap menu, after a confirm (how many, for a stack); what she has equipped is not in the
   // backpack, so it can't be dropped until it is unequipped
   function menuHTML() { const m = st.menu; if (m.del && m.w === 'bag' && !m.x) return delHTML(m.id); const h = menuHTML0(); if (m.w !== 'bag' || m.x || get('bag', m.id) <= 0 || (ITEMS[m.id] && ITEMS[m.id].keep)) return h;
-    const i = h.lastIndexOf('<button class="btn sm ghost" data-cx="mclose">Cancel</button>'); return i < 0 ? h : h.slice(0, i) + `<button class="btn sm ghost kDrop" data-cx="del" data-id="${m.id}">🗑 Drop</button>` + h.slice(i); }
+    const i = h.lastIndexOf(itb('sec can', '', 'Cancel', 'data-cx="mclose"')); return i < 0 ? h : h.slice(0, i) + itb('sec drop kDrop', ITEM_TAB.IC.drop, 'Drop', `data-cx="del" data-id="${m.id}"`) + h.slice(i); }
   function delHTML(id) { const c = get('bag', id), u = ITEMS[id] && ITEMS[id].unit === 'm' ? ' m' : '', Q = c > 1 ? [...new Set([1, 10, c].filter((q) => q <= c))] : [1];
-    return `<div class="cxmenu cxdel" data-w="bag" data-id="${id}">${infoHead(id, c, 'Drop it for good? It is gone forever: it does not go to the vault or the map.')}<div class="cxacts">`
-      + Q.map((q) => `<button class="btn sm ${q === c ? 'alt' : 'ghost'}" data-cx="delok" data-id="${id}" data-n="${q}">🗑 Drop ${q === c && c > 1 ? 'all ' + q : q}${u}</button>`).join('')
-      + `<button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
+    return `<div class="cxmenu cxdel itc" data-w="bag" data-id="${id}">${infoHead(id, c)}<p class="itAsk">Drop for good?</p><div class="cxacts">`
+      + Q.map((q) => itb('sec drop', ITEM_TAB.IC.drop, `${q === c && c > 1 ? 'All ' + q : 'Drop ' + q}${u}`, `data-cx="delok" data-id="${id}" data-n="${q}"`)).join('')
+      + `<i class="itBr"></i>${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
   function drop(id, n) { const c = get('bag', id); n = Math.min(Math.floor(n) || 0, c); if (n <= 0) return 0; add('bag', id, -n); if (typeof save === 'function') save(); return n; }
   const eqd = (id) => (typeof Equip !== 'undefined' && ITEMS[id] && (ITEMS[id].sword || ITEMS[id].rod || ITEMS[id].reel) ? Equip.isEquipped(id) : equipped(id)); // (t791u) a sword is equipped while it is in a hand (it stays in the backpack)
-  function menuHTML0() { const { w, id } = st.menu, c = get(w, id), to = w === 'bag' ? 'Vault' : 'Backpack', it = ITEMS[id], E = it && it.kind === 'tool' && EQUIP[it.tool];
+  function menuHTML0() { const { w, id } = st.menu, c = get(w, id), to = w === 'bag' ? 'Vault' : 'Backpack', it = ITEMS[id], E = it && it.kind === 'tool' && EQUIP[it.tool], IC = ITEM_TAB.IC;
     if (it && it.kind === 'bit' && !(st.menu && st.menu.x)) return drillMenuHTML(id, c);
     if (it && it.kind === 'teth' && !st.menu.x) return dropMenuHTML(id, c); // drop-tether confirm only in the backpack; the vault transfer screen needs Move (length / all)
-    const u = it && it.unit === 'm' ? ' m' : '';
-    return `<div class="cxmenu" data-w="${w}" data-id="${id}">${infoHead(id, c, st.menu.x ? '' : itemBlurb(id, w))}` +
+    const u = it && it.unit === 'm' ? ' m' : '', X = st.menu.x, dIco = w === 'bag' ? IC.toVault : IC.toBag;
+    const qty = X ? `<div class="itQ"><span class="itQl"><img src="${dIco}" alt="">To ${to}</span>${[1, 10].map((q) => `<button class="btn" data-cx="mv" data-n="${q}" ${c >= q ? '' : 'disabled'}>${q}${u}</button>`).join('')}<input class="cxin" type="number" min="1" max="${c}" value="${Math.min(c, 5)}" inputmode="numeric"><button class="btn" data-cx="mvc">Move</button></div>` : '';
+    const eqLbl = E ? (it.tool === 'pick' && !equipped(id) && pickLocked(id) ? itb('sec', IC.lock, `Lv ${pickNeed(id)}`, `data-cx="equip" data-id="${id}" disabled`) : eqd(id) ? itb('sec', IC.equip, 'Equipped', `data-cx="equip" data-id="${id}" disabled`) : itb('pri', IC.equip, 'Equip', `data-cx="equip" data-id="${id}"`)) : '';
+    const eat = (it && it.kind === 'food' && it.cooked && w === 'bag' && !X ? itb('pri eat sm alt', IC.heal, 'Eat', `data-cx="eat" data-id="${id}"`) : '');
+    return `<div class="cxmenu itc" data-w="${w}" data-id="${id}">${infoHead(id, c)}${qty}` +
       `<div class="cxacts">` +
-      (it && it.open ? `<button class="btn sm alt" data-cx="open" data-id="${id}">${FISH_GEAR.TEXT.open}</button>` : '') +
-      (E ? (it.tool === 'pick' && !equipped(id) && pickLocked(id) ? `<button class="btn sm ghost kLock" data-cx="equip" data-id="${id}" disabled>🔒 Unlock Lv ${pickNeed(id)}</button>` : `<button class="btn sm ${eqd(id) ? 'ghost' : 'alt'}" data-cx="equip" data-id="${id}" ${eqd(id) ? 'disabled' : ''}>${eqd(id) ? 'Equipped' : 'Equip'} (${E[2]})</button>`) : '') +
-      (it && it.kind === 'food' && it.cooked && w === 'bag' && !(st.menu && st.menu.x) ? `<button class="btn sm alt" data-cx="eat" data-id="${id}">Eat</button>` : '') +
-      (st.menu.x ? `${[1, 10].map((q) => `<button class="btn sm ghost" data-cx="mv" data-n="${q}" ${c >= q ? '' : 'disabled'}>Move ${q}${u} → ${to}</button>`).join('')}` +
-      `<input class="cxin" type="number" min="1" max="${c}" value="${Math.min(c, 5)}" inputmode="numeric"><button class="btn sm ghost" data-cx="mvc">Move</button><button class="btn sm alt" data-cx="mv" data-n="all">All → ${to}</button>` : '') +
-      `<button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
+      (it && it.open ? itb('pri', IC.fish, FISH_GEAR.TEXT.open, `data-cx="open" data-id="${id}"`) : '') + eqLbl + eat +
+      (X ? itb('pri', dIco, `All \u2192 ${to}`, `data-cx="mv" data-n="all"`) : '') +
+      `${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
   // a drill bit's menu: the nearest drill-free ore within a 5 s walk at her run speed (type + walked distance), or why not; confirm walks her there and sets the bit up (no stand; t860u)
   function drillMenuHTML(id, c) { const X = typeof Explore !== 'undefined' && Explore.drillNear ? Explore.drillNear() : { err: 'explore' }, ok = !X.err && c > 0, it = ITEMS[id];
-    const near = X.err === 'explore' ? `<div class="cxnear dim">Set it up out on the map: open 🧭 Explore, then pick a bit from 🎒 Bag.</div>` : X.err ? `<div class="cxnear none">⛔ No ore within 5 s walk <small>(${X.R} m at your run speed)</small></div>`
-      : `<div class="cxnear">${pic('ore:' + X.type)}<span><b>${esc(X.name)} ore</b><small>${X.m} m away · ${X.s} s walk</small></span></div>`;
-    return `<div class="cxmenu cxdrill" data-w="${st.menu && st.menu.w || 'bag'}" data-id="${id}">${infoHead(id, c, 'Set the bit up on a nearby ore. The drill draws coal from the vault and teleports ore back to the vault.')}${st.menu && st.menu.x ? '' : near}` +
-      `<div class="cxacts"><button class="btn alt cxdset" data-cx="dset" ${ok ? '' : 'disabled'}>🛠️ Set up at nearest ore</button><button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
+    const near = X.err === 'explore' ? '' : X.err ? `<div class="cxnear none">No ore within a 5 s walk</div>` : `<div class="cxnear">${pic('ore:' + X.type)}<span><b>${esc(X.name)} ore</b><small>${X.m} m away \u00b7 ${X.s} s walk</small></span></div>`;
+    return `<div class="cxmenu cxdrill itc" data-w="${st.menu && st.menu.w || 'bag'}" data-id="${id}">${infoHead(id, c)}${st.menu && st.menu.x ? '' : near}` +
+      `<div class="cxacts">${itb('pri cxdset', ITEM_TAB.IC.drill, 'Set up drill', `data-cx="dset" ${ok ? '' : 'disabled'}`)}${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
   // the Mithril Ledge Tether coil: 'Create a drop Ledge tether here?' - the length the rope needs from the Ledge door to her spot vs what is left on the coil
   function dropMenuHTML(id, c) { const X = typeof Explore !== 'undefined' && Explore.dropNeed ? Explore.dropNeed(id) : { err: 'explore' }, ok = !X.err && X.ok;
     const info = X.err ? `<div class="cxnear dim">Lay a drop tether out on the map: open the map in Character view, then pick the coil from 🎒 Bag.</div>` : `<div class="cxnear${X.ok ? '' : ' none'}">🪢<span><b>Create a drop Ledge tether here?</b><small>${esc(X.name)} · needs ${X.need} m from the Ledge door · ${X.have} m on the coil</small></span></div>${X.ok ? '' : '<div class="cxnear none">⛔ Not enough tether</div>'}`;
-    return `<div class="cxmenu cxdrop" data-w="bag" data-id="${id}">${infoHead(id, c, 'The same braid as the door tethers.')}${info}` +
-      `<div class="cxacts"><button class="btn alt cxdset" data-cx="dropok" data-id="${id}" ${ok ? '' : 'disabled'}>🪢 Create drop tether</button><button class="btn sm ghost" data-cx="mclose">Cancel</button></div></div>`; }
+    return `<div class="cxmenu cxdrop itc" data-w="bag" data-id="${id}">${infoHead(id, c)}${info}` +
+      `<div class="cxacts">${itb('pri cxdset', ITEM_TAB.IC.drill, 'Create drop tether', `data-cx="dropok" data-id="${id}" ${ok ? '' : 'disabled'}`)}${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
+
   function bagHTML(inModal) { if (st.menu && st.menu.w !== 'bag') st.menu = null; return gridsHTML(inModal, false); } // the Backpack (tab, modal, map sheet): carried items only, never the vault
   function xferHTML() { return gridsHTML(true, true); }
   // the Backpack as a bottom sheet over the map's Character view (about a third of the screen) until closed
