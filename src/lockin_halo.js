@@ -45,17 +45,43 @@ const LockInHalo = (() => {
     const ring = new THREE.Mesh(GEO, mk(T.ring, false)), mist = new THREE.Mesh(GEO, mk(T.mist, true)); ring.name = 'ring'; mist.name = 'mist'; mist.scale.set(1.12, 1, 1.12); mist.position.y = -0.01; ring.renderOrder = CFG.RENDER_ORDER + 1; mist.renderOrder = CFG.RENDER_ORDER;
     for (const m of [ring, mist]) { m.userData.noTone = true; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; g.add(m); }
     g.userData = { ring, mist, a: 0, t: 0, spin: CFG.SPIN, noTone: true, lin: null }; g.scale.setScalar(CFG.R); return g; }
+  // the model's axis-aligned box in the root's own metres (bind-pose mesh bounds, ink outlines skipped, the halo itself skipped). Cached on root.userData.haloFit.
+  // Used to size a beast / pet halo (Dominic 7 Dec, t1214u): the same lock-in ring, radius and height scaled to that box so a Popbug gets a small one and a big beast a larger one.
+  const REF_H = 1.7, REF_HEAD = 1.55; // her standing height and helmet top (the halo's original subject): R and the gap above the head are scaled from these
+  const _fitV = new THREE.Vector3(), _fitS = new THREE.Vector3();
+  function unit() { return (typeof Explore !== 'undefined' && Explore.on) ? (Explore.WS || 1) * ((typeof CharView !== 'undefined' && CharView.EXK) || 1) : 1; }
+  function fit(root) { if (!root) return null; if (root.userData && root.userData.haloFit) return root.userData.haloFit;
+    root.updateMatrixWorld(true); const halo = root.getObjectByName && root.getObjectByName('lockInHalo'), vis = halo && halo.visible; if (halo) halo.visible = false;
+    const box = new THREE.Box3();
+    root.traverse((o) => { if (!o.isMesh || !o.geometry || o.userData.isInk) return; for (let p = o; p && p !== root; p = p.parent) if (p.name === 'lockInHalo') return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (!b) return;
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { _fitV.set(x, y, z).applyMatrix4(o.matrixWorld); box.expandByPoint(_fitV); } });
+    if (halo) halo.visible = vis; if (box.isEmpty()) return null;
+    root.getWorldScale(_fitS); const sx = Math.max(1e-6, _fitS.x); root.getWorldPosition(_fitV);
+    const worldH = box.max.y - box.min.y, worldW = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), worldTop = box.max.y - _fitV.y;
+    const sizeW = Math.max(worldH, worldW * 0.7), k = sizeW / (REF_H * unit()), worldR = CFG.R * sizeW / REF_H, worldClear = (CFG.Y - REF_HEAD) * sizeW / REF_H;
+    const out = { r: worldR / sx, y: (worldTop + worldClear) / sx, h: worldTop / sx, w: worldW / sx, k, worldSize: sizeW };
+    if (root.userData) root.userData.haloFit = out; return out; }
   // rig = the rig ({ root }); lock = null | 'mine' | 'fight' (CharView.isLockedIn: only while S.idle.main is an idle combat she's engaged in, or idle mining she's actually doing); linear = she is drawn in the map's overlay pass (linear output, no tone mapping)
-  function tick(rig, lock, dt, linear) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
+  // size (optional): { r, y } in the root's own metres. When set, the same ring is used at that size (beasts / the Mole) and her Thread strands are not drawn on it; spin is the idle spin (no fight / mine variant).
+  function tick(rig, lock, dt, linear, size) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
     if (!g) { if (!want) return null; g = rig.halo = build(); } if (g.parent !== rig.root) rig.root.add(g);
-    const u = g.userData; u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
+    const u = g.userData, R = (size && size.r > 0) ? size.r : CFG.R, Y = (size && size.y > 0) ? size.y : CFG.Y, sc = R / CFG.R;
+    u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
     if (!u.a) { if (g.visible) g.visible = false; return g; } g.visible = true;
     if (u.lin !== !!linear) { u.lin = !!linear; const c = new THREE.Color(CFG.COL); if (linear) c.setRGB(enc(c.r), enc(c.g), enc(c.b)); /* (the overlay pass writes linear: pre-encode so it reads as the drill halo does) */ u.ring.material.color.copy(c); u.mist.material.color.copy(c); }
     const e = u.a * u.a * (3 - 2 * u.a), pu = 1 - CFG.PULSE * 0.5 + CFG.PULSE * 0.5 * Math.sin(u.t * TAU * CFG.PULSE_HZ);
-    u.spin += ((lock === 'fight' ? CFG.SPIN_FIGHT : CFG.SPIN) - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
+    const spinWant = (size || lock !== 'fight') ? CFG.SPIN : CFG.SPIN_FIGHT; u.spin += (spinWant - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
     u.ring.material.opacity = CFG.OP * e * pu; u.mist.material.opacity = CFG.MIST_OP * e * (0.8 + 0.2 * Math.sin(u.t * TAU * CFG.PULSE_HZ * 0.7 + 1.3));
-    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e));
-    if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
-  function stats(rig) { const g = rig && rig.halo; if (!g) return { built: false }; let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); rig.root.updateMatrixWorld(true); const sy = rig.root.scale.y || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc; /* (head centre height in her root's own metres) */ return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: g.position.y }; }
-  return { CFG, tick, stats, build };
+    g.position.y = Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB * sc + (1 - e) * -0.08 * sc; g.scale.setScalar(R * (0.86 + 0.14 * e));
+    if (!size && typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
+  // a beast or pet on an idle task (Dominic 7 Dec, t1214u): the same lock-in halo, sized to the model's bounding box, only while the task is on. linear is false (they are in the map / Ledge scene, not her overlay pass).
+  function tickIdle(root, on, dt, linear) { if (!root) return null; const rig = root._idleHaloRig || (root._idleHaloRig = { root, halo: null }); if (!rig.halo && root.userData && root.userData.idleHalo) rig.halo = root.userData.idleHalo;
+    const g = tick(rig, on ? 'idle' : null, dt || 0, !!linear, on ? fit(root) : (root.userData && root.userData.haloFit) || null); if (root.userData) root.userData.idleHalo = rig.halo; return g; }
+  function stats(rig) { if (rig && rig.isObject3D) rig = rig._idleHaloRig || { root: rig, halo: rig.userData && rig.userData.idleHalo }; const g = rig && rig.halo; if (!g) return { built: false };
+    let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } });
+    if (rig.root) rig.root.updateMatrixWorld(true); const sy = (rig.root && rig.root.scale.y) || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc, wr = new THREE.Vector3();
+    if (g.parent) g.getWorldScale(wr); const fitS = rig.root && rig.root.userData && rig.root.userData.haloFit;
+    return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: +g.position.y.toFixed(3), r: +g.scale.x.toFixed(3), worldR: +wr.x.toFixed(3), fit: fitS || null }; }
+  return { CFG, tick, tickIdle, fit, stats, build };
 })();

@@ -100,7 +100,7 @@ const BeastFight = (() => {
     if ((syncT -= dt) <= 0) { syncT = C.SYNC_S; sync(); }
     const shown = []; for (const f of Object.values(R)) { if (!near(f)) { free(f); continue; }
       for (const s of [f.B, f.F]) if (!s.I) { s.I = mk(s.id, s.k); if (s.I) { s.anim = null; loop(s, 'idle'); if (typeof MobFx !== 'undefined') MobFx.combat(s.I, true); } }
-      if (!f.B.I || !f.F.I) continue; side1(f, f.B, dt); side1(f, f.F, dt); pose(f.B, dt); pose(f.F, dt); shown.push(f); } keepClear(shown);
+      if (!f.B.I || !f.F.I) continue; side1(f, f.B, dt); side1(f, f.F, dt); pose(f.B, dt); pose(f.F, dt); if (typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(f.B.I.root, true, dt, false); /* (t1214u: the lock-in halo, sized to the beast) */ shown.push(f); } keepClear(shown);
     numsTick(dt); if (shown.length || (typeof HealthBars !== 'undefined' && HealthBars.state && HealthBars.state('beastfight').on)) bars(dt, shown); if (!shown.length) clearNums();
     if (VW.on) camStep(dt); }
 
@@ -123,7 +123,8 @@ const BeastFight = (() => {
   function unview() { showHid(null); if (!VW.on) return false; VW.on = false; VW.key = null; VW.P = null; VW.L = null; return true; }
   const viewing = () => (VW.on ? VW.key : null);
   function state(key) { const f = R[key || 'c']; if (!f) return null; const st = (s) => ({ id: s.id, hp: s.hp, max: s.max, built: !!s.I, visible: !!(s.I && s.I.root.visible && s.I.root.parent), anim: s.anim, x: s.x, y: s.y, dead: s.dead > 0, scale: s.I ? s.I.root.scale.x : null });
-    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key }; }
+    const halo = (typeof LockInHalo !== 'undefined' && f.B.I) ? LockInHalo.stats(f.B.I.root) : { built: false };
+    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key, halo }; }
 
   // hooks: the map frame (after everything else has moved, so the view camera wins), drag / pinch while viewing turn / zoom the view, a tap on the map ends the view (and is not a walk), leaving the map ends it
   if (typeof Explore !== 'undefined' && !Explore.tick._beastFight) { const t0 = Explore.tick, o0 = Explore.orbit, z0 = Explore.zoom, tp0 = Explore.tap, x0 = Explore.exit;
