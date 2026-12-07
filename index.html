@@ -962,7 +962,7 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='95ccbffb';
+<script>window.HD_BUILD='f1b72136';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -984,8 +984,8 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 95ccbffb</div>
-<script src="assets/vendor/three.min.js?v=95ccbffb"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build f1b72136</div>
+<script src="assets/vendor/three.min.js?v=f1b72136"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1988,6 +1988,403 @@ const COOKING_CFG = {
   // the panel's art: framed food icons exist for these tier levels (the highest one at or below a tier is shown), the fish icons are the Journal's (assets/ui/fish_ui)
   UI: { FOOD: 'assets/ui/cooking/food__lv{n}_{r}_80pt@{k}x.png', FOOD_LEVELS: [1, 5, 10, 15, 20, 25, 30, 35], FISH: 'assets/ui/fish_ui/fish_{id}@{k}x.png', CLOSE: 'assets/ui/icons/btn_close_idle.webp', SKILL: 'assets/ui/items/skill__cooking.png', ROWS: 4, Z: 55 },
 };
+/* ---------- ALCHEMY v8: Lumenescence as UPKEEP, balanced for ONE circle at a time. Design: /workspace/mia/design/alchemy/alchemy_layout_v8.md. Items: alchemy_catalog_v3.md.
+   ALL PLACEHOLDERS until Dominic or Dev changes them. Supersedes alchemy_lumen_config_v7.js (kept, as are v1-v6). Never named 'lumen' in code: S.res.lumen (src/game.js), the Lumen tier / lumenite ore
+   and the Lumen Circle room use that word. Save: S.alchemy = { v, lum, at, circles: [{ role, tier, lvl, rank }], anchors: [{ x, y, slot }] }.
+   ONE UNIT u = the drain of a Chalk craft circle for a level-5 recipe = 1 LUM/min (Dominic). Written in u/min, scaled by POTENCY(level) = capRaw(level) / capRaw(5):
+     drain/min (one circle) = TIER_U[role][tier] x POTENCY(recipe level)           Super: SUPER_U x POTENCY(her own Alchemy level)
+     refill/min             = max(BASE_U, sum of PORT_U of the ports RUNNING) x POTENCY(her level), clamped at MAX_U x POTENCY
+     ONE circle:   net = refill - drain
+     TWO or more:  the ports feed ONLY the dearest circle (any surplus is lost); every other circle burns the lantern at STRAIN x its drain:
+                   net = min(0, refill - d1) - STRAIN x (d2 + d3 + ...)   -> always below 0, even with all nine ports. Lumen food pays the gap.
+   TIER REWARD (Dominic, 7 Dec 2026: "longer durations on potions and slightly less burn of Lumenescence that wouldn't be game breaking"):
+     Duration: a potion brewed in a higher brew-tier circle than the recipe needs is Fine (1.5x) or Masterwork (2.0x). Super is not a brew circle. Cap 60 min.
+     Burn (Dominic, 7 Dec 2026: "at super II say you run a super II circle and a level 5 spell. You wouldn't get the 12% off. You need to run a chalk circle to get the 12% off for that level of a spell."):
+           TIER_U / SUPER_U stay as in v5. The PER_STEP discount applies ONLY when the spell is brewed or cast in the circle that MATCHES the spell's own level band, and that band is below her top unlocked band.
+           A spell in a higher circle pays full burn and gets Fine / Masterwork duration instead. Trade-off: a cheap matched circle, or a longer potion.
+           Bands: Chalk 1-24, Bound 25-54, Prime 55-69, Super I 70-89, Super II 90+. A MARGIN floor keeps the matched spell's base u at least 4% above the port total under its milestone.
+   At 0: every circle drops at once; teleport anchors stay (they never drain). Away: circles keep draining, ports keep refilling, both up to AWAY.CAP_H. ---------- */
+const ALCHEMY_UPKEEP_CFG = {
+  V: 8, SAVE: 'alchemy', NAME: 'Lumenescence',
+  LEVEL_SOFT: 99,            // formulas run to here; past it capacity grows by CAP.LIN per level only (Alchemy has no max level, like every skill)
+  // lantern: capRaw(L) = BASE + LIN x (L-1) + QUAD x (L-1)^2. 20 at Lv 1 (she starts full), 30 at Lv 5, 505 at Lv 99. Sized so ONE Chalk circle on ONE port lasts ~1 h (Dominic).
+  CAP: { BASE: 20, LIN: 2.5, QUAD: 0.025, REF_LEVEL: 5, START_FULL: true },
+  UNLOCK: { chalk: 1, bound: 25, prime: 55, super: 70 },     // circle tiers by Alchemy level; Coat and Fire from Bound
+  TIER_AT: { bound: 25, prime: 55 },                        // a RECIPE's tier comes from its level: 1-24 Chalk, 25-54 Bound, 55+ Prime
+  // DRAIN in u/min. Each value is set so that ONE such circle (recipe at her own level) is self-sustaining at exactly SUSTAIN_AT ports and not one fewer.
+  DRAIN: {
+    TIER_U: { craft: { chalk: 1.00, bound: 1.45, prime: 1.85 }, coat: { bound: 0.70, prime: 1.20 }, fire: { bound: 0.60, prime: 0.90 } },
+    SUPER_U: [ { level: 70, u: 2.1 }, { level: 90, u: 3.0 } ], // Super I, Super II. ONE Super at a time. Super II is what the ninth port is for
+    SUSTAIN_AT: { craft: { chalk: 3, bound: 5, prime: 6 }, coat: { bound: 2, prime: 4 }, fire: { bound: 2, prime: 3 }, super: [7, 9] }, // the design targets the sim checks
+  },
+  MAX_PER_ROLE: 1,           // one Craft, one Coat, one Fire, one Super; re-summon replaces (no refund)
+  STACK: { FED: 'dearest', STRAIN: 1.5 }, // 2+ circles: ports feed the dearest only; the rest burn the lantern at 1.5x their drain
+  IGNITE_MIN: 5,             // a circle lights only if the lantern holds 5 min of ITS OWN drain. Nothing is spent up front
+  COLLAPSE: 'all',           // Dominic: at 0 all circles drop, except permanent ones (teleport anchors)
+  // TELEPORT anchors: permanent until moved, NO drain, a one-time cost in u-minutes x potency(her level). She must hold the full cost.
+  TELEPORT: { DRAINS: false, PLACE_U: 12, RECALL_U: 3, RECALL_IN_FIGHT: false, SLOTS: [[25, 1], [55, 2], [85, 3]] },
+  // REFILL per RUNNING port, u/min. Ports = the nine Lumen Circle slots, opened by COMBAT level (IDLE_SLOTS.UNLOCK_LV; PORT_UNLOCK_LV is a copy for the sim only).
+  REFILL: {
+    BASE_U: 0.10,            // NOTHING running: the floor (replaced, not added, once a port runs). Never hard-locked
+    PORT_U: { c: 0.50, n: 0.27, ne: 0.28, e: 0.28, se: 0.30, s: 0.32, sw: 0.36, w: 0.44, nw: 0.54 }, // cumulative 0.50 0.77 1.05 1.33 1.63 1.95 2.31 2.75 3.29
+    PORT_UNLOCK_LV: { c: 0, n: 10, ne: 20, e: 30, se: 40, s: 50, sw: 60, w: 70, nw: 80 },
+    ACT_W: { idleCombat: 1, idleMining: 1, idleFishing: 1, idleCooking: 1, idleSmithing: 1, drill: 1, beastCombat: 1, moleSmithing: 1 }, // RUNNING only; stalled / paused / capped = 0
+    ACTIVE_CENTRE: 1,        // she plays by hand: the centre counts once, never twice. A circle is never a port
+    MAX_U: 3.4,              // hard clamp, before any later bonus
+    TICK_S: 5,
+  },
+  // AWAY (Dominic: circles do not pause). Ports refill as they were, circles drain, burn XP pays, all for min(time away, CAP_H). If the lantern hits 0 while away every circle drops at that
+  // moment (anchors stay), burn XP stops there, and the ports refill the rest of the time. Past CAP_H nothing more happens (the game's 72 h away rule): a circle still up at 72 h is still up.
+  AWAY: { CIRCLES_DRAIN: true, PORTS_EFF: 1, CAP_H: 72 },
+  // LUMEN FOOD: made at a Fire circle (catalog section 5) from cooked food + a reagent; eaten from the pack (no circle needed) for an instant +LUM. Never eaten into a full lantern.
+  // LUM per item = K x the Bond XP of the cooked food it was made from (FISH_FOOD.TIERS[].bond). Costly on purpose: it is how a second circle is paid for.
+  FOOD: { K: 3, NO_OVERFLOW: true, AUTO_EAT: false,
+    BOND: { 1: [1, 2, 4], 5: [2, 3, 6], 10: [2, 4, 8], 15: [3, 6, 12], 20: [4, 8, 16], 25: [5, 10, 20], 30: [6, 12, 24], 35: [8, 16, 32], 40: [10, 20, 40], 45: [12, 24, 48], 50: [15, 30, 60], 55: [18, 36, 72], 60: [20, 40, 80] } }, // = FISH_FOOD.TIERS[].bond
+  // TIER REWARD. Duration uses brew tiers (Chalk / Bound / Prime) of the circle she actually casts. Burn discount applies only in a MATCHED circle (cast band == spell band) below her top unlocked band.
+  // BANDS: Chalk 1-24, Bound 25-54, Prime 55-69, Super I 70-89, Super II 90+. She can downcast to any unlocked circle at or above the spell's brew tier. A higher circle: full burn, Fine / Masterwork duration.
+  BURN: { APPLY: 'match', PER_STEP: 0.03, MARGIN: 0.04,
+    BANDS: [[1, 0, 'Chalk'], [25, 1, 'Bound'], [55, 2, 'Prime'], [70, 3, 'Super I'], [90, 4, 'Super II']] },
+  QUALITY: { NAMES: ['Standard', 'Fine', 'Masterwork'], MUL: [1, 1.5, 2], MAX_MIN: 60 },
+  // XP, on the shared skill curve (Skills.xpToReach: 5.55 x (1200 x (1.1^(L-1) - 1) + 180 x (L-1)), no max level).
+  XP: {
+    // burn XP: while a circle drains, XP/min = its drain (LUM/min) x XP_PER_LUM(level), XP_PER_LUM(l) = BURN_SHARE x REF_XPH(l) / (60 x potency(l)), l = the recipe's level (Super: hers).
+    // So a circle of u units pays BURN_SHARE x u of the reference rate per hour: a Chalk craft circle 10%, a Super II 30%. A drill pays 33% (Skills.DRILL_RATE_DIV 3).
+    BURN_SHARE: 0.10, BURN_STRAIN: false, // the extra STRAIN on stacked circles pays no XP
+    // REF_XPH = Mining's best active XP/h at that level (Skills.bestAct(L).xpH; Fishing's XP bands are built the same way). A copy: read it live.
+    REF_XPH: [[1, 6300], [5, 6426], [10, 9928], [20, 13140], [25, 13468], [35, 19828], [40, 20323], [50, 31269], [55, 32050], [65, 44839], [70, 45960], [85, 49323], [95, 63990], [99, 65270], [100, 65590], [120, 126800], [150, 145800], [200, 177500], [250, 209200], [300, 240900]], // + rows past 99 (Dominic approved 7 Dec 2026; Skills.bestAct(L).xpH)
+    // item XP: per crafted item = BAND(recipe level) x ITEM_K[kind]. BAND = FISHING_CFG.XP_BANDS (Fishing's per-catch XP; Cooking pays the same per cook). A copy: read it live.
+    BANDS: [[1, 45], [10, 65], [20, 80], [35, 115], [50, 160], [65, 195], [95, 230], [120, 385]],
+    ITEM_K: { vial: 0.3, potion: 1.0, beast: 1.0, coat: 1.5, food: 0.8, flame: 0.8, essence: 2.0, anchor: 3.0 },
+    CRAFT_S: { BASE: 6.0, PER_LEVEL: 0.01, FLOOR: 2.0 }, // seconds per item at a circle (Cooking's own timing); materials are the real limit
+  },
+};
+// the maths, pure functions (the sim runs exactly these)
+const AlchemyUpkeep = (() => {
+  const C = ALCHEMY_UPKEEP_CFG, R = C.REFILL, D = C.DRAIN, X = C.XP, F = C.FOOD;
+  const capRaw = (L) => { L = Math.max(1, Math.floor(L)); const s = Math.min(L, C.LEVEL_SOFT) - 1; return C.CAP.BASE + C.CAP.LIN * s + C.CAP.QUAD * s * s + (L > C.LEVEL_SOFT ? C.CAP.LIN * (L - C.LEVEL_SOFT) : 0); };
+  const cap = (L) => Math.round(capRaw(L));
+  const potency = (L) => capRaw(L) / capRaw(C.CAP.REF_LEVEL);
+  const tierOf = (lvl) => (lvl >= C.TIER_AT.prime ? 'prime' : lvl >= C.TIER_AT.bound ? 'bound' : 'chalk');
+  const superRank = (L) => { let j = null; D.SUPER_U.forEach((s, i) => { if (L >= s.level) j = i; }); return j; };
+  // u of one circle. role craft|coat|fire: tier from the recipe level (Coat / Fire have no Chalk: a recipe under 25 still counts Bound). super: rank (default: her best)
+  const PORT_ORDER = ['c', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+  const portCum = (n) => PORT_ORDER.slice(0, Math.max(0, n)).reduce((a, p) => a + (R.PORT_U[p] || 0), 0);
+  function units(role, lvl, L, rank) {
+    if (role === 'super') { const r = rank != null ? rank : superRank(L); return r == null ? null : D.SUPER_U[r].u; }
+    const t = D.TIER_U[role]; if (!t) return null; let tier = tierOf(lvl); if (t[tier] == null) tier = 'bound'; return t[tier];
+  }
+  function sustainAt(role, lvl, L, rank) {
+    if (role === 'super') { const r = rank != null ? rank : superRank(L); return r == null ? null : D.SUSTAIN_AT.super[r]; }
+    const t = D.SUSTAIN_AT[role]; if (!t) return null; let tier = tierOf(lvl); if (t[tier] == null) tier = 'bound'; return t[tier];
+  }
+  // brew tiers stay Chalk / Bound / Prime (duration quality). Spell bands are the five level ranges the burn discount uses.
+  function brewRank(lvl) { const t = tierOf(lvl); return t === 'prime' ? 2 : t === 'bound' ? 1 : 0; }
+  function spellRank(lvl) { let r = 0; for (const [at, k] of C.BURN.BANDS) if (lvl >= at) r = k; return r; }
+  function spellBandName(lvl) { let n = C.BURN.BANDS[0][2]; for (const [at, k, name] of C.BURN.BANDS) if (lvl >= at) n = name; return n; }
+  function reachedRank(L) { return spellRank(L); }
+  function bandName(k) { const row = C.BURN.BANDS.find((b) => b[1] === k); return row ? row[2] : null; }
+  // the SPELL's own band: recipe level for Craft / Coat / Fire; the Super rank being cast for a Super
+  function spellCircleRank(role, lvl, L, rank) {
+    if (role === 'super') { const r = rank != null ? rank : superRank(L); return r == null ? null : 3 + r; }
+    return spellRank(lvl);
+  }
+  function circleRank(role, lvl, L, rank) { return spellCircleRank(role, lvl, L, rank); } // alias: the spell's band
+  // Craft / Coat / Fire may be downcast to Chalk (0), Bound (1) or Prime (2). Super is Super I (3) or Super II (4). Prime is the match for all 55+ craft spells (there is no Super craft circle).
+  function matchRank(role, lvl, L, rank) {
+    if (role === 'super') return spellCircleRank(role, lvl, L, rank);
+    return Math.min(spellRank(lvl), 2);
+  }
+  const CAST_NAME = { chalk: 0, bound: 1, prime: 2, superI: 3, superII: 4, match: 'match', high: 'high' };
+  function resolveCast(role, lvl, L, rank, cast) {
+    if (cast == null || cast === 'match') return matchRank(role, lvl, L, rank);
+    if (cast === 'high') return role === 'super' ? (superRank(L) == null ? null : 3 + superRank(L)) : Math.min(reachedRank(L), 2);
+    if (typeof cast === 'string' && CAST_NAME[cast] != null && CAST_NAME[cast] !== 'match' && CAST_NAME[cast] !== 'high') return CAST_NAME[cast];
+    return cast;
+  }
+  function isMatched(role, lvl, L, rank, cast) { const used = resolveCast(role, lvl, L, rank, cast), want = matchRank(role, lvl, L, rank); return used != null && want != null && used === want; }
+  // burn multiplier. Discount only in a MATCHED circle, and only when that band is below her top unlocked band. A higher circle always returns 1 (full burn).
+  function burnMul(role, lvl, L, rank, cast) {
+    const B = C.BURN, u = units(role, lvl, L, rank), sr = spellCircleRank(role, lvl, L, rank); if (u == null || sr == null) return 1;
+    const used = resolveCast(role, lvl, L, rank, cast); if (used == null) return 1;
+    if (used !== matchRank(role, lvl, L, rank)) return 1;
+    const tr = reachedRank(L);
+    if (B.APPLY === 'all') { /* unused in v8 */ }
+    const steps = Math.max(0, tr - sr);
+    const raw = 1 - B.PER_STEP * steps;
+    const want = sustainAt(role, lvl, L, rank);
+    const floor = want == null ? 0 : portCum(want - 1) + B.MARGIN * u;
+    return Math.max(raw, floor / u, 0);
+  }
+  // duration quality follows the brew tier of the circle she casts (Chalk / Bound / Prime; Super caps at Prime). Default `high` = her highest brew circle (the longer-potion path).
+  function qualitySteps(recipeLvl, L, cast) {
+    const need = brewRank(recipeLvl);
+    let used;
+    if (cast == null || cast === 'high') used = Math.min(Math.max(brewRank(L), need), 2);
+    else if (cast === 'match') used = need;
+    else { const r = resolveCast('craft', recipeLvl, L, null, cast); used = Math.min(Math.max(r, need), 2); }
+    return Math.max(0, used - need);
+  }
+  function qualityName(recipeLvl, L, cast) { const s = qualitySteps(recipeLvl, L, cast), N = C.QUALITY.NAMES; return N[Math.min(s, N.length - 1)]; }
+  function durationMul(recipeLvl, L, cast) { const s = qualitySteps(recipeLvl, L, cast), M = C.QUALITY.MUL; return M[Math.min(s, M.length - 1)]; }
+  function durationMin(baseMin, recipeLvl, L, cast) { return Math.min(baseMin * durationMul(recipeLvl, L, cast), C.QUALITY.MAX_MIN); }
+  function drain(role, lvl, L, rank, cast) { const u = units(role, lvl, L, rank); if (u == null) return null; return u * burnMul(role, lvl, L, rank, cast) * potency(role === 'super' ? L : lvl); }
+  const circle = (role, lvl, L, rank, cast) => ({ role, lvl: role === 'super' ? L : lvl, drain: drain(role, lvl, L, rank, cast), cast: resolveCast(role, lvl, L, rank, cast) });
+  function sumU(running) { const best = {}; for (const p of running) { const a = R.ACT_W[p.kind] == null ? 1 : R.ACT_W[p.kind]; best[p.port] = Math.max(best[p.port] || 0, a); } let u = 0; for (const id of Object.keys(best)) u += R.PORT_U[id] * best[id]; return u; }
+  const refillU = (running) => Math.min(R.MAX_U, Math.max(R.BASE_U, sumU(running)));
+  const refill = (L, running) => refillU(running) * potency(L);
+  const sumDrain = (cs) => cs.reduce((a, c) => a + c.drain, 0);
+  // net LUM/min with the stacking rule
+  function net(L, running, cs) {
+    const rf = refill(L, running); if (!cs.length) return rf;
+    const d = cs.map((c) => c.drain).sort((a, b) => b - a); if (d.length === 1) return rf - d[0];
+    return Math.min(0, rf - d[0]) - C.STACK.STRAIN * d.slice(1).reduce((a, b) => a + b, 0);
+  }
+  const tte = (L, running, cs, lum) => { const n = net(L, running, cs); return n >= -1e-9 ? Infinity : (lum == null ? cap(L) : lum) / -n; };
+  const canLight = (lum, dr) => dr != null && lum >= C.IGNITE_MIN * dr;
+  const summon = (cs, c) => cs.filter((q) => q.role !== c.role).concat([c]);
+  const teleportCost = (kind, L) => (kind === 'place' ? C.TELEPORT.PLACE_U : C.TELEPORT.RECALL_U) * potency(L);
+  // XP
+  const interp = (T, L) => { if (L <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (L <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x * Math.pow(y / x, (L - a) / (b - a)); } const [a, x] = T[T.length - 2], [b, y] = T[T.length - 1]; return y * Math.pow(y / x, (L - b) / (b - a)); };
+  const refXph = (L) => interp(X.REF_XPH, L);
+  const xpPerLum = (l) => X.BURN_SHARE * refXph(l) / (60 * potency(l));
+  const burnXpMin = (cs) => cs.reduce((a, c) => a + c.drain * xpPerLum(c.lvl), 0);   // STRAIN pays nothing
+  const band = (l) => { let x = X.BANDS[0][1]; for (const [lv, b] of X.BANDS) if (lv <= l) x = b; return x; };
+  const itemXp = (kind, l) => Math.round(band(l) * (X.ITEM_K[kind] || 1));
+  const craftS = (l) => Math.max(X.CRAFT_S.FLOOR, X.CRAFT_S.BASE * (1 - X.CRAFT_S.PER_LEVEL * (Math.max(1, l) - 1)));
+  // advance by `minutes`, exact: returns { lum, circles, dropAt (minutes, or null), xp }. At 0 with net < 0 every circle drops (COLLAPSE 'all'; anchors are not circles)
+  function advance(st, minutes, L, running) {
+    const capL = cap(L); let lum = Math.min(st.lum, capL), cs = st.circles.slice(), xp = 0, dropAt = null;
+    const n = net(L, running, cs);
+    if (!cs.length || n >= -1e-9) { lum = Math.min(capL, lum + n * minutes); xp = burnXpMin(cs) * minutes; return { lum: Math.max(0, lum), circles: cs, dropAt, xp }; }
+    const tE = lum / -n;
+    if (tE >= minutes) { lum += n * minutes; xp = burnXpMin(cs) * minutes; return { lum: Math.max(0, lum), circles: cs, dropAt, xp }; }
+    xp = burnXpMin(cs) * tE; dropAt = tE; cs = []; lum = Math.min(capL, refill(L, running) * (minutes - tE));
+    return { lum, circles: cs, dropAt, xp };
+  }
+  // away: circles DRAIN (Dominic). min(hours, CAP_H). opt.circlesDrain=false = the v4 pause rule, for comparison only
+  function away(st, L, running, hours, opt) {
+    const m = Math.min(Math.max(0, hours), C.AWAY.CAP_H) * 60 * C.AWAY.PORTS_EFF, drainOn = opt && opt.circlesDrain != null ? opt.circlesDrain : C.AWAY.CIRCLES_DRAIN;
+    if (drainOn) return advance(st, m, L, running);
+    const r = advance({ lum: st.lum, circles: [] }, m, L, running); return { lum: r.lum, circles: st.circles.slice(), dropAt: null, xp: 0 };
+  }
+  // Lumen food
+  const foodRow = (tier) => { let r = 1; for (const k of Object.keys(F.BOND).map(Number).sort((a, b) => a - b)) if (k <= tier) r = k; return r; };
+  const foodLum = (tier, rarity, n) => F.K * F.BOND[foodRow(tier)][['common', 'rare', 'super'].indexOf(rarity)] * (n || 1); // LUM in one Lumen food made from n cooked food
+  const eat = (L, lum, v) => (!F.NO_OVERFLOW || lum + v <= cap(L) ? lum + v : null); // null = refused (would overflow)
+  return { capRaw, cap, potency, tierOf, superRank, units, sustainAt, portCum, brewRank, spellRank, spellBandName, bandName, reachedRank, spellCircleRank, circleRank, matchRank, resolveCast, isMatched, burnMul, qualitySteps, qualityName, durationMul, durationMin, drain, circle, sumU, refillU, refill, sumDrain, net, tte, canLight, summon, teleportCost, refXph, xpPerLum, burnXpMin, band, itemXp, craftS, advance, away, foodRow, foodLum, eat };
+})();
+if (typeof module !== 'undefined') module.exports = { ALCHEMY_UPKEEP_CFG, AlchemyUpkeep };
+/* ---------- ALCHEMY skill: the numbers that are not upkeep maths (Art's design, approved by Dominic 7 Dec 2026: /workspace/mia/design/alchemy/alchemy_layout_v8.md, alchemy_catalog_v3.md, alchemy_levels_placement_v2.md).
+   Upkeep (lantern, drains, ports, stacking, away, XP, quality, burn discount): ALCHEMY_UPKEEP_CFG / AlchemyUpkeep in src/alchemy_upkeep.js, a straight port of alchemy_lumen_config_v8.js.
+   Recipes and creature drops: ALCHEMY_RECIPES / ALCHEMY_DROPS in src/alchemy_recipes_data.js (generated from catalog v3). Logic: src/alchemy.js (Alchemy). World circles: src/alchemy_world.js. Sheet + HUD: src/alchemy_ui.js.
+   Art designs every icon and screen (approved icons: /workspace/mia/concepts/alchemy_icons_v1/export, circles: alchemy_style_v1/export). Anything Art has not drawn yet is marked TEMP and listed in hd-notes/alchemy/ART_NEEDS.md.
+   Words: only the ones the design uses (no explanatory text). Never 'she' / 'he' in game text. ---------- */
+const ALCHEMY_CFG = {
+  V: 1, SKILL: 'alchemy', NAME: 'Alchemy', SAVE: 'alchemy', BOOK_ROW: true, ICON: 'skill:alchemy',
+  TICK_MS: 1000,              // the lantern clock while the game is open (the maths is exact per segment: AlchemyUpkeep.advance)
+  ITEM_PREFIX: 'alc:', DROP_PREFIX: 'drop:',
+  // ---- placement (levels v2 §4.1-4.3): metres. Craft-type circles are cast CAST_M in front of her, draped on the ground; she walks in to craft (centre within radius - IN_PAD_M)
+  PLACE: { CAST_M: 3.0, CAST_PAD_M: 1.2, IN_PAD_M: 0.3, PROBE_OUT_M: 1.0, PROBES: 16, MAX_DROP_M: 0.8, MAX_RANGE_M: 0.6, MAX_SLOPE_DEG: 12, WATER_M: 3, HOLLOW_M: 25, LIFT_M: 0.04, CELL_M: 0.25 },
+  // craft circle look steps (levels v2 §3.1): her Alchemy level when cast -> radius (1.2 m at V1 .. 1.8 m at V13) and which of Art's circle tiers is drawn
+  LOOK: { LEVELS: [1, 5, 10, 15, 20, 25, 35, 45, 55, 65, 75, 85, 99], R0: 1.2, R1: 1.8, R300: 3.0, SPIN_S: { chalk: 0, bound: 120, prime: 120 } },
+  ANCHOR: { R_M: 1.2, BEACON_M: 3 },
+  // Super circles (levels v2 §4.3, layout v8 §17): radius by rank, Super II grows past Lv 99 to 340 m at Lv 290, capped at the largest spawn zone
+  SUPER: { R_M: [160, 240], GROW: { FROM: 99, TO: 290, R_TO: 340, CAP: 339 }, CURTAIN_M: [8, 16], LIFT_M: 1.5, SIGIL_M: 40, SIGIL_UP_M: 40, SEG: 192, GRACE_S: 2 },
+  // creature drops follow catalog v3 §9 (rates in ALCHEMY_DROP_RATE)
+  // ---- type colours (levels v2 §3.2)
+  COL: { Lumen: '#3FF0E4', Ward: '#B8873A', Heart: '#B5532F', Venom: '#7FA33F', Ember: '#F08A2A' },
+  ROLES: ['craft', 'coat', 'fire', 'super', 'teleport'],
+  TIER_NAMES: ['Chalk', 'Bound', 'Prime', 'Super I', 'Super II'],
+  // ---- art (Art's approved exports, copied under assets/ui/alchemy). TEMP = a stand-in until Art draws it (ART_NEEDS.md)
+  ART: {
+    ITEM: 'assets/ui/alchemy/items/{id}.webp',
+    UI: 'assets/ui/alchemy/ui/{id}.webp',
+    BTN: 'assets/ui/alchemy/buttons/btn_alchemy_{k}_{s}.webp',
+    CIRCLE: 'assets/ui/alchemy/circles/circle_{k}_512.webp', CIRCLE_ICON: 'assets/ui/alchemy/circles/circle_{k}_64pt@2x.webp',
+    TIER_TEX: ['chalk_v3', 'bound', 'prime', 'super1', 'super2'],
+    TYPE_TEX: { craft: 'type_craft', coat: 'type_coat', fire: 'type_fire', teleport: 'type_teleport', super: 'type_super' },
+    SIGIL: { craft: 'ui_sigil_craft', coat: 'ui_sigil_coat', fire: 'ui_sigil_fire', super: 'ui_sigil_super', teleport: 'ui_sigil_teleport' },
+    LANTERN: ['ui_lantern_empty', 'ui_lantern_partial', 'ui_lantern_full'],
+    GLYPH: { cast: 'ui_glyph_cast', dismiss: 'ui_glyph_dismiss', drain: 'ui_glyph_drain', refill: 'ui_glyph_refill', menu: 'ui_glyph_menu' },
+  },
+  // ---- words (the design's own: lantern now / max, net per minute, a clock when negative; quality names; the one away line)
+  TEXT: {
+    TITLE: 'Alchemy', LV: 'Lv {n}', NET: '{s}/min', MAX: '{a} / {b}',
+    ROLE: { craft: 'Craft', coat: 'Coat', fire: 'Fire', super: 'Super', teleport: 'Anchor' },
+    CAST: 'Cast', DISMISS: 'Dismiss', MAKE: 'Make', STOP: 'Stop', DRINK: 'Drink', EAT: 'Eat', APPLY: 'Apply', PLACE: 'Place', MOVE: 'Move', RECALL: 'Recall', CLOSE: 'Close', BACK: 'Back',
+    TOOL: ['Tool 1', 'Tool 2'], QUALITY: ['Standard', 'Fine', 'Masterwork'], OFF: '-{p}%', X3: '\u00d7{n}', CHARGES: '{n} hits',
+    AWAY_DROP: 'Circles went out after {t}', OUT: 'Circles went out',
+    LOW: 'Not enough Lumenescence', FULL: 'Lantern is full', BAG_FULL: '\ud83c\udf92 Backpack is full', NO_FIGHT: 'You are already at full health', IN_FIGHT: 'Not in a fight', NO_BEAST: 'No beast for this tonic',
+    NEED_COAT: 'Stand in your Coat circle', DROP: '{name}',
+  },
+};
+/* ---------- ALCHEMY recipes + creature drops: DATA ONLY, generated from Art's catalog v3 (/workspace/mia/design/alchemy/alchemy_catalog_data_v3.js, alchemy_catalog_v3.md) and the approved icon index
+   (/workspace/mia/concepts/alchemy_icons_v1/README.md). Do not hand-edit numbers here; regenerate (hd-notes/alchemy/gen_recipes.js). All numbers are Art's placeholders.
+   Recipe row: { id, n: name, s: section (int pot beast coat fire food tele super), l: Alchemy level (also the recipe level that sets tier and drain), r: circle role (craft coat fire teleport super), t: circle colour, k: item kind (XP factor), in: [[input, qty]], out: qty, fx: effect text, interim?: inputs kept until FUTURE slots land }.
+   Inputs: ore:<k> / ingot:<k> (Mining, Smithing), drop:<k> (creature drops below), alc:<id> (an intermediate made here), fish:<species> (raw, from the Stringer, any rarity), fish:* / fish:*25 (any raw fish / Fishing Lv 25+), food:<tier> (a cooked food of that tier, any rarity; Lumen food keeps its rarity).
+   Drops: [id, name, creature, kind (drop | part = boss part | core = boss core), creature level, secondary sources (higher-level same region, half rate)]. Rates: DROP_RATE (catalog v3 §9). ---------- */
+const ALCHEMY_RECIPES = [{"id":"tin_vial","n":"Tin Vial","s":"int","l":1,"r":"craft","t":"Lumen","k":"vial","in":[["ore:tin",1]],"out":3,"fx":"Bottle for Tier I-II drinks (Lv 1-19)","e":{}},
+  {"id":"iron_vial","n":"Iron Vial","s":"int","l":20,"r":"craft","t":"Lumen","k":"vial","in":[["ingot:iron",1]],"out":3,"fx":"Bottle for Lv 20-39 drinks","e":{}},
+  {"id":"gilded_vial","n":"Gilded Vial","s":"int","l":40,"r":"craft","t":"Lumen","k":"vial","in":[["ingot:gold",1]],"out":3,"fx":"Bottle for Lv 40-59 drinks","e":{}},
+  {"id":"mithril_vial","n":"Mithril Vial","s":"int","l":60,"r":"craft","t":"Lumen","k":"vial","in":[["ingot:mithril",1]],"out":3,"fx":"Bottle for Lv 60-79 drinks","e":{}},
+  {"id":"rune_vial","n":"Rune Vial","s":"int","l":80,"r":"craft","t":"Lumen","k":"vial","in":[["ingot:rune",1]],"out":3,"fx":"Bottle for Lv 80+ drinks","e":{}},
+  {"id":"moss_essence","n":"Moss Essence","s":"int","l":45,"r":"craft","t":"Lumen","k":"essence","in":[["drop:spores",3],["drop:ichor",3]],"out":1,"fx":"Lanternmoss Gardens, distilled","e":{},"interim":["drop:spores","drop:ichor"]},
+  {"id":"tide_essence","n":"Tide Essence","s":"int","l":48,"r":"craft","t":"Lumen","k":"essence","in":[["drop:kelpie_oil",2],["drop:ray_membrane",2],["drop:mossmaw_oil",2]],"out":1,"fx":"The Lakes, distilled","e":{},"interim":["drop:kelpie_oil","drop:ray_membrane","drop:mossmaw_oil"]},
+  {"id":"tin_essence","n":"Tin Essence","s":"int","l":50,"r":"craft","t":"Lumen","k":"essence","in":[["drop:tin_filings",3],["drop:puff_dust",2],["drop:bristle",2]],"out":1,"fx":"Tin Fields, distilled","e":{},"interim":["drop:tin_filings","drop:puff_dust","drop:bristle"]},
+  {"id":"grain_essence","n":"Grain Essence","s":"int","l":52,"r":"craft","t":"Lumen","k":"essence","in":[["drop:griffin_grain",2],["drop:galehare_down",2],["drop:gibbon_resin",2]],"out":1,"fx":"Terraces and Orchards, distilled","e":{},"interim":["drop:griffin_grain","drop:galehare_down","drop:gibbon_resin"]},
+  {"id":"hush_essence","n":"Hush Essence","s":"int","l":57,"r":"craft","t":"Lumen","k":"essence","in":[["drop:tarantula_venom",2],["drop:centipede_ichor",2],["drop:kirin_resin",1]],"out":1,"fx":"Hushwood, distilled","e":{},"interim":["drop:tarantula_venom","drop:centipede_ichor","drop:kirin_resin"]},
+  {"id":"slate_essence","n":"Slate Essence","s":"int","l":59,"r":"craft","t":"Lumen","k":"essence","in":[["drop:slate_scale",2],["drop:basilisk_oil",2],["drop:lynx_claw",2]],"out":1,"fx":"Greystone Bluffs, distilled","e":{},"interim":["drop:slate_scale","drop:basilisk_oil","drop:lynx_claw"]},
+  {"id":"copper_essence","n":"Copper Essence","s":"int","l":60,"r":"craft","t":"Lumen","k":"essence","in":[["drop:copper_filings",3],["drop:lodestone_dust",3]],"out":1,"fx":"Copper Fields, distilled","e":{},"interim":["drop:copper_filings","drop:lodestone_dust"]},
+  {"id":"cinder_essence","n":"Cinder Essence","s":"int","l":63,"r":"craft","t":"Lumen","k":"essence","in":[["drop:cinder_ash",3],["drop:rustjaw_scrap",2]],"out":1,"fx":"Cinderreach Badlands, distilled","e":{},"interim":["drop:cinder_ash","drop:rustjaw_scrap"]},
+  {"id":"shard_essence","n":"Shard Essence","s":"int","l":66,"r":"craft","t":"Lumen","k":"essence","in":[["drop:scorpion_venom",2],["drop:firedamp_sac",2],["drop:coal_grit",2]],"out":1,"fx":"Glassdune and Shardglow, distilled","e":{},"interim":["drop:scorpion_venom","drop:firedamp_sac","drop:coal_grit"]},
+  {"id":"ember_essence","n":"Ember Essence","s":"int","l":70,"r":"craft","t":"Lumen","k":"essence","in":[["drop:wisp_ember",2],["drop:drake_scale",2],["drop:ember_plate",1],["drop:obsidian_shard",1]],"out":1,"fx":"The Emberwound, distilled","e":{},"interim":["drop:wisp_ember","drop:drake_scale","drop:ember_plate","drop:obsidian_shard"]},
+  {"id":"health_potion_i","n":"Health Potion I","s":"pot","l":1,"r":"craft","t":"Ward","k":"potion","in":[["alc:tin_vial",1],["fish:pipwing",1],["drop:spores",1]],"out":1,"fx":"Heal 6 HP","e":{"heal":6}},
+  {"id":"health_potion_ii","n":"Health Potion II","s":"pot","l":10,"r":"craft","t":"Ward","k":"potion","in":[["alc:tin_vial",1],["fish:rimsprite",2],["drop:ichor",1]],"out":1,"fx":"Heal 10 HP","e":{"heal":10}},
+  {"id":"health_potion_iii","n":"Health Potion III","s":"pot","l":26,"r":"craft","t":"Ward","k":"potion","in":[["alc:iron_vial",1],["fish:gleamscale",1],["drop:gleam_dust",1]],"out":1,"fx":"Heal 16 HP","e":{"heal":16}},
+  {"id":"health_potion_iv","n":"Health Potion IV","s":"pot","l":44,"r":"craft","t":"Ward","k":"potion","in":[["alc:gilded_vial",1],["fish:seamwisp",2],["drop:kirin_resin",1]],"out":1,"fx":"Heal 24 HP","e":{"heal":24},"interim":["fish:seamwisp","drop:kirin_resin"]},
+  {"id":"health_potion_v","n":"Health Potion V","s":"pot","l":62,"r":"craft","t":"Ward","k":"potion","in":[["alc:mithril_vial",1],["fish:gleamscale",1],["alc:moss_essence",1],["drop:kirin_resin",1]],"out":1,"fx":"Heal 34 HP","e":{"heal":34},"interim":["fish:gleamscale","drop:kirin_resin"]},
+  {"id":"health_potion_vi","n":"Health Potion VI","s":"pot","l":80,"r":"craft","t":"Ward","k":"potion","in":[["alc:rune_vial",1],["fish:caldersun",1],["alc:hush_essence",1],["drop:kirin_heartseed",1]],"out":1,"fx":"Heal 46 HP","e":{"heal":46},"interim":["fish:caldersun","drop:kirin_heartseed"]},
+  {"id":"health_potion_vii","n":"Health Potion VII","s":"pot","l":96,"r":"craft","t":"Ward","k":"potion","in":[["alc:rune_vial",1],["fish:caldersun",2],["alc:tide_essence",1],["drop:caldera_pearl",1]],"out":1,"fx":"Heal 60 HP","e":{"heal":60},"interim":["fish:caldersun","drop:caldera_pearl"]},
+  {"id":"attack_potion_i","n":"Attack Potion I","s":"pot","l":5,"r":"craft","t":"Heart","k":"potion","in":[["alc:tin_vial",1],["fish:veilfin",1],["drop:ichor",1]],"out":1,"fx":"+1 Strength, 3 min","e":{"str":1,"min":3}},
+  {"id":"attack_potion_ii","n":"Attack Potion II","s":"pot","l":12,"r":"craft","t":"Heart","k":"potion","in":[["alc:tin_vial",1],["fish:cobblewing",1],["drop:lurker_bile",1]],"out":1,"fx":"+2 Strength, 3 min","e":{"str":2,"min":3}},
+  {"id":"attack_potion_iii","n":"Attack Potion III","s":"pot","l":28,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:seamwisp",1],["drop:rustjaw_scrap",1]],"out":1,"fx":"+3 Strength, 3 min","e":{"str":3,"min":3}},
+  {"id":"attack_potion_iv","n":"Attack Potion IV","s":"pot","l":46,"r":"craft","t":"Heart","k":"potion","in":[["alc:gilded_vial",1],["fish:slagwing",2],["drop:lynx_claw",1]],"out":1,"fx":"+5 Strength, 3 min","e":{"str":5,"min":3},"interim":["fish:slagwing","drop:lynx_claw"]},
+  {"id":"attack_potion_v","n":"Attack Potion V","s":"pot","l":64,"r":"craft","t":"Heart","k":"potion","in":[["alc:mithril_vial",1],["fish:shardmaw",1],["alc:copper_essence",1],["drop:badger_claw",1]],"out":1,"fx":"+7 Strength, 3 min","e":{"str":7,"min":3},"interim":["fish:shardmaw","drop:badger_claw"]},
+  {"id":"attack_potion_vi","n":"Attack Potion VI","s":"pot","l":82,"r":"craft","t":"Heart","k":"potion","in":[["alc:rune_vial",1],["fish:shardmaw",2],["alc:ember_essence",1],["drop:ember_plate",1]],"out":1,"fx":"+10 Strength, 3 min","e":{"str":10,"min":3},"interim":["fish:shardmaw","drop:ember_plate"]},
+  {"id":"attack_potion_vii","n":"Attack Potion VII","s":"pot","l":97,"r":"craft","t":"Heart","k":"potion","in":[["alc:rune_vial",1],["fish:caldersun",1],["alc:cinder_essence",1],["drop:obsidian_shard",1],["drop:gleamhorn_shard",1]],"out":1,"fx":"+14 Strength, 3 min","e":{"str":14,"min":3},"interim":["fish:caldersun","drop:obsidian_shard","drop:gleamhorn_shard"]},
+  {"id":"defense_potion_i","n":"Defense Potion I","s":"pot","l":7,"r":"craft","t":"Ward","k":"potion","in":[["alc:tin_vial",1],["fish:grainwisp",1],["drop:crab_shell",1]],"out":1,"fx":"+1 Defense, 3 min","e":{"def":1,"min":3}},
+  {"id":"defense_potion_ii","n":"Defense Potion II","s":"pot","l":18,"r":"craft","t":"Ward","k":"potion","in":[["alc:tin_vial",1],["fish:chalkwhisk",1],["drop:slate_scale",1]],"out":1,"fx":"+2 Defense, 3 min","e":{"def":2,"min":3}},
+  {"id":"defense_potion_iii","n":"Defense Potion III","s":"pot","l":32,"r":"craft","t":"Ward","k":"potion","in":[["alc:iron_vial",1],["fish:caldersun",1],["drop:ember_plate",1]],"out":1,"fx":"+3 Defense, 3 min","e":{"def":3,"min":3}},
+  {"id":"defense_potion_iv","n":"Defense Potion IV","s":"pot","l":50,"r":"craft","t":"Ward","k":"potion","in":[["alc:gilded_vial",1],["fish:tinlance",2],["drop:basilisk_oil",1],["drop:glyptodon_plate",1]],"out":1,"fx":"+5 Defense, 3 min","e":{"def":5,"min":3},"interim":["fish:tinlance","drop:basilisk_oil","drop:glyptodon_plate"]},
+  {"id":"defense_potion_v","n":"Defense Potion V","s":"pot","l":68,"r":"craft","t":"Ward","k":"potion","in":[["alc:mithril_vial",1],["fish:seamwisp",1],["alc:slate_essence",1],["drop:croc_tooth",1]],"out":1,"fx":"+7 Defense, 3 min","e":{"def":7,"min":3},"interim":["fish:seamwisp","drop:croc_tooth"]},
+  {"id":"defense_potion_vi","n":"Defense Potion VI","s":"pot","l":86,"r":"craft","t":"Ward","k":"potion","in":[["alc:rune_vial",1],["fish:gleamscale",1],["alc:tin_essence",1],["drop:glyptodon_plate",1]],"out":1,"fx":"+10 Defense, 3 min","e":{"def":10,"min":3},"interim":["fish:gleamscale","drop:glyptodon_plate"]},
+  {"id":"aim_potion_i","n":"Aim Potion I","s":"pot","l":3,"r":"craft","t":"Heart","k":"potion","in":[["alc:tin_vial",1],["fish:glowlure",1],["drop:skyfin_scale",1]],"out":1,"fx":"+2 Accuracy, 3 min","e":{"acc":2,"min":3}},
+  {"id":"aim_potion_ii","n":"Aim Potion II","s":"pot","l":27,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:shardmaw",1],["drop:wisp_ember",1]],"out":1,"fx":"+3 Accuracy, 3 min","e":{"acc":3,"min":3}},
+  {"id":"aim_potion_iii","n":"Aim Potion III","s":"pot","l":42,"r":"craft","t":"Heart","k":"potion","in":[["alc:gilded_vial",1],["fish:lumenkite",1],["drop:hawk_feather",1]],"out":1,"fx":"+5 Accuracy, 3 min","e":{"acc":5,"min":3},"interim":["fish:lumenkite","drop:hawk_feather"]},
+  {"id":"aim_potion_iv","n":"Aim Potion IV","s":"pot","l":61,"r":"craft","t":"Heart","k":"potion","in":[["alc:mithril_vial",1],["fish:lumenkite",2],["alc:grain_essence",1],["drop:leopard_sinew",1]],"out":1,"fx":"+8 Accuracy, 3 min","e":{"acc":8,"min":3},"interim":["fish:lumenkite","drop:leopard_sinew"]},
+  {"id":"aim_potion_v","n":"Aim Potion V","s":"pot","l":84,"r":"craft","t":"Heart","k":"potion","in":[["alc:rune_vial",1],["fish:gleamscale",1],["alc:shard_essence",1],["drop:gleamhorn_shard",1]],"out":1,"fx":"+12 Accuracy, 3 min","e":{"acc":12,"min":3},"interim":["fish:gleamscale","drop:gleamhorn_shard"]},
+  {"id":"haste_potion_i","n":"Haste Potion I","s":"pot","l":20,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:seamwisp",1],["drop:dragonfly_wing",1]],"out":1,"fx":"+5% attack speed, 2 min","e":{"haste":0.05,"min":2}},
+  {"id":"haste_potion_ii","n":"Haste Potion II","s":"pot","l":36,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:shardmaw",1],["drop:hawk_feather",1]],"out":1,"fx":"+8% attack speed, 2 min","e":{"haste":0.08,"min":2},"interim":["drop:hawk_feather"]},
+  {"id":"haste_potion_iii","n":"Haste Potion III","s":"pot","l":54,"r":"craft","t":"Heart","k":"potion","in":[["alc:gilded_vial",1],["fish:lumenkite",1],["drop:griffin_grain",1],["drop:galehare_down",1]],"out":1,"fx":"+11% attack speed, 2 min","e":{"haste":0.11,"min":2},"interim":["fish:lumenkite","drop:griffin_grain","drop:galehare_down"]},
+  {"id":"haste_potion_iv","n":"Haste Potion IV","s":"pot","l":72,"r":"craft","t":"Heart","k":"potion","in":[["alc:mithril_vial",1],["fish:whiskerflare",1],["alc:grain_essence",1]],"out":1,"fx":"+14% attack speed, 2 min","e":{"haste":0.14,"min":2},"interim":["fish:whiskerflare"]},
+  {"id":"haste_potion_v","n":"Haste Potion V","s":"pot","l":90,"r":"craft","t":"Heart","k":"potion","in":[["alc:rune_vial",1],["fish:whiskerflare",2],["alc:tide_essence",1],["drop:drake_scale",1]],"out":1,"fx":"+18% attack speed, 2 min","e":{"haste":0.18,"min":2},"interim":["fish:whiskerflare","drop:drake_scale"]},
+  {"id":"leech_potion_i","n":"Leech Potion I","s":"pot","l":22,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:dunemoth",1],["drop:leech_extract",1]],"out":1,"fx":"+2% Lifesteal, 2 min","e":{"leech":0.02,"min":2}},
+  {"id":"leech_potion_ii","n":"Leech Potion II","s":"pot","l":38,"r":"craft","t":"Heart","k":"potion","in":[["alc:iron_vial",1],["fish:seamwisp",1],["drop:leech_extract",2]],"out":1,"fx":"+3% Lifesteal, 2 min","e":{"leech":0.03,"min":2},"interim":["fish:seamwisp","drop:leech_extract"]},
+  {"id":"leech_potion_iii","n":"Leech Potion III","s":"pot","l":56,"r":"craft","t":"Heart","k":"potion","in":[["alc:gilded_vial",1],["fish:shardmaw",1],["drop:leech_extract",1],["drop:centipede_ichor",1]],"out":1,"fx":"+5% Lifesteal, 2 min","e":{"leech":0.05,"min":2},"interim":["fish:shardmaw","drop:leech_extract","drop:centipede_ichor"]},
+  {"id":"leech_potion_iv","n":"Leech Potion IV","s":"pot","l":74,"r":"craft","t":"Heart","k":"potion","in":[["alc:mithril_vial",1],["fish:whiskerflare",1],["alc:hush_essence",1],["drop:croc_tooth",1]],"out":1,"fx":"+6% Lifesteal, 2 min","e":{"leech":0.06,"min":2},"interim":["fish:whiskerflare","drop:croc_tooth"]},
+  {"id":"leech_potion_v","n":"Leech Potion V","s":"pot","l":92,"r":"craft","t":"Heart","k":"potion","in":[["alc:rune_vial",1],["fish:shardmaw",2],["alc:tide_essence",1],["drop:kirin_heartseed",1]],"out":1,"fx":"+8% Lifesteal, 2 min","e":{"leech":0.08,"min":2},"interim":["fish:shardmaw","drop:kirin_heartseed"]},
+  {"id":"cleanse_potion_i","n":"Cleanse Potion I","s":"pot","l":15,"r":"craft","t":"Lumen","k":"potion","in":[["alc:tin_vial",1],["fish:coppercoil",1],["drop:kirin_resin",1]],"out":1,"fx":"Clears poison and burn; 10 s immune","e":{"cleanse":true,"immuneS":10}},
+  {"id":"cleanse_potion_ii","n":"Cleanse Potion II","s":"pot","l":40,"r":"craft","t":"Lumen","k":"potion","in":[["alc:gilded_vial",1],["fish:amberpuff",2],["drop:gibbon_resin",1]],"out":1,"fx":"Clears; 30 s immune","e":{"cleanse":true,"immuneS":30},"interim":["fish:amberpuff","drop:gibbon_resin"]},
+  {"id":"cleanse_potion_iii","n":"Cleanse Potion III","s":"pot","l":66,"r":"craft","t":"Lumen","k":"potion","in":[["alc:mithril_vial",1],["fish:seamwisp",1],["alc:moss_essence",1]],"out":1,"fx":"Clears; 60 s immune","e":{"cleanse":true,"immuneS":60},"interim":["fish:seamwisp"]},
+  {"id":"cleanse_potion_iv","n":"Cleanse Potion IV","s":"pot","l":88,"r":"craft","t":"Lumen","k":"potion","in":[["alc:rune_vial",1],["fish:gleamscale",1],["alc:moss_essence",1],["drop:gleam_dust",1]],"out":1,"fx":"Clears her and beasts within 10 m; 120 s immune","e":{"cleanse":true,"immuneS":120,"cleanseR":10},"interim":["fish:gleamscale","drop:gleam_dust"]},
+  {"id":"warding_potion_i","n":"Warding Potion I","s":"pot","l":34,"r":"craft","t":"Ward","k":"potion","in":[["alc:iron_vial",1],["fish:caldersun",2],["drop:glyptodon_plate",1]],"out":1,"fx":"+2 Ward, 3 min","e":{"ward":2,"min":3}},
+  {"id":"warding_potion_ii","n":"Warding Potion II","s":"pot","l":52,"r":"craft","t":"Ward","k":"potion","in":[["alc:gilded_vial",1],["fish:heartfin",1],["drop:kirin_resin",1],["drop:slate_scale",1]],"out":1,"fx":"+4 Ward, 3 min","e":{"ward":4,"min":3},"interim":["fish:heartfin","drop:kirin_resin","drop:slate_scale"]},
+  {"id":"warding_potion_iii","n":"Warding Potion III","s":"pot","l":70,"r":"craft","t":"Ward","k":"potion","in":[["alc:mithril_vial",1],["fish:gleamscale",1],["alc:slate_essence",1]],"out":1,"fx":"+6 Ward, 3 min","e":{"ward":6,"min":3},"interim":["fish:gleamscale"]},
+  {"id":"warding_potion_iv","n":"Warding Potion IV","s":"pot","l":94,"r":"craft","t":"Ward","k":"potion","in":[["alc:rune_vial",1],["fish:caldersun",1],["alc:slate_essence",1],["drop:caldera_pearl",1]],"out":1,"fx":"+9 Ward, 3 min","e":{"ward":9,"min":3},"interim":["fish:caldersun","drop:caldera_pearl"]},
+  {"id":"hide_tonic_i","n":"Hide Tonic I","s":"beast","l":25,"r":"craft","t":"Ward","k":"beast","in":[["alc:iron_vial",1],["drop:drake_scale",1],["drop:glyptodon_plate",1]],"out":1,"fx":"Tank: +6% Defense, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"def","pct":0.06},"who":"Tank","min":30}},
+  {"id":"hide_tonic_ii","n":"Hide Tonic II","s":"beast","l":45,"r":"craft","t":"Ward","k":"beast","in":[["alc:gilded_vial",1],["drop:crab_shell",2],["drop:glyptodon_plate",1]],"out":1,"fx":"Tank: +10% Defense, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"def","pct":0.1},"who":"Tank","min":30},"interim":["drop:crab_shell","drop:glyptodon_plate"]},
+  {"id":"hide_tonic_iii","n":"Hide Tonic III","s":"beast","l":65,"r":"craft","t":"Ward","k":"beast","in":[["alc:mithril_vial",1],["alc:tin_essence",1],["drop:slate_scale",1]],"out":1,"fx":"Tank: +14% Defense, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"def","pct":0.14},"who":"Tank","min":30},"interim":["drop:slate_scale"]},
+  {"id":"hide_tonic_iv","n":"Hide Tonic IV","s":"beast","l":85,"r":"craft","t":"Ward","k":"beast","in":[["alc:rune_vial",1],["alc:ember_essence",1],["drop:ember_plate",1]],"out":1,"fx":"Tank: +18% Defense, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"def","pct":0.18},"who":"Tank","min":30},"interim":["drop:ember_plate"]},
+  {"id":"claws_tonic_i","n":"Claws Tonic I","s":"beast","l":27,"r":"craft","t":"Heart","k":"beast","in":[["alc:iron_vial",1],["drop:obsidian_shard",1],["drop:croc_tooth",1]],"out":1,"fx":"Bruiser or Striker: +6% Strength, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"str","pct":0.06},"who":"Bruiser or Striker","min":30}},
+  {"id":"claws_tonic_ii","n":"Claws Tonic II","s":"beast","l":47,"r":"craft","t":"Heart","k":"beast","in":[["alc:gilded_vial",1],["drop:rustjaw_scrap",1],["drop:scorpion_venom",1]],"out":1,"fx":"Bruiser or Striker: +10% Strength, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"str","pct":0.1},"who":"Bruiser or Striker","min":30},"interim":["drop:rustjaw_scrap","drop:scorpion_venom"]},
+  {"id":"claws_tonic_iii","n":"Claws Tonic III","s":"beast","l":67,"r":"craft","t":"Heart","k":"beast","in":[["alc:mithril_vial",1],["alc:cinder_essence",1],["drop:lynx_claw",1]],"out":1,"fx":"Bruiser or Striker: +14% Strength, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"str","pct":0.14},"who":"Bruiser or Striker","min":30},"interim":["drop:lynx_claw"]},
+  {"id":"claws_tonic_iv","n":"Claws Tonic IV","s":"beast","l":87,"r":"craft","t":"Heart","k":"beast","in":[["alc:rune_vial",1],["alc:ember_essence",1],["drop:obsidian_shard",1]],"out":1,"fx":"Bruiser or Striker: +18% Strength, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"str","pct":0.18},"who":"Bruiser or Striker","min":30},"interim":["drop:obsidian_shard"]},
+  {"id":"keen_tonic_i","n":"Keen Tonic I","s":"beast","l":29,"r":"craft","t":"Heart","k":"beast","in":[["alc:iron_vial",1],["drop:wisp_ember",1],["drop:glyptodon_plate",1]],"out":1,"fx":"Sharpshooter: +6% Accuracy, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"acc","pct":0.06},"who":"Sharpshooter","min":30}},
+  {"id":"keen_tonic_ii","n":"Keen Tonic II","s":"beast","l":49,"r":"craft","t":"Heart","k":"beast","in":[["alc:gilded_vial",1],["drop:hawk_feather",1],["drop:ray_membrane",1]],"out":1,"fx":"Sharpshooter: +10% Accuracy, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"acc","pct":0.1},"who":"Sharpshooter","min":30},"interim":["drop:hawk_feather","drop:ray_membrane"]},
+  {"id":"keen_tonic_iii","n":"Keen Tonic III","s":"beast","l":69,"r":"craft","t":"Heart","k":"beast","in":[["alc:mithril_vial",1],["alc:grain_essence",1],["drop:wisp_ember",1]],"out":1,"fx":"Sharpshooter: +14% Accuracy, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"acc","pct":0.14},"who":"Sharpshooter","min":30},"interim":["drop:wisp_ember"]},
+  {"id":"keen_tonic_iv","n":"Keen Tonic IV","s":"beast","l":89,"r":"craft","t":"Heart","k":"beast","in":[["alc:rune_vial",1],["alc:shard_essence",1],["drop:gleamhorn_shard",1]],"out":1,"fx":"Sharpshooter: +18% Accuracy, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"acc","pct":0.18},"who":"Sharpshooter","min":30},"interim":["drop:gleamhorn_shard"]},
+  {"id":"vigor_tonic_i","n":"Vigor Tonic I","s":"beast","l":31,"r":"craft","t":"Ward","k":"beast","in":[["alc:iron_vial",1],["drop:caldera_slime",1],["drop:gleam_dust",1]],"out":1,"fx":"Any beast (All-rounders first): +6% HP, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"hp","pct":0.06},"who":"Any beast (All-rounders first)","min":30}},
+  {"id":"vigor_tonic_ii","n":"Vigor Tonic II","s":"beast","l":51,"r":"craft","t":"Ward","k":"beast","in":[["alc:gilded_vial",1],["drop:lodestone_dust",1],["drop:kirin_resin",1]],"out":1,"fx":"Any beast (All-rounders first): +10% HP, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"hp","pct":0.1},"who":"Any beast (All-rounders first)","min":30},"interim":["drop:lodestone_dust","drop:kirin_resin"]},
+  {"id":"vigor_tonic_iii","n":"Vigor Tonic III","s":"beast","l":71,"r":"craft","t":"Ward","k":"beast","in":[["alc:mithril_vial",1],["alc:copper_essence",1],["drop:kirin_resin",1]],"out":1,"fx":"Any beast (All-rounders first): +14% HP, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"hp","pct":0.14},"who":"Any beast (All-rounders first)","min":30},"interim":["drop:kirin_resin"]},
+  {"id":"vigor_tonic_iv","n":"Vigor Tonic IV","s":"beast","l":91,"r":"craft","t":"Ward","k":"beast","in":[["alc:rune_vial",1],["alc:hush_essence",1],["drop:kirin_heartseed",1]],"out":1,"fx":"Any beast (All-rounders first): +18% HP, 30 min of that beast's combat (active or idle)","e":{"beast":{"stat":"hp","pct":0.18},"who":"Any beast (All-rounders first)","min":30},"interim":["drop:kirin_heartseed"]},
+  {"id":"poison_coating_i","n":"Poison Coating I","s":"coat","l":25,"r":"coat","t":"Venom","k":"coat","in":[["drop:scorpion_venom",1],["fish:slagwing",1]],"out":1,"fx":"Poison: 10% of Strength a tick, 4 ticks; 150 hit charges on one sword","e":{"charges":150,"poison":[0.1,4]}},
+  {"id":"poison_coating_ii","n":"Poison Coating II","s":"coat","l":40,"r":"coat","t":"Venom","k":"coat","in":[["drop:centipede_ichor",1],["fish:amberpuff",1]],"out":1,"fx":"Poison 15% x 4; 200 hit charges on one sword","e":{"charges":200,"poison":[0.15,4]},"interim":["drop:centipede_ichor","fish:amberpuff"]},
+  {"id":"poison_coating_iii","n":"Poison Coating III","s":"coat","l":58,"r":"coat","t":"Venom","k":"coat","in":[["drop:scorpion_venom",2],["fish:seamwisp",1]],"out":1,"fx":"Poison 20% x 4; 250 hit charges on one sword","e":{"charges":250,"poison":[0.2,4]},"interim":["drop:scorpion_venom","fish:seamwisp"]},
+  {"id":"poison_coating_iv","n":"Poison Coating IV","s":"coat","l":78,"r":"coat","t":"Venom","k":"coat","in":[["alc:shard_essence",1],["drop:scorpion_venom",1]],"out":1,"fx":"Poison 26% x 4; 300 hit charges on one sword","e":{"charges":300,"poison":[0.26,4]},"interim":["drop:scorpion_venom"]},
+  {"id":"poison_coating_v","n":"Poison Coating V","s":"coat","l":95,"r":"coat","t":"Venom","k":"coat","in":[["alc:hush_essence",1],["drop:scorpion_venom",1],["drop:gleamhorn_shard",1]],"out":1,"fx":"Poison 32% x 5; 350 hit charges on one sword","e":{"charges":350,"poison":[0.32,5]},"interim":["drop:scorpion_venom","drop:gleamhorn_shard"]},
+  {"id":"flame_coating_i","n":"Flame Coating I","s":"coat","l":30,"r":"coat","t":"Ember","k":"coat","in":[["drop:ember_plate",1],["fish:shardmaw",1]],"out":1,"fx":"+8% hit damage (flame); 150 hit charges on one sword","e":{"charges":150,"dmg":0.08}},
+  {"id":"flame_coating_ii","n":"Flame Coating II","s":"coat","l":45,"r":"coat","t":"Ember","k":"coat","in":[["drop:firedamp_sac",1],["fish:whiskerflare",1]],"out":1,"fx":"+12% hit damage; 200 hit charges on one sword","e":{"charges":200,"dmg":0.12},"interim":["drop:firedamp_sac","fish:whiskerflare"]},
+  {"id":"flame_coating_iii","n":"Flame Coating III","s":"coat","l":63,"r":"coat","t":"Ember","k":"coat","in":[["drop:wisp_ember",1],["drop:coal_grit",1],["fish:slagwing",1]],"out":1,"fx":"+16% hit damage, 2 s burn; 250 hit charges on one sword","e":{"charges":250,"dmg":0.16,"burn":2},"interim":["drop:wisp_ember","drop:coal_grit","fish:slagwing"]},
+  {"id":"flame_coating_iv","n":"Flame Coating IV","s":"coat","l":83,"r":"coat","t":"Ember","k":"coat","in":[["alc:cinder_essence",1],["drop:caldera_slime",1]],"out":1,"fx":"+21% hit damage, 2 s burn; 300 hit charges on one sword","e":{"charges":300,"dmg":0.21,"burn":2},"interim":["drop:caldera_slime"]},
+  {"id":"flame_coating_v","n":"Flame Coating V","s":"coat","l":98,"r":"coat","t":"Ember","k":"coat","in":[["alc:ember_essence",1],["fish:caldersun",1],["drop:caldera_pearl",1]],"out":1,"fx":"+27% hit damage, 3 s burn; 350 hit charges on one sword","e":{"charges":350,"dmg":0.27,"burn":3},"interim":["fish:caldersun","drop:caldera_pearl"]},
+  {"id":"leech_coating_i","n":"Leech Coating I","s":"coat","l":55,"r":"coat","t":"Heart","k":"coat","in":[["drop:leech_extract",2],["fish:dunemoth",1]],"out":1,"fx":"+3% Lifesteal on that sword; 200 hit charges on one sword","e":{"charges":200,"leech":0.03},"interim":["drop:leech_extract","fish:dunemoth"]},
+  {"id":"leech_coating_ii","n":"Leech Coating II","s":"coat","l":73,"r":"coat","t":"Heart","k":"coat","in":[["alc:tide_essence",1],["fish:shardmaw",1]],"out":1,"fx":"+5% Lifesteal; 250 hit charges on one sword","e":{"charges":250,"leech":0.05},"interim":["fish:shardmaw"]},
+  {"id":"leech_coating_iii","n":"Leech Coating III","s":"coat","l":93,"r":"coat","t":"Heart","k":"coat","in":[["alc:tide_essence",2],["drop:kirin_heartseed",1]],"out":1,"fx":"+7% Lifesteal; 300 hit charges on one sword","e":{"charges":300,"leech":0.07},"interim":["drop:kirin_heartseed"]},
+  {"id":"gleam_coating_i","n":"Gleam Coating I","s":"coat","l":50,"r":"coat","t":"Lumen","k":"coat","in":[["drop:gleam_dust",1],["fish:lumenkite",1]],"out":1,"fx":"+4 Accuracy on that sword; 200 hit charges on one sword","e":{"charges":200,"acc":4},"interim":["drop:gleam_dust","fish:lumenkite"]},
+  {"id":"gleam_coating_ii","n":"Gleam Coating II","s":"coat","l":75,"r":"coat","t":"Lumen","k":"coat","in":[["alc:shard_essence",1],["fish:glasslance",1]],"out":1,"fx":"+7 Accuracy; 250 hit charges on one sword","e":{"charges":250,"acc":7},"interim":["fish:glasslance"]},
+  {"id":"gleam_coating_iii","n":"Gleam Coating III","s":"coat","l":96,"r":"coat","t":"Lumen","k":"coat","in":[["alc:shard_essence",1],["drop:gleamhorn_shard",1],["fish:gleamscale",1]],"out":1,"fx":"+11 Accuracy; 300 hit charges on one sword","e":{"charges":300,"acc":11},"interim":["drop:gleamhorn_shard","fish:gleamscale"]},
+  {"id":"sunder_coating_i","n":"Sunder Coating I","s":"coat","l":60,"r":"coat","t":"Heart","k":"coat","in":[["drop:rustjaw_scrap",2],["drop:obsidian_shard",1]],"out":1,"fx":"NEW rider: a hit lowers the target's Defense by 4 for 6 s; 200 hit charges on one sword","e":{"charges":200,"sunder":[4,6]},"interim":["drop:rustjaw_scrap","drop:obsidian_shard"]},
+  {"id":"sunder_coating_ii","n":"Sunder Coating II","s":"coat","l":88,"r":"coat","t":"Heart","k":"coat","in":[["alc:cinder_essence",1],["drop:obsidian_shard",1],["drop:drake_scale",1]],"out":1,"fx":"Lowers Defense by 8 for 6 s; 250 hit charges on one sword","e":{"charges":250,"sunder":[8,6]},"interim":["drop:obsidian_shard","drop:drake_scale"]},
+  {"id":"ember_meal","n":"Ember Meal","s":"fire","l":26,"r":"fire","t":"Ember","k":"flame","in":[["fish:*",3],["drop:cinder_ash",1]],"out":3,"fx":"Normal heal + 1 Strength, 5 min","e":{"str":1,"meal":true,"min":5}},
+  {"id":"venom_meal","n":"Venom Meal","s":"fire","l":33,"r":"fire","t":"Venom","k":"flame","in":[["fish:*",3],["drop:caldera_slime",1]],"out":3,"fx":"Normal heal + 30% poison resist, 5 min","e":{"resist":0.3,"meal":true,"min":5}},
+  {"id":"ward_meal","n":"Ward Meal","s":"fire","l":41,"r":"fire","t":"Ward","k":"flame","in":[["fish:*",3],["drop:crab_shell",1]],"out":3,"fx":"Normal heal + 1 Defense, 5 min","e":{"def":1,"meal":true,"min":5},"interim":["drop:crab_shell"]},
+  {"id":"lumen_meal","n":"Lumen Meal","s":"fire","l":48,"r":"fire","t":"Lumen","k":"flame","in":[["fish:*",3],["drop:lantern_light",1]],"out":3,"fx":"Heals 50% more than the same food","e":{"healMul":1.5},"interim":["drop:lantern_light"]},
+  {"id":"ember_feast","n":"Ember Feast","s":"fire","l":65,"r":"fire","t":"Ember","k":"flame","in":[["fish:*25",3],["drop:caldera_slime",1]],"out":3,"fx":"Normal heal + 3 Strength, 5 min","e":{"str":3,"meal":true,"min":5},"interim":["fish:*25","drop:caldera_slime"]},
+  {"id":"ward_feast","n":"Ward Feast","s":"fire","l":77,"r":"fire","t":"Ward","k":"flame","in":[["fish:*25",3],["drop:ember_plate",1]],"out":3,"fx":"Normal heal + 3 Defense, 5 min","e":{"def":3,"meal":true,"min":5},"interim":["fish:*25","drop:ember_plate"]},
+  {"id":"glow_fry","n":"Glow Fry","s":"food","l":25,"r":"fire","t":"Lumen","k":"food","in":[["food:1",1],["drop:gleam_dust",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Dock Fry: Common / Rare / Super Rare)","e":{}},
+  {"id":"glow_skewer","n":"Glow Skewer","s":"food","l":28,"r":"fire","t":"Lumen","k":"food","in":[["food:5",1],["drop:ember_plate",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Skewer Grill: Common / Rare / Super Rare)","e":{}},
+  {"id":"glow_tin_cut","n":"Glow Tin Cut","s":"food","l":32,"r":"fire","t":"Lumen","k":"food","in":[["food:10",1],["drop:caldera_slime",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Tin Cut: Common / Rare / Super Rare)","e":{}},
+  {"id":"glow_copper_cut","n":"Glow Copper Cut","s":"food","l":38,"r":"fire","t":"Lumen","k":"food","in":[["food:15",1],["drop:ember_plate",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Copper Cut: Common / Rare / Super Rare)","e":{}},
+  {"id":"glow_lumen_cut","n":"Glow Lumen Cut","s":"food","l":44,"r":"fire","t":"Lumen","k":"food","in":[["food:20",1],["drop:kelpie_oil",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Lumen Cut: Common / Rare / Super Rare)","e":{},"interim":["drop:kelpie_oil"]},
+  {"id":"glow_gleam_steak","n":"Glow Gleam Steak","s":"food","l":50,"r":"fire","t":"Lumen","k":"food","in":[["food:25",1],["drop:gleam_dust",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Gleam Steak: Common / Rare / Super Rare)","e":{},"interim":["drop:gleam_dust"]},
+  {"id":"glow_calder_feast","n":"Glow Calder Feast","s":"food","l":62,"r":"fire","t":"Lumen","k":"food","in":[["food:35",1],["drop:caldera_slime",1]],"out":1,"fx":"+LUM = 3 x the cooked food's Bond XP (Calder Feast: Common / Rare / Super Rare)","e":{},"interim":["drop:caldera_slime"]},
+  {"id":"lumen_anchor_slot_1","n":"Lumen Anchor (slot 1)","s":"tele","l":25,"r":"teleport","t":"Lumen","k":"anchor","in":[],"out":1,"fx":"A permanent anchor; recall to it from anywhere outside a fight","e":{}},
+  {"id":"lumen_anchor_slot_2","n":"Lumen Anchor (slot 2)","s":"tele","l":55,"r":"teleport","t":"Lumen","k":"anchor","in":[],"out":1,"fx":"Second anchor","e":{}},
+  {"id":"lumen_anchor_slot_3","n":"Lumen Anchor (slot 3)","s":"tele","l":85,"r":"teleport","t":"Lumen","k":"anchor","in":[],"out":1,"fx":"Third anchor","e":{}},
+  {"id":"fury_circle","n":"Fury Circle","s":"super","l":70,"r":"super","t":"Heart","k":"super","in":[],"out":1,"fx":"+4 Strength and +5% attack speed","e":{"str":4,"haste":0.05}},
+  {"id":"bulwark_circle","n":"Bulwark Circle","s":"super","l":70,"r":"super","t":"Ward","k":"super","in":[],"out":1,"fx":"+4 Defense and +2 Ward","e":{"def":4,"ward":2}},
+  {"id":"hunt_circle","n":"Hunt Circle","s":"super","l":75,"r":"super","t":"Venom","k":"super","in":[],"out":1,"fx":"Her beasts: +8% to all four stats","e":{"beastAll":0.08}},
+  {"id":"mending_circle","n":"Mending Circle","s":"super","l":80,"r":"super","t":"Lumen","k":"super","in":[],"out":1,"fx":"Heals 1 HP every 5 s","e":{"regen":[1,5]}},
+  {"id":"fury_circle_ii","n":"Fury Circle II","s":"super","l":90,"r":"super","t":"Heart","k":"super","in":[],"out":1,"fx":"+7 Strength and +8% attack speed","e":{"str":7,"haste":0.08}},
+  {"id":"bulwark_circle_ii","n":"Bulwark Circle II","s":"super","l":90,"r":"super","t":"Ward","k":"super","in":[],"out":1,"fx":"+7 Defense and +4 Ward","e":{"def":7,"ward":4}},
+  {"id":"hunt_circle_ii","n":"Hunt Circle II","s":"super","l":90,"r":"super","t":"Venom","k":"super","in":[],"out":1,"fx":"Her beasts: +12% to all four stats","e":{"beastAll":0.12}},
+  {"id":"mending_circle_ii","n":"Mending Circle II","s":"super","l":90,"r":"super","t":"Lumen","k":"super","in":[],"out":1,"fx":"Heals 2 HP every 5 s","e":{"regen":[2,5]}}];
+const ALCHEMY_ICON_FILES = {"tin_vial":"intermediates/tin_vial","iron_vial":"intermediates/iron_vial","gilded_vial":"intermediates/gilded_vial","mithril_vial":"intermediates/mithril_vial","rune_vial":"intermediates/rune_vial","moss_essence":"intermediates/moss_essence","tide_essence":"intermediates/tide_essence","tin_essence":"intermediates/tin_essence","grain_essence":"intermediates/grain_essence","hush_essence":"intermediates/hush_essence","slate_essence":"intermediates/slate_essence","copper_essence":"intermediates/copper_essence","cinder_essence":"intermediates/cinder_essence","shard_essence":"intermediates/shard_essence","ember_essence":"intermediates/ember_essence","health_potion_i":"potions/health_potion_i","health_potion_ii":"potions/health_potion_ii","health_potion_iii":"potions/health_potion_iii","health_potion_iv":"potions/health_potion_iv","health_potion_v":"potions/health_potion_v","health_potion_vi":"potions/health_potion_vi","health_potion_vii":"potions/health_potion_vii","attack_potion_i":"potions/attack_potion_i","attack_potion_ii":"potions/attack_potion_ii","attack_potion_iii":"potions/attack_potion_iii","attack_potion_iv":"potions/attack_potion_iv","attack_potion_v":"potions/attack_potion_v","attack_potion_vi":"potions/attack_potion_vi","attack_potion_vii":"potions/attack_potion_vii","defense_potion_i":"potions/defense_potion_i","defense_potion_ii":"potions/defense_potion_ii","defense_potion_iii":"potions/defense_potion_iii","defense_potion_iv":"potions/defense_potion_iv","defense_potion_v":"potions/defense_potion_v","defense_potion_vi":"potions/defense_potion_vi","aim_potion_i":"potions/aim_potion_i","aim_potion_ii":"potions/aim_potion_ii","aim_potion_iii":"potions/aim_potion_iii","aim_potion_iv":"potions/aim_potion_iv","aim_potion_v":"potions/aim_potion_v","haste_potion_i":"potions/haste_potion_i","haste_potion_ii":"potions/haste_potion_ii","haste_potion_iii":"potions/haste_potion_iii","haste_potion_iv":"potions/haste_potion_iv","haste_potion_v":"potions/haste_potion_v","leech_potion_i":"potions/leech_potion_i","leech_potion_ii":"potions/leech_potion_ii","leech_potion_iii":"potions/leech_potion_iii","leech_potion_iv":"potions/leech_potion_iv","leech_potion_v":"potions/leech_potion_v","cleanse_potion_i":"potions/cleanse_potion_i","cleanse_potion_ii":"potions/cleanse_potion_ii","cleanse_potion_iii":"potions/cleanse_potion_iii","cleanse_potion_iv":"potions/cleanse_potion_iv","warding_potion_i":"potions/warding_potion_i","warding_potion_ii":"potions/warding_potion_ii","warding_potion_iii":"potions/warding_potion_iii","warding_potion_iv":"potions/warding_potion_iv","hide_tonic_i":"beast/hide_tonic_i","hide_tonic_ii":"beast/hide_tonic_ii","hide_tonic_iii":"beast/hide_tonic_iii","hide_tonic_iv":"beast/hide_tonic_iv","claws_tonic_i":"beast/claws_tonic_i","claws_tonic_ii":"beast/claws_tonic_ii","claws_tonic_iii":"beast/claws_tonic_iii","claws_tonic_iv":"beast/claws_tonic_iv","keen_tonic_i":"beast/keen_tonic_i","keen_tonic_ii":"beast/keen_tonic_ii","keen_tonic_iii":"beast/keen_tonic_iii","keen_tonic_iv":"beast/keen_tonic_iv","vigor_tonic_i":"beast/vigor_tonic_i","vigor_tonic_ii":"beast/vigor_tonic_ii","vigor_tonic_iii":"beast/vigor_tonic_iii","vigor_tonic_iv":"beast/vigor_tonic_iv","poison_coating_i":"coatings/poison_coating_i","poison_coating_ii":"coatings/poison_coating_ii","poison_coating_iii":"coatings/poison_coating_iii","poison_coating_iv":"coatings/poison_coating_iv","poison_coating_v":"coatings/poison_coating_v","flame_coating_i":"coatings/flame_coating_i","flame_coating_ii":"coatings/flame_coating_ii","flame_coating_iii":"coatings/flame_coating_iii","flame_coating_iv":"coatings/flame_coating_iv","flame_coating_v":"coatings/flame_coating_v","leech_coating_i":"coatings/leech_coating_i","leech_coating_ii":"coatings/leech_coating_ii","leech_coating_iii":"coatings/leech_coating_iii","gleam_coating_i":"coatings/gleam_coating_i","gleam_coating_ii":"coatings/gleam_coating_ii","gleam_coating_iii":"coatings/gleam_coating_iii","sunder_coating_i":"coatings/sunder_coating_i","sunder_coating_ii":"coatings/sunder_coating_ii","ember_meal":"flame_meals/ember_meal","venom_meal":"flame_meals/venom_meal","ward_meal":"flame_meals/ward_meal","lumen_meal":"flame_meals/lumen_meal","ember_feast":"flame_meals/ember_feast","ward_feast":"flame_meals/ward_feast","glow_fry":"lumen_food/lanternbite","glow_skewer":"lumen_food/glow_skewer","glow_tin_cut":"lumen_food/tinglow_cut","glow_copper_cut":"lumen_food/copperglow_cut","glow_lumen_cut":"lumen_food/bright_cut","glow_gleam_steak":"lumen_food/gleam_ration","glow_calder_feast":"lumen_food/calder_glow_feast","lumen_anchor_slot_1":"teleport/lumen_anchor_slot_1","lumen_anchor_slot_2":"teleport/lumen_anchor_slot_2","lumen_anchor_slot_3":"teleport/lumen_anchor_slot_3","fury_circle":"super_circles/fury_circle","bulwark_circle":"super_circles/bulwark_circle","hunt_circle":"super_circles/hunt_circle","mending_circle":"super_circles/mending_circle","fury_circle_ii":"super_circles/fury_circle_ii","bulwark_circle_ii":"super_circles/bulwark_circle_ii","hunt_circle_ii":"super_circles/hunt_circle_ii","mending_circle_ii":"super_circles/mending_circle_ii"};
+const ALCHEMY_DROPS = [["spores","Lumen Spores","lumen_mushroom","drop",1,["popbug"]],
+  ["ichor","Popbug Ichor","popbug","drop",2,[]],
+  ["crab_shell","Crab Shell","reed_crab","drop",3,["skyfin","kelpie_yearling"]],
+  ["skyfin_scale","Skyfin Scale","skyfin","drop",4,["kelpie_yearling","lantern_angler"]],
+  ["kelpie_oil","Kelpie Oil","kelpie_yearling","drop",7,["lantern_angler","glassback_dragonfly"]],
+  ["lantern_light","Lantern Light","lantern_angler","drop",11,["glassback_dragonfly","mossmaw_toad"]],
+  ["dragonfly_wing","Dragonfly Wing","glassback_dragonfly","drop",12,["mossmaw_toad","mossglider_ray"]],
+  ["mossmaw_oil","Mossmaw Oil","mossmaw_toad","drop",14,["mossglider_ray","mooring_leech"]],
+  ["ray_membrane","Ray Membrane","mossglider_ray","drop",17,["mooring_leech","lumenjaw_croc"]],
+  ["leech_extract","Leech Extract","mooring_leech","drop",18,["lumenjaw_croc"]],
+  ["croc_tooth","Croc Tooth","lumenjaw_croc","drop",23,[]],
+  ["tin_filings","Tin Filings","tin_golem","drop",5,["coaldigger_badger","stalk_lurker"]],
+  ["puff_dust","Puff Dust","pebblepuff","drop",4,["tin_golem","stonehide_hog"]],
+  ["bristle","Stonehide Bristle","stonehide_hog","drop",5,["coaldigger_badger","stalk_lurker"]],
+  ["badger_claw","Badger Claw","coaldigger_badger","drop",6,["stalk_lurker","skytalon_hawk"]],
+  ["lurker_bile","Lurker Bile","stalk_lurker","drop",9,["skytalon_hawk"]],
+  ["hawk_feather","Hawk Feather","skytalon_hawk","drop",10,[]],
+  ["galehare_down","Galehare Down","galehare","drop",8,["sunarm_gibbon","sunspot_leopard"]],
+  ["leopard_sinew","Leopard Sinew","sunspot_leopard","drop",14,["goldgrain_griffin"]],
+  ["griffin_grain","Griffin Grain","goldgrain_griffin","drop",16,[]],
+  ["gibbon_resin","Gibbon Resin","sunarm_gibbon","drop",10,["sunspot_leopard","goldgrain_griffin"]],
+  ["tarantula_venom","Tarantula Venom","umbra_tarantula","drop",13,["heartwood_kirin","ringmaw_centipede"]],
+  ["centipede_ichor","Centipede Ichor","ringmaw_centipede","drop",16,[]],
+  ["kirin_resin","Kirin Resin","heartwood_kirin","part",15,["ringmaw_centipede"]],
+  ["kirin_heartseed","Kirin Heartseed","heartwood_kirin","core",15,[]],
+  ["basilisk_oil","Basilisk Oil","stonegaze_basilisk","drop",17,["slatescale_pangolin","ledge_lynx"]],
+  ["slate_scale","Slate Scale","slatescale_pangolin","drop",18,["ledge_lynx"]],
+  ["lynx_claw","Lynx Claw","ledge_lynx","drop",19,[]],
+  ["copper_filings","Copper Filings","copper_golem","drop",13,["lodestone_horse"]],
+  ["lodestone_dust","Lodestone Dust","lodestone_horse","drop",15,[]],
+  ["cinder_ash","Cinder Ash","cinderslug","drop",19,["rustjaw_hyena"]],
+  ["rustjaw_scrap","Rustjaw Scrap","rustjaw_hyena","drop",20,[]],
+  ["scorpion_venom","Scorpion Venom","glass_scorpion","drop",22,["gleamhorn_unicorn"]],
+  ["firedamp_sac","Firedamp Sac","firedamp_tick","drop",21,["glass_scorpion","gleamhorn_unicorn"]],
+  ["coal_grit","Coal Grit","coal_golem","drop",20,["firedamp_tick","glass_scorpion"]],
+  ["gleam_dust","Gleam Dust","gleamhorn_unicorn","part",25,[]],
+  ["gleamhorn_shard","Gleamhorn Shard","gleamhorn_unicorn","core",25,[]],
+  ["wisp_ember","Wisp Ember","cinder_wisp","drop",22,["stubwing_drake","obsidian_jackal"]],
+  ["drake_scale","Drake Scale","stubwing_drake","drop",24,["obsidian_jackal","cinder_glyptodon"]],
+  ["obsidian_shard","Obsidian Shard","obsidian_jackal","drop",26,["cinder_glyptodon","ember_bulette"]],
+  ["glyptodon_plate","Glyptodon Plate","cinder_glyptodon","drop",28,["ember_bulette","caldera_snail"]],
+  ["ember_plate","Ember Plate","ember_bulette","drop",30,["caldera_snail"]],
+  ["caldera_slime","Caldera Slime","caldera_snail","part",35,[]],
+  ["caldera_pearl","Caldera Pearl","caldera_snail","core",35,[]]];
+const ALCHEMY_DROP_RATE = { BY_LEVEL: [[1,0.2],[10,0.15],[20,0.1]], PART: 0.4, CORE: 0.05, IDLE_K: 0.25, SECONDARY_K: 0.5 };
 /* Skills screen layout (Art's skills_screen_v2, approved by Dominic 6 Dec 2026).
    Data only: phone spacing, chip / card icon sizes, and unlock-icon paths.
    src/skills.js draws the sheet; SKILL_SCREEN_CSS is built from these numbers. */
@@ -2020,6 +2417,7 @@ const SKILL_SCREEN_CFG = {
     const rod = s.match(/^tool:rod_(.+)$/);
     if (rod) return this.ROD_ICON.replace('{g}', rod[1]);
     if (s.indexOf('bit:') === 0) return this.BIT_ICON.replace('{id}', s.slice(4));
+    if (s.indexOf('alc:') === 0 && typeof ALCHEMY_CFG !== 'undefined' && typeof ALCHEMY_ICON_FILES !== 'undefined') { const k = s.slice(4).split(/[@+]/)[0]; return ALCHEMY_CFG.ART.ITEM.replace('{id}', String(ALCHEMY_ICON_FILES[k] || k).split('/').pop()); } // Art's Alchemy icons (alchemy_icons_v1)
     return this.ITEM_ICON.replace('{id}', s.replace(/:/g, '__'));
   },
   roleIcon(id) { return this.UNLOCK_ICON.replace('{id}', id); },
@@ -2089,12 +2487,13 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing', cooking: typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.NAME : 'Cooking' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing', cooking: typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.NAME : 'Cooking', alchemy: typeof ALCHEMY_CFG !== 'undefined' ? ALCHEMY_CFG.NAME : 'Alchemy' };
+  const ALC_ON = typeof ALCHEMY_CFG !== 'undefined' && typeof ALCHEMY_RECIPES !== 'undefined'; // (7 Dec) the Alchemy skill: numbers in ALCHEMY_CFG / ALCHEMY_UPKEEP_CFG / ALCHEMY_RECIPES, logic in src/alchemy.js
   const COOK_ON = typeof COOKING_CFG !== 'undefined' && typeof FISHING_CFG !== 'undefined'; // (6 Dec) the Cooking skill: numbers in COOKING_CFG (src/cooking_data.js), logic in src/cooking.js
   const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
-  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []).concat(COOK_ON && COOKING_CFG.BOOK_ROW ? ['cooking'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
+  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []).concat(COOK_ON && COOKING_CFG.BOOK_ROW ? ['cooking'] : []).concat(ALC_ON && ALCHEMY_CFG.BOOK_ROW ? ['alchemy'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
 
   const ORES = {
     copper: { name: 'Copper', unlock: 1, xp: 10, yield: 0.35 },
@@ -2116,7 +2515,7 @@ const Skills = (() => {
   const ANVIL_XP = { bronze: 18, iron: 45, steel: 80, gold: 205, mithril: 555, rune: 1310, lumen: 2990, onyx: 9110 };
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
-  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []).concat(COOK_ON ? ['cooking'] : []);
+  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []).concat(COOK_ON ? ['cooking'] : []).concat(ALC_ON ? ['alchemy'] : []);
   const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5, rod: 0 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
@@ -2163,6 +2562,7 @@ const Skills = (() => {
     s.skills.smithing = clampXp(s.skills.smithing);
     if (FISH_ON) s.skills.fishing = clampXp(s.skills.fishing); /* (a save from before Fishing starts at 0 XP) */
     if (COOK_ON) s.skills.cooking = clampXp(s.skills.cooking); /* (a save from before Cooking starts at 0 XP) */
+    if (ALC_ON) s.skills.alchemy = clampXp(s.skills.alchemy); /* (a save from before Alchemy starts at 0 XP) */
     if (MILL_ON) s.skills.tethercraft = clampXp(s.skills.tethercraft); else if (s.skills.tethercraft !== undefined && typeof TetherShelf !== 'undefined') TetherShelf.stashMill(); /* (shelved: its XP moves to S.shelved.tetherMill) */
     return s;
   }
@@ -2179,7 +2579,7 @@ const Skills = (() => {
       let tail = '';
       if (skill === 'tethercraft') TETHER_LEVELS.forEach((lv, i) => { if (lv > before && lv <= after) tail = ' · ' + (BAR_NAMES[BIT_KEYS[i]] || BIT_KEYS[i]) + ' unlocked'; });
       if (skill === 'fishing') { const u = fishUnlocks(before, after); if (u.length) tail = ' · ' + u.slice(0, 3).map((e) => e.name).join(', ') + (u.length > 3 ? ' +' + (u.length - 3) : '') + ' unlocked'; }
-      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : skill === 'cooking' ? '🍲 ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
+      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : skill === 'cooking' ? '🍲 ' : skill === 'alchemy' ? '⚗️ ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
     }
     return after;
   }
@@ -2354,12 +2754,14 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
+  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing', alchemy: ALC_ON ? ALCHEMY_CFG.ICON : 'skill:alchemy' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
   const itemSrc = (id) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.itemSrc(id) : (id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png'));
   const iconImg = (skill, cls) => { const src = itemSrc(SKILL_ICONS[skill]); return src ? `<img class="${cls || ''}" src="${src}" alt="" draggable="false">` : ''; };
   const unlockSrc = (u) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.unlockSrc(u) : itemSrc(u && u.id));
 
+  // Alchemy unlocks: every recipe at its level (catalog v3), named as the catalog names it, with Art's icon (id 'alc:<recipe>'); the Super circle and anchor slots are recipes too
+  const alcEntries = () => (ALC_ON ? ALCHEMY_RECIPES.filter((r) => r.s !== 'int').map((r) => ({ level: r.l, kind: 'make', name: r.n, id: 'alc:' + r.id })) : []);
   // Soonest unlock above L. Mining: ores + drill slots (ore wins a tie). If the soonest is not an ore, also return the next ore as "then".
   function nextUnlock(skill, L) {
     if (L == null) L = level(skill);
@@ -2373,6 +2775,8 @@ const Skills = (() => {
       for (const e of fishEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'cooking') {
       for (const e of cookEntries()) if (e.level > L) cand.push(e);
+    } else if (skill === 'alchemy') {
+      for (const e of alcEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { if (TETHER_LEVELS[i] > L) cand.push({ level: TETHER_LEVELS[i], kind: 'roll', name: (BAR_NAMES[k] || k) + ' braid', id: 'tether:' + k }); });
     } else {
@@ -2422,6 +2826,8 @@ const Skills = (() => {
       for (const e of fishEntries()) E.push(e);
     } else if (skill === 'cooking') {
       for (const e of cookEntries()) E.push(e);
+    } else if (skill === 'alchemy') {
+      for (const e of alcEntries()) E.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { const tn = BAR_NAMES[k] || k, lv = TETHER_LEVELS[i];
         E.push({ level: lv, kind: 'roll', name: tn + ' braid', id: 'tether:' + k });
@@ -2460,7 +2866,7 @@ const Skills = (() => {
   }
 
   let onDetail = null, detailSkill = null;
-  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0 }, hist: false };
+  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0, alchemy: 0 }, hist: false };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function pinSkillsScroll(on) {
@@ -2531,7 +2937,7 @@ const Skills = (() => {
       : skill === 'mining'
       ? ['Levels keep going past 120 — there is no cap.', 'The speed bonus keeps growing: +0.5% speed per level above each ore\'s unlock (×1.40 on Ember Onyx at Lv 200, ×1.90 at 300).']
       : skill === 'tethercraft' ? ['Levels keep going past 125 — there is no cap.', 'Mill speed keeps growing: +0.5% per level above each grade\'s unlock.']
-      : skill === 'fishing' || skill === 'cooking' ? [] // (Dominic: no explanatory text unless he asks)
+      : skill === 'fishing' || skill === 'cooking' || skill === 'alchemy' ? [] // (Dominic: no explanatory text unless he asks)
       : ['Levels keep going past 125 — there is no cap.', 'Further prestige rewards are proposals; there are no extra drill slots.'];
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     return `<div class="skDetHead"><button type="button" class="navBtn navBack kX skBack back" data-sk="back" aria-label="Back"></button>`
@@ -2771,12 +3177,14 @@ const Combat = (() => {
 
   // ---- player stats: level + both swords + the tree. swords = { L: { g, t }, R: { g, t } } (defaults to her saved swords); a missing hand counts nothing ----
   function equippedSwords(s) { s = sv(s); const o = {}; for (const k of ['L', 'R']) { const g = s && s['sword' + k]; const dt = s && s['swordT' + k]; /* (t629u: Try gear, the dev tool, saves the tier it equipped) */ o[k] = g && SWORD_PAIR[g] ? { g, t: g === 'stick' ? 0 : clampT(dt != null ? dt : s.tswords && s.tswords[g]) } : null; } return o; }
-  function playerStats(s, swords, opt) { s = sv(s); const L = (opt && opt.level) || level(s), W = swords || equippedSwords(s), E = applyNodes(s), sw = { str: 0, acc: 0, hp: 0 };
+  function playerStats(s, swords, opt) { return alcStats(playerStats0(s, swords, opt)); }
+  function playerStats0(s, swords, opt) { s = sv(s); const L = (opt && opt.level) || level(s), W = swords || equippedSwords(s), E = applyNodes(s), sw = { str: 0, acc: 0, hp: 0 };
     for (const k of ['L', 'R']) { const h = W[k]; if (!h) continue; const q = swordStats(h.g, h.t); sw.str += q.str; sw.acc += q.acc; sw.hp += q.hp; }
     const str = BASE_STR + Math.floor(L / 3) + sw.str + E.str, hp = BASE_HP + L + sw.hp + E.hp, def = defFromLevel(L) + E.def;
     return { level: L, str: Math.round(str), hp: Math.round(hp), acc: Math.round(sw.acc), def: Math.round(def), parry: Math.min(1, E.parry), atkSpeed: 1 + E.atkSpeed, regen: E.quickMend ? REGEN_MEND : REGEN, regenInCombat: 0,
       lifesteal: E.lifesteal, bossDmg: E.bossDmg, heavyBlow: E.heavyBlow, secondWind: E.secondWind, victoryBreath: E.victoryBreath, ward: E.ward, coinMult: 1 + E.coinMult, beastMult: 1 + E.beastMult, bossBeastMult: 1 + E.bossBeastMult,
       swords: { L: W.L ? Object.assign({ g: W.L.g, t: W.L.t }, swordStats(W.L.g, W.L.t)) : null, R: W.R ? Object.assign({ g: W.R.g, t: W.R.t }, swordStats(W.R.g, W.R.t)) : null, pair: sw } }; }
+  const alcStats = (P) => (typeof Alchemy !== 'undefined' && Alchemy.stats ? Alchemy.stats(P) : P); // (Alchemy) potions, the Super she stands in, sword coatings (src/alchemy.js)
 
   // ---- hit + damage ----
   const defFromLevel = (L) => Math.floor(Math.max(1, Math.min(LV_MAX, L | 0)) / DEF_PER_LV); // (Lv 1: 0 · Lv 300: 100)
@@ -2784,14 +3192,14 @@ const Combat = (() => {
   // one swing: a hit deals full Strength, otherwise a random whole value 0..Strength. opt: { def, swing (1-based count this fight), boss, rng }
   function rollDamage(stats, opt = {}) { const rng = opt.rng || Math.random, p = hitChance(stats.acc, opt.def || 0), hit = rng() < p, str = Math.max(0, Math.round(stats.str || 0));
     let dmg = hit ? str : Math.floor(rng() * (str + 1)); let k = 1; if (stats.heavyBlow && opt.swing && opt.swing % 5 === 0) k *= 1.5; if (opt.boss && stats.bossDmg) k *= 1 + stats.bossDmg; dmg = Math.round(dmg * k);
-    return { hit, dmg, chance: p, heavy: k > 1 && !!stats.heavyBlow && opt.swing % 5 === 0 }; }
+    const r = { hit, dmg, chance: p, heavy: k > 1 && !!stats.heavyBlow && opt.swing % 5 === 0 }; return typeof Alchemy !== 'undefined' && Alchemy.swing ? Alchemy.swing(stats, r) : r; } // (Alchemy) a coated sword spends a charge on a hit
   // (GD-15) a creature's swing at her: c = { str, acc } (its data row), P = her playerStats. Parry first (blocks it fully), then the same hit / graze roll as hers
   function creatureAttack(c, P, opt = {}) { const rng = opt.rng || Math.random, par = Math.max(0, (P && P.parry) || 0); if (par > 0 && rng() < par) return { parried: true, hit: false, dmg: 0, chance: 0 };
     const p = hitChance(c.acc, (P && P.def) || 0), hit = rng() < p, str = Math.max(0, Math.round(+c.str || 0)); return { parried: false, hit, dmg: hit ? str : Math.floor(rng() * (str + 1)), chance: p }; }
   const swingTime = (base, stats) => base / ((stats && stats.atkSpeed) || 1); // seconds per swing at her attack speed
 
   // ---- one fight's healing / shield bookkeeping (in-fight healing capped at 15% of max HP per fight; Second wind is outside the cap) ----
-  function newFight(stats) { const max = stats.hp; return { max, hp: max, shield: stats.ward ? Math.round(max * 0.1) : 0, healed: 0, cap: Math.round(max * HEAL_CAP * 100) / 100, swWind: false, stats, swings: 0 }; }
+  function newFight(stats) { const max = stats.hp; return { max, hp: max, shield: (stats.ward ? Math.round(max * 0.1) : 0) + Math.round(stats.wardHp || 0), /* (Alchemy) Ward potions */ healed: 0, cap: Math.round(max * HEAL_CAP * 100) / 100, swWind: false, stats, swings: 0 }; }
   function fightHeal(F, amt, kind) { if (F.hp <= 0) return 0; let a = Math.max(0, +amt || 0); const free = kind === 'secondWind' || kind === 'food'; /* (Second wind and fish food (flat HP by tier, Art's food tiers) are outside the in-fight cap and do not use it up) */ if (!free) { a = Math.min(a, Math.max(0, F.cap - F.healed)); } a = Math.min(a, F.max - F.hp); if (!free) F.healed += a; F.hp += a; return a; }
   function fightDealt(F, dmg) { return F.stats.lifesteal ? fightHeal(F, dmg * F.stats.lifesteal, 'lifesteal') : 0; }
   function fightKill(F) { return F.stats.victoryBreath ? fightHeal(F, F.max * 0.05, 'victory') : 0; }
@@ -3365,6 +3773,7 @@ function itemIco(id, n) {
   // (Art's painted pickaxe tier icons) tool:pick_<grade>@t1..@t10: one 10x1 sheet per grade (assets/ui/icons/items_<grade>_tiers.webp), a CSS background, so the
   // browser fetches a grade's sheet only the first time one of its tiered icons is shown; @t0 is the pick's own atlas cell
   // swords (Art's sword tier icons): one 11-cell sheet per grade, T0..T10, loaded only when a sword icon is drawn
+  if (typeof Alchemy !== 'undefined' && typeof id === 'string' && (id.indexOf('alc:') === 0 || id.indexOf('drop:') === 0)) { const a = Alchemy.iconOf(id); if (a) return a; } // (Alchemy) Art's alchemy icons; creature drops a TEMP tile until Art draws them
   if (/^tool:sword_stick(?:@t\d+)?$/.test(id)) return '<i class="cxsv cxico cxs1" style="background-image:url(assets/ui/icons/item_sword_stick.webp)" aria-hidden="true"></i>'; // (Art's starter stick sword icon, no tiers)
   const fd = typeof FishFood !== 'undefined' && FishFood.foodOfId ? FishFood.foodOfId(id) : null; if (fd) return '<i class="cxsv cxico cxs1" style="background-image:url(' + FishFood.iconOf(fd.tier) + ')" aria-hidden="true"></i>'; // (Art's food tier icons; the rarity is the slot's trim)
   const fg = typeof FISH_GEAR !== 'undefined' && (id === FISH_GEAR.STRINGER.id ? 'stringer' : id === FISH_GEAR.REEL.id ? 'reel' : null); if (fg) return '<i class="cxsv cxico cxs1" style="background-image:url(' + FISH_GEAR.ICON.replace('{k}', fg) + ')" aria-hidden="true"></i>'; // (Art's Stringer and Reel item icons, 128 px)
@@ -4201,9 +4610,11 @@ const Craft = (() => {
     const qty = X ? `<div class="itQ"><span class="itQl"><img src="${dIco}" alt="">To ${to}</span>${[1, 10].map((q) => `<button class="btn" data-cx="mv" data-n="${q}" ${c >= q ? '' : 'disabled'}>${q}${u}</button>`).join('')}<input class="cxin" type="number" min="1" max="${c}" value="${Math.min(c, 5)}" inputmode="numeric"><button class="btn" data-cx="mvc">Move</button></div>` : '';
     const eqLbl = E ? (it.tool === 'pick' && !equipped(id) && pickLocked(id) ? itb('sec', IC.lock, `Lv ${pickNeed(id)}`, `data-cx="equip" data-id="${id}" disabled`) : eqd(id) ? itb('sec', IC.equip, 'Equipped', `data-cx="equip" data-id="${id}" disabled`) : itb('pri', IC.equip, 'Equip', `data-cx="equip" data-id="${id}"`)) : '';
     const eat = (it && it.kind === 'food' && it.cooked && w === 'bag' && !X ? itb('pri eat sm alt', IC.heal, 'Eat', `data-cx="eat" data-id="${id}"`) : '');
+    const alcP = it && it.kind === 'alchemy' && w === 'bag' && !X && typeof Alchemy !== 'undefined' ? Alchemy.parse(id) : null, alcR = alcP && alcP.r, AT = alcR ? Alchemy.CFG.TEXT : null; // (Alchemy) drink / eat / coat a sword from the backpack (src/alchemy.js)
+    const alc = !alcR || alcR.s === 'int' ? '' : alcR.s === 'coat' ? AT.TOOL.map((t, i) => itb('pri sm', '', t, `data-cx="alc" data-h="${i ? 'R' : 'L'}" data-id="${id}"`)).join('') : itb('pri eat sm alt', IC.heal, alcR.s === 'food' || alcR.s === 'fire' ? AT.EAT : AT.DRINK, `data-cx="alc" data-id="${id}"`);
     return `<div class="cxmenu itc" data-w="${w}" data-id="${id}">${infoHead(id, c)}${qty}` +
       `<div class="cxacts">` +
-      (it && it.open ? itb('pri', IC.fish, FISH_GEAR.TEXT.open, `data-cx="open" data-id="${id}"`) : '') + eqLbl + eat +
+      (it && it.open ? itb('pri', IC.fish, FISH_GEAR.TEXT.open, `data-cx="open" data-id="${id}"`) : '') + eqLbl + eat + alc +
       (X ? itb('pri', dIco, `All \u2192 ${to}`, `data-cx="mv" data-n="all"`) : '') +
       `${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
   // a drill bit's menu: the nearest drill-free ore within a 5 s walk at her run speed (type + walked distance), or why not; confirm walks her there and sets the bit up (no stand; t860u)
@@ -4363,6 +4774,7 @@ const Craft = (() => {
     else if (a === 'del') { if (st.menu) st.menu.del = true; }
     else if (a === 'delok') { const n = drop(id, +t.dataset.n); st.menu = null; if (n && typeof toast === 'function') toast(`🗑 Dropped ${n}× ${nm(id)}`); }
     else if (a === 'equip') { if ((typeof Equip !== 'undefined' ? Equip.equipItem(id) : equip(id)) && typeof toast === 'function') toast(`✅ Equipped ${nm(id)}`); st.menu = null; }
+    else if (a === 'alc' && typeof Alchemy !== 'undefined') { const r = t.dataset.h ? Alchemy.applyCoat(id, t.dataset.h) : Alchemy.use(id); if (r && r.ok && get('bag', id) <= 0) st.menu = null; }
     else if (a === 'eat') { const r = typeof FishFood !== 'undefined' && FishFood.eatBag ? FishFood.eatBag(id) : { ok: false }; if (r && r.ok) { if (get('bag', id) <= 0) st.menu = null; if (typeof toast === 'function') toast('+' + Math.round(r.healed) + ' HP'); } else if (r && r.why === 'cooldown') { /* the meal cooldown is short; no toast on a double tap */ } else if (typeof toast === 'function') toast('You are already at full health'); }
     else if (a === 'open') { st.menu = null; if (ITEMS[id] && ITEMS[id].open && typeof StringerMenu !== 'undefined') { if (st.sheet) sheet(false); else if (typeof ui !== 'undefined' && ui.modal && typeof closeModalQuiet === 'function') closeModalQuiet(); StringerMenu.open(); } }
     else if (a === 'unequip') { if (unequip(id) && typeof toast === 'function') toast(`🎒 ${nm(id)} back in the backpack`); st.menu = null; }
@@ -21863,7 +22275,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // needs at least one field drill placed.
   const drillStat = (d) => (d.on ? 'run' : (!d.tier || drillSoft(d) || (fuelBurn(d.tier) > 0 && vaultCoal() <= 0)) ? 'coal' : 'idle');
   function overlayOpen() { const r = document.documentElement, m = document.getElementById('modal');
-    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#strMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
+    return !!(r.classList.contains('bag-open') || r.classList.contains('skills-open') || r.classList.contains('drill-open') || (m && !m.classList.contains('hidden')) || document.querySelector('#exMap.on,#bagSheet.on,#skillsSheet.on,#tetherOrb.on,#drillCtl.on,#drillUse.on,#idleMenu.on,#alcUI.on,#strMenu.on,#mosDlg:not(.hidden),#mosCard:not(.hidden),#townDlg:not(.hidden),#millDlg:not(.hidden),#millProgress.on,#tetherBub:not(.hidden)')); }
   function onCityMap() { return (typeof ui === 'undefined' || ui.tab === 'city') && (typeof CityMap === 'undefined' || !CityMap.mapView || CityMap.mapView().mode !== 'dev'); }
   function hudBooted() { return typeof M3 !== 'undefined' && M3.st && !!M3.st.ok; }
   function hudLoading() { const B = document.getElementById('hdBoot'); if (B && B.classList.contains('on')) return true;
@@ -21883,7 +22295,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const n = show && typeof MillUI !== 'undefined' ? MillUI.rackCount() : 0, sig = show ? 'on|' + n : 'off';
     h.classList.toggle('on', show); if (h.dataset.sig === sig) return; h.dataset.sig = sig; if (!show) { h.innerHTML = ''; return; }
     const t = `Tether Mill: ${jobs} ${jobs === 1 ? 'job' : 'jobs'} rolling${n ? ', ' + n + ' ready' : ''}`; h.innerHTML = `<button class="mh" title="${t}" aria-label="${t}">${n ? `<span class="n">${n > 99 ? '99+' : n}</span>` : ''}</button>`; }
-  function drillHud() { if (typeof IdleMenu !== 'undefined') { try { IdleMenu.hud(playHudOk()); } catch (e) { console.error(e); } const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
+  function drillHud() { if (typeof IdleMenu !== 'undefined') { try { IdleMenu.hud(playHudOk()); } catch (e) { console.error(e); } if (typeof AlchemyUI !== 'undefined') try { AlchemyUI.hud(playHudOk()); } catch (e) { console.error(e); } /* (Alchemy: Art's btn_alchemy_menu above the Idle Menu button) */ const o = document.getElementById('drillHud'); if (o) o.remove(); } else drillHud0(); millHud(); } /* (t888u) the Idle Menu button replaces the Drills button (src/idle_menu.js); the Drills panel is in the Idle Menu's footer */
   function drillHud0() { let h = document.getElementById('drillHud'); const D = drillState(), L = D ? fieldDrills(D) : [], show = playHudOk() && L.length > 0;
     if (!h) { if (!show) return; h = document.createElement('div'); h.id = 'drillHud'; h.setAttribute('aria-label', 'Your drills'); (document.getElementById('cityWrap') || document.body).appendChild(h);
       h.addEventListener('click', (e) => { if (!e.target.closest('button.dh')) return; drillPanel(true); }); }
@@ -22011,7 +22423,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // the rod's tip in map coordinates (the rod in her hand, from its own frame: Rods.yAt / zAt at the tip), or null
   function rodTip() { if (!EX.par || typeof Rods === 'undefined') return null; let rod = null; EX.par.traverse((o) => { if (!rod && o.userData && o.userData.rod && o.visible) { let v = true; for (let p = o; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) rod = o; } }); if (!rod) return null;
     EX.par.updateMatrixWorld(true); const g = rod.userData.rod, g2 = typeof g === 'string' ? g : (g && g.g) || 'twig'; return rod.localToWorld(new THREE.Vector3(0, Rods.yAt(1), Rods.zAt(1, g2))); }
-  function tick(dt) { if (!EX.on) return; const G = CharView.st.gnd; if (!G) return exit(); if (EX.ride) EX.ride.sync(); markCheck(G); const [x, y] = here(), c = EX.ride ? 0 : clsAt(x, y); EX.cls = c; G.spdK = (G.exC ? 0.35 : 1) * (CharView.EXK || 1); /* speed scales with her map body scale */ /* full run speed whenever she is not on the wall (no slow band on climb-class cells near a face) */ climbState(G, c, dt); CharView.st.tool = G.exC ? 'climb' : ORE.mining || EX.pend === 'ore' ? 'pick' : 'none'; /* (climbing picks retired) only while actually on the wall: being near a climb-class cell (c === 2) used to set tool='climb' and the t772u visibility toggle brought the pick meshes back */ EX.climbing = !!G.exC;
+  function tick(dt) { if (!EX.on) return; if (typeof AlchemyWorld !== 'undefined') try { AlchemyWorld.tick(dt); } catch (e) { console.error(e); } /* (Alchemy circles on the map) */ const G = CharView.st.gnd; if (!G) return exit(); if (EX.ride) EX.ride.sync(); markCheck(G); const [x, y] = here(), c = EX.ride ? 0 : clsAt(x, y); EX.cls = c; G.spdK = (G.exC ? 0.35 : 1) * (CharView.EXK || 1); /* speed scales with her map body scale */ /* full run speed whenever she is not on the wall (no slow band on climb-class cells near a face) */ climbState(G, c, dt); CharView.st.tool = G.exC ? 'climb' : ORE.mining || EX.pend === 'ore' ? 'pick' : 'none'; /* (climbing picks retired) only while actually on the wall: being near a climb-class cell (c === 2) used to set tool='climb' and the t772u visibility toggle brought the pick meshes back */ EX.climbing = !!G.exC;
     CharView.exploreStep(dt); if (EX.ride) EX.ride.keep(G); else { pinGrip(G); unclip(G); slide(G); } const FC = typeof FightCam !== 'undefined' ? FightCam.step(dt, EX, here(), WS) : null, cm = CharView.exploreCam(EX.d * (FC ? FC.mul : 1), EX.tilt + (FC ? FC.tilt : 0), EX.az), P = toMap(cm.P), L = toMap(cm.L); /* (fresh player) the fight camera: farther out for a big creature, over her shoulder */ let gH = -1e9; for (const [ox, oz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) gH = Math.max(gH, M3.meshH(P.x + ox, P.z + oz) + 4); if (P.y < gH) P.y = gH; // out of the ground by height only - the zoom never changes for geometry
     const VT = vantageStep(dt, G, P, L); /* (GD-118 vantage) starting view only: ease into the site's over-the-shoulder view; orbit/zoom release it to the follow camera (EX.fov cleared); it eases back out when fishing stops if the player never took the camera */
     if (EX.climbing || G.exW > 0.05) camClear(P, L);
@@ -22643,7 +23055,7 @@ const WorldGolems = (() => {
   // (Tether Beasts, src/beasts/beasts.js) every kill: XP to the beasts fighting (after her own, so the level cap sees it) and the capture roll (idle when idle combat is running)
   function beastKill(g) { if (typeof Beasts !== 'undefined') try { Beasts.onKill({ id: g.kind, xp: g.C.xp }); } catch (e) { console.error(e); } threadKill(g); }
   // (Thread + Braid drops, src/threads/drops.js) every map kill: the Thread roll (4 % active / 1 % idle, bosses 5 % / 1.25 % + a Braid roll), at the creature's own level
-  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } }
+  function threadKill(g) { if (typeof ThreadDrops !== 'undefined') try { ThreadDrops.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } if (typeof Alchemy !== 'undefined') try { Alchemy.onKill({ id: g.kind, level: g.C.level }); } catch (e) { console.error(e); } } // (+ Alchemy creature drops, src/alchemy.js)
   // (t886u) the popbug's blast on the map: same death as a kill (coins, XP), plus blastDmg if she is within blastR m (centre to centre, as in the arena)
   function blastOff(g) { const C = g.C, F = C.fuse, q = rel(g), d = q ? q.cd : 1e9, inR = !!(F && d <= F.blastR); W.blasts = (W.blasts || 0) + 1; W.blastLog = { id: C.id, d: +d.toFixed(2), hurt: inR && F ? F.blastDmg : 0 };
     if (g.inst && typeof MobFx !== 'undefined' && MobFx.blast) MobFx.blast(g.inst, F, U());
@@ -25198,6 +25610,7 @@ const Beasts = (() => {
     const part = (i, k) => { const base = d.base[i] + d.growth[i] * (L - 1); let afterPack = base; if (pk && pk.T > 0) afterPack = (base + (i === 0 ? pk.flatHp : pk.flat)) * (1 + pk.might); const afterStars = ps ? afterPack * (1 + ps) : afterPack; const fangPct = bt ? bt.statBonus(k, ctx) : 0, unrounded = afterStars * (1 + fangPct);
       return { base, pack: afterPack - base, stars: afterStars - afterPack, fang: unrounded - afterStars, total: Math.round(unrounded) }; };
     const hp = part(0, 'hp'), str = part(1, 'str'), def = part(2, 'def'), acc = part(3, 'acc'), out = { level: L, hp: hp.total, str: str.total, def: def.total, acc: acc.total, atkS: 3 };
+    if (b && !(opt && opt.raw) && typeof Alchemy !== 'undefined' && Alchemy.beastBoost) Alchemy.beastBoost(b, out); // (Alchemy) a tonic on this beast, Hunt Circle
     if (opt && opt.parts) out.parts = { hp, str, def, acc }; return out; }
   // her curve (Combat.levelFromXp), capped at her Combat level
   function level(x) { const b = B(x); if (!b) return 0; const c = CB(); return Math.max(1, Math.min(c ? c.levelFromXp(b.xp) : 1 + Math.floor(b.xp / 100), herLevel())); }
@@ -29529,6 +29942,413 @@ const BeastFight = (() => {
     Explore.tap = function () { if (VW.on && Explore.on) { unview(); return 'view'; } return tp0.apply(this, arguments); };
     Explore.exit = function () { unview(); for (const k of Object.keys(R)) free(R[k]); clearNums(); if (typeof HealthBars !== 'undefined') HealthBars.clear('beastfight'); return x0.apply(this, arguments); }; }
   return { CFG: C, jobs, view, unview, viewing, state, tick, sync, get R() { return R; } };
+})();
+/* ---------- ALCHEMY: the skill's logic (Art's design v8, approved by Dominic 7 Dec 2026: /workspace/mia/design/alchemy/alchemy_layout_v8.md; items alchemy_catalog_v3.md; looks and placement alchemy_levels_placement_v2.md).
+   Numbers: ALCHEMY_UPKEEP_CFG + AlchemyUpkeep (src/alchemy_upkeep.js, the v8 maths unchanged), ALCHEMY_CFG (src/alchemy_data.js), ALCHEMY_RECIPES / ALCHEMY_DROPS (src/alchemy_recipes_data.js). XP: Skills 'alchemy'.
+   The lantern (Lumenescence) is upkeep: circles drain it, running Lumen Circle ports refill it (TetherPorts.running() + beasts on idle combat + the Mole, as the design asks), at 0 every circle drops (anchors stay). Away: the same maths for up to 72 h.
+   Circles: one per role (Craft / Coat / Fire / Super); a Craft-type circle is cast 3 m in front of her and she walks in to make things; a Super is centred on her feet. She can downcast a Craft-type circle to any unlocked tier at or above the recipe's
+   brew tier: a matched circle gets the small burn discount, a higher one makes Fine / Masterwork drinks (layout v8 §4). Default = her highest unlocked circle (layout v8 §18 Q4 as written).
+   Items are Craft items 'alc:<id>' (quality suffix '+f' / '+m'; Lumen food '@<rarity>'; flame meals '@<tier>_<rarity>') and creature drops 'drop:<id>'.
+   Public API: st() level() lum() cap() net() clock() ports() circles() circle(role) cast(role, o) dismiss(role) canCast(role, o) inCircle(role) select(rid) make(rid) stop() making() recipes(role) recipe(id) have(r) use(id) applyCoat(id, hand)
+     anchors() placeAnchor(slot) recall(slot) buffs() coat() onKill(k) stats(P) swing(stats, r) beastBoost(b, out) iconOf(id) check(role, x, y, r) tick() | events: window 'hd:alchemy' { why }. ---------- */
+const Alchemy = (() => {
+  const C = ALCHEMY_CFG, UC = ALCHEMY_UPKEEP_CFG, U = AlchemyUpkeep, T = C.TEXT, IP = C.ITEM_PREFIX, DP = C.DROP_PREFIX;
+  const has = () => typeof S !== 'undefined' && !!S;
+  const fire = (why, d) => { try { window.dispatchEvent(new CustomEvent('hd:alchemy', { detail: Object.assign({ why }, d || {}) })); } catch (e) {} };
+  const say = (m) => { if (m && typeof toast === 'function') toast(m); };
+  const now = () => Date.now();
+  const WS = () => (typeof Explore !== 'undefined' && Explore.WS) || 6.35;
+  const REC = {}, BY_ROLE = { craft: [], coat: [], fire: [], super: [], teleport: [] };
+  for (const r of ALCHEMY_RECIPES) { REC[r.id] = r; (BY_ROLE[r.r] || (BY_ROLE[r.r] = [])).push(r); }
+  for (const k in BY_ROLE) BY_ROLE[k].sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+  const DROP = {}, BY_CREATURE = {};
+  const rateAt = (lv) => { let p = ALCHEMY_DROP_RATE.BY_LEVEL[0][1]; for (const [l, q] of ALCHEMY_DROP_RATE.BY_LEVEL) if (lv >= l) p = q; return p; };
+  for (const [id, name, cr, kind, lv, sec] of ALCHEMY_DROPS) { const p = kind === 'core' ? ALCHEMY_DROP_RATE.CORE : kind === 'part' ? ALCHEMY_DROP_RATE.PART : rateAt(lv); DROP[id] = { id, name, cr, kind, lv, p };
+    (BY_CREATURE[cr] = BY_CREATURE[cr] || []).push({ id, p }); for (const s of sec) (BY_CREATURE[s] = BY_CREATURE[s] || []).push({ id, p: p * ALCHEMY_DROP_RATE.SECONDARY_K }); }
+  const RAR = ['common', 'rare', 'super'], QS = ['', '+f', '+m'];
+
+  // ---- save: S.alchemy = { v, lum, at, circles: [{ role, rid, lvl, rank, cast, x, y, L, t0 }], anchors: [{ slot, x, y }], buffs: { fam: { id, until } }, coat: { L, R }, tonics: { uid: { id, until } }, ports: [{ port, kind }], xpf, made: { id: n } }
+  function migrate(s) { s = s || (has() ? S : null); if (!s) return null; let c = s[C.SAVE]; if (!c || typeof c !== 'object' || Array.isArray(c)) c = s[C.SAVE] = {};
+    const fresh = c.v == null; c.v = C.V; const L = lvl(s);
+    if (!(c.lum >= 0)) c.lum = UC.CAP.START_FULL ? U.cap(L) : 0; c.at = +c.at || now();
+    c.circles = Array.isArray(c.circles) ? c.circles.filter((q) => q && C.ROLES.includes(q.role) && q.role !== 'teleport') : [];
+    c.anchors = Array.isArray(c.anchors) ? c.anchors.filter((q) => q && q.slot >= 1 && isFinite(q.x) && isFinite(q.y)) : [];
+    for (const k of ['buffs', 'tonics', 'made']) if (!c[k] || typeof c[k] !== 'object' || Array.isArray(c[k])) c[k] = {};
+    if (!c.coat || typeof c.coat !== 'object') c.coat = { L: null, R: null };
+    c.ports = Array.isArray(c.ports) ? c.ports : []; c.xpf = +c.xpf || 0; if (fresh) c.at = now(); return c; }
+  const st = () => { const c = has() ? S[C.SAVE] : null; return c && c.v === C.V ? c : migrate(); };
+  const lvl = (s) => (typeof Skills !== 'undefined' ? Math.max(1, Skills.level(C.SKILL)) : 1);
+  const level = () => lvl();
+  const cap = () => U.cap(level());
+  const lum = () => Math.min(st().lum, cap());
+  const save_ = () => { if (typeof save === 'function') try { save(); } catch (e) {} };
+
+  // ---- ports that are RUNNING (layout v8 §5): her own play / idle task on the centre (once), drills, beasts on idle combat, the Mole smithing. Capped ports never count.
+  const RING = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+  function ports(away) { const out = [], seen = {}; const add = (port, kind) => { if (seen[port]) return; seen[port] = 1; out.push({ port, kind }); };
+    const can = (id) => typeof TetherPorts === 'undefined' || TetherPorts.canRun(id);
+    const m = typeof IdleCombat !== 'undefined' && IdleCombat.main ? IdleCombat.main() : null;
+    if (m && m.state !== 'paused' && can('c')) add('c', 'idle' + String(m.mode || 'combat').replace(/^./, (x) => x.toUpperCase()));
+    else if (!away) add('c', 'idleCombat'); // she is playing by hand: the centre counts once (ACTIVE_CENTRE)
+    if (typeof TetherPorts !== 'undefined') for (const q of TetherPorts.running()) if (q.kind === 'drill') add(q.slot, 'drill');
+    if (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) for (const id of RING) { const j = IdleCombat.slotJob(id); if (j && j.state !== 'paused' && can(id)) add(id, 'beastCombat'); }
+    if (typeof MoleSmith !== 'undefined' && MoleSmith.running && MoleSmith.on && MoleSmith.on() && MoleSmith.running()) { const sl = MoleSmith.slotOf ? MoleSmith.slotOf() : null; if (sl && can(sl)) add(sl, 'moleSmithing'); }
+    return out; }
+
+  // ---- circles
+  const spell = (q) => (q.role === 'super' ? { lvl: level(), rank: q.rank } : { lvl: q.lvl, rank: null });
+  const circleOf = (q, L) => { const s = spell(q); return U.circle(q.role, s.lvl, L == null ? level() : L, s.rank, q.cast); };
+  const circles = () => st().circles.slice();
+  const circle = (role) => st().circles.find((q) => q.role === role) || null;
+  const csNow = (L) => st().circles.map((q) => circleOf(q, L));
+  const drainOf = (q) => circleOf(q).drain;
+  function net(running) { return U.net(level(), running || ports(), csNow()); }
+  function clock() { const n = net(); return n >= -1e-9 ? null : lum() / -n; } // minutes to empty
+  function strained() { const cs = st().circles.map((q) => ({ q, d: drainOf(q) })).sort((a, b) => b.d - a.d); const o = {}; cs.forEach((x, i) => { o[x.q.role] = i > 0 && cs.length > 1 ? x.d * UC.STACK.STRAIN : x.d; }); return o; }
+  // the circle ranks she may cast for a spell: Craft / Coat / Fire from the recipe's brew tier up to her highest unlocked brew tier (Coat / Fire start at Bound); Super: the variant's own rank
+  const topBrew = (L) => Math.min(U.reachedRank(L), 2);
+  function castRanks(role, r, L) { L = L || level(); if (role === 'super') return [r.l >= 90 ? 4 : 3]; const lo = Math.max(U.brewRank(r.l), role === 'craft' ? 0 : 1), hi = topBrew(L); const o = []; for (let k = lo; k <= hi; k++) o.push(k); return o; }
+  const matchRankOf = (role, r) => (role === 'super' ? (r.l >= 90 ? 4 : 3) : Math.max(U.matchRank(role, r.l, level()), role === 'craft' ? 0 : 1));
+  const superRank = (r) => (r.l >= 90 ? 1 : 0);
+  function preview(role, rid, cast) { const r = REC[rid], L = level(); if (!r || r.r !== role) return null; const ranks = castRanks(role, r, L); if (cast == null) cast = ranks[ranks.length - 1];
+    const q = { role, rid, lvl: r.l, rank: role === 'super' ? superRank(r) : null, cast }; const c = circleOf(q, L);
+    const mul = role === 'super' ? 1 : U.burnMul(role, r.l, L, null, cast), off = Math.round((1 - mul) * 1000) / 10;
+    return { q, drain: c.drain, off, quality: role === 'craft' || role === 'fire' ? U.qualitySteps(r.l, L, cast) : 0, ranks, cast }; }
+  function canCast(role, o) { o = o || {}; const r = REC[o.rid]; if (!r || r.r !== role) return { ok: false, why: 'recipe' }; if (r.l > level()) return { ok: false, why: 'level' };
+    const p = preview(role, o.rid, o.cast); if (!p || !p.ranks.includes(p.cast)) return { ok: false, why: 'tier' };
+    if (!U.canLight(lum(), p.drain)) return { ok: false, why: 'low', drain: p.drain };
+    return { ok: true, drain: p.drain, p }; }
+  const radiusM = (role, L) => { if (role === 'super') return 0; L = L || level(); const K = C.LOOK; if (L >= 99) return Math.min(K.R300, K.R1 + (K.R300 - K.R1) * (L - 99) / 201); const i = K.LEVELS.filter((x) => x <= L).length - 1; return K.R0 + (K.R1 - K.R0) * i / (K.LEVELS.length - 1); };
+  const superR = (rank, L) => { const G = C.SUPER.GROW; L = L || level(); if (rank === 0) return C.SUPER.R_M[0]; if (L <= G.FROM) return C.SUPER.R_M[1]; return Math.min(G.CAP, C.SUPER.R_M[1] + (G.R_TO - C.SUPER.R_M[1]) * Math.min(1, (L - G.FROM) / (G.TO - G.FROM))); };
+  const radiusOf = (q) => (q.role === 'super' ? superR(q.rank, q.L) : radiusM(q.role, q.L));
+  function herPos() { try { if (typeof Explore !== 'undefined' && Explore.on && Explore.here) return Explore.here(); } catch (e) {} return null; }
+  function herFace() { try { const G = CharView.worldGnd !== undefined ? CharView.worldGnd : CharView.st.gnd; return G ? G.face : 0; } catch (e) { return 0; } }
+  function castPoint(role) { const h = herPos(); if (!h) return null; if (role === 'super') return { x: h[0], y: h[1] }; const r = radiusM(role), d = Math.max(C.PLACE.CAST_M, r + C.PLACE.CAST_PAD_M) * WS(), f = herFace(); return { x: h[0] + Math.sin(f) * d, y: h[1] + Math.cos(f) * d }; }
+  const inFight = () => typeof WorldGolems !== 'undefined' && WorldGolems.W && !!WorldGolems.W.eng;
+  const riding = () => !!(has() && S.mosbyRide && S.mosbyRide.on);
+  // where a circle may be cast (levels v2 §4.2): returns 'ok' or a reason code (never shown)
+  function check(role, x, y, rM) { if (typeof Explore === 'undefined' || !Explore.on) return 'scene'; if (riding()) return 'riding'; if (typeof CharView !== 'undefined' && CharView.st && (CharView.st.home || CharView.st.tree)) return 'scene';
+    if (role === 'super') return 'ok'; if (inFight()) return 'fight';
+    const P = C.PLACE, w = WS(), r = (rM || radiusM(role)) * w, H = (a, b) => (typeof M3 !== 'undefined' && M3.meshH ? M3.meshH(a, b) : 0);
+    try { if (Explore.clsAt(x, y) !== 1) return 'ground'; const h0 = H(x, y); let lo = h0, hi = h0;
+      for (let i = 0; i < P.PROBES; i++) { const a = i / P.PROBES * Math.PI * 2, px = x + Math.cos(a) * (r + P.PROBE_OUT_M * w), py = y + Math.sin(a) * (r + P.PROBE_OUT_M * w); if (Explore.clsAt(px, py) !== 1) return 'edge'; if (h0 - H(px, py) > P.MAX_DROP_M * w) return 'edge';
+        const ix = x + Math.cos(a) * r, iy = y + Math.sin(a) * r, hh = H(ix, iy); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
+      if (hi - lo > P.MAX_RANGE_M * w) return 'steep'; if (Math.atan2(hi - lo, 2 * r) * 180 / Math.PI > P.MAX_SLOPE_DEG) return 'steep';
+      if (typeof GRAND !== 'undefined' && GRAND.wet && GRAND.wet(x, y, P.WATER_M * w)) return 'water';
+      if (typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(x, y) != null) return 'dock';
+      if (Explore.solidAt && Explore.solidAt(x, y, r + 0.3 * w)) return 'solid';
+      if (typeof FORGE !== 'undefined' && FORGE.keepOut && FORGE.keepOut(x, y, r)) return 'forge';
+      if (typeof Town !== 'undefined' && Town.hOver && Town.hOver(x, y) !== null) return 'town';
+    } catch (e) { return 'error'; }
+    return 'ok'; }
+  function cast(role, o) { o = o || {}; const k = canCast(role, o); if (!k.ok) { if (k.why === 'low') say(T.LOW); return k; }
+    const pt = o.x != null ? { x: o.x, y: o.y } : castPoint(role); if (!pt) return { ok: false, why: 'scene' };
+    const why = check(role, pt.x, pt.y); if (why !== 'ok') { fire('refused', { role, why }); return { ok: false, why }; }
+    const c = st(), q = Object.assign({}, k.p.q, { x: Math.round(pt.x * 10) / 10, y: Math.round(pt.y * 10) / 10, L: level(), t0: now() });
+    c.circles = c.circles.filter((z) => z.role !== role).concat([q]); // one per role: re-summon replaces, no refund
+    if (role === 'craft' || role === 'coat' || role === 'fire') { if (run.on && run.role === role) stop('recast'); }
+    save_(); fire('cast', { role }); return { ok: true, circle: q }; }
+  function dismiss(role) { const c = st(), n = c.circles.length; c.circles = c.circles.filter((q) => q.role !== role); if (run.on && run.role === role) stop('dismiss'); if (c.circles.length !== n) { save_(); fire('dismiss', { role }); return true; } return false; }
+  function inCircle(role) { const q = circle(role), h = herPos(); if (!q || !h) return false; const r = role === 'super' ? radiusOf(q) : radiusOf(q) - C.PLACE.IN_PAD_M; return Math.hypot(h[0] - q.x, h[1] - q.y) <= r * WS(); }
+  // switch the recipe a standing circle works on (the drain follows the recipe; the circle must be its brew tier or better)
+  function select(rid) { const r = REC[rid]; if (!r) return false; const q = circle(r.r); if (!q || r.l > level() || !castRanks(r.r, r).includes(q.cast) || r.r === 'super') return false; if (q.rid === rid) return true; q.rid = rid; q.lvl = r.l; save_(); fire('select', { rid }); return true; }
+
+  // ---- the lantern clock: exact segments (AlchemyUpkeep.advance). Online: live ports. After a gap (time away): the ports as they ran when she left, capped at AWAY.CAP_H
+  let lastSave = 0;
+  function payXp(x) { if (!(x > 0) || typeof Skills === 'undefined') return; const c = st(); c.xpf += x; const w = Math.floor(c.xpf); if (w > 0) { c.xpf -= w; Skills.addXp(C.SKILL, w); } }
+  function advance(minutes, running, away) { const c = st(), L = level(); if (!(minutes > 0)) return null; const cs = csNow(L), res = away ? U.away({ lum: c.lum, circles: cs }, L, running, minutes / 60) : U.advance({ lum: c.lum, circles: cs }, minutes, L, running);
+    c.lum = Math.max(0, Math.min(U.cap(L), res.lum)); payXp(res.xp); if (res.dropAt != null && c.circles.length) { c.circles = []; if (run.on) stop('out'); fire('out', { at: res.dropAt, away: !!away }); } return res; }
+  function tick() { if (!has()) return; const c = st(), t = now(), gap = (t - c.at) / 1000; if (gap < 0) { c.at = t; return; }
+    if (gap > 60) { const r = advance(gap / 60, c.ports && c.ports.length ? c.ports : ports(true), true); if (r && r.dropAt != null) say(T.AWAY_DROP.replace('{t}', fmtT(r.dropAt))); }
+    else if (gap > 0) { const r = advance(gap / 60, ports(), false); if (r && r.dropAt != null) say(T.OUT); }
+    c.at = t; c.ports = ports(true); buffTick(gap); if (t - lastSave > 15000) { lastSave = t; save_(); } fire('tick'); }
+  const fmtT = (m) => { const h = Math.floor(m / 60), mm = Math.floor(m % 60); return h ? h + 'h ' + String(mm).padStart(2, '0') + 'm' : mm + 'm'; };
+  function eatLum(v) { const c = st(), r = U.eat(level(), lum(), v); if (r == null) return false; c.lum = r; save_(); fire('eat', { v }); return true; }
+
+  // ---- items: Craft items registered on demand (name, icon, kind 'alchemy'); variants carry quality / rarity / tier in the id
+  function parse(id) { if (typeof id !== 'string') return null; if (id.indexOf(DP) === 0) { const d = DROP[id.slice(DP.length)]; return d ? { drop: d } : null; }
+    if (id.indexOf(IP) !== 0) return null; const m = /^([a-z0-9_]+)(?:@(?:lv)?(\d+)?_?(common|rare|super)?)?(\+[fm])?$/.exec(id.slice(IP.length)); if (!m || !REC[m[1]]) return null;
+    return { r: REC[m[1]], tier: m[2] ? +m[2] : null, rar: m[3] || null, q: m[4] === '+f' ? 1 : m[4] === '+m' ? 2 : 0 }; }
+  const famOf = (r) => r.id.replace(/_(i|ii|iii|iv|v|vi|vii)$/, '');
+  function itemName(p) { if (p.drop) return p.drop.name; let n = p.r.n; if (p.q) n = T.QUALITY[p.q] + ' ' + n; if (p.rar && typeof FISH_FOOD !== 'undefined' && FISH_FOOD.RARITY && FISH_FOOD.RARITY[p.rar]) n += ' (' + (FISH_FOOD.RARITY[p.rar].short || p.rar) + ')'; return n; }
+  function ensureItem(id) { if (typeof Craft === 'undefined' || !Craft.ITEMS) return false; if (Craft.ITEMS[id]) return true; const p = parse(id); if (!p) return false; const nm = itemName(p);
+    Craft.ITEMS[id] = { name: nm, short: nm, emoji: p.drop ? '\u2726' : '\u2697\ufe0f', col: p.drop ? '#9a9a8a' : C.COL[p.r.t] || '#3FF0E4', kind: 'alchemy', alc: true, drop: !!p.drop }; return true; }
+  function registerAll() { if (typeof Craft === 'undefined' || !has()) return; for (const r of ALCHEMY_RECIPES) if (r.r !== 'super' && r.r !== 'teleport' && r.s !== 'food' && r.s !== 'fire') ensureItem(IP + r.id); for (const d in DROP) ensureItem(DP + d);
+    const scan = (o) => { if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k.indexOf(IP) === 0 || k.indexOf(DP) === 0) ensureItem(k); };
+    scan(S.backpack); if (S.ledgeVault) scan(S.ledgeVault.gear); if (Array.isArray(S.bagOrder)) S.bagOrder.forEach((k) => k && ensureItem(k)); }
+  // icon: Art's approved icon; creature drops get a TEMP code-drawn tile until Art draws them
+  const iconSrc = (rid) => C.ART.ITEM.replace('{id}', String(ALCHEMY_ICON_FILES[rid] || rid).split('/').pop());
+  const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  function iconOf(id) { const p = parse(String(id || '').replace(/@t\d+$/, '')); if (!p) return null;
+    if (p.drop) return `<i class="cxsv cxico cxs1 alcTmp" aria-hidden="true" style="background:repeating-linear-gradient(45deg,#6d6a60 0 4px,#5c594f 4px 8px);border:2px dashed #d8d2bc;border-radius:22%;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#f2ecd6;font:700 13px/1 system-ui">${initials(p.drop.name)}</i>`;
+    return `<i class="cxsv cxico cxs1" style="background-image:url(${iconSrc(p.r.id)})" aria-hidden="true">${p.q ? `<b class="alcQ" style="position:absolute;right:0;bottom:0;font:700 9px/1 system-ui;color:#fff;background:#2c7f74;border-radius:4px;padding:1px 2px">${p.q === 1 ? 'F' : 'M'}</b>` : ''}</i>`; }
+
+  // ---- inputs (catalog v3: fish raw from the Stringer, cooked food from the backpack, everything else from the backpack)
+  const bagN = (id) => (typeof Craft !== 'undefined' ? Craft.get('bag', id) : 0);
+  const fishLv = (sp) => (typeof Skills !== 'undefined' && Skills.cookGate ? Skills.cookGate(sp) : 1);
+  const raw = (sp, r) => (typeof FishFood !== 'undefined' && FishFood.rawCount ? FishFood.rawCount(sp, r) : 0);
+  function fishPick(spec, n) { if (typeof FishFood === 'undefined' || !FishFood.SP) return null; const min = spec === '*' ? 0 : +spec.slice(1) || 0, ck = typeof Skills !== 'undefined' ? Skills.level('cooking') : 1;
+    const sps = Object.keys(FishFood.SP).filter((sp) => fishLv(sp) >= min && fishLv(sp) <= ck).sort((a, b) => fishLv(a) - fishLv(b));
+    for (const sp of sps) for (const r of RAR) if (raw(sp, r) >= n) return { sp, r }; return null; }
+  function foodPick(tier, n) { for (const r of RAR) if (bagN('food:lv' + tier + '_' + r) >= n) return { id: 'food:lv' + tier + '_' + r, r }; return null; }
+  function plan(r) { const out = []; for (const [k, n] of r.in) { if (k.indexOf('fish:*') === 0) { const f = fishPick(k.slice(5), n); if (!f) return null; out.push({ fish: f, n }); }
+      else if (k.indexOf('fish:') === 0) { const sp = k.slice(5); let left = n; const take = []; for (const q of RAR) { const h = Math.min(left, raw(sp, q)); if (h > 0) { take.push([q, h]); left -= h; } } if (left > 0) return null; out.push({ sp, take }); }
+      else if (k.indexOf('food:') === 0) { const f = foodPick(+k.slice(5), n); if (!f) return null; out.push({ id: f.id, n, rar: f.r, tier: +k.slice(5) }); }
+      else { if (bagN(k) < n) return null; out.push({ id: k, n }); } } return out; }
+  const have = (r) => !!plan(r);
+  const haveOf = (k) => { if (k.indexOf('fish:*') === 0) return fishPick(k.slice(5), 1) ? 1 : 0; if (k.indexOf('fish:') === 0) return RAR.reduce((a, q) => a + raw(k.slice(5), q), 0); if (k.indexOf('food:') === 0) return RAR.reduce((a, q) => a + bagN('food:lv' + k.slice(5) + '_' + q), 0); return bagN(k); };
+  function outId(r, pl, q) { if (r.s === 'food') { const f = pl.find((x) => x.rar); return IP + r.id + '@' + f.rar; }
+    if (r.s === 'fire') { const f = pl.find((x) => x.fish), tier = typeof FishFood !== 'undefined' ? FishFood.tierOf(f.fish.sp) : 1; return IP + r.id + '@lv' + tier + '_' + f.fish.r + (r.e.min ? QS[q] : ''); }
+    const timed = r.e.min || r.e.immuneS || r.e.beast; return IP + r.id + (timed ? QS[q] : ''); }
+
+  // ---- making things at a circle (Cooking's timing: AlchemyUpkeep.craftS). She must stand in the circle; leaving pauses it
+  const run = { on: false, role: null, rid: null, acc: 0, last: 0, timer: 0, n: 0 };
+  const making = () => (run.on ? { role: run.role, rid: run.rid, n: run.n, secs: U.craftS(level()), t: run.acc } : null);
+  function blocked(rid) { const r = REC[rid]; if (!r) return 'recipe'; if (r.l > level()) return 'level'; const q = circle(r.r); if (!q) return 'circle'; if (!castRanks(r.r, r).includes(q.cast)) return 'tier'; if (!inCircle(r.r)) return 'away'; const pl = plan(r); if (!pl) return 'empty';
+    if (r.s === 'fire' && pl.some((x) => x.fish && fishLv(x.fish.sp) > (typeof Skills !== 'undefined' ? Skills.level('cooking') : 1))) return 'gate';
+    const id = outId(r, pl, U.qualitySteps(r.l, level(), q.cast)); ensureItem(id); if (typeof Craft === 'undefined' || !Craft.fits('bag', id, r.out)) return 'full'; return null; }
+  function makeOne(rid) { const r = REC[rid], q = circle(r.r), pl = plan(r); if (!pl) return null; const qual = r.r === 'craft' || r.r === 'fire' ? U.qualitySteps(r.l, level(), q.cast) : 0, id = outId(r, pl, qual); ensureItem(id);
+    if (!Craft.add('bag', id, r.out)) return null; let cookXp = 0;
+    for (const x of pl) { if (x.fish) { const t = FishFood.takeRawN(x.fish.sp, x.fish.r, x.n); cookXp += (Skills.cookXp ? Skills.cookXp(x.fish.sp, x.fish.r) : 0) * t; } else if (x.sp) { for (const [rr, h] of x.take) FishFood.takeRawN(x.sp, rr, h); } else Craft.add('bag', x.id, -x.n); }
+    const xp = U.itemXp(r.k === 'super' ? 'potion' : r.k, r.l); payXp(xp); if (cookXp > 0 && typeof Skills !== 'undefined') Skills.addXp('cooking', Math.round(cookXp)); const c = st(); c.made[r.id] = (c.made[r.id] || 0) + r.out; save_(); fire('make', { rid, id, n: r.out, xp }); return id; }
+  function make(rid) { if (!select(rid)) return { ok: false, why: blocked(rid) || 'circle' }; const b = blocked(rid); if (b) return { ok: false, why: b }; const r = REC[rid];
+    Object.assign(run, { on: true, role: r.r, rid, acc: 0, last: now(), n: 0 }); clearInterval(run.timer); run.timer = setInterval(stepMake, 200); fire('making', { rid }); return { ok: true }; }
+  function stepMake() { if (!run.on) return; const t = now(), dt = Math.min(0.5, (t - run.last) / 1000); run.last = t; const b = blocked(run.rid); if (b) { if (b === 'away') return; stop(b); return; }
+    run.acc += dt; const s = U.craftS(level()); if (run.acc >= s) { run.acc -= s; if (makeOne(run.rid)) run.n++; else stop('empty'); } }
+  function stop(why) { if (!run.on) return; run.on = false; clearInterval(run.timer); fire('stop', { why: why || 'stop', rid: run.rid }); }
+
+  // ---- using what she made: drinks (timed buffs on her), Health (flat heal, outside the in-fight cap), Cleanse (immunity window), flame meals (heal + buff), Lumen food (+LUM), beast tonics (a beast's combat), coatings (at a Coat circle)
+  const meFight = () => (typeof FishFood !== 'undefined' && FishFood.playerFight ? FishFood.playerFight() : null);
+  const durMs = (p) => Math.min(UC.QUALITY.MAX_MIN, (p.r.e.min || 0) * UC.QUALITY.MUL[p.q || 0]) * 60000;
+  function use(id) { const p = parse(id); if (!p || p.drop || bagN(id) < 1) return { ok: false, why: 'bad' }; const r = p.r, e = r.e, c = st();
+    if (r.s === 'coat') return { ok: false, why: 'coat' };
+    if (r.s === 'food') { const tier = +((r.in.find((x) => x[0].indexOf('food:') === 0) || ['food:1'])[0].slice(5)), v = U.foodLum(tier, p.rar || 'common'); if (!eatLum(v)) { say(T.FULL); return { ok: false, why: 'full' }; } Craft.add('bag', id, -1); return { ok: true, lum: v }; }
+    if (r.s === 'beast') { const b = tonicTarget(e); if (!b) { say(T.NO_BEAST); return { ok: false, why: 'beast' }; } c.tonics[b.uid] = { id, until: now() + Math.min(UC.QUALITY.MAX_MIN, e.min * UC.QUALITY.MUL[p.q]) * 60000 }; Craft.add('bag', id, -1); save_(); fire('use', { id, beast: b.uid }); return { ok: true, beast: b.uid }; }
+    if (e.heal != null || r.s === 'fire') { const F = meFight(); let amt = e.heal; if (r.s === 'fire') { const base = p.tier && typeof FishFood !== 'undefined' ? FishFood.hpOf(p.tier, p.rar || 'common') : 0; amt = Math.round(base * (e.healMul || 1)); }
+      if (e.heal != null || !e.min) { if (!F || F.hp >= F.max || F.hp <= 0) { say(T.NO_FIGHT); return { ok: false, why: 'full' }; } }
+      if (F && F.hp > 0 && F.hp < F.max && amt > 0 && typeof Combat !== 'undefined') Combat.fightHeal(F, amt, 'food'); }
+    if (e.min && r.s !== 'beast') c.buffs[r.s === 'fire' ? 'meal' : famOf(r)] = { id, until: now() + durMs(p) };
+    if (e.cleanse) c.buffs.cleanse = { id, until: now() + e.immuneS * UC.QUALITY.MUL[p.q || 0] * 1000 };
+    if (e.ward) { const F = meFight(); if (F && F.hp > 0) F.shield = (F.shield || 0) + e.ward; }
+    Craft.add('bag', id, -1); save_(); fire('use', { id }); return { ok: true }; }
+  function tonicTarget(e) { if (typeof Beasts === 'undefined' || !Beasts.activeBeasts) return null; const L = Beasts.activeBeasts() || [], role = (b) => ((Beasts.STATS[b.id] || {}).role || '');
+    const want = /Tank/.test(e.who) ? ['tank'] : /Bruiser|Striker/.test(e.who) ? ['bruiser', 'striker'] : /Sharpshooter/.test(e.who) ? ['sharpshooter'] : null;
+    if (want) return L.find((b) => want.includes(role(b))) || null; return L.find((b) => role(b) === 'allrounder') || L[0] || null; }
+  function applyCoat(id, hand) { const p = parse(id); if (!p || p.r.s !== 'coat' || bagN(id) < 1) return { ok: false, why: 'bad' }; if (!inCircle('coat')) { say(T.NEED_COAT); return { ok: false, why: 'away' }; }
+    const k = hand === 'R' ? 'R' : 'L'; st().coat[k] = { id, n: p.r.e.charges }; Craft.add('bag', id, -1); save_(); fire('coat', { id, hand: k }); return { ok: true }; }
+  const coat = () => st().coat;
+  function buffTick(gap) { const c = st(), t = now(); for (const k of Object.keys(c.buffs)) if (!(c.buffs[k].until > t)) delete c.buffs[k]; for (const k of Object.keys(c.tonics)) if (!(c.tonics[k].until > t)) delete c.tonics[k];
+    const sq = circle('super'); if (sq && superInside(sq)) { const e = (REC[sq.rid] || {}).e || {}; if (e.regen) { const F = meFight(); run.mend = (run.mend || 0) + Math.min(gap, 5); while (run.mend >= e.regen[1]) { run.mend -= e.regen[1]; if (F && F.hp > 0 && F.hp < F.max && typeof Combat !== 'undefined') Combat.fightHeal(F, e.regen[0], 'mending'); } } } }
+  const buffs = () => { const c = st(), t = now(), o = []; for (const k of Object.keys(c.buffs)) if (c.buffs[k].until > t) o.push({ fam: k, id: c.buffs[k].id, left: (c.buffs[k].until - t) / 1000 }); return o; };
+  // the Super's ring: her (or her idle fight's anchor) inside the radius
+  function superInside(q) { const R = radiusOf(q) * WS(), h = herPos(); if (h && Math.hypot(h[0] - q.x, h[1] - q.y) <= R) return true; const m = typeof IdleCombat !== 'undefined' && IdleCombat.main ? IdleCombat.main() : null; return !!(m && m.anchor && Math.hypot(m.anchor.x - q.x, m.anchor.y - q.y) <= R); }
+  // her stats (Combat.playerStats): drinks, flame meals, the Super while inside, Gleam / Leech coatings while they have charges
+  function stats(P) { if (!has() || !P) return P; const c = st(), t = now(); const add = (e) => { if (!e) return; if (e.str) P.str += e.str; if (e.def) P.def += e.def; if (e.acc) P.acc += e.acc; if (e.haste) P.atkSpeed += e.haste; if (e.leech) P.lifesteal = (P.lifesteal || 0) + e.leech; if (e.ward) P.wardHp = (P.wardHp || 0) + e.ward; };
+    for (const k of Object.keys(c.buffs)) { const b = c.buffs[k]; if (b.until > t) { const p = parse(b.id); if (p) add(p.r.e); } }
+    const sq = circle('super'); if (sq && superInside(sq)) add((REC[sq.rid] || {}).e);
+    for (const h of ['L', 'R']) { const k = c.coat[h]; if (k && k.n > 0) { const p = parse(k.id); if (p) add({ acc: p.r.e.acc, leech: p.r.e.leech }); } }
+    return P; }
+  // a swing that connects spends one charge on each coated sword; Flame adds its hit damage, Poison its ticks (interim: dealt with the hit until a damage-over-time system exists)
+  function swing(stats_, r) { if (!has() || !r || !(r.dmg > 0)) return r; const c = st(); let spent = false;
+    for (const h of ['L', 'R']) { const k = c.coat[h]; if (!k || !(k.n > 0)) continue; const p = parse(k.id); if (!p) continue; const e = p.r.e; if (e.dmg) r.dmg = Math.round(r.dmg * (1 + e.dmg)); if (e.poison) r.dmg += Math.round((stats_.str || 0) * e.poison[0] * e.poison[1]); k.n--; if (k.n <= 0) c.coat[h] = null; spent = true; }
+    if (spent && Math.random() < 0.05) save_(); return r; }
+  // beasts: a tonic on that beast, Hunt Circle while it fights inside the Super
+  function beastBoost(b, out) { if (!has() || !b || !out) return out; const c = st(), t = c.tonics[b.uid]; if (t && t.until > now()) { const p = parse(t.id); if (p && p.r.e.beast) { const k = p.r.e.beast.stat; out[k] = Math.round(out[k] * (1 + p.r.e.beast.pct)); } }
+    const sq = circle('super'); if (sq && superInside(sq)) { const e = (REC[sq.rid] || {}).e || {}; if (e.beastAll) for (const k of ['hp', 'str', 'def', 'acc']) out[k] = Math.round(out[k] * (1 + e.beastAll)); } return out; }
+
+  // ---- anchors (catalog §6): permanent, never drain; place or move = PLACE_U x potency, recall = RECALL_U x potency, paid in full; not in a fight
+  const anchorSlots = (L) => { let n = 0; for (const [lv, k] of UC.TELEPORT.SLOTS) if ((L || level()) >= lv) n = k; return n; };
+  const anchors = () => st().anchors.slice();
+  function placeAnchor(slot) { const L = level(); if (!(slot >= 1 && slot <= anchorSlots(L))) return { ok: false, why: 'slot' }; if (inFight()) { say(T.IN_FIGHT); return { ok: false, why: 'fight' }; }
+    const h = herPos(); if (!h) return { ok: false, why: 'scene' }; const why = check('teleport', h[0], h[1], C.ANCHOR.R_M); if (why !== 'ok') { fire('refused', { role: 'teleport', why }); return { ok: false, why }; }
+    const cost = U.teleportCost('place', L), c = st(); if (lum() < cost) { say(T.LOW); return { ok: false, why: 'low' }; } c.lum = lum() - cost;
+    c.anchors = c.anchors.filter((a) => a.slot !== slot).concat([{ slot, x: Math.round(h[0] * 10) / 10, y: Math.round(h[1] * 10) / 10 }]); payXp(U.itemXp('anchor', [25, 55, 85][slot - 1] || 25)); save_(); fire('anchor', { slot }); return { ok: true, cost }; }
+  function recall(slot) { const a = st().anchors.find((q) => q.slot === slot); if (!a) return { ok: false, why: 'slot' }; if (inFight()) { say(T.IN_FIGHT); return { ok: false, why: 'fight' }; } if (riding()) return { ok: false, why: 'riding' };
+    const cost = U.teleportCost('recall', level()), c = st(); if (lum() < cost) { say(T.LOW); return { ok: false, why: 'low' }; } if (typeof Explore === 'undefined' || !Explore.enter) return { ok: false, why: 'scene' };
+    c.lum = lum() - cost; const k = Explore.reach ? Explore.reach(a.x, a.y) : [a.x, a.y]; try { if (Explore.EX) Explore.EX.tp = (Explore.EX.tp || 0) + 1; } catch (e) {}
+    if (Explore.on) Explore.enter(k[0], k[1]); else { Explore.EX.ret = { x: k[0], y: k[1], az: Explore.EX.az }; if (typeof setTab === 'function') setTab('city'); } save_(); fire('recall', { slot }); return { ok: true, cost }; }
+
+  // ---- creature drops (catalog v3 §9): a second roll per kill, independent of Threads and coins; idle and away kills at IDLE_K of the rate
+  const binom = (n, p) => { if (n <= 60) { let x = 0; for (let i = 0; i < n; i++) if (Math.random() < p) x++; return x; } const m = n * p, sd = Math.sqrt(n * p * (1 - p)); let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.max(0, Math.min(n, Math.round(m + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)))); };
+  function grant(id, n) { const k = DP + id; ensureItem(k); if (typeof Craft === 'undefined') return 0; const room = Craft.room('bag', k), g = Math.min(n, room); if (g > 0) Craft.add('bag', k, g); if (g < n && Craft.add) Craft.add('vault', k, n - g); return n; }
+  function onKill(k) { if (!has() || !k || !BY_CREATURE[k.id]) return null; const got = []; for (const d of BY_CREATURE[k.id]) if (Math.random() < d.p) { grant(d.id, 1); got.push(d.id); }
+    if (got.length) { say('\u2726 ' + got.map((g) => DROP[g].name).join(', ')); save_(); fire('drop', { creature: k.id, got }); } return got; }
+  function settle(kind, kills) { const out = {}; if (!BY_CREATURE[kind] || !(kills > 0)) return out; for (const d of BY_CREATURE[kind]) { const n = binom(kills, d.p * ALCHEMY_DROP_RATE.IDLE_K); if (n) { grant(d.id, n); out[d.id] = (out[d.id] || 0) + n; } } return out; }
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('alchemy', (bt) => { const o = settle(bt.kind, bt.kills), ks = Object.keys(o); if (!ks.length) return null; return { chips: ks.map((k) => '\u2726 ' + o[k] + ' ' + DROP[k].name) }; });
+
+  // ---- recipes for the sheet
+  const recipes = (role) => (BY_ROLE[role] || []).slice();
+  const recipe = (id) => REC[id] || null;
+  const drop = (id) => DROP[id] || null;
+  const dropsOf = (cr) => (BY_CREATURE[cr] || []).slice();
+
+  // ---- boot: register items, settle time away, then the clock
+  let booted = false;
+  function boot() { if (booted || !has() || typeof Craft === 'undefined') return false; booted = true; migrate(); registerAll(); tick(); setInterval(() => { try { tick(); } catch (e) { console.error(e); } }, C.TICK_MS);
+    try { document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); } catch (e) {} return true; }
+  if (typeof window !== 'undefined') { const tryBoot = () => { if (!boot()) setTimeout(tryBoot, 500); }; setTimeout(tryBoot, 0); }
+
+  return { CFG: C, REC, DROP, st, migrate, level, lum, cap, net, clock, ports, circles, circle, csNow, drainOf, strained, castRanks, matchRankOf, preview, canCast, cast, dismiss, inCircle, check, castPoint, radiusM, radiusOf, superR, superInside, select,
+    tick, advance, eatLum, parse, ensureItem, registerAll, itemName, iconOf, iconSrc, plan, have, haveOf, blocked, make, makeOne, stop, making, use, applyCoat, coat, buffs, stats, swing, beastBoost,
+    anchorSlots, anchors, placeAnchor, recall, onKill, settle, recipes, recipe, drop, dropsOf, herPos, famOf, boot, fmtT };
+})();
+/* ---------- ALCHEMY circles on the map (levels v2 §3-5): Craft / Coat / Fire circles and anchors are DRAPED meshes (a 0.25 m grid clipped to the circle, each vertex at the highest of 5 M3.meshH samples + 4 cm, polygonOffset, unlit,
+   no depth write), textured with Art's approved circle tiers (alchemy_style_v1: Chalk v3, Bound, Prime; anchors the Teleport type circle). The look follows her Alchemy level at cast (V1-V13 radius 1.2 -> 1.8 m); Bound and up turn slowly.
+   A Super is a rim curtain at its radius (192 segments on a +1.5 m copy of the ground) plus Art's Super I / II circle as the sky sigil 40 m up. Cast: rings scale out in 0.6 s (craft) / the rim fades in over 1.5 s (Super). At 0 / dismiss: fade 0.4 s.
+   TEMP until Art draws them (ART_NEEDS.md): per-step layers L0-L5, role centre sigils on Chalk, the curtain texture (a code gradient in the type colour), the anchor beacon. Only the picture: Alchemy (src/alchemy.js) owns the state.
+   API: tick(dt) (Explore.tick calls it) clear() | state() for tests. ---------- */
+const AlchemyWorld = (() => {
+  const C = ALCHEMY_CFG, A = C.ART, MESH = {}, TEX = {}; let grp = null, t = 0;
+  const ok = () => typeof THREE !== 'undefined' && typeof M3 !== 'undefined' && M3.scene && typeof Explore !== 'undefined' && Explore.on && typeof Alchemy !== 'undefined';
+  const WS = () => Explore.WS || 6.35, H = (x, y) => (M3.meshH ? M3.meshH(x, y) : 0);
+  function tex(k) { if (TEX[k]) return TEX[k]; const tx = new THREE.TextureLoader().load(A.CIRCLE.replace('{k}', k)); if (THREE.sRGBEncoding) tx.encoding = THREE.sRGBEncoding; tx.center.set(0.5, 0.5); return (TEX[k] = tx); }
+  function curtainTex(col) { const k = 'cur' + col; if (TEX[k]) return TEX[k]; const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, col); g.addColorStop(0.15, col + 'cc'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); const tx = new THREE.CanvasTexture(c); return (TEX[k] = tx); }
+  const mat = (map, opt) => new THREE.MeshBasicMaterial(Object.assign({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, side: THREE.DoubleSide, opacity: 0 }, opt || {}));
+  // the drape: a square grid of CELL_M cells over the circle, heights from the terrain once at cast
+  function drape(x, y, rM) { const w = WS(), r = rM * w, n = Math.max(4, Math.ceil(2 * rM / C.PLACE.CELL_M)), g = new THREE.PlaneGeometry(2 * r, 2 * r, n, n), p = g.attributes.position, lift = C.PLACE.LIFT_M * w, s = C.PLACE.CELL_M * w * 0.5;
+    g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const vx = x + p.getX(i), vz = y + p.getZ(i); const h = Math.max(H(vx, vz), H(vx + s, vz), H(vx - s, vz), H(vx, vz + s), H(vx, vz - s)); p.setX(i, vx); p.setY(i, h + lift); p.setZ(i, vz); }
+    p.needsUpdate = true; g.computeBoundingSphere(); return g; }
+  function rim(x, y, R, Hm) { const w = WS(), N = C.SUPER.SEG, pos = [], uv = [], idx = [], lift = C.SUPER.LIFT_M * w, h = Hm * w;
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, px = x + Math.cos(a) * R * w, pz = y + Math.sin(a) * R * w; let g = 0; for (let k = -3; k <= 3; k++) { const b = a + k * 0.004; g += H(x + Math.cos(b) * R * w, y + Math.sin(b) * R * w); } g = g / 7 + lift;
+      pos.push(px, g, pz, px, g + h, pz); uv.push(i / N * 24, 0, i / N * 24, 1); if (i < N) { const j = i * 2; idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeBoundingSphere(); return geo; }
+  const key = (q) => [q.role, q.x, q.y, q.cast, q.rank, q.L, q.rid].join('|');
+  const tierTex = (q) => (q.role === 'super' ? A.TIER_TEX[3 + (q.rank || 0)] : A.TIER_TEX[Math.min(2, q.L >= 55 ? 2 : q.L >= 25 ? 1 : 0)]); // the look follows her level at cast (levels v2 §3)
+  function build(q) { const o = { q, k: key(q), born: t, dying: null, parts: [] }, col = C.COL[(Alchemy.recipe(q.rid) || {}).t] || C.COL.Lumen;
+    if (q.role === 'super') { const R = Alchemy.radiusOf(q), Hm = C.SUPER.CURTAIN_M[q.rank || 0]; const m1 = new THREE.Mesh(rim(q.x, q.y, R, Hm), mat(curtainTex(col), { blending: THREE.AdditiveBlending, polygonOffset: false })); m1.renderOrder = 5; m1.frustumCulled = false;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(C.SUPER.SIGIL_M * WS(), C.SUPER.SIGIL_M * WS()), mat(tex(tierTex(q)), { blending: THREE.AdditiveBlending, polygonOffset: false })); sg.rotation.x = -Math.PI / 2; sg.position.set(q.x, H(q.x, q.y) + C.SUPER.SIGIL_UP_M * WS(), q.y); sg.renderOrder = 5;
+      o.parts.push({ m: m1, op: 0.55 }, { m: sg, op: 0.85, spin: 240 }); }
+    else { const rM = q.role === 'teleport' ? C.ANCHOR.R_M : Alchemy.radiusOf(q), tk = q.role === 'teleport' ? A.TYPE_TEX.teleport : tierTex(q), tx = tex(tk).clone(); tx.needsUpdate = true; tx.center.set(0.5, 0.5);
+      const m = new THREE.Mesh(drape(q.x, q.y, rM), mat(tx)); m.renderOrder = 4; const sp = q.role === 'teleport' ? 0 : C.LOOK.SPIN_S[tk === 'chalk_v3' ? 'chalk' : tk] || 0; o.parts.push({ m, op: 1, spin: sp, tx, scale: q.role !== 'teleport' }); }
+    for (const p of o.parts) grp.add(p.m); return o; }
+  function kill(o) { for (const p of o.parts) { grp.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); if (p.tx) p.tx.dispose(); } }
+  function want() { const L = Alchemy.circles().map((q) => q); for (const a of Alchemy.anchors()) L.push({ role: 'teleport', x: a.x, y: a.y, slot: a.slot, L: 25 }); return L; }
+  let syncT = 0;
+  function tick(dt) { if (!ok()) { if (grp) grp.visible = false; return; } dt = Math.min(0.1, dt || 0.016); t += dt; if (!grp) { grp = new THREE.Group(); grp.name = 'alchemyCircles'; } if (grp.parent !== M3.scene) M3.scene.add(grp); grp.visible = true;
+    if ((syncT -= dt) <= 0) { syncT = 0.25; const W = want(), keys = new Set(W.map(key)); for (const k of Object.keys(MESH)) if (!keys.has(k) && MESH[k].dying == null) MESH[k].dying = t; for (const q of W) { const k = key(q); if (!MESH[k]) MESH[k] = build(q); else MESH[k].dying = null; } }
+    const low = Alchemy.lum() < Alchemy.cap() * 0.1 && Alchemy.circles().length > 0; // lit but about to collapse: the glow flickers (levels v2 §3.4)
+    for (const k of Object.keys(MESH)) { const o = MESH[k], age = t - o.born, fade = o.dying != null ? 1 - (t - o.dying) / 0.4 : 1; if (fade <= 0) { kill(o); delete MESH[k]; continue; }
+      for (const p of o.parts) { const inK = o.q.role === 'super' ? Math.min(1, age / 1.5) : Math.min(1, age / 0.6), fl = low && o.q.role !== 'teleport' ? 0.75 + 0.25 * Math.sin(t * 23) : 1;
+        p.m.material.opacity = p.op * Math.min(inK, fade) * fl; if (p.scale) { const s = 0.15 + 0.85 * inK; p.m.scale.set(s, 1, s); p.m.position.set(o.q.x * (1 - s), 0, o.q.y * (1 - s)); }
+        if (p.spin) { if (p.tx) p.tx.rotation = t / p.spin * Math.PI * 2; else p.m.rotation.z = t / p.spin * Math.PI * 2; } } } }
+  function clear() { for (const k of Object.keys(MESH)) { kill(MESH[k]); delete MESH[k]; } }
+  const state = () => Object.values(MESH).map((o) => ({ role: o.q.role, dying: o.dying != null, op: o.parts[0] ? o.parts[0].m.material.opacity : 0 }));
+  return { tick, clear, state };
+})();
+/* ---------- ALCHEMY sheet + HUD button. Layout v8 §2 is the whole player view: ONE lantern meter (lumen blue, now / max), ONE net number (+0.4/min) with a clock when it is negative (58m), each circle with its own drain
+   (the strained x1.5 drain on the extra ones) and a dismiss tap, Lumen food in the pack showing +N. No explanatory text. Art's approved pieces: skill icon, btn_alchemy_menu / cast / dismiss, ui_lantern_*, ui_sigil_*, ui_glyph_*,
+   circle tier icons, every item icon. TEMP until Art's sheet pass (ART_NEEDS.md §2): the frame is the Cooking sheet's leather / cream look.
+   Clicks (data-al): role (data-k) | pick (data-k = recipe) | tier (data-k = rank) | cast | dismiss (data-k = role) | make | stop | use (data-k = item) | coat (data-k = item, data-h = L|R) | place / recall (data-k = slot) | close.
+   API: open(role?) close() isOpen() hud(show) render(). ---------- */
+const AlchemyUI = (() => {
+  const C = ALCHEMY_CFG, T = C.TEXT, A = C.ART, ID = 'alcUI', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const M = { on: false, role: 'craft', sel: {}, tier: {}, el: null, hud: null, tm: 0, sig: '' };
+  const ui = (k) => A.UI.replace('{id}', k), btn = (k, s) => A.BTN.replace('{k}', k).replace('{s}', s), cic = (k) => A.CIRCLE_ICON.replace('{k}', k);
+  const f1 = (n) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toString();
+  const unlockAt = { craft: 1, coat: 25, fire: 25, teleport: 25, super: 70 };
+  const CSS = `#${ID}{position:fixed;inset:0;z-index:56;display:none;font:13px Georgia,serif;color:#2b1a10;-webkit-user-select:none;user-select:none}#${ID}.on{display:block}
+#${ID} .dim{position:absolute;inset:0;background:rgba(4,8,12,.38)}
+#${ID} .sh{position:absolute;left:8px;right:8px;max-width:374px;margin:0 auto;bottom:calc(6px + env(safe-area-inset-bottom));top:calc(64px + env(safe-area-inset-top));box-sizing:border-box;border-radius:20px;border:1.6px solid #2b1a10;padding:8px;background:linear-gradient(#1f5f5a,#0f2f2d);box-shadow:0 6px 18px rgba(0,0,0,.6)}
+#${ID} .lea{position:relative;height:100%;box-sizing:border-box;border-radius:13px;border:1.4px solid #4a2a12;background:linear-gradient(#b4763a,#8a5426);padding:8px;display:flex;flex-direction:column;gap:6px}
+#${ID} .hd{display:flex;align-items:center;gap:7px;height:40px}#${ID} .hd img.sk{width:34px;height:34px}#${ID} .hd h2{margin:0;font:22px/1 "Bree Serif",Georgia,serif}
+#${ID} .hd .lv{margin-left:auto;font:700 12px Georgia,serif;background:rgba(244,232,200,.55);border:1px solid #7a5a2e;border-radius:8px;padding:2px 7px}
+#${ID} .hd .x{width:36px;height:36px;border:0;background:url(assets/ui/icons/btn_close_idle.webp) center/contain no-repeat;cursor:pointer}
+#${ID} .lan{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8)}
+#${ID} .lan img{width:30px;height:30px}#${ID} .bar{position:relative;flex:1;height:18px;border-radius:9px;background:#12302f;border:1.2px solid #2b1a10;overflow:hidden}
+#${ID} .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#8ff8f0,#3ff0e4 60%,#1fb5ab)}#${ID} .bar b{position:absolute;inset:0;text-align:center;font:700 11px/16px system-ui;color:#fff;text-shadow:0 1px 2px #000}
+#${ID} .net{font:700 12px system-ui;min-width:58px;text-align:right}#${ID} .net.neg{color:#a33a2a}#${ID} .net.pos{color:#1e6d64}#${ID} .clk{font:700 11px system-ui;color:#a33a2a}
+#${ID} .cir{display:flex;flex-wrap:wrap;gap:5px}#${ID} .cr{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 3px;border-radius:9px;background:rgba(18,48,47,.85);color:#e8fffb;font:700 11px system-ui}
+#${ID} .cr img{width:24px;height:24px}#${ID} .cr .ds{width:30px;height:30px;border:0;padding:0;background:url(${btn('dismiss', 'idle')}) center/contain no-repeat;cursor:pointer}#${ID} .cr.st{outline:1.5px dashed #f08a2a}
+#${ID} .tabs{display:flex;gap:4px}#${ID} .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 0;border-radius:9px;border:1.3px solid #7a5a2e;background:#e6d4a8;font:700 10.5px Georgia,serif;cursor:pointer}
+#${ID} .tb img{width:26px;height:26px}#${ID} .tb.on{background:#7ff3e8;border-color:#1e4d48}#${ID} .tb.lk{opacity:.45;cursor:default}
+#${ID} .lst{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:11px;border:1.3px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);padding:2px 5px;scrollbar-width:none}#${ID} .lst::-webkit-scrollbar{display:none}
+#${ID} .rw{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 4px;border-bottom:1px dashed rgba(122,90,46,.35);cursor:pointer}#${ID} .rw.sel{background:rgba(127,243,232,.25);border-radius:9px}#${ID} .rw.lk{opacity:.5;cursor:default}
+#${ID} .tile{position:relative;width:40px;height:40px;flex:none;border-radius:10px;box-sizing:border-box;border:2.5px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center}
+#${ID} .tile img{width:34px;height:34px;object-fit:contain}#${ID} .tile .q{position:absolute;right:-3px;bottom:-3px;font:700 9px/1 system-ui;color:#fff;background:#2c7f74;border:1px solid #2b1a10;border-radius:4px;padding:1px 2px}
+#${ID} .mid{flex:1;min-width:0}#${ID} .nm{font:14.5px/1.1 "Bree Serif",Georgia,serif}#${ID} .ins{display:flex;flex-wrap:wrap;gap:3px 7px;margin-top:2px;font:700 10.5px system-ui;color:#5f4a33}
+#${ID} .ins span{display:inline-flex;align-items:center;gap:2px}#${ID} .ins span.no{color:#a33a2a}#${ID} .ins img,#${ID} .ins .tmp{width:18px;height:18px;object-fit:contain}
+#${ID} .tmp{display:inline-flex;align-items:center;justify-content:center;border:1.5px dashed #8a846e;border-radius:5px;background:repeating-linear-gradient(45deg,#6d6a60 0 3px,#5c594f 3px 6px);color:#f2ecd6;font:700 8px/1 system-ui;box-sizing:border-box}
+#${ID} .tile .tmp{width:32px;height:32px;font-size:12px}
+#${ID} .lvn{font:700 11px Georgia,serif;color:#a33a2a;white-space:nowrap}#${ID} .cnt{font:16px "Bree Serif",Georgia,serif}
+#${ID} .ft{display:flex;align-items:center;gap:6px;min-height:52px;padding:3px 4px;border-radius:11px;background:rgba(18,48,47,.85);color:#e8fffb}
+#${ID} .tiers{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto}#${ID} .ti{position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid transparent;padding:0;background:#0b2423 center/86% no-repeat;cursor:pointer}
+#${ID} .ti.on{border-color:#7ff3e8;box-shadow:0 0 8px #7ff3e8}#${ID} .ti b{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font:700 9px/1 system-ui;color:#fff;background:#2c7f74;border-radius:4px;padding:1px 3px;white-space:nowrap}
+#${ID} .dr{font:700 11px system-ui;text-align:right;white-space:nowrap}
+#${ID} .bt{flex:none;width:58px;height:58px;border:0;padding:0;cursor:pointer;background:center/contain no-repeat}#${ID} .bt.cast{background-image:url(${btn('cast', 'idle')})}#${ID} .bt.cast:active{background-image:url(${btn('cast', 'pressed')})}#${ID} .bt.cast[disabled]{background-image:url(${btn('cast', 'disabled')});cursor:default}
+#${ID} .pb{flex:none;min-width:64px;height:38px;border-radius:10px;border:1.5px solid #2b1a10;background:linear-gradient(#7ff3e8,#2c9f94);font:700 13px Georgia,serif;color:#10302d;cursor:pointer;padding:0 8px}#${ID} .pb[disabled]{opacity:.45;cursor:default}
+#${ID} .pb.sm{min-width:0;height:30px;font-size:11.5px;padding:0 6px}
+#${ID} .prog{flex:1;height:8px;border-radius:4px;background:#0b2423;overflow:hidden}#${ID} .prog i{display:block;height:100%;background:#3ff0e4}
+#alcHud{position:absolute;right:12px;bottom:352px;z-index:7;display:none;width:64px;height:64px}#alcHud.on{display:block}html:has(#skillTree.on) #alcHud{display:none!important}
+#alcHud button{display:block;width:64px;height:64px;border:0;padding:0;background:url(${btn('menu', 'idle')}) center/contain no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent}#alcHud button:active{background-image:url(${btn('menu', 'pressed')})}
+#alcHud .lv{position:absolute;left:8px;right:8px;bottom:6px;height:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;pointer-events:none}#alcHud .lv i{display:block;height:100%;background:#3ff0e4}`;
+  const css = () => { if (document.getElementById(ID + 'Css')) return; const s = document.createElement('style'); s.id = ID + 'Css'; s.textContent = CSS; document.head.appendChild(s); };
+  const stop = (e) => e.stopPropagation();
+  // ---- icons: Art's item icons; creature drops are TEMP tiles until Art draws them
+  const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  function img(k) { if (!k) return ''; if (k.indexOf('alc:') === 0) { const p = Alchemy.parse(k); return p ? `<img src="${Alchemy.iconSrc(p.r.id)}" alt="">` : ''; }
+    if (k.indexOf('drop:') === 0) { const d = Alchemy.drop(k.slice(5)); return `<i class="tmp">${d ? initials(d.name) : '?'}</i>`; }
+    if (k.indexOf('fish:*') === 0) return typeof FISHING_UI !== 'undefined' ? `<img src="${FISHING_UI.G_FISH}" alt="">` : '';
+    if (k.indexOf('fish:') === 0) return typeof FISHING_UI !== 'undefined' ? `<img src="${FISHING_UI.FISH.replace('{id}', k.slice(5))}" alt="">` : '';
+    if (k.indexOf('food:') === 0) { const t = +String(k.slice(5)).replace(/^lv/, '').split('_')[0]; return typeof FishFood !== 'undefined' ? `<img src="${FishFood.iconOf(t)}" alt="">` : ''; }
+    return `<img src="assets/ui/items/${k.replace(/:/g, '__')}.png" alt="">`; }
+  const inName = (k) => { if (k.indexOf('fish:*') === 0) return ''; if (k.indexOf('fish:') === 0) return typeof FishFood !== 'undefined' && FishFood.SP[k.slice(5)] ? FishFood.SP[k.slice(5)].name : k.slice(5); if (k.indexOf('food:') === 0) return typeof FishFood !== 'undefined' ? FishFood.tierName(+k.slice(5)) : ''; const it = typeof Craft !== 'undefined' && Craft.ITEMS[k]; return it ? it.name : k; };
+  // ---- the sheet
+  function el() { if (M.el) return M.el; css(); const d = M.el = document.createElement('div'); d.id = ID; document.body.appendChild(d); for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel']) d.addEventListener(e, stop, { passive: true }); d.addEventListener('click', onClick); return d; }
+  function open(role) { if (role) M.role = role; el().classList.add('on'); M.on = true; M.sig = ''; render(); clearInterval(M.tm); M.tm = setInterval(() => { if (M.on) render(); }, 500); refresh(); }
+  function close() { if (M.el) M.el.classList.remove('on'); M.on = false; clearInterval(M.tm); refresh(); }
+  const isOpen = () => M.on;
+  const refresh = () => { if (typeof Explore !== 'undefined' && Explore.drillHud) try { Explore.drillHud(); } catch (e) {} };
+  const L_ = () => Alchemy.level();
+  function lanternHTML() { const l = Alchemy.lum(), c = Alchemy.cap(), n = Alchemy.net(), k = Alchemy.clock(), f = c > 0 ? l / c : 0, li = f <= 0.02 ? 0 : f >= 0.98 ? 2 : 1;
+    return `<div class="lan"><img src="${ui(A.LANTERN[li])}" alt=""><div class="bar"><i style="width:${(f * 100).toFixed(1)}%"></i><b>${T.MAX.replace('{a}', Math.floor(l)).replace('{b}', c)}</b></div><span class="net ${n < -1e-9 ? 'neg' : 'pos'}">${T.NET.replace('{s}', (n >= 0 ? '+' : '') + f1(n))}</span>${k != null ? `<span class="clk">${Alchemy.fmtT(k)}</span>` : ''}</div>`; }
+  function circlesHTML() { const cs = Alchemy.circles(); if (!cs.length) return ''; const sd = Alchemy.strained(); const ord = cs.map((q) => ({ q, d: Alchemy.drainOf(q) })).sort((a, b) => b.d - a.d);
+    return `<div class="cir">${ord.map(({ q }, i) => `<span class="cr${i > 0 ? ' st' : ''}"><img src="${ui(A.SIGIL[q.role])}" alt=""><img src="${cic(A.TIER_TEX[q.cast])}" alt="">-${f1(sd[q.role])}/min<button class="ds" data-al="dismiss" data-k="${q.role}" aria-label="${T.DISMISS}"></button></span>`).join('')}</div>`; }
+  function tabsHTML() { return `<div class="tabs">${['craft', 'coat', 'fire', 'super', 'teleport'].map((r) => { const lk = L_() < unlockAt[r]; return `<button class="tb${M.role === r ? ' on' : ''}${lk ? ' lk' : ''}" data-al="role" data-k="${r}" ${lk ? 'disabled' : ''}><img src="${ui(A.SIGIL[r])}" alt="">${lk ? T.LV.replace('{n}', unlockAt[r]) : T.ROLE[r]}</button>`; }).join('')}</div>`; }
+  function insHTML(r) { return `<div class="ins">${r.in.map(([k, n]) => { const h = Alchemy.haveOf(k); return `<span class="${h >= n ? '' : 'no'}">${img(k)}${esc(inName(k))} ${h >= n ? '' : h + '/'}${n}</span>`; }).join('')}</div>`; }
+  function recipeRows(role) { const L = L_(), list = Alchemy.recipes(role); let shown = list.filter((r) => r.l <= L); const nxt = list.find((r) => r.l > L); if (nxt) shown = shown.concat([nxt]);
+    const sel = M.sel[role]; return shown.map((r) => { const lk = r.l > L, q = Alchemy.circle(role), out = r.out > 1 ? ` <span class="cnt">${T.X3.replace('{n}', r.out)}</span>` : '';
+      return `<div class="rw${sel === r.id ? ' sel' : ''}${lk ? ' lk' : ''}" data-al="${lk ? '' : 'pick'}" data-k="${r.id}"><div class="tile"><img src="${Alchemy.iconSrc(r.id)}" alt=""></div><div class="mid"><div class="nm">${esc(r.n)}${out}</div>${role === 'super' ? '' : insHTML(r)}</div>${lk ? `<span class="lvn">${T.LV.replace('{n}', r.l)}</span>` : q && q.rid === r.id ? `<img src="${cic(A.TIER_TEX[q.cast])}" alt="" style="width:26px;height:26px">` : ''}</div>`; }).join(''); }
+  function packRows(role) { // what she carries that this tab uses: drinks / tonics (Craft), coatings (Coat, applied to a sword), meals and Lumen food (Fire)
+    const bag = (typeof S !== 'undefined' && S.backpack) || {}, ids = Object.keys(bag).filter((k) => k.indexOf('alc:') === 0 && bag[k] > 0).map((k) => ({ k, p: Alchemy.parse(k) })).filter((x) => x.p && x.p.r.r === role && x.p.r.s !== 'int');
+    if (!ids.length) return ''; const c = Alchemy.coat();
+    return ids.map(({ k, p }) => { const r = p.r, lum = r.s === 'food' ? '+' + Math.round(AlchemyUpkeep.foodLum(+r.in[0][0].slice(5), p.rar || 'common')) : '';
+      const act = r.s === 'coat' ? ['L', 'R'].map((h, i) => `<button class="pb sm" data-al="coat" data-k="${k}" data-h="${h}">${T.TOOL[i]}${c[h] && c[h].n > 0 ? ' \u00b7 ' + c[h].n : ''}</button>`).join('') : `<button class="pb sm" data-al="use" data-k="${k}">${r.s === 'food' || r.s === 'fire' ? T.EAT : T.DRINK}</button>`;
+      return `<div class="rw"><div class="tile"><img src="${Alchemy.iconSrc(r.id)}" alt="">${p.q ? `<b class="q">${p.q === 1 ? 'F' : 'M'}</b>` : ''}</div><div class="mid"><div class="nm">${esc(Alchemy.itemName(p))}</div><div class="ins"><span>${T.X3.replace('{n}', bag[k])}</span>${lum ? `<span>${lum}</span>` : ''}</div></div>${act}</div>`; }).join(''); }
+  function anchorRows() { const L = L_(), n = Alchemy.anchorSlots(L), have = Alchemy.anchors(), pc = Math.round(AlchemyUpkeep.teleportCost('place', L)), rc = Math.round(AlchemyUpkeep.teleportCost('recall', L)), l = Alchemy.lum();
+    return [1, 2, 3].map((s) => { const r = Alchemy.recipe('lumen_anchor_slot_' + s), a = have.find((q) => q.slot === s), lk = s > n;
+      return `<div class="rw${lk ? ' lk' : ''}"><div class="tile"><img src="${Alchemy.iconSrc(r.id)}" alt=""></div><div class="mid"><div class="nm">${esc(r.n)}</div></div>${lk ? `<span class="lvn">${T.LV.replace('{n}', r.l)}</span>` : `<button class="pb sm" data-al="place" data-k="${s}" ${l >= pc ? '' : 'disabled'}>${a ? T.MOVE : T.PLACE} ${pc}</button>${a ? `<button class="pb sm" data-al="recall" data-k="${s}" ${l >= rc ? '' : 'disabled'}>${T.RECALL} ${rc}</button>` : ''}`}</div>`; }).join(''); }
+  function footHTML(role) { const mk = Alchemy.making(); if (mk && mk.role === role) { const r = Alchemy.recipe(mk.rid); return `<div class="ft"><div class="tile"><img src="${Alchemy.iconSrc(r.id)}" alt=""></div><div class="prog"><i style="width:${Math.min(100, mk.t / mk.secs * 100).toFixed(0)}%"></i></div><span class="dr">${mk.n * r.out}</span><button class="pb" data-al="stop">${T.STOP}</button></div>`; }
+    const rid = M.sel[role]; if (!rid) return ''; const r = Alchemy.recipe(rid); if (!r) return ''; const q = Alchemy.circle(role), ranks = Alchemy.castRanks(role, r), want = M.tier[role] != null && ranks.includes(M.tier[role]) ? M.tier[role] : ranks[ranks.length - 1], p = Alchemy.preview(role, rid, want);
+    const standing = q && (role === 'super' ? q.rid === rid : ranks.includes(q.cast)), canMake = standing && role !== 'super' && Alchemy.inCircle(role) && !Alchemy.blocked(rid);
+    const tiers = ranks.map((k) => { const pp = Alchemy.preview(role, rid, k), tag = pp.off > 0 ? T.OFF.replace('{p}', pp.off) : pp.quality ? T.QUALITY[pp.quality].slice(0, 1) : ''; return `<button class="ti${k === want ? ' on' : ''}" data-al="tier" data-k="${k}" style="background-image:url(${cic(A.TIER_TEX[k])})">${tag ? `<b>${tag}</b>` : ''}</button>`; }).join('');
+    const ok = Alchemy.canCast(role, { rid, cast: want }).ok;
+    return `<div class="ft"><div class="tiers">${tiers}</div><span class="dr">-${f1(p.drain)}/min</span>${standing && role !== 'super' ? `<button class="pb" data-al="make" ${canMake ? '' : 'disabled'}>${T.MAKE}</button>` : ''}<button class="bt cast" data-al="cast" aria-label="${T.CAST}" ${ok ? '' : 'disabled'}></button></div>`; }
+  function render() { if (!M.on) return; const role = M.role, mk = Alchemy.making(); const sig = [role, M.sel[role], M.tier[role], Math.floor(Alchemy.lum()), Alchemy.cap(), Alchemy.net().toFixed(2), Alchemy.circles().map((q) => q.role + q.rid + q.cast).join(), mk ? mk.n + '|' + Math.floor(mk.t * 4) : '', JSON.stringify((typeof S !== 'undefined' && S.backpack) || {}).length, Alchemy.inCircle(role), JSON.stringify(Alchemy.coat())].join('#');
+    if (sig === M.sig) return; M.sig = sig; const d = el(), sc = d.querySelector('.lst'), top = sc ? sc.scrollTop : 0;
+    const body = role === 'teleport' ? anchorRows() : recipeRows(role) + packRows(role);
+    d.innerHTML = `<div class="dim" data-al="close"></div><div class="sh"><div class="lea"><div class="hd"><img class="sk" src="assets/ui/items/skill__alchemy.png" alt=""><h2>${T.TITLE}</h2><span class="lv">${T.LV.replace('{n}', L_())}</span><button class="x" data-al="close" aria-label="${T.CLOSE}"></button></div>${lanternHTML()}${circlesHTML()}${tabsHTML()}<div class="lst">${body}</div>${role === 'teleport' ? '' : footHTML(role)}</div></div>`;
+    const ns = d.querySelector('.lst'); if (ns) ns.scrollTop = top; }
+  function onClick(e) { const t = e.target.closest('[data-al]'); if (!t || t.disabled) return; const a = t.dataset.al, k = t.dataset.k, role = M.role;
+    if (a === 'close') return close();
+    if (a === 'role') { M.role = k; }
+    else if (a === 'pick') { M.sel[role] = M.sel[role] === k ? null : k; const q = Alchemy.circle(role); if (q && M.sel[role] && role !== 'super') Alchemy.select(k); }
+    else if (a === 'tier') M.tier[role] = +k;
+    else if (a === 'cast') { const rid = M.sel[role], r = Alchemy.recipe(rid), ranks = r ? Alchemy.castRanks(role, r) : [], want = M.tier[role] != null && ranks.includes(M.tier[role]) ? M.tier[role] : ranks[ranks.length - 1]; const res = Alchemy.cast(role, { rid, cast: want }); if (res.ok && role === 'super') close(); }
+    else if (a === 'dismiss') Alchemy.dismiss(k);
+    else if (a === 'make') Alchemy.make(M.sel[role]);
+    else if (a === 'stop') Alchemy.stop('stop');
+    else if (a === 'use') Alchemy.use(k);
+    else if (a === 'coat') Alchemy.applyCoat(k, t.dataset.h);
+    else if (a === 'place') Alchemy.placeAnchor(+k);
+    else if (a === 'recall') { const r = Alchemy.recall(+k); if (r.ok) close(); }
+    M.sig = ''; render(); }
+  // ---- the HUD button (Art's btn_alchemy_menu), with the lantern's fill as a thin bar
+  function hud(show) { css(); let h = M.hud || document.getElementById('alcHud'); if (!h) { if (!show) return; h = M.hud = document.createElement('div'); h.id = 'alcHud'; for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) h.addEventListener(e, stop); h.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) open(); }); }
+    const home = typeof CharView !== 'undefined' && CharView.st && CharView.st.home, cw = document.getElementById('charWrap'), root = home && cw && !cw.classList.contains('hidden') ? cw : document.getElementById('cityWrap') || document.body; /* as the Idle Menu button */ if (show && h.parentNode !== root) root.appendChild(h); M.hud = h; h.classList.toggle('on', !!show); if (!show) return;
+    const f = Math.max(0, Math.min(1, Alchemy.lum() / Math.max(1, Alchemy.cap()))), sig = Math.round(f * 50); if (h.dataset.sig === String(sig)) return; h.dataset.sig = String(sig);
+    h.innerHTML = `<button title="${T.TITLE}" aria-label="${T.TITLE}"></button><span class="lv"><i style="width:${(f * 100).toFixed(0)}%"></i></span>`; }
+  if (typeof window !== 'undefined') window.addEventListener('hd:alchemy', (e) => { if (M.on && e.detail && e.detail.why !== 'tick') { M.sig = ''; render(); } if (M.hud && M.hud.classList.contains('on')) hud(true); });
+  return { open, close, isOpen, hud, render, get M() { return M; } };
 })();
 </script>
 </body></html>

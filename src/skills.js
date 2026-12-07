@@ -11,12 +11,13 @@ const Skills = (() => {
   const SKILL_XP_MAX = Number.MAX_SAFE_INTEGER;
   // Slot 1 (Mining 5) is also tied to Tess's drill quest if a quest system exists; there is none, so it is just the level.
   const DRILL_SLOT_LEVELS = [5, 10, 20, 35, 50, 65, 75, 85, 90];
-  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing', cooking: typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.NAME : 'Cooking' };
+  const NAMES = { mining: 'Mining', smithing: 'Smithing', tethercraft: 'Tethercraft', combat: 'Combat', fishing: typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : 'Fly Fishing', cooking: typeof COOKING_CFG !== 'undefined' ? COOKING_CFG.NAME : 'Cooking', alchemy: typeof ALCHEMY_CFG !== 'undefined' ? ALCHEMY_CFG.NAME : 'Alchemy' };
+  const ALC_ON = typeof ALCHEMY_CFG !== 'undefined' && typeof ALCHEMY_RECIPES !== 'undefined'; // (7 Dec) the Alchemy skill: numbers in ALCHEMY_CFG / ALCHEMY_UPKEEP_CFG / ALCHEMY_RECIPES, logic in src/alchemy.js
   const COOK_ON = typeof COOKING_CFG !== 'undefined' && typeof FISHING_CFG !== 'undefined'; // (6 Dec) the Cooking skill: numbers in COOKING_CFG (src/cooking_data.js), logic in src/cooking.js
   const FISH_ON = typeof FISHING_CFG !== 'undefined'; // (Dominic 4 Dec) the Fishing skill: numbers in FISHING_CFG (src/fishing_data.js), logic in src/fishing.js
   // (t695s, Dominic) the skill book's fourth row: Combat. Its XP lives in S.combat.xp (src/combat.js) on this same curve, Lv 1-300; it is not one of SKILL_KEYS (mining XP awards never touch it).
   const MILL_ON = TETHER_MILL_SHELF.ENABLED; // (Dominic 4 Dec) the Tethercraft skill is on the shelf with the Tether Mill (src/tether_shelf.js)
-  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []).concat(COOK_ON && COOKING_CFG.BOOK_ROW ? ['cooking'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
+  const BOOK_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft', 'combat'] : ['mining', 'smithing', 'combat']).concat(FISH_ON && FISHING_CFG.BOOK_ROW ? ['fishing'] : []).concat(COOK_ON && COOKING_CFG.BOOK_ROW ? ['cooking'] : []).concat(ALC_ON && ALCHEMY_CFG.BOOK_ROW ? ['alchemy'] : []), /* (the Fishing row waits for Art's icon: FISHING_CFG.BOOK_ROW) */ COMBAT_MAX = 300, COMBAT_TICK = 3; // +1 Strength & +1 Defense every COMBAT_TICK levels (combat.js)
 
   const ORES = {
     copper: { name: 'Copper', unlock: 1, xp: 10, yield: 0.35 },
@@ -38,7 +39,7 @@ const Skills = (() => {
   const ANVIL_XP = { bronze: 18, iron: 45, steel: 80, gold: 205, mithril: 555, rune: 1310, lumen: 2990, onyx: 9110 };
   // Tethercraft (Dominic): the Tether Mill rolls ingots into braid spools / Wren's Tethers; hard unlock levels per grade (same curve as Mining & Smithing)
   const TETHER_LEVELS = [1, 20, 25, 40, 55, 70, 100, 125];
-  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []).concat(COOK_ON ? ['cooking'] : []);
+  const SKILL_KEYS = (MILL_ON ? ['mining', 'smithing', 'tethercraft'] : ['mining', 'smithing']).concat(FISH_ON ? ['fishing'] : []).concat(COOK_ON ? ['cooking'] : []).concat(ALC_ON ? ['alchemy'] : []);
   const TOOL_OFFSETS = { tlink: 0, climb: 2, pick: 0, bit: 5, rod: 0 }; // make level = bar + offset (t624u: a pickaxe at its bar's level, SMITH_LEVELS)
   const PICK_USE_LEVELS = [1, 10, 20, 35, 50, 65, 95, 120]; // Mining level to use a pick/bit of that tier (table only; current gating is unchanged)
   const BIT_KEYS = ['bronze', 'iron', 'steel', 'gold', 'mithril', 'rune', 'lumen', 'onyx'];
@@ -85,6 +86,7 @@ const Skills = (() => {
     s.skills.smithing = clampXp(s.skills.smithing);
     if (FISH_ON) s.skills.fishing = clampXp(s.skills.fishing); /* (a save from before Fishing starts at 0 XP) */
     if (COOK_ON) s.skills.cooking = clampXp(s.skills.cooking); /* (a save from before Cooking starts at 0 XP) */
+    if (ALC_ON) s.skills.alchemy = clampXp(s.skills.alchemy); /* (a save from before Alchemy starts at 0 XP) */
     if (MILL_ON) s.skills.tethercraft = clampXp(s.skills.tethercraft); else if (s.skills.tethercraft !== undefined && typeof TetherShelf !== 'undefined') TetherShelf.stashMill(); /* (shelved: its XP moves to S.shelved.tetherMill) */
     return s;
   }
@@ -101,7 +103,7 @@ const Skills = (() => {
       let tail = '';
       if (skill === 'tethercraft') TETHER_LEVELS.forEach((lv, i) => { if (lv > before && lv <= after) tail = ' · ' + (BAR_NAMES[BIT_KEYS[i]] || BIT_KEYS[i]) + ' unlocked'; });
       if (skill === 'fishing') { const u = fishUnlocks(before, after); if (u.length) tail = ' · ' + u.slice(0, 3).map((e) => e.name).join(', ') + (u.length > 3 ? ' +' + (u.length - 3) : '') + ' unlocked'; }
-      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : skill === 'cooking' ? '🍲 ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
+      toast((skill === 'mining' ? '⛏ ' : skill === 'smithing' ? '⚒️ ' : skill === 'fishing' ? '🎣 ' : skill === 'cooking' ? '🍲 ' : skill === 'alchemy' ? '⚗️ ' : '🪢 ') + NAMES[skill] + ' level ' + after + tail);
     }
     return after;
   }
@@ -276,12 +278,14 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
+  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing', alchemy: ALC_ON ? ALCHEMY_CFG.ICON : 'skill:alchemy' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
   const itemSrc = (id) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.itemSrc(id) : (id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png'));
   const iconImg = (skill, cls) => { const src = itemSrc(SKILL_ICONS[skill]); return src ? `<img class="${cls || ''}" src="${src}" alt="" draggable="false">` : ''; };
   const unlockSrc = (u) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.unlockSrc(u) : itemSrc(u && u.id));
 
+  // Alchemy unlocks: every recipe at its level (catalog v3), named as the catalog names it, with Art's icon (id 'alc:<recipe>'); the Super circle and anchor slots are recipes too
+  const alcEntries = () => (ALC_ON ? ALCHEMY_RECIPES.filter((r) => r.s !== 'int').map((r) => ({ level: r.l, kind: 'make', name: r.n, id: 'alc:' + r.id })) : []);
   // Soonest unlock above L. Mining: ores + drill slots (ore wins a tie). If the soonest is not an ore, also return the next ore as "then".
   function nextUnlock(skill, L) {
     if (L == null) L = level(skill);
@@ -295,6 +299,8 @@ const Skills = (() => {
       for (const e of fishEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'cooking') {
       for (const e of cookEntries()) if (e.level > L) cand.push(e);
+    } else if (skill === 'alchemy') {
+      for (const e of alcEntries()) if (e.level > L) cand.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { if (TETHER_LEVELS[i] > L) cand.push({ level: TETHER_LEVELS[i], kind: 'roll', name: (BAR_NAMES[k] || k) + ' braid', id: 'tether:' + k }); });
     } else {
@@ -344,6 +350,8 @@ const Skills = (() => {
       for (const e of fishEntries()) E.push(e);
     } else if (skill === 'cooking') {
       for (const e of cookEntries()) E.push(e);
+    } else if (skill === 'alchemy') {
+      for (const e of alcEntries()) E.push(e);
     } else if (skill === 'tethercraft') {
       BIT_KEYS.forEach((k, i) => { const tn = BAR_NAMES[k] || k, lv = TETHER_LEVELS[i];
         E.push({ level: lv, kind: 'roll', name: tn + ' braid', id: 'tether:' + k });
@@ -382,7 +390,7 @@ const Skills = (() => {
   }
 
   let onDetail = null, detailSkill = null;
-  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0 }, hist: false };
+  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0, alchemy: 0 }, hist: false };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function pinSkillsScroll(on) {
@@ -453,7 +461,7 @@ const Skills = (() => {
       : skill === 'mining'
       ? ['Levels keep going past 120 — there is no cap.', 'The speed bonus keeps growing: +0.5% speed per level above each ore\'s unlock (×1.40 on Ember Onyx at Lv 200, ×1.90 at 300).']
       : skill === 'tethercraft' ? ['Levels keep going past 125 — there is no cap.', 'Mill speed keeps growing: +0.5% per level above each grade\'s unlock.']
-      : skill === 'fishing' || skill === 'cooking' ? [] // (Dominic: no explanatory text unless he asks)
+      : skill === 'fishing' || skill === 'cooking' || skill === 'alchemy' ? [] // (Dominic: no explanatory text unless he asks)
       : ['Levels keep going past 125 — there is no cap.', 'Further prestige rewards are proposals; there are no extra drill slots.'];
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     return `<div class="skDetHead"><button type="button" class="navBtn navBack kX skBack back" data-sk="back" aria-label="Back"></button>`

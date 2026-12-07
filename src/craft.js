@@ -394,9 +394,11 @@ const Craft = (() => {
     const qty = X ? `<div class="itQ"><span class="itQl"><img src="${dIco}" alt="">To ${to}</span>${[1, 10].map((q) => `<button class="btn" data-cx="mv" data-n="${q}" ${c >= q ? '' : 'disabled'}>${q}${u}</button>`).join('')}<input class="cxin" type="number" min="1" max="${c}" value="${Math.min(c, 5)}" inputmode="numeric"><button class="btn" data-cx="mvc">Move</button></div>` : '';
     const eqLbl = E ? (it.tool === 'pick' && !equipped(id) && pickLocked(id) ? itb('sec', IC.lock, `Lv ${pickNeed(id)}`, `data-cx="equip" data-id="${id}" disabled`) : eqd(id) ? itb('sec', IC.equip, 'Equipped', `data-cx="equip" data-id="${id}" disabled`) : itb('pri', IC.equip, 'Equip', `data-cx="equip" data-id="${id}"`)) : '';
     const eat = (it && it.kind === 'food' && it.cooked && w === 'bag' && !X ? itb('pri eat sm alt', IC.heal, 'Eat', `data-cx="eat" data-id="${id}"`) : '');
+    const alcP = it && it.kind === 'alchemy' && w === 'bag' && !X && typeof Alchemy !== 'undefined' ? Alchemy.parse(id) : null, alcR = alcP && alcP.r, AT = alcR ? Alchemy.CFG.TEXT : null; // (Alchemy) drink / eat / coat a sword from the backpack (src/alchemy.js)
+    const alc = !alcR || alcR.s === 'int' ? '' : alcR.s === 'coat' ? AT.TOOL.map((t, i) => itb('pri sm', '', t, `data-cx="alc" data-h="${i ? 'R' : 'L'}" data-id="${id}"`)).join('') : itb('pri eat sm alt', IC.heal, alcR.s === 'food' || alcR.s === 'fire' ? AT.EAT : AT.DRINK, `data-cx="alc" data-id="${id}"`);
     return `<div class="cxmenu itc" data-w="${w}" data-id="${id}">${infoHead(id, c)}${qty}` +
       `<div class="cxacts">` +
-      (it && it.open ? itb('pri', IC.fish, FISH_GEAR.TEXT.open, `data-cx="open" data-id="${id}"`) : '') + eqLbl + eat +
+      (it && it.open ? itb('pri', IC.fish, FISH_GEAR.TEXT.open, `data-cx="open" data-id="${id}"`) : '') + eqLbl + eat + alc +
       (X ? itb('pri', dIco, `All \u2192 ${to}`, `data-cx="mv" data-n="all"`) : '') +
       `${itb('sec can', '', 'Cancel', 'data-cx="mclose"')}</div></div>`; }
   // a drill bit's menu: the nearest drill-free ore within a 5 s walk at her run speed (type + walked distance), or why not; confirm walks her there and sets the bit up (no stand; t860u)
@@ -556,6 +558,7 @@ const Craft = (() => {
     else if (a === 'del') { if (st.menu) st.menu.del = true; }
     else if (a === 'delok') { const n = drop(id, +t.dataset.n); st.menu = null; if (n && typeof toast === 'function') toast(`🗑 Dropped ${n}× ${nm(id)}`); }
     else if (a === 'equip') { if ((typeof Equip !== 'undefined' ? Equip.equipItem(id) : equip(id)) && typeof toast === 'function') toast(`✅ Equipped ${nm(id)}`); st.menu = null; }
+    else if (a === 'alc' && typeof Alchemy !== 'undefined') { const r = t.dataset.h ? Alchemy.applyCoat(id, t.dataset.h) : Alchemy.use(id); if (r && r.ok && get('bag', id) <= 0) st.menu = null; }
     else if (a === 'eat') { const r = typeof FishFood !== 'undefined' && FishFood.eatBag ? FishFood.eatBag(id) : { ok: false }; if (r && r.ok) { if (get('bag', id) <= 0) st.menu = null; if (typeof toast === 'function') toast('+' + Math.round(r.healed) + ' HP'); } else if (r && r.why === 'cooldown') { /* the meal cooldown is short; no toast on a double tap */ } else if (typeof toast === 'function') toast('You are already at full health'); }
     else if (a === 'open') { st.menu = null; if (ITEMS[id] && ITEMS[id].open && typeof StringerMenu !== 'undefined') { if (st.sheet) sheet(false); else if (typeof ui !== 'undefined' && ui.modal && typeof closeModalQuiet === 'function') closeModalQuiet(); StringerMenu.open(); } }
     else if (a === 'unequip') { if (unequip(id) && typeof toast === 'function') toast(`🎒 ${nm(id)} back in the backpack`); st.menu = null; }
