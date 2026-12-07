@@ -194,7 +194,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(/Bite/.test(Hd.bite.call) && Hd.bite.hot, 'bite: the amber beat and the "Bite!" call ' + JSON.stringify(Hd.bite));
   ok(/Fly Fishing XP/.test(Hd.away) && /Hollow docks/.test(Hd.away) && /cast/i.test(Hd.away) && Hd.awaySw === false, 'away card: site + time, casts, Fly Fishing XP, rarity; no swords / coins / kills ' + JSON.stringify(Hd.away.slice(0, 160)));
   ok(/^[A-Z][a-z]+ · [\d.]+ lb · [A-Za-z]+ → Stringer$/.test(Hd.toast.trim()) && Hd.xpf, 'catch: the XP float + the one-line toast "<Fish> · <wt> lb · <grade> → Stringer" ' + JSON.stringify(Hd.toast));
-  // ---- fish view: after a cast, pinch / drag / wheel still move the camera and keep the vantage; map travel and goTo are blocked until Stop (which releases the vantage)
+  // ---- fish view: after a cast, pinch / drag / wheel still move the camera and release the vantage; map travel and goTo are blocked until Stop (or a tap-away)
   const Fv = await p.evaluate(async () => {
     const wait = async (f, n) => { for (let i = 0; i < (n || 80) && !f(); i++) { try { Explore.tick(0.05); } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return f(); };
     const camP = () => { const o = M3.st && M3.st.camOv && M3.st.camOv.P; return o ? { x: o.x, y: o.y, z: o.z } : { x: 0, y: 0, z: 0 }; };
@@ -228,16 +228,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return { started: !!(started && started.ok), evs, phase, camMoved, k, released, kAfter, trip: trip == null, go: go == null, still, same: Math.hypot(hereMid[0] - h0[0], hereMid[1] - h0[1]) < 1, stopped, inputOff, paintClear, moved: !!(go2 && go2.pts) };
   });
   ok(Fv.started && (Fv.evs.includes('cast') || Fv.phase === 'cast' || Fv.phase), 'fish view: startActive fires a cast (hd:fishing) ' + JSON.stringify({ evs: Fv.evs, phase: Fv.phase }));
-  ok(Fv.camMoved > 0.2 && Fv.k > 0.97 && !Fv.released, 'after a cast, wheel zoom and a drag still move the camera and keep the fish-view vantage ' + JSON.stringify({ camMoved: Fv.camMoved, k: Fv.k, released: Fv.released }));
+  ok(Fv.camMoved > 0.2 && Fv.released && Fv.k === 0, 'after a cast, wheel zoom and a drag move the camera and release the vantage to the follow camera ' + JSON.stringify({ camMoved: Fv.camMoved, k: Fv.k, released: Fv.released }));
   ok(Fv.trip && Fv.go && Fv.still && Fv.same, 'while the fish view is on, ExMap.travelTo and Explore.goTo do not move her ' + JSON.stringify({ trip: Fv.trip, go: Fv.go, still: Fv.still, same: Fv.same }));
-  ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved && Fv.kAfter < 0.05, 'tap Stop ends the fish view and releases the vantage (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved, kAfter: Fv.kAfter }));
+  ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved && Fv.kAfter < 0.05, 'tap Stop ends the fish view (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved, kAfter: Fv.kAfter }));
 
   // ---- starting idle while already in active fishing must hand off cleanly (Dominic 6 Dec): the camera lock / #fishInput must not stay on after the switch, and stop must leave pan + zoom free
   const Lo = await p.evaluate(async () => {
     const wait = async (f, n) => { for (let i = 0; i < (n || 80) && !f(); i++) { try { Explore.tick(0.05); } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return f(); };
     const inputOn = () => !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on'));
     const cam = () => ({ az: Explore.EX.az, d: Explore.EX.d });
-    const nudge = () => { Explore.orbit(1, 0); /* a tiny seed orbit so the measured turn is not the first frame */ const a0 = cam(); Explore.orbit(80, 12); Explore.zoom(1.15); const a1 = cam(); return { a0, a1, rotated: Math.abs(a1.az - a0.az) > 0.01, zoomed: Math.abs(a1.d - a0.d) > 0.02 }; };
+    const nudge = () => { Explore.orbit(1, 0); /* consume a vantage release without measuring the seed snap */ const a0 = cam(); Explore.orbit(80, 12); Explore.zoom(1.15); const a1 = cam(); return { a0, a1, rotated: Math.abs(a1.az - a0.az) > 0.01, zoomed: Math.abs(a1.d - a0.d) > 0.02 }; };
     try { FirstGoal.dismiss(); } catch (e) {}
     try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('tap'); } catch (e) {}
     try { Fishing.stopIdle('quiet'); } catch (e) {}

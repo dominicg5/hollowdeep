@@ -39,11 +39,11 @@ const DockSpots = (() => {
       return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const ev = s.edge || s.stand, hy = (FishDocks.localH(ev[0], ev[1]) || FishDocks.localH(s.stand[0], s.stand[1]) || 0) + (R.RING_LIFT || 0.06), p = FishDocks.world(d, ev[0], ev[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); const at = FishDocks.world(d, (s.at || ev)[0], (s.at || ev)[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2], ax: at[0], ay: at[2] }; }) }; }
     return null; }
   function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); hide3d(); }
-  // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site]. Orbit and zoom stay on that fish-view look-at (they do not fall back to the character). When fishing stops it eases back out
+  // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site] as the starting view; a pinch or orbit releases it (never a lock). If she stops without moving the camera it eases back out
   let VK = '', VC = null;
   function drive() { if (typeof Explore === 'undefined' || !Explore.vantage || !C.VANTAGE) return; let a = null; try { a = Explore.on && typeof Fishing !== 'undefined' ? Fishing.active() : null; } catch (e) { a = null; }
     if (!a) { if (VC || (Explore.vantageReleased && Explore.vantageReleased()) || Explore.vantageOn()) { Explore.vantage(null); VC = null; VK = ''; } return; }
-    if (Explore.vantageReleased && Explore.vantageReleased()) return; // a leftover release (older builds): do not lock the camera back onto the vantage
+    if (Explore.vantageReleased && Explore.vantageReleased()) return; // the player took the camera: do not lock it back onto the vantage
     const R = C.VANTAGE.sites[a.site] || C.VANTAGE.default, k = a.site + '|' + a.dock;
     if (k !== VK || !VC) { VK = k; let yaw = null; if (R.aim === 'dock' && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[a.dock]; if (d) yaw = Math.atan2(d.Ux, d.Uy); }
       if (yaw == null) { const G = typeof CharView !== 'undefined' && CharView.st ? CharView.st.gnd : null; yaw = G ? G.face : 0; } VC = { yaw }; }
