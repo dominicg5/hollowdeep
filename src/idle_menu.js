@@ -5,7 +5,7 @@
    tools/bake_creature_icons.js), ore icons from the game's items. Short labels only. Every size / text / path is in IDLE_MENU; every style in IDLE_MENU_CSS.
    IdleMenu.hud(show) - the HUD button (called from Explore.drillHud with playHudOk()); IdleMenu.open() / close() / select(slotId) / view('list' | 'task' | 'teth').
    A tapped slot's home panel is two buttons: Tethers (the existing Socket 1/2/3 Equip rows) and Idle Task (a small IDLE_TASKS registry: Idle combat, Idle mining when present, future skills).
-   Idle Task has a beast Send / Recall row for every slot, including the centre (Beasts.assignIdle), without the old send-hint subtitle. A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
+   Idle combat Start opens a You / Beast fighter pick (Art's idle_smithing_row_v1 typography). The Beast Send / Recall helper row is gone from the centre Idle Task list; ring slots still have it (Beasts.assignIdle). A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
 const IDLE_MENU = {
   ART: 'assets/ui/idle/',                                  // Art's v2 sprites (3x webp)
   CREATURE_ICON: 'assets/ui/creatures/{id}.webp',          // baked from the real model (tools/bake_creature_icons.js); the creature's data icon if missing
@@ -84,7 +84,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
 #idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
 #idleMenu .imRow .txt{flex:1;min-width:0}#idleMenu .imRow .nm{font:15px/1.25 ${BREE};color:#2b1a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .nm .lv{margin-left:4px}
-#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}
+#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}#idleMenu [data-fighter-pick] .imRow .dl{white-space:normal;overflow:visible;text-overflow:unset}
 #idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
 #idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
 #idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
@@ -172,6 +172,11 @@ const IdleMenu = (() => {
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + por + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
+    const wk = (IdleCombat.CFG.SLOT && IdleCombat.CFG.SLOT.TEXT.working) || T.working, job = (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) ? IdleCombat.slotJob(s.id) : null;
+    if (job && job.fighter && job.fighter !== 'her') { const q = typeof Beasts !== 'undefined' ? Beasts.get(job.fighter) : null, nm = job.fighterName || (q && Beasts.name(q.id)) || '';
+      return { cls: job.kind ? 'on' : '', st: job.kind ? 'running' : 'empty', inner: img((job.kind ? 'sock_running' : 'sock_empty') + sel, 'art') + (q ? creatureImg(q.id, 'ore') : ''), lab: nm ? `${nm} · ${wk}` : wk }; }
+    if (typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === s.id) { const moleSrc = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.UI) ? MOLE_SMITH_CFG.UI.MOLE : '', moleNm = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.TEXT) ? MOLE_SMITH_CFG.TEXT.MOLE : 'Mole';
+      return { cls: 'on', st: 'running', inner: img('sock_running' + sel, 'art') + (moleSrc ? `<img class="ore" src="${moleSrc}" alt="" draggable="false">` : (SM() ? SM().glyph('ore') : '')), lab: `${moleNm} · ${wk}` }; }
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: T.slotHint };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
@@ -194,7 +199,7 @@ const IdleMenu = (() => {
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
   const fmtOreHr = (r) => { const n = Math.round((Number(r) || 0) * 10) / 10; return n % 1 ? n.toFixed(1) : String(Math.round(n)); };  // 120, or 16.5 if it is not a whole number
   const vaultCoal = () => (typeof S !== 'undefined' && S && S.res && S.res.coal) || 0;
-  const homeBtns = () => `<div class="imBtns imHome"><button class="imB teal" data-act="tethers" style="flex:1">${T.tethers}</button><button class="imB teal" data-act="task" data-idle-task="1" style="flex:1">${T.idleTask}</button></div>`;
+  const homeBtns = () => `<div class="imBtns imHome"><button class="imB teal" data-act="tethers" style="flex:1">${T.tethers}</button>` + (M.sel === 'c' ? `<button class="imB teal" data-act="task" data-idle-task="1" style="flex:1">${T.idleTask}</button>` : '') + `</div>`;
   const combatRate = (m) => (typeof IdleCombat.mainRate === 'function' ? IdleCombat.mainRate(m) : (m && IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind })));
   function lastAwayHTML(last) { if (!last || Date.now() - last.at >= Q.LAST_AWAY_H * 3600e3) return '';
     if (last.mode === 'mining') return (last.ore > 0 || last.reason) ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span>${last.ore > 0 ? `<span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span>` : ''}</div>` : '';
@@ -207,8 +212,9 @@ const IdleMenu = (() => {
     if (m.mode === 'cooking' && CK()) return CK().runHTML(m, ckO(m));
     if (m.mode === 'smithing' && SM()) return SM().runHTML(m);
     if (m.mode === 'fishing' && FU()) return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="fishing">${gFish('')}${esc(FT().idle)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
-    const nm = m.mode === 'mining' ? T.mine : T.combat;
-    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
+    if (m.mode === 'mining') return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="mining">${oreImg(m.kind, '')}${esc(T.mine)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
+    const FX = (typeof IdleCombat !== 'undefined' && IdleCombat.CFG && IdleCombat.CFG.FIGHTER) ? IdleCombat.CFG.FIGHTER.TEXT : T, lab = (typeof IdleCombat !== 'undefined' && IdleCombat.fighterName) ? IdleCombat.fighterName() : FX.you || 'You';
+    return `<div class="imState" style="color:${Q.STATE_COL.working || '#2c7f74'}" data-idle-run="combat">${img('g_swords', '')}${esc(T.combat)} · ${esc(lab)} · ${esc(FX.working || T.working)}</div>`; }
   // (fresh player) the running task's own rate, right under its state: kills per hour and XP per hour for combat, ore and XP per hour for mining (the same numbers the offline pay uses)
   // fishing: casts/h + XP/h, then the lure chip (opens the lure picker) and the rod speed; a refusal shows as the bad chip (FISHING_CFG.TEXT)
   function fishChips(m) { let r = null; try { r = Fishing.rate(m); } catch (e) {} const lu = Fishing.lure(), L = Fishing.LURE[lu] || {}, rod = Fishing.rod(), F = FT();
@@ -219,7 +225,7 @@ const IdleMenu = (() => {
     const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
     return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
   const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : m.mode === 'smithing' && SM() ? SM().task.name() : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
-  function listHTML() { const L = IdleCombat.nearby();
+  function listHTML() { const who = M.sel !== 'c' && IdleCombat.slotFighter ? IdleCombat.slotFighter(M.sel) : undefined, L = IdleCombat.nearby(who);
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
         + `<div class="dl">${T.nearby.replace('{n}', b.alive)} · ${ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
@@ -242,7 +248,7 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${F.spots}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div><div class="imList" data-fish-spots>${rows}</div>`; }
   // ---- Idle Task registry: add an entry here to offer a new idle skill (timer modes still register with IdleCombat.registerMode) ----
   const IDLE_TASKS = [
-    { id: 'combat', act: 'list', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
+    { id: 'combat', act: 'fpick', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
     { id: 'mining', act: 'mlist', mode: 'mining', name: () => T.mine, ready: () => typeof IdleMine !== 'undefined', ico: () => oreImg('copper', '') },
     { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => gFish('') },
   ];
@@ -261,20 +267,30 @@ const IdleMenu = (() => {
     return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}${m.level ? ` · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span>` : ''}</div>`,
       chips: `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `${r.killsH != null ? `<span class="chip rate">${img('g_swords', '')}≈ ${fmt(r.killsH)} kills/h</span>` : ''}<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`,
       change: 'list', changeLab: T.change }; }
-  function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); const m = IdleCombat.main(), on = taskIsOn(t, m);
+  function fighterMed(who) { const F = IdleCombat.CFG.FIGHTER; if (who === 'her' || who == null) return `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`;
+    const q = typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+who) : null; return q ? `<span class="whoMed">${creatureImg(q.id, '')}</span>` : `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`; }
+  function combatRow() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, m = IdleCombat.main(), on = !!(m && (m.mode === 'combat' || !m.mode)), who = IdleCombat.fighter(), lab = IdleCombat.fighterName(), her = IdleCombat.fighterIsHer(), warn = her ? '' : `<div class="dl">${esc(X.warn)}</div>`;
+    if (!on) return `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    return `<div class="imRow on" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
+      + `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="stop" style="flex:1">${esc(X.stop)}</button></div>`; }
+  function fighterPickHTML() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, side = M.sel !== 'c', you = side ? '' : `<div class="imRow" data-who="her"><span class="med"><img src="${F.YOU}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(X.you)}</div></div><button class="imB teal row" data-act="cgo" data-who="her">${esc(X.start)}</button></div>`;
+    const L = (typeof Beasts !== 'undefined' ? Beasts.owned() : []).filter((q) => q.id !== 'mole' && q.id !== 'mole_pet').slice().sort((a, b) => Beasts.level(b) - Beasts.level(a) || a.uid - b.uid);
+    const rows = L.map((q) => `<div class="imRow" data-who="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(Beasts.name(q.id))}</div><div class="dl">${esc(X.warn)}</div></div><button class="imB teal row" data-act="cgo" data-who="${q.uid}">${esc(X.start)}</button></div>`).join('');
+    return `<div class="imTR"><div class="imT">${esc(T.combat)}</div><button class="imB ghost sm" data-act="back">${esc(T.back)}</button></div><div class="imList" data-fighter-pick>${you}${rows}</div>`; }
+  function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); if (t.mode === 'combat') return combatRow(); const m = IdleCombat.main(), on = taskIsOn(t, m);
     if (!on) return `<div class="imRow" data-task="${t.id}"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}</div></div><button class="imB teal row" data-act="${t.act}">${T.start}</button></div>`;
     const x = taskRunBits(t, m);
-    const gear = (t.mode === 'combat' && typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.gearHTML) ? IdleCombatSettings.gearHTML() : '';
-    return `<div class="imRow on" data-task="${t.id}" data-running="1"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}<span class="wk">${T.working}</span></div></div>${gear}</div>`
+    return `<div class="imRow on" data-task="${t.id}" data-running="1"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}<span class="wk">${T.working}</span></div></div></div>`
       + x.state + x.chips + `<div class="imBtns"><button class="imB" data-act="${x.change}" style="flex:1.4">${x.changeLab}</button><button class="imB ghost" data-act="stop" style="flex:1">${T.stop}</button></div>`; }
   function taskHTML() {
     if (M.view === 'list') return listHTML();
+    if (M.view === 'fpick') return fighterPickHTML();
     if (M.view === 'mlist') return mineListHTML();
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
     if (M.view === 'clist' && CK()) return CK().setupHTML();
     if (M.view === 'slist' && SM()) return SM().pickerHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
-      + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
+      + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>`; }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
   function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = !m ? centreDrill() : null;
     if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
@@ -293,31 +309,49 @@ const IdleMenu = (() => {
   function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
     return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
       return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
-  // ---- Beast Send / Recall on the Idle Task view for this slot, including the centre (Beasts.assignIdle). The empty-row subtitle under No beast is gone. The Beast book still equips active combat slots on the Character screen. ----
+  // ---- Beast Send / Recall on a ring-slot Idle Task view (Beasts.assignIdle). The centre slot has no helper row: idle combat is a You / Beast fighter pick. The Mole is a pick on the Idle smithing row, not this one.
   const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
   const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
-  // (Art's idle_smithing_row_v1, approved 6 Dec: "the Mole off the Beast row") this row is only other beasts (No beast / Send). The Mole is a pick on the Idle smithing row.
   const MSM = () => (typeof MoleSmith !== 'undefined' && typeof PetView !== 'undefined' ? MoleSmith : null);
-  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
+  function beastRow(id) { if (id === 'c') return ''; const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
-  function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
+  function beastPickHTML(id) { if (id === 'c') return taskHTML(); const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
+  const slotTxt = () => (typeof IdleCombat !== 'undefined' && IdleCombat.CFG.SLOT) ? IdleCombat.CFG.SLOT.TEXT : { working: T.working, combat: T.combat, smithing: T.mine };
+  const moleOwned = () => { try { if (typeof Equip !== 'undefined' && Equip.ownedCompanions && Equip.ownedCompanions().some((d) => d.id === 'mole')) return true; } catch (e) {} try { if (typeof Beasts !== 'undefined' && Beasts.owned && Beasts.owned().some((q) => q.id === 'mole' || q.id === 'mole_pet')) return true; } catch (e) {} return false; };
+  const moleOn = (id) => !!(typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === id);
+  function drillRows(id, cur) { const L = LC(), D = drills(), slotOf = (did) => L ? L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did) : null;
+    if (!D.length) return `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
+    return D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
+      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join(''); }
+  function sideOfferHTML(id) { const L = LC(), cur = L ? drillById(L.linkOf(id)) : null, X = IdleCombat.CFG.FIGHTER.TEXT, Sx = slotTxt(), name = slotName(id);
+    const combat = `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(Sx.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    const smith = (moleOwned() && SM()) ? `<div class="imRow" data-task="smithing"><span class="med smith">${SM().glyph('')}</span><div class="txt"><div class="nm">${esc(Sx.smithing)}</div></div><button class="imB teal row" data-act="sside">${esc(X.start)}</button></div>` : '';
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.empty))}</div></div><div class="imList" data-side-offer="${esc(id)}">` + drillRows(id, cur) + combat + smith + `</div>` + homeBtns(); }
+  function sideCombatHTML(id) { const j = IdleCombat.slotJob(id), X = IdleCombat.CFG.FIGHTER.TEXT, name = slotName(id); if (!j) return sideOfferHTML(id);
+    const lab = j.fighterName || IdleCombat.fighterName(j.fighter), warn = `<div class="dl">${esc(X.warn)}</div>`, wk = j.kind ? `<span class="wk">${esc(X.working)}</span>` : '';
+    const btns = j.kind ? `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`
+      : `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1.4">${esc(X.start)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`;
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, X.working))}</div></div>`
+      + `<div class="imRow on" data-task="combat" data-slot-job="${esc(id)}"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(slotTxt().combat)}</div><div class="dl who">${fighterMed(j.fighter)}${esc(lab)}${wk}</div>${warn}</div></div>` + btns + homeBtns(); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
-    const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
+    const job = (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) ? IdleCombat.slotJob(id) : null;
+    if (job && M.view !== 'link') return sideCombatHTML(id);
+    if (moleOn(id) && M.view !== 'link') return `<div class="imTR"><div class="imT">${esc(panelHead(id, slotTxt().smithing))}</div></div>` + (SM() ? SM().row() : '') + homeBtns();
+    const cur = drillById(L.linkOf(id));
     if (cur && M.view !== 'link') return drillStatsHTML(cur, name);
-    const head = `<div class="imTR"><div class="imT">${esc(panelHead(id, cur ? T.changeDrill : T.empty))}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
-    if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>` + (cur ? '' : homeBtns());
-    return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
-      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>` + (cur ? '' : homeBtns()); }
+    return sideOfferHTML(id); }
   function panelHTML() {
     if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, panelHead(M.sel, ''), M.titem);
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
-    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
+    if (M.sel !== 'c' && (M.view === 'fpick' || M.view === 'list')) return M.view === 'fpick' ? fighterPickHTML() : listHTML();
+    if (M.sel !== 'c' && M.view === 'task') return slotHTML(M.sel);
+    if (M.view === 'task' || M.view === 'list' || M.view === 'fpick' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
@@ -328,13 +362,18 @@ const IdleMenu = (() => {
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
     if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
-  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
+  function backView() { if (M.view === 'list') return view('fpick'); if (M.view === 'fpick') return M.sel === 'c' ? view('task') : view(''); if (M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close();
     if (a === 'tethers') return view('teth'); if (a === 'task') return view('task');
     if (a === 'cset') return view('cset');
     if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
+    if (a === 'fpick') return view('fpick');
+    if (a === 'cgo') { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
+      if (IdleCombat.setFighter) IdleCombat.setFighter(w); return (IdleCombat.main() && (IdleCombat.main().mode === 'combat' || !IdleCombat.main().mode)) ? view('task') : view('list'); }
+    if (a === 'sside') { if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
+    if (a === 'sstop') { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop')) { const r = SM().onAct(a, b); if (r === 'view') return view('slist'); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
@@ -347,10 +386,10 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bview') { if (MSM() && MSM().view()) close(); return; } if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bview') { if (MSM() && MSM().view()) close(); return; } if (a === 'bsend') { if (M.sel === 'c') return view('task'); return view('beast'); } if (a === 'brecall') { if (M.sel === 'c') { M.sig = ''; return render(); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (M.sel === 'c') return view('task'); if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
-    if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
-    if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }
+    if (a === 'go') { if (M.sel !== 'c') { if (IdleCombat.startSlot(M.sel, b.dataset.kind)) view(''); else render(); return; } if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
+    if (a === 'stop') { if (M.sel !== 'c' && IdleCombat.slotJob && IdleCombat.slotJob(M.sel)) { IdleCombat.stopSlot(M.sel); return view(''); } IdleCombat.stop(); M.sig = ''; return view('task'); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }

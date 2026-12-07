@@ -5,7 +5,7 @@
 const FIRST_GOAL = {
   ID: 'mine',
   TABS: { city: 'Your first goal: mine some ore. Tap <b>Ledge</b> below, then tap the ore vein on the cliff.', home: 'Your first goal: tap the ore vein on the cliff to mine your first ore.' },
-  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set her idling from the Idle Menu.',
+  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set yourself idling from the Idle Menu.',
   CHECK_MS: 500,
   TOP: { city: 112, home: 58 },     // CSS px below the top of the screen (the map's info line sits at the top of the Colossus screen; the Ledge's card starts lower)
   CSS: `#firstGoal{position:fixed;left:12px;right:12px;z-index:30;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;border:1.4px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);color:#2b1a10;font:600 13px/1.3 Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:auto}

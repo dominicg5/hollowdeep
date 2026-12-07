@@ -76,7 +76,7 @@ const LumenCircle = (() => {
   function anchorFor(task) { const d = drillOf(task); if (d && !taskAt[task]) setTaskAnchor(task, () => drillWorld(d.id)); }
   // link a slot to a drill (activates it); the drill leaves any other slot it was on
   const gated = (id) => typeof IdleSlots !== 'undefined' && !IdleSlots.open(id); // (Dominic 2 Dec) ring slots open with Combat level (src/idle_combat.js IDLE_SLOTS)
-  function link(id, drillId) { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); /* (the se cap comes off at its Combat level) */ if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
+  function link(id, drillId) { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); /* (the se cap comes off at its Combat level) */ if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(id, 'drill'); const T = st();
     for (const k in T.task) if (k !== id && T.task[k] === task) { delete T.task[k]; delete T.active[k]; fire(k); }
     anchorFor(task); setTask(id, task); setActive(id, true); return true; }
   function unlink(id) { if (!BY[id]) return false; setActive(id, false); setTask(id, null); return true; }

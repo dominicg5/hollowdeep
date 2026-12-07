@@ -56,7 +56,7 @@ const BeastTree = (() => {
   function statBonus(stat, ctx) { ctx = ctx || {}; let s = ({ hp: rank('hearty') * per('hearty'), str: rank('claws') * per('claws'), def: rank('hide') * per('hide'), acc: rank('aim') * per('aim') })[stat] || 0;
     if (stat === 'str' && rank('pack') && ctx.others > 0) s += rank('pack') * per('pack') * ctx.others;
     if (ctx.slot === 0 && rank('alpha')) s += per('alpha'); return Math.min(D.CAPS.stat, s); }
-  function packHunt(offline) { const r = rank('pack_hunt'); if (!r || !BX()) return 0; const bs = BX().idleBeasts(); if (!bs.length || (!offline && !bs.some((q) => BX().awake(q.uid)))) return 0; return Math.min(D.CAPS.packHunt, r * per('pack_hunt')); }
+  function packHunt(offline) { const r = rank('pack_hunt'); if (!r || !BX()) return 0; const bs = (typeof IdleCombat !== 'undefined' && IdleCombat.packBeasts) ? IdleCombat.packBeasts() : BX().idleBeasts(); if (!bs.length || (!offline && !bs.some((q) => BX().awake(q.uid)))) return 0; return Math.min(D.CAPS.packHunt, r * per('pack_hunt')); }
 
   // ---- labels
   const fmt = (v) => String(+v.toFixed(2));

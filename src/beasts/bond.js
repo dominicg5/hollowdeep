@@ -28,12 +28,14 @@ const BeastBond = (() => {
   const drillOre = (id) => { try { const L = typeof S !== 'undefined' && S.drills && S.drills.list ? S.drills.list : []; const d = L.find((q) => q && String(q.id) === String(id)); return d && (d.type || d.ore || d.kind) || ''; } catch (e) { return ''; } };
   const fightLevel = () => { try { const g = typeof WorldGolems !== 'undefined' && WorldGolems.W && WorldGolems.W.tgt; const L = g && g.C && g.C.level; return L > 0 ? L : 0; } catch (e) { return 0; } };
   // the level of a LumenCircle task (or a fight). A chore / unknown task uses her Combat level, as pet_food_v2 assumes for pre-pet Tether chores.
+  const smithLevel = () => { try { return typeof Skills !== 'undefined' && Skills.level ? Math.max(1, Skills.level('smithing')) : 1; } catch (e) { return 1; } };
   function activityLevel(task, fallback) {
     const t = task == null ? '' : String(task), fb = fallback == null ? herCombat() : fallback;
     if (!t) return fb;
     if (t.indexOf('idle:combat:') === 0) return creatureLevel(t.slice(12)) || fb;
     if (t.indexOf('idle:mine:') === 0) return oreLevel(t.slice(10)) || fb;
     if (t.indexOf('idle:fish:') === 0) return siteLevel(t.slice(10)) || fb;
+    if (t === 'idle:smith' || t.indexOf('idle:smith') === 0) return smithLevel() || fb; // reuse her Smithing level with the existing rateIdle table (no pre-existing smithing band)
     if (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.LINK && t.indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0) { const ore = drillOre(t.slice(LUMEN_CIRCLE_CFG.LINK.PREFIX.length)); return ore ? oreLevel(ore) : fb; }
     return fb;
   }
@@ -62,15 +64,28 @@ const BeastBond = (() => {
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
      for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
-  // idle: every beast on an OPEN idle slot whose task is running earns rateIdle(activity level) per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
+  // idle Bond: a beast working its own idle-combat job in any of the 9 slots, and the Mole on idle smithing, earn rateIdle(activity level) per hour (online and after time away, from S.beasts.bondAt)
   const slotWorking = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return !!(s && s.active); } return id === 'c' && typeof IdleCombat !== 'undefined' && !!IdleCombat.main(); };
   const slotTask = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return s && s.task || null; } return null; };
-  function idleWorkers() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push(q); } } return out; }
-  function idleJobs() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push({ q, level: activityLevel(slotTask(k)) }); } } return out; }
+  const moleBondRow = () => { try { return typeof PetView !== 'undefined' && PetView.moleRow ? PetView.moleRow() : null; } catch (e) { return null; } };
+  function sheIdleCombat() { if (typeof IdleCombat === 'undefined' || !IdleCombat.main) return null; const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat')) return null;
+    const her = (m.fighter == null || m.fighter === 'her' || (IdleCombat.fighterIsHer && IdleCombat.fighterIsHer(m.fighter))); return her ? m : null; }
+  function pushJob(out, q, level) { if (!q) return; const id = q.uid != null ? q.uid : q; if (out.some((j) => (j.q.uid != null && j.q.uid === id) || j.q === q)) return; out.push({ q, level }); }
+  function idleJobs() { const out = [];
+    if (typeof IdleCombat !== 'undefined') { const m = IdleCombat.main && IdleCombat.main();
+      if (m && (m.mode === 'combat' || !m.mode) && m.fighter && m.fighter !== 'her') { const q = Beasts.get(m.fighter); if (q) pushJob(out, q, activityLevel(m.kind ? ('idle:combat:' + m.kind) : slotTask('c'))); }
+      if (IdleCombat.slotJobs) for (const j of IdleCombat.slotJobs()) { if (!j || !j.kind || !j.fighter || j.fighter === 'her') continue; const q = Beasts.get(j.fighter); if (q) pushJob(out, q, activityLevel('idle:combat:' + j.kind)); } }
+    if (typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on()) { const q = moleBondRow(); if (q) pushJob(out, q, activityLevel('idle:smith')); }
+    return out; }
+  function idleWorkers() { return idleJobs().map((j) => j.q); }
   function accrue(now) { if (!has()) return 0; ready(); const b = Beasts.st(); now = now || Date.now(); if (!(b.bondAt > 0)) { b.bondAt = now; return 0; }
     let ms = now - b.bondAt; if (ms <= 0) { b.bondAt = now; return 0; } if (C.OFFLINE_CAP_H > 0) ms = Math.min(ms, C.OFFLINE_CAP_H * 3600e3); b.bondAt = now;
-    let t = 0; for (const j of idleJobs()) t += addXp(j.q, rateIdle(j.level) * ms / 3600e3, 'idle'); return t; }
-  // combat training: the active party's awake beasts earn rateCombat(fight level) per hour while she is in a fight (dt seconds per call); a Train session (not built) would call credit() at the same rate
+    let t = 0; for (const j of idleJobs()) t += addXp(j.q, rateIdle(j.level) * ms / 3600e3, 'idle');
+    // combat Bond: ONLY equipped active-slot (1-3) beasts, and only while SHE is in combat (a live fight, or idle combat with her as the fighter). Existing rateCombat table. Paid here so time away is covered (combat() is capped at COMBAT_DT_MAX_S per tick).
+    const m = sheIdleCombat(); if (m) { const L = (m.kind && creatureLevel(m.kind)) || m.level || (m.row && m.row.level) || herCombat(), rate = rateCombat(L);
+      for (const q of Beasts.activeBeasts()) if (Beasts.awake(q.uid)) t += addXp(q, rate * ms / 3600e3, 'combat'); }
+    return t; }
+  // combat training (a live map fight, not idle): the equipped active party's awake beasts earn rateCombat(fight level) per hour. Idle combat pays the same rate through accrue() instead, so this path stays off while IdleCombat.main() is set.
   const fighting = () => { if (typeof WorldGolems === 'undefined' || !WorldGolems.W) return false; const w = WorldGolems.W; return !!(w.eng && w.tgt && w.fought && !(w.dying > 0) && !(typeof IdleCombat !== 'undefined' && IdleCombat.main()) && Beasts.mode() === 'active'); };
   function combat(dt, force, level) { if (!has() || !(dt > 0) || !(force || fighting())) return 0; ready(); dt = Math.min(dt, C.COMBAT_DT_MAX_S);
     const L = level != null ? level : (fightLevel() || 1); const rate = rateCombat(L);

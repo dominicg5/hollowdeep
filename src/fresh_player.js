@@ -23,7 +23,7 @@ const FRESH_PLAYER = {
       ['⛏️', 'Ledge', 'your camp on the Silverseam cliff. Tap the vein to mine ore. <b>Mining</b> and <b>Smithing</b> level up as you work.'],
       ['⚔️', 'Combat', 'tap a creature to fight it. Kills give XP and coins, and some creatures can be tamed.'],
       ['📖', 'Beasts', 'every creature you meet is added to your Beast Book.'],
-      ['💤', 'Idle Menu', 'set her fighting or mining and she keeps going while you are away (up to 72 hours).'],
+      ['💤', 'Idle Menu', 'set yourself fighting or mining and you keep going while you are away (up to 72 hours).'],
       ['🕳️', 'The Hollow', 'the chasm at the heart of the map. Lumen, a living light, glows far below.'],
     ],
     kit: 'You start with <b>{coins} coins</b>, a <b>bronze drill bit</b> and a little <b>coal</b> for the Ledge drill.',
