@@ -455,8 +455,13 @@ const Explore = (() => {
     const q = pickGround(sx, sy); if (!q) return false; goTo(q[0], q[1]); return 'go'; }
   // a ground / dock tap: unproject (docks first, generous pad), snap onto a nearby plank if the ray just missed or landed in the pad strip, and ignore a tap that would send her the long way around a crevice or void (Dominic t1067u)
   const TAP_NEAR = WS * 14, TAP_DETOUR = 3.2, TAP_DETOUR_MIN = WS * 25;
-  function pickGround(sx, sy) { if (typeof M3 === 'undefined' || !M3.unproject) return null; const q = M3.unproject(sx, sy); if (!q) return null; let tx = q[0], ty = q[1];
-    if (typeof FishDocks !== 'undefined' && FishDocks.snapWalk) { const sw = FishDocks.snapWalk(tx, ty, TAP_NEAR); if (sw) { tx = sw[0]; ty = sw[1]; } }
+  function pickGround(sx, sy) { if (typeof M3 === 'undefined' || !M3.unproject) return null; let tx, ty, skipSnap = false;
+    // a screen tap beside a dock campfire walks to that ground: the fire sits just off the bank end, and from the far deck a tap near the fire often hits a plank in front of it, or snapWalk pulls it onto the apron
+    if (typeof Cooking !== 'undefined' && Cooking.nearCamp) { const fc = Cooking.nearCamp(sx, sy); if (fc) { tx = fc[0]; ty = fc[1]; skipSnap = true; } }
+    if (!skipSnap) { const q = M3.unproject(sx, sy); if (!q) return null; tx = q[0]; ty = q[1]; }
+    const onDeck = typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(tx, ty) != null;
+    const nearFire = !onDeck && typeof FireProps !== 'undefined' && FireProps.hit && FireProps.hit(tx, ty, WS * 4);
+    if (!skipSnap && !nearFire && typeof FishDocks !== 'undefined' && FishDocks.snapWalk) { const sw = FishDocks.snapWalk(tx, ty, TAP_NEAR); if (sw) { tx = sw[0]; ty = sw[1]; } }
     build(); const h = here(); if (!h) return [tx, ty]; const s = nearest(h[0], h[1]); if (s < 0) return null; const g = nearest(tx, ty, NV.comp[s]); if (g < 0) return null;
     const [gx, gy] = cxy(g), snap = Math.hypot(gx - tx, gy - ty); if (snap > TAP_NEAR) return null; // void / crevice: no walkable cell near the tap, do not route her around the pit
     const P = plan(h[0], h[1], tx, ty); if (!P) return null; const straight = Math.hypot(gx - h[0], gy - h[1]); if (P.len > TAP_DETOUR * Math.max(straight, C * 2) && P.len > TAP_DETOUR_MIN) return null;

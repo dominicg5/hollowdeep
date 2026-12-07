@@ -1,5 +1,5 @@
 /* ---------- COOKING: the skill's logic (numbers: COOKING_CFG in src/cooking_data.js; raw fish: FishFood stringer; food items: Craft; XP: Skills 'cooking'; spec: /workspace/mia/design/cooking/cooking_skill_v1.md; UI v2 by Art).
-   Tap a fire she is standing within reach of (a dock campfire in the world, the fireplace in the Ledge room; out of reach: a short toast, nothing opens) -> open(fire) -> tap SPECIES of raw fish from the Stringer to queue them (any number, cooked in the order picked; tap again to remove) -> start().
+   Tap a dock campfire (in reach, or she walks up to it) or the Ledge fireplace while standing in reach of it (out of reach: a short toast, nothing opens) -> open(fire) -> tap SPECIES of raw fish from the Stringer to queue them (any number, cooked in the order picked; tap again to remove) -> start().
    Each cook takes COOKING_CFG.TIME seconds, then takes 1 raw fish off the Stringer and puts 1 cooked food of the same tier and rarity straight into the backpack (Craft.add 'bag'; a tethered food slot sends it to the vault),
    and pays the fish's Fishing XP. The head species cooks until its raw fish run out (its rarities lowest first), then the next one. Nothing is stored on the fire.
    It stops by itself when the queue runs out, the backpack is full, or the gate fails; it PAUSES (stops, the queue stays) when she walks off from the fire, the panel closes, or another fire is opened.
@@ -97,15 +97,29 @@ const Cooking = (() => {
       running: run.going, progress: run.going ? Math.min(1, run.acc / sc) : 0, remain: run.going ? Math.max(0, sc - run.acc) : sc, why: run.why, canStart: !!(h && !run.going && !blocked(h.sp) && near()), total: (st() || {}).total || 0, text: C.TEXT, ui: C.UI }; }
   function refresh(light) { if (typeof CookingPanel !== 'undefined' && CookingPanel.isOpen()) CookingPanel[light ? 'tick' : 'update'](view()); }
 
-  // ---- world fires: a screen tap on a dock campfire opens the panel only when she is already within reach (no auto-walk); out of reach it is just the short toast. Returns 'cook' when the tap was on a fire, else false.
+  // ---- world fires: a screen tap on a dock campfire walks her to a stand just outside the ring, then opens the panel. Already in reach: the panel opens at once. Returns 'cook' when the tap was on a fire, else false.
+  // openAt / openWorld stay no-walk (tests and Idle cooking): out of reach they only show the short toast.
   const FS = () => (typeof FireProps !== 'undefined' && FireProps.spots ? FireProps.spots() : []);
   const wsM = () => (typeof FishDocks !== 'undefined' ? FishDocks.CFG.M : 6.35);
-  function worldFire(i) { const q = FS()[i]; if (!q) return null; return { id: 'camp:' + i, type: 'camp', x: q.x, y: q.z, r: q.r, near: () => { if (typeof Explore === 'undefined' || !Explore.on || !Explore.here) return false; const h = Explore.here(); return !!h && Math.hypot(h[0] - q.x, h[1] - q.z) <= q.r + C.FIRE.REACH_M * wsM(); } }; }
-  function hitCamp(sx, sy) { const L = FS(), WS = wsM(); let best = -1, bd = 1e9; if (typeof M3 === 'undefined' || !M3.project) return -1;
+  const campRad = (sx, sy, pad) => { const L = FS(), WS = wsM(); let best = -1, bd = 1e9; if (typeof M3 === 'undefined' || !M3.project) return -1;
     for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.g || !q.g.visible) continue; const a = M3.project(q.x, q.z, 0), b = M3.project(q.x, q.z, C.FIRE.TAP_H_M * WS); if (a[0] < -999 || b[0] < -999) continue;
-      const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy), rad = Math.max(C.FIRE.TAP_PAD_PX, Math.sqrt(l2) * 0.8);
-      if (d < rad && d - rad < bd) { bd = d - rad; best = i; } } return best; }
-  function tapWorld(sx, sy) { const i = hitCamp(sx, sy); if (i < 0) return false; const f = worldFire(i); if (!f) return false; openAt(f); return 'cook'; } // (a tap on a fire is always a cook tap: out of reach it only shows the short toast, she does not walk there)
+      const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy), rad = Math.max(C.FIRE.TAP_PAD_PX, Math.sqrt(l2) * 0.8) + (pad || 0);
+      if (d < rad && d - rad < bd) { bd = d - rad; best = i; } } return best; };
+  function worldFire(i) { const q = FS()[i]; if (!q) return null; return { id: 'camp:' + i, type: 'camp', x: q.x, y: q.z, r: q.r, near: () => { if (typeof Explore === 'undefined' || !Explore.on || !Explore.here) return false; const h = Explore.here(); return !!h && Math.hypot(h[0] - q.x, h[1] - q.z) <= q.r + C.FIRE.REACH_M * wsM(); } }; }
+  function hitCamp(sx, sy) { return campRad(sx, sy, 0); }
+  // a stand just outside the ring, in reach, on walkable ground (prefer the side toward her). Fallback: the fire's centre, and Explore.plan stops outside the collider.
+  function campStand(i) { const q = FS()[i]; if (!q || typeof Explore === 'undefined') return null; const WS = wsM(), reach = q.r + C.FIRE.REACH_M * WS, body = (Explore.BODY_R || WS * 0.3), h = Explore.here && Explore.here();
+    const a0 = (h ? Math.atan2(h[1] - q.z, h[0] - q.x) : 0);
+    for (const ex of [0.15, 0.45, 0.9, 1.4, 2.2]) { const d = q.r + body + ex * WS; if (d > reach - 0.05 * WS) continue;
+      for (let k = 0; k < 16; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, x = q.x + Math.cos(a) * d, y = q.z + Math.sin(a) * d;
+        if (Explore.clsAt && Explore.clsAt(x, y) !== 1) continue; if (Explore.solidAt && Explore.solidAt(x, y, body)) continue; return [x, y]; } }
+    return [q.x, q.z]; }
+  // a screen tap beside the fire (not on it): the world point she should walk to, so pickGround does not snap that tap onto a nearby dock plank
+  function nearCamp(sx, sy) { const i = campRad(sx, sy, C.FIRE.NEAR_PAD_PX || 48); if (i < 0 || hitCamp(sx, sy) >= 0) return null; return campStand(i); }
+  function walkOpen(f, i) { if (f.near()) { open(f); return 'cook'; } if (typeof Explore === 'undefined' || !Explore.goTo) { tooFar(); return 'cook'; }
+    const st = campStand(i); if (!st) { tooFar(); return 'cook'; }
+    const P = Explore.goTo(st[0], st[1], () => { if (f.near()) open(f); else tooFar(); }); if (!P) tooFar(); return 'cook'; }
+  function tapWorld(sx, sy) { const i = hitCamp(sx, sy); if (i < 0) return false; const f = worldFire(i); if (!f) return false; return walkOpen(f, i); }
   // open the panel at a world fire, but only when she is already within reach of it (no auto-walk); out of reach: the toast and nothing else
   function openAt(f) { if (!f) return false; return f.near() ? open(f) : tooFar(); }
   // test / UI hook: open at world fire i without any walking (she must be near, else nothing opens)
@@ -114,5 +128,5 @@ const Cooking = (() => {
   let hearthFn = null; const setHearth = (fn) => { const was = hearthFn; hearthFn = typeof fn === 'function' ? fn : null; return was; }; const hearthNear = () => { try { return !!(hearthFn && hearthFn()); } catch (e) { return false; } };
   const info = () => ({ running: run.going, queue: run.q.slice(), fire: run.fire ? run.fire.id : null, why: run.why, secs: secs(), level: level() });
 
-  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, setHearth, hearthNear, tooFar, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info };
+  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, setHearth, hearthNear, tooFar, close, start, stop, view, refresh, tapWorld, hitCamp, nearCamp, campStand, worldFire, FS, wsM, info };
 })();

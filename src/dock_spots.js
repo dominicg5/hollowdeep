@@ -25,11 +25,15 @@ const DockSpots = (() => {
   const css = () => `#dockSpots{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:${C.Z};overflow:hidden}
 #dockSpots .ds{position:absolute;left:0;top:0;width:${C.TAP_PX}px;height:${C.TAP_PX}px;margin:-${C.TAP_PX / 2}px 0 0 -${C.TAP_PX / 2}px;border-radius:50%;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;will-change:transform;background:transparent}`;
 
+  // a fire under a dock-spot hit target wins: do not swallow the pointer (the canvas then walks her to the fire and opens cooking)
+  function canvasXY(e) { const cv = (typeof M3 !== 'undefined' && M3.renderer && M3.renderer.domElement) || document.getElementById('city3d') || document.getElementById('cityCanvas'); if (!cv) return null; const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function fireTap(e) { if (typeof Cooking === 'undefined') return false; const p = canvasXY(e); if (!p) return false; return (Cooking.hitCamp && Cooking.hitCamp(p[0], p[1]) >= 0) || (Cooking.nearCamp && !!Cooking.nearCamp(p[0], p[1])); }
+  function cookTap(e) { const p = canvasXY(e); if (!p || !fireTap(e)) return false; if (typeof Explore !== 'undefined' && Explore.tap) Explore.tap(p[0], p[1]); return true; }
   function layer() { if (L && L.isConnected) return L; const host = document.getElementById('cityWrap'); if (!host) return null;
     if (!document.getElementById('dockSpotsCss')) { const s = document.createElement('style'); s.id = 'dockSpotsCss'; s.textContent = css(); document.head.appendChild(s); }
     L = document.createElement('div'); L.id = 'dockSpots'; L.setAttribute('aria-hidden', 'false'); host.appendChild(L);
-    L.addEventListener('pointerdown', (e) => { const d = e.target.closest('.ds'); if (!d) return; e.stopPropagation(); }, true);
-    L.addEventListener('click', (e) => { const d = e.target.closest('.ds'); if (!d) return; e.stopPropagation(); e.preventDefault(); tap(d.dataset.id); }, true);
+    L.addEventListener('pointerdown', (e) => { const d = e.target.closest('.ds'); if (!d) return; if (fireTap(e)) return; e.stopPropagation(); }, true);
+    L.addEventListener('click', (e) => { const d = e.target.closest('.ds'); if (!d) return; e.stopPropagation(); e.preventDefault(); if (cookTap(e)) return; tap(d.dataset.id); }, true);
     return L; }
   const fishing = () => { try { return !!((Fishing.active && Fishing.active()) || (Fishing.idleMain && Fishing.idleMain())); } catch (e) { return false; } };
   // the site she is on and its spots, in world (map) coordinates
