@@ -1445,7 +1445,7 @@ const CharView = (() => {
     const fromHands = !!(c._rodMode && c._rodMode !== 'carry'), CP = ST.N ? rigPose(T2, C0, fromHands) : { at: T2.at.slice(), aim: T2.aim.slice(), wl: 1, hz: 0, part: 'ready', N: null, elbowL: T2.elbowL, elbowR: T2.elbowR };
     if (!CP) { if (c._rodTag !== 'carry') { c._shR = null; c._rodTag = 'carry'; } c._rodMode = 'carry'; return rodShoulderCarry(c, o, w); }
     const tag = (CP.part === 'cast' && CP.N && CP.N.sub) ? 'cast:' + String(CP.N.sub).replace(/[12]$/, '') : (CP.part || ST.mode);
-    if (c._rodTag !== tag) { c._shR = null; c._rodTag = tag; }
+    if (c._rodTag !== tag) { const stay = (t) => t === 'retrieve' || t === 'hook' || t === 'fight' || t === 'ready'; if (!(stay(c._rodTag) && stay(tag))) c._shR = null; c._rodTag = tag; }
     c._rodMode = ST.mode; c._rodCast = CP.part; const HT = Object.assign({}, T2, { at: CP.at, aim: CP.aim, elbowL: CP.elbowL || T2.elbowL, elbowR: CP.elbowR || T2.elbowR });
     const GR0 = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR0 || !GL) return false; const GR = (CP.part === 'cast' && !(CP.wl && CP.wl > 0.5)) ? GR0 : fishGrip(c, GR0, o, T2); /* (one-handed cast: grip-middle as the carry; once the left joins in the settle, the fishing hold) */
     const root = c.root; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), D = V(...HT.aim).normalize().applyQuaternion(RQ);
@@ -1465,26 +1465,35 @@ const CharView = (() => {
     const gFore = o.localToWorld(new THREE.Vector3(0, Rods.yAt(T2.uL ?? T2.u), 0));
     const kWkn = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, axL = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
     /* (Dominic 6 Dec) the LEFT arm as the live build has it: the left fist goes to the crank knob (lerped from the fore-grip by wl) with the grip line along the reel's up (the rod's +z), the elbow pole HT.elbowL, plain two-bone solve (no wrist preference, no body-capsule weighting) */
-    const upL = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), crL = wl > 0.001 && !!o.userData.crank, gL = crL ? gFore.clone().lerp(kWkn, wl) : gFore, sL = crL ? D.clone().multiplyScalar(1 - wl).addScaledVector(upL, wl).normalize() : D, clearL = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
+    const crL = wl > 0.001 && !!o.userData.crank, gL = crL ? gFore.clone().lerp(kWkn, wl) : gFore, upL = V(0, 0, 1).transformDirection(o.matrixWorld).normalize();
+    /* (Dominic 6 Dec) ready (and hook) keep the approved reel-up grip. Once she is actually reeling, ease over a short blend (_reelK) to a low-elbow crankAim so the upper arm stays hanging and only the forearm follows the knob. The reel-up line alone flipped the elbow up to her shoulder once a turn. */
+    const sReel = crL ? D.clone().multiplyScalar(1 - wl).addScaledVector(upL, wl).normalize() : D, reeling = (CP.part === 'retrieve' || CP.part === 'fight'), dtEase = Math.min(0.05, dtc > 0.001 ? dtc : 1 / 30);
+    if (!two) { c._reelK = 0; c._reelPull = 0; } else { c._reelK = (c._reelK || 0) + ((reeling ? 1 : 0) - (c._reelK || 0)) * Math.min(1, dtEase * 8); if (!reeling && c._reelK < 0.02) c._reelK = 0; }
+    const lift = c._reelK || 0;
+    const sL = (crL && lift > 0.001) ? sReel.clone().lerp(crankAim(c, 'L', kWkn, GL, HT.elbowL), lift).normalize() : sReel, clearL = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
     const useL = two || wl > 0.02;
-    if (useL) { let hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clearL); const lw = Math.max(wl, two ? 1 : 0);
-      // if the pumped fight pose puts the crank out of her left hand's reach, pull the right-hand target back toward the ready hold and solve once more so both hands stay on
-      const missL = (hL.miss || 0) + (hL.ok ? 0 : 0), kW0 = A.hdL.getWorldScale(V(0, 0, 0)).x, rch0 = (A.faL.position.length() + A.hdL.position.length()) * kW0, tooStraight = A.uaL.getWorldPosition(V(0, 0, 0)).distanceTo(gL) > 0.93 * rch0; /* (Dominic 6 Dec) never let her left elbow lock out straight: past ~93% of her arm's reach (about a 137 deg elbow) the whole hold comes in toward her */
-      if (two && (missL > 0.02 || !hL.ok || tooStraight)) { const pull = 0.8, at2 = HT.at.map((v, i) => v + (T2.at[i] - v) * pull), aim2 = HT.aim.map((v, i) => v + (T2.aim[i] - v) * pull);
-        // the crank swings round a 7 cm circle: on its far side it is past her left arm's reach, so bring the whole hold in toward her by the shortfall (a few cm, back and toward her left) and solve again
-        if (CP.part === 'fight' || CP.part === 'hook' || CP.part === 'retrieve') { const kWl = A.hdL.getWorldScale(V(0, 0, 0)).x, shL = A.uaL.getWorldPosition(V(0, 0, 0)), rch = (A.faL.position.length() + A.hdL.position.length()) * kWl, need = Math.min(0.07, Math.max(0, shL.distanceTo(gL) - 0.93 * rch) / kWl); at2[2] -= need * 0.8; at2[0] += need * 0.4; }
+    if (useL) { let hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clearL && lift < 0.3, false, 0, 1 + 3 * lift, 14 * lift); const lw = Math.max(wl, two ? 1 : 0);
+      const kW0 = A.hdL.getWorldScale(V(0, 0, 0)).x, rch0 = (A.faL.position.length() + A.hdL.position.length()) * kW0, sh0 = A.uaL.getWorldPosition(V(0, 0, 0));
+      const reachK = rch0 > 1e-6 ? sh0.distanceTo(gL) / rch0 : 0;
+      const want = (two && lift > 0.02) ? Math.max(0, Math.min(1, (reachK - 0.88) / 0.10)) : 0;
+      if (!two || lift < 0.02) c._reelPull = 0; else c._reelPull = (c._reelPull || 0) + (want - (c._reelPull || 0)) * Math.min(1, dtEase * 7);
+      const p = c._reelPull || 0;
+      if (two && p > 0.008) { const at2 = HT.at.map((v, i) => v + (T2.at[i] - v) * (0.8 * p)), aim2 = HT.aim.map((v, i) => v + (T2.aim[i] - v) * (0.8 * p));
+        const need = Math.min(0.08, Math.max(0, sh0.distanceTo(gL) - 0.88 * rch0) / kW0) * p;
+        at2[2] -= need * 0.8; at2[0] += need * 0.4;
         const D2v = V(...aim2).normalize().applyQuaternion(RQ), gR2 = root.localToWorld(V(...at2));
         const hR2 = shaftArm(c, 'R', gR2, D2v, GR, uaTw, wrR, HT.elbowR, clear, CP.part !== 'cast', 0, CP.part !== 'cast' ? 4 : 1); A.uaR.quaternion.copy(hR2.ua); A.faR.quaternion.copy(hR2.fa); A.hdR.quaternion.copy(hR2.hd);
         for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
         seatRod(c, o, GR); if (T2.reelDown || T2.reelTop) { Rods.reelSide(o, T2.reelTop ? 0 : 1); hangReel(o, T2.reelTop ? 1 : -1); } else { rollReelUp(c, 'R', o); seatRod(c, o, GR); } if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA); o.updateMatrixWorld(true);
-        const k2 = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, ax2 = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
-        const up2 = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), gL2 = o.userData.crank ? gFore.clone().lerp(k2, wl) : gFore, sL2 = o.userData.crank ? D2v.clone().multiplyScalar(1 - wl).addScaledVector(up2, wl).normalize() : D2v;
-        hL = hs.L = shaftArm(c, 'L', gL2, sL2, GL, uaTw, null, HT.elbowL, clearL); hs.R = hR2; }
+        const k2 = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, up2 = V(0, 0, 1).transformDirection(o.matrixWorld).normalize();
+        const gL2 = o.userData.crank ? gFore.clone().lerp(k2, wl) : gFore, sReel2 = o.userData.crank ? D2v.clone().multiplyScalar(1 - wl).addScaledVector(up2, wl).normalize() : D2v;
+        const sL2 = (o.userData.crank && lift > 0.001) ? sReel2.clone().lerp(crankAim(c, 'L', k2, GL, HT.elbowL), lift).normalize() : sReel2;
+        hL = hs.L = shaftArm(c, 'L', gL2, sL2, GL, uaTw, null, HT.elbowL, clearL && lift < 0.3, false, 0, 1 + 3 * lift, 14 * lift); hs.R = hR2; }
       A.uaL.quaternion.copy(keep[1][0].clone().slerp(hL.ua, lw)); A.faL.quaternion.copy(keep[1][1].clone().slerp(hL.fa, lw)); A.hdL.quaternion.copy(keep[1][2].clone().slerp(hL.hd, lw)); }
     for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) if (c.B[n + k]) c.B[n + k].quaternion.copy(A[n + k].quaternion); root.updateMatrixWorld(true);
     // rod stays seated in the right hand — do not re-place it after the left arm solve
     c._rodL = useL ? w * Math.max(wl, two ? 1 : wl) : 0;
-    c._rodT = { mode: ST.mode, Q: o.getWorldQuaternion(new THREE.Quaternion()), gKnob: o.userData.crank ? kWkn.clone() : null, wl, ok: [hs.R.ok, useL ? !!(hs.L && hs.L.ok) : true], dev: [hs.R.dev, useL && hs.L ? hs.L.dev : 0], gR: o.getWorldPosition(V(0, 0, 0)), gL: useL ? gL.clone() : null, one: !useL, carry: false, part: CP.part }; return true; }
+    c._rodT = { mode: ST.mode, Q: o.getWorldQuaternion(new THREE.Quaternion()), gKnob: o.userData.crank ? kWkn.clone() : null, pull: c._reelPull || 0, wl, ok: [hs.R.ok, useL ? !!(hs.L && hs.L.ok) : true], dev: [hs.R.dev, useL && hs.L ? hs.L.dev : 0], gR: o.getWorldPosition(V(0, 0, 0)), gL: useL ? gL.clone() : null, one: !useL, carry: false, part: CP.part }; return true; }
 
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
@@ -1724,7 +1733,7 @@ const CharView = (() => {
     d -= 0.012 * kW; /* (a centimetre of margin, so a hold that only just clears does not touch on the next crank angle) */
     if (d < 0) return d * 40 - 6; /* penetration beats the elbow-keep bonus, so a fast whip cannot drag the elbow through her head */
     return Math.min(2, d * 18); }
-  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv, clear, mustClear, tRk, pw) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
+  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv, clear, mustClear, tRk, pw, elDrop) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
     const kW = hd.getWorldScale(V(0, 0, 0)).x, S = ua.getWorldPosition(V(0, 0, 0)), Lua = fa.position.length() * kW, hp = hd.position.clone().multiplyScalar(kW), BHi = BQ['hd' + k].clone().invert(), at = G.at.clone().multiplyScalar(kW);
     const H0 = new THREE.Quaternion().setFromUnitVectors(G.y, s), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), pr = elbowOv || SH.elbowPref || [-0.45, -1, -0.25], pref = V(pr[0] * (k === 'R' ? 1 : -1), pr[1], pr[2]).normalize().applyQuaternion(RQ);
     const WQi = wristD ? new THREE.Quaternion().setFromEuler(new THREE.Euler(wristD[0] * D2R, wristD[1] * D2R, wristD[2] * D2R, 'XYZ')).invert() : null; /* (pickgrip) wristD: a small, natural wrist turn on top of her bind turn (deg about the hand's x, y, z) - a hand holding a shaft that leans forward bends the wrist a little instead of lifting the elbow out */
@@ -1732,7 +1741,7 @@ const CharView = (() => {
     const N = 72, EV = []; for (let i = 0; i <= N; i++) EV.push(ev(i / N * TAU)); const last = c._shR && c._shR[k], adiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), keep = (SH.keep ?? 40) * D2R;
     let best = null, bs = -1e9;
     for (let i = 0; i < N; i++) { const a = EV[i], b = EV[i + 1]; if ((a.f <= 0) === (b.f <= 0)) continue; let lo = a.r, hi = b.r; for (let j = 0; j < 22; j++) { const m = (lo + hi) / 2; if ((ev(m).f <= 0) === (a.f <= 0)) lo = m; else hi = m; }
-      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) * (pw || 1) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0) + (clear ? _armClear(c, S, e.el, e.ho, tRk) : 0); if (sc > bs) { bs = sc; best = e; } }
+      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) * (pw || 1) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0) + (clear ? _armClear(c, S, e.el, e.ho, tRk) : 0) + (elDrop ? Math.min(0.22, S.y - e.el.y) * elDrop : 0); if (sc > bs) { bs = sc; best = e; } }
     const Lfa = hp.length(), solve = (e) => { const Dv = e.ho.clone().sub(S), dl = clamp(Dv.length(), Math.abs(Lua - Lfa) + 1e-4, (Lua + Lfa) * 0.9995), n = Dv.normalize(), aa = (Lua * Lua - Lfa * Lfa + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, Lua * Lua - aa * aa));
         const pp = e.el.clone().sub(S); pp.addScaledVector(n, -pp.dot(n)); if (pp.lengthSq() < 1e-10) pp.copy(pref).addScaledVector(n, -pref.dot(n)); pp.normalize(); const el = S.clone().addScaledVector(n, aa).addScaledVector(pp, hh), fd = e.ho.clone().sub(el).normalize(), fd0 = hp.clone().applyQuaternion(e.faW).normalize();
         return { e, el, fd, fd0, dev: Math.acos(clamp(fd.dot(fd0), -1, 1)), miss: Math.max(0, e.ho.distanceTo(S) - (Lua + Lfa) * 0.9995) }; };
@@ -1741,7 +1750,7 @@ const CharView = (() => {
     if (ok && mustClear && _armClear(c, S, best.el, best.ho, tRk) < 0) ok = false;
     if (ok) so = { e: best, el: best.el, dev: 0, miss: 0 };
     else { // out of a neutral-wrist fit: her hand stays on the shaft (two-bone onto its wrist point), the turn round the shaft that needs the least wrist bend
-      const sc = (o) => { const clr = (clear || mustClear) ? _armClear(c, S, o.el, o.e.ho, tRk) : 0; return o.dev + o.miss * 40 + (clr < 0 ? -clr * (mustClear ? 24 : 8) : 0); }; let bi = 0, bv = 1e9; const SS = EV.map((e) => solve(e)); SS.forEach((o, i) => { const v = sc(o) + (last != null ? 0.02 * adiff(o.e.r, last) : 0); if (v < bv) { bv = v; bi = i; } });
+      const sc = (o) => { const clr = (clear || mustClear) ? _armClear(c, S, o.el, o.e.ho, tRk) : 0; return o.dev + o.miss * 40 + (clr < 0 ? -clr * (mustClear ? 24 : 8) : 0) + (elDrop ? Math.max(0, 0.12 * kW - (S.y - o.el.y)) * elDrop : 0); }; let bi = 0, bv = 1e9; const SS = EV.map((e) => solve(e)); SS.forEach((o, i) => { const v = sc(o) + (last != null ? 0.02 * adiff(o.e.r, last) : 0); if (v < bv) { bv = v; bi = i; } });
       so = SS[bi]; for (let st = TAU / N / 2; st > 1e-4; st /= 2) for (const r2 of [so.e.r - st, so.e.r + st]) { const o = solve(ev(r2)); if (sc(o) < sc(so)) so = o; }
       best = so.e; }
     (c._shR = c._shR || {})[k] = best.r;
