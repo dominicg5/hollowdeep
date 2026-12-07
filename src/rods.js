@@ -50,7 +50,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.10, 0.68, 0.22], aim: [0.24, 0.74, 0.67], u: 0.05, uL: 0.35, elbowL: [-1.04, -0.83, 0.30] }, // (Dominic 6 Dec) two-handed retrieve / fight grip (unchanged): right on the grip, left on the fore-grip (uL) or the crank while she reels; elbow pole elbowL (out and down). Standing / walking (not fishing) uses the pickaxe shoulder carry instead (char3d, motion.carry).
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.14, 0.78, 0.20], aim: [0.36, 0.634, 0.76], u: 0.05, uL: 0.35, uR: 0.24, gripTilt: 20, reelTop: true, parkCrank: -180, elbowL: [-1.04, -0.83, 0.30], elbowR: [-1.3, -1, 0.1] }, // (Dominic 6 Dec, t1142u-t1144u) ready / retrieve / fight: the rod sits out in front, tip pointing forward toward the water and tipped a little down (not upright or back over her). She holds at uR (upper wrap, next to the reel) so the left hand can reach the crank; right wristR / left wristL let the elbows sit out. Standing / walking (not fishing) uses the pickaxe shoulder carry instead (char3d, motion.carry).
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
@@ -89,7 +89,7 @@ const Rods = (() => {
   // (v2, Dominic: "mirror the reel so the mechanism is on the other side ... for her left hand") the reel is mirrored across its own spool axis (model z -> -z): the crank
   // and the drag star sit on the rod's -x, her LEFT, while her right hand holds the grip. Only the mesh's scale is negative (three.js flips the winding for a mirrored
   // matrix and the material is double-sided, so faces and normals stay right); the GLB itself is untouched.
-  function reelPlace(m, g) { const R = C.REEL, s = R.plateL * C.L / R.plate, u = R.seat, mz = R.mirror ? -1 : 1; _m.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); _q.setFromRotationMatrix(_m);
+  function reelPlace(m, g, mzOv) { const R = C.REEL, s = R.plateL * C.L / R.plate, u = R.seat, mz = mzOv || (R.mirror ? -1 : 1); m.userData.mz = mz; _m.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); _q.setFromRotationMatrix(_m);
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll || 0); _q.premultiply(roll); // (a small roll about the rod so the reel shows beside the blank in the front view, pivoting on its foot)
     const foot = _v.set(mz * R.foot[2], R.foot[0], R.foot[1]).multiplyScalar(s).applyQuaternion(roll); // (rod coords of the foot: x = +-z_m, y = x_m, z = y_m, scaled, then rolled)
     m.scale.set(s, s, mz * s); m.quaternion.copy(_q); m.position.set(-foot.x, yAt(u) - foot.y, rAt(u, g) + zAt(u, g) - foot.z); m.updateMatrix(); }
@@ -99,9 +99,12 @@ const Rods = (() => {
     return (RL.split = keepC.length > 30 ? { body: mk(keepB, false), crank: mk(keepC, true) } : { body: RL.geo, crank: null }); }
   function addReel(g) { if (!RL.geo || g.userData.reel) return; const sp = splitReel(), m = new THREE.Mesh(sp.body, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m;
     if (sp.crank) { const Cc = C.REEL.CRANK, pv = new THREE.Group(); pv.name = 'crank'; pv.position.set(Cc.hub[0], Cc.hub[1], 0); const cm = new THREE.Mesh(sp.crank, RL.mat); cm.userData.shared = true; cm.castShadow = true; pv.add(cm); m.add(pv); g.userData.crank = pv; } }
+  // (6 Dec, fishing hold v2) a spinning reel hangs UNDER the rod with its crank on the side away from the rod hand. The rod is rolled reel-down in her hands while she
+  // fishes (char3d hangReel), so the reel is shown un-mirrored then (crank on her left again, now under the rod); the carry keeps the mirrored, reel-up look.
+  function reelSide(rod, mz) { const m = rod && rod.userData.reel; mz = mz || (C.REEL.mirror ? -1 : 1); if (!m || m.userData.mz === mz) return; reelPlace(m, rod.userData.rod, mz); rod.userData.reelMz = mz; }
   // turn the crank to angle a (rad, model z), and where the gripped knob is (rod frame, m): the knob at a0 + a on the bar's circle, mapped through the reel's placement (reelPlace: model x -> rod y, y -> z, z -> -x mirrored)
   function crank(rod, a) { if (rod.userData.crank) rod.userData.crank.rotation.z = a; rod.userData.crankA = a; }
-  function knob(rod, a) { const R = C.REEL, Cc = R.CRANK, s = R.plateL * C.L / R.plate, g = rod.userData.rod, mz = R.mirror ? -1 : 1, ph = Cc.a0 * Math.PI / 180 + a, px = Cc.hub[0] + Math.cos(ph) * Cc.r, py = Cc.hub[1] + Math.sin(ph) * Cc.r, pz = Cc.z;
+  function knob(rod, a) { const R = C.REEL, Cc = R.CRANK, s = R.plateL * C.L / R.plate, g = rod.userData.rod, mz = (rod.userData.reel && rod.userData.reel.userData.mz) || (R.mirror ? -1 : 1), ph = Cc.a0 * Math.PI / 180 + a, px = Cc.hub[0] + Math.cos(ph) * Cc.r, py = Cc.hub[1] + Math.sin(ph) * Cc.r, pz = Cc.z;
     return new THREE.Vector3(mz * s * (pz - R.foot[2]), yAt(R.seat) + s * (px - R.foot[0]), rAt(R.seat, g) + zAt(R.seat, g) + s * (py - R.foot[1])); }
   /* ---- the bend: a rod under load (FishRig fight). Rods.bend(rod, amt, dx, dz): the part of the rod above the collar curves by amt m at the tip toward the rod-frame direction (dx, dz) (x, z; the rod's own +y is butt -> tip): each vertex above the
      collar moves sideways by a t^2 (a = amt / span^2, tau = height above the collar) and up by -(2/3) a^2 tau^3 (the rod does not stretch); eyes, whips, bands and the blank all follow (their vertices are baked into the rod's frame on the first bend,
@@ -259,5 +262,5 @@ const Rods = (() => {
     rod.userData.grip = { y0, y1, top: gTop }; if (o && o.reel === false) rod.userData.noReel = true; else if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
     return rod; }
   const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
-  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace, crank, knob, bend, pointAt };
+  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, reelSide, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace, crank, knob, bend, pointAt };
 })();
