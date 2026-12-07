@@ -962,7 +962,7 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='7168cf99';
+<script>window.HD_BUILD='95ccbffb';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -984,8 +984,8 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 7168cf99</div>
-<script src="assets/vendor/three.min.js?v=7168cf99"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 95ccbffb</div>
+<script src="assets/vendor/three.min.js?v=95ccbffb"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -3434,7 +3434,7 @@ const ROD_CFG = {
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
-  // CRANK (model units, measured on the GLB's two handle knobs, the only geometry above z 0.31): the crank bar turns about the spool axis (model z) through hub [x, y], knobs at radius r and height z, one at a0 deg; her left fist turns it (FishRig)
+  // CRANK (model units, measured on the GLB's two handle knobs): the crank bar turns about the spool axis (model z) through hub [x, y], knobs at radius r and height z, one at a0 deg; her left fist turns it (FishRig). cut is the z used to lift the bar's top and the knob caps; the knobs themselves also extend below it (see splitReel)
   REEL: { CRANK: { hub: [0.15, -0.025], r: 0.418, z: 0.43, a0: 58, cut: 0.31 }, url: 'assets/models/fishing_reel.glb', tris: 56300, foot: [-0.194, -0.306, -0.195], plate: 0.6, plateL: 0.072, roll: 0, seat: 0.39, mirror: true },
 };
 const Rods = (() => {
@@ -3473,8 +3473,15 @@ const Rods = (() => {
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll || 0); _q.premultiply(roll); // (a small roll about the rod so the reel shows beside the blank in the front view, pivoting on its foot)
     const foot = _v.set(mz * R.foot[2], R.foot[0], R.foot[1]).multiplyScalar(s).applyQuaternion(roll); // (rod coords of the foot: x = +-z_m, y = x_m, z = y_m, scaled, then rolled)
     m.scale.set(s, s, mz * s); m.quaternion.copy(_q); m.position.set(-foot.x, yAt(u) - foot.y, rAt(u, g) + zAt(u, g) - foot.z); m.updateMatrix(); }
-  // the reel mesh is split once: the crank bar + its two knobs (every triangle wholly above CRANK.cut in the spool axis) become a second geometry about the hub, so the crank can turn (Rods.crank); the rest is Fal's mesh as it came
-  function splitReel() { if (RL.split) return RL.split; const Cc = C.REEL.CRANK, P = RL.geo.attributes.position, ix = RL.geo.index.array, keepB = [], keepC = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; (P.getZ(a) > Cc.cut && P.getZ(b) > Cc.cut && P.getZ(c) > Cc.cut ? keepC : keepB).push(a, b, c); }
+  // the reel mesh is split once: the crank becomes a second geometry about the hub, so it can turn (Rods.crank); the rest is Fal's mesh as it came.
+  // Fal's GLB stacks two overlapping copies of each knob, and those copies extend below CRANK.cut, so a z-only cut left a static double grip while the tops spun with her hand. A connected piece goes wholly to the crank when most of its vertices sit in a knob (around CRANK.r at a0 / a0+180, above cut/2); triangles wholly above CRANK.cut still go with the crank (the bar's top). The reel body and the central cap stay as they were.
+  function splitReel() { if (RL.split) return RL.split; const Cc = C.REEL.CRANK, P = RL.geo.attributes.position, ix = RL.geo.index.array, nv = P.count, hx = Cc.hub[0], hy = Cc.hub[1], rK = Cc.r, a0 = Cc.a0 * Math.PI / 180, k0x = hx + Math.cos(a0) * rK, k0y = hy + Math.sin(a0) * rK, k1x = hx + Math.cos(a0 + Math.PI) * rK, k1y = hy + Math.sin(a0 + Math.PI) * rK, ball = rK * 0.43, zMin = Cc.cut * 0.5;
+    const near = (i) => { if (P.getZ(i) < zMin) return false; const x = P.getX(i), y = P.getY(i); return Math.hypot(x - k0x, y - k0y) < ball || Math.hypot(x - k1x, y - k1y) < ball; };
+    const adj = Array.from({ length: nv }, () => []); for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; adj[a].push(b, c); adj[b].push(a, c); adj[c].push(a, b); }
+    const comp = new Int32Array(nv).fill(-1); let nc = 0; for (let s = 0; s < nv; s++) { if (comp[s] >= 0) continue; const st = [s]; comp[s] = nc; while (st.length) { const v = st.pop(); for (const w of adj[v]) if (comp[w] < 0) { comp[w] = nc; st.push(w); } } nc++; }
+    const nV = new Uint32Array(nc), nNear = new Uint32Array(nc); for (let i = 0; i < nv; i++) { nV[comp[i]]++; if (near(i)) nNear[comp[i]]++; }
+    const take = new Uint8Array(nc); for (let c = 0; c < nc; c++) if (nNear[c] >= 0.8 * nV[c]) take[c] = 1;
+    const keepB = [], keepC = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; ((take[comp[a]] || (P.getZ(a) > Cc.cut && P.getZ(b) > Cc.cut && P.getZ(c) > Cc.cut)) ? keepC : keepB).push(a, b, c); }
     const mk = (idx, sh) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) { const at = RL.geo.attributes[n]; if (!at) continue; const arr = at.array.slice(); if (sh && n === 'position') for (let i = 0; i < arr.length; i += 3) { arr[i] -= Cc.hub[0]; arr[i + 1] -= Cc.hub[1]; } g.setAttribute(n, new THREE.BufferAttribute(arr, at.itemSize)); } g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.computeBoundingSphere(); return g; };
     return (RL.split = keepC.length > 30 ? { body: mk(keepB, false), crank: mk(keepC, true) } : { body: RL.geo, crank: null }); }
   function addReel(g) { if (!RL.geo || g.userData.reel) return; const sp = splitReel(), m = new THREE.Mesh(sp.body, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m;
@@ -14493,19 +14500,45 @@ const LockInHalo = (() => {
     const ring = new THREE.Mesh(GEO, mk(T.ring, false)), mist = new THREE.Mesh(GEO, mk(T.mist, true)); ring.name = 'ring'; mist.name = 'mist'; mist.scale.set(1.12, 1, 1.12); mist.position.y = -0.01; ring.renderOrder = CFG.RENDER_ORDER + 1; mist.renderOrder = CFG.RENDER_ORDER;
     for (const m of [ring, mist]) { m.userData.noTone = true; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; g.add(m); }
     g.userData = { ring, mist, a: 0, t: 0, spin: CFG.SPIN, noTone: true, lin: null }; g.scale.setScalar(CFG.R); return g; }
+  // the model's axis-aligned box in the root's own metres (bind-pose mesh bounds, ink outlines skipped, the halo itself skipped). Cached on root.userData.haloFit.
+  // Used to size a beast / pet halo (Dominic 7 Dec, t1214u): the same lock-in ring, radius and height scaled to that box so a Popbug gets a small one and a big beast a larger one.
+  const REF_H = 1.7, REF_HEAD = 1.55; // her standing height and helmet top (the halo's original subject): R and the gap above the head are scaled from these
+  const _fitV = new THREE.Vector3(), _fitS = new THREE.Vector3();
+  function unit() { return (typeof Explore !== 'undefined' && Explore.on) ? (Explore.WS || 1) * ((typeof CharView !== 'undefined' && CharView.EXK) || 1) : 1; }
+  function fit(root) { if (!root) return null; if (root.userData && root.userData.haloFit) return root.userData.haloFit;
+    root.updateMatrixWorld(true); const halo = root.getObjectByName && root.getObjectByName('lockInHalo'), vis = halo && halo.visible; if (halo) halo.visible = false;
+    const box = new THREE.Box3();
+    root.traverse((o) => { if (!o.isMesh || !o.geometry || o.userData.isInk) return; for (let p = o; p && p !== root; p = p.parent) if (p.name === 'lockInHalo') return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (!b) return;
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { _fitV.set(x, y, z).applyMatrix4(o.matrixWorld); box.expandByPoint(_fitV); } });
+    if (halo) halo.visible = vis; if (box.isEmpty()) return null;
+    root.getWorldScale(_fitS); const sx = Math.max(1e-6, _fitS.x); root.getWorldPosition(_fitV);
+    const worldH = box.max.y - box.min.y, worldW = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), worldTop = box.max.y - _fitV.y;
+    const sizeW = Math.max(worldH, worldW * 0.7), k = sizeW / (REF_H * unit()), worldR = CFG.R * sizeW / REF_H, worldClear = (CFG.Y - REF_HEAD) * sizeW / REF_H;
+    const out = { r: worldR / sx, y: (worldTop + worldClear) / sx, h: worldTop / sx, w: worldW / sx, k, worldSize: sizeW };
+    if (root.userData) root.userData.haloFit = out; return out; }
   // rig = the rig ({ root }); lock = null | 'mine' | 'fight' (CharView.isLockedIn: only while S.idle.main is an idle combat she's engaged in, or idle mining she's actually doing); linear = she is drawn in the map's overlay pass (linear output, no tone mapping)
-  function tick(rig, lock, dt, linear) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
+  // size (optional): { r, y } in the root's own metres. When set, the same ring is used at that size (beasts / the Mole) and her Thread strands are not drawn on it; spin is the idle spin (no fight / mine variant).
+  function tick(rig, lock, dt, linear, size) { if (!CFG.ON || !rig || !rig.root) return null; let g = rig.halo; const want = lock ? 1 : 0;
     if (!g) { if (!want) return null; g = rig.halo = build(); } if (g.parent !== rig.root) rig.root.add(g);
-    const u = g.userData; u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
+    const u = g.userData, R = (size && size.r > 0) ? size.r : CFG.R, Y = (size && size.y > 0) ? size.y : CFG.Y, sc = R / CFG.R;
+    u.t += dt; const k = 1 - Math.exp(-dt / (want ? CFG.IN_S : CFG.OUT_S)); u.a += (want - u.a) * k; if (!want && u.a < 0.02) u.a = 0; /* (2% - gone to the eye) */
     if (!u.a) { if (g.visible) g.visible = false; return g; } g.visible = true;
     if (u.lin !== !!linear) { u.lin = !!linear; const c = new THREE.Color(CFG.COL); if (linear) c.setRGB(enc(c.r), enc(c.g), enc(c.b)); /* (the overlay pass writes linear: pre-encode so it reads as the drill halo does) */ u.ring.material.color.copy(c); u.mist.material.color.copy(c); }
     const e = u.a * u.a * (3 - 2 * u.a), pu = 1 - CFG.PULSE * 0.5 + CFG.PULSE * 0.5 * Math.sin(u.t * TAU * CFG.PULSE_HZ);
-    u.spin += ((lock === 'fight' ? CFG.SPIN_FIGHT : CFG.SPIN) - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
+    const spinWant = (size || lock !== 'fight') ? CFG.SPIN : CFG.SPIN_FIGHT; u.spin += (spinWant - u.spin) * (1 - Math.exp(-dt * 2)); u.ring.rotation.y -= u.spin * dt; u.mist.rotation.y += u.spin * 0.6 * dt;
     u.ring.material.opacity = CFG.OP * e * pu; u.mist.material.opacity = CFG.MIST_OP * e * (0.8 + 0.2 * Math.sin(u.t * TAU * CFG.PULSE_HZ * 0.7 + 1.3));
-    g.position.y = CFG.Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB + (1 - e) * -0.08; g.scale.setScalar(CFG.R * (0.86 + 0.14 * e));
-    if (typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
-  function stats(rig) { const g = rig && rig.halo; if (!g) return { built: false }; let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } }); rig.root.updateMatrixWorld(true); const sy = rig.root.scale.y || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc; /* (head centre height in her root's own metres) */ return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: g.position.y }; }
-  return { CFG, tick, stats, build };
+    g.position.y = Y + Math.sin(u.t * TAU * CFG.BOB_HZ) * CFG.BOB * sc + (1 - e) * -0.08 * sc; g.scale.setScalar(R * (0.86 + 0.14 * e));
+    if (!size && typeof ThreadStrands !== 'undefined') ThreadStrands.tickHalo(g, e, dt, linear); /* (thread_equip_v1: each equipped Thread rises into the halo as a light strand; children of the halo, never of her body) */ return g; }
+  // a beast or pet on an idle task (Dominic 7 Dec, t1214u): the same lock-in halo, sized to the model's bounding box, only while the task is on. linear is false (they are in the map / Ledge scene, not her overlay pass).
+  function tickIdle(root, on, dt, linear) { if (!root) return null; const rig = root._idleHaloRig || (root._idleHaloRig = { root, halo: null }); if (!rig.halo && root.userData && root.userData.idleHalo) rig.halo = root.userData.idleHalo;
+    const g = tick(rig, on ? 'idle' : null, dt || 0, !!linear, on ? fit(root) : (root.userData && root.userData.haloFit) || null); if (root.userData) root.userData.idleHalo = rig.halo; return g; }
+  function stats(rig) { if (rig && rig.isObject3D) rig = rig._idleHaloRig || { root: rig, halo: rig.userData && rig.userData.idleHalo }; const g = rig && rig.halo; if (!g) return { built: false };
+    let meshes = 0, tris = 0; g.traverse((o) => { if (o.isMesh) { meshes++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } });
+    if (rig.root) rig.root.updateMatrixWorld(true); const sy = (rig.root && rig.root.scale.y) || 1, hc = rig.B && rig.B.headC ? rig.root.worldToLocal(rig.B.headC.getWorldPosition(new THREE.Vector3())).y : 0, top = hc, wr = new THREE.Vector3();
+    if (g.parent) g.getWorldScale(wr); const fitS = rig.root && rig.root.userData && rig.root.userData.haloFit;
+    return { built: true, top: +top.toFixed(3), scale: +sy.toFixed(3), visible: g.visible, alpha: +g.userData.a.toFixed(3), meshes, tris, lights: (() => { let n = 0; g.traverse((o) => { if (o.isLight) n++; }); return n; })(), y: +g.position.y.toFixed(3), r: +g.scale.x.toFixed(3), worldR: +wr.x.toFixed(3), fit: fitS || null }; }
+  return { CFG, tick, tickIdle, fit, stats, build };
 })();
 /* ---------- (Dominic 4 Dec 2026, for the Fly Fishing development; t984u: "actual clouds that are higher and lower and making it so you can't see the bottom. I want fictional
    wavy clouds that makes it feel like an ocean of white clouds that these fish are living in") the Hollow's cloud ocean. Stylised, not fog: five rolling cloud surfaces inside the
@@ -17319,7 +17352,7 @@ const CharView = (() => {
     for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
     // the rod is now locked to the right-hand grip bone; the left hand is driven to the live crank handle (or the fore-grip if there is no reel)
     seatRod(c, o, GR); if (T2.reelDown || T2.reelTop) { Rods.reelSide(o, T2.reelTop ? 0 : 1); hangReel(o, T2.reelTop ? 1 : -1); } else { rollReelUp(c, 'R', o); seatRod(c, o, GR); }
-    const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) + (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (T2.parkCrank != null && o.userData.crank && !(CP && CP.hz)) { const pk = T2.parkCrank * D2R, dA = Math.atan2(Math.sin(pk - c._crankA), Math.cos(pk - c._crankA)); c._crankA += dA * Math.min(1, dtc * 8); } /* (baitcaster ready) the idle crank rests with its knob at the bottom of its turn, by the reel, where her left hand sits low by her side */ if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
+    const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) - (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (c._crankA < 0) c._crankA += TAU * 1000; if (T2.parkCrank != null && o.userData.crank && !(CP && CP.hz)) { const pk = T2.parkCrank * D2R, dA = Math.atan2(Math.sin(pk - c._crankA), Math.cos(pk - c._crankA)); c._crankA += dA * Math.min(1, dtc * 8); } /* (baitcaster ready) the idle crank rests with its knob at the bottom of its turn, by the reel, where her left hand sits low by her side */ if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
     o.updateMatrixWorld(true);
     const two = (CP.part === 'retrieve' || CP.part === 'hook' || CP.part === 'fight' || CP.part === 'reveal' || CP.part === 'ready' || ST.mode === 'ready');
     const wl = (two || (CP.part === 'cast' && CP.wl > 0.02)) ? (two ? 1 : CP.wl) : 0;
@@ -29293,7 +29326,7 @@ const MoleSmith = (() => {
   function herJob() { const j = H.job; if (!j) return null; return { on: true, virtual: true, kind: j.kind, t0: (typeof performance !== 'undefined' ? performance.now() : Date.now()) - j.lp * (Craft.BATCH_MS || 1000), done: j.done }; }
   function frame(HM, dt) { if (!has() || !HM || !HM.g || !HM.furnace || !HM.anvilBody) return; let s = cur(); const rawDt = dt; if (MS.manual && MS.hold) dt = 0; if (MS.manual && s) { s.at = Date.now(); if (dt > 0) { pay(s, dt, false); s = cur(); } }
     herDrive(HM, rawDt, s && who(s) === 'her' ? s : null); /* (her walk runs on real frame time even while a test holds the clock) */ const show = !!s && who(s) === 'mole' && HM.area !== 'basement' && HM.mode === 'in';
-    if (!show) { if (A.g) { A.g.visible = false; A.item.ore.visible = A.item.ingot.visible = false; if (A.ham) A.ham.visible = false; } return; } if (!build(HM)) return; const r = rec(s); if (!r) return; const I = A.I, g = A.g; g.visible = true;
+    if (!show) { if (A.g) { if (A.I && A.I.root && typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(A.I.root, false, rawDt || dt || 0, false); A.g.visible = false; A.item.ore.visible = A.item.ingot.visible = false; if (A.ham) A.ham.visible = false; } return; } if (!build(HM)) return; const r = rec(s); if (!r) return; const I = A.I, g = A.g; g.visible = true;
     const { p, f } = phaseAt(s.k, clock(s)); A.ph = p.n; let pos, yaw = null, y = 0, walking = false, hop = false;
     const sp = (n) => spot(HM, n), face = (n) => sp(n).face;
     if (p.walk) { const a = sp(p.walk[0]), b = sp(p.walk[1]), u = ss(0, 1, f), len = Math.hypot(b.x - a.x, b.z - a.z); pos = { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u }; yaw = Math.atan2(b.x - a.x, b.z - a.z); walking = true; const d = u * len; y = C.WALK.bounce * Math.abs(Math.sin(Math.PI * d / C.WALK.len)); A.near = u < 0.5 ? p.walk[0] : p.walk[1]; }
@@ -29303,6 +29336,7 @@ const MoleSmith = (() => {
     A.pos.set(pos.x, y, pos.z); g.position.copy(A.pos); g.rotation.y = A.yaw;
     const want = walking || hop ? 'walk' : 'idle'; if (A.clip !== want) { NpcModels.play(I, want); A.clip = want; } if (I.act) I.act.timeScale = want === 'walk' ? C.WALK.rate : 1;
     for (const q of I.armB) q.b.quaternion.copy(q.q0); I.mixer.update(Math.max(0, dt || 0)); for (const q of I.armB) q.q0.copy(q.b.quaternion);
+    if (typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(I.root, true, dt || 0, false); /* (t1214u: the same lock-in halo, sized to the Mole) */
     const H = C.HAMMER; let aL = p.arms ? p.arms[0].slice() : [0, 15], aR = p.arms ? p.arms[1].slice() : [0, 15], wrist = p.wrist == null ? H.hold[2] : p.wrist;
     if (p.n === 'swing') { const w = (f * p.swings) % 1, k = ss(H.hit[0], H.hit[1], w) * (1 - ss(H.back[0], H.back[1], w)), L = (i) => H.cock[i] + (H.strike[i] - H.cock[i]) * k; aR = [L(0), L(1)]; wrist = L(2); aL = H.steady; }
     else if (p.stir) { aL[0] += 12 * Math.sin(f * TAU * 2); aR[0] += 12 * Math.sin(f * TAU * 2 + 1.6); }
@@ -29336,7 +29370,7 @@ const MoleSmith = (() => {
   function unview() { if (CharView.st.homeCam === camHook) CharView.st.homeCam = null; VW.on = false; VW.p = null; return true; }
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = cur(); if (!s) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.at = Date.now(); return true; } t += p.s; } return false; }
-  const state = () => { const s = cur(), w = s ? who(s) : null, rc = rec(s), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; return { on: !!s, running: !!s, smither: w || pref(), mole: !!s && w === 'mole', slot: s ? s.slot || C.SLOT : null, k: s && s.k, i: s && s.i, acc: s && s.acc, made: s && s.made, phase: w === 'her' ? H.phase : A.ph, near: w === 'her' ? H.target : A.near, pos: w === 'her' && G ? [G.x, G.y || 0, G.z] : [A.pos.x, A.pos.y, A.pos.z], yaw: w === 'her' && G ? G.face : A.yaw, out: rc && rc.out, hammer: w === 'her' ? !!(H.job && H.job.kind === 'anvil') : !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on, her: { target: H.target, arrived: H.arrived, walking: H.walking, job: H.job ? H.job.kind : null, lp: H.job ? H.job.lp : null }, centre: !!main() }; };
+  const state = () => { const s = cur(), w = s ? who(s) : null, rc = rec(s), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; return { on: !!s, running: !!s, smither: w || pref(), mole: !!s && w === 'mole', slot: s ? s.slot || C.SLOT : null, k: s && s.k, i: s && s.i, acc: s && s.acc, made: s && s.made, phase: w === 'her' ? H.phase : A.ph, near: w === 'her' ? H.target : A.near, pos: w === 'her' && G ? [G.x, G.y || 0, G.z] : [A.pos.x, A.pos.y, A.pos.z], yaw: w === 'her' && G ? G.face : A.yaw, out: rc && rc.out, hammer: w === 'her' ? !!(H.job && H.job.kind === 'anvil') : !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on, her: { target: H.target, arrived: H.arrived, walking: H.walking, job: H.job ? H.job.kind : null, lp: H.job ? H.job.lp : null }, centre: !!main(), halo: (w === 'mole' && A.I && A.I.root && typeof LockInHalo !== 'undefined') ? LockInHalo.stats(A.I.root) : { built: false } }; };
   const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, frame, herJob, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
   return MS;
 })();
@@ -29461,7 +29495,7 @@ const BeastFight = (() => {
     if ((syncT -= dt) <= 0) { syncT = C.SYNC_S; sync(); }
     const shown = []; for (const f of Object.values(R)) { if (!near(f)) { free(f); continue; }
       for (const s of [f.B, f.F]) if (!s.I) { s.I = mk(s.id, s.k); if (s.I) { s.anim = null; loop(s, 'idle'); if (typeof MobFx !== 'undefined') MobFx.combat(s.I, true); } }
-      if (!f.B.I || !f.F.I) continue; side1(f, f.B, dt); side1(f, f.F, dt); pose(f.B, dt); pose(f.F, dt); shown.push(f); } keepClear(shown);
+      if (!f.B.I || !f.F.I) continue; side1(f, f.B, dt); side1(f, f.F, dt); pose(f.B, dt); pose(f.F, dt); if (typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(f.B.I.root, true, dt, false); /* (t1214u: the lock-in halo, sized to the beast) */ shown.push(f); } keepClear(shown);
     numsTick(dt); if (shown.length || (typeof HealthBars !== 'undefined' && HealthBars.state && HealthBars.state('beastfight').on)) bars(dt, shown); if (!shown.length) clearNums();
     if (VW.on) camStep(dt); }
 
@@ -29484,7 +29518,8 @@ const BeastFight = (() => {
   function unview() { showHid(null); if (!VW.on) return false; VW.on = false; VW.key = null; VW.P = null; VW.L = null; return true; }
   const viewing = () => (VW.on ? VW.key : null);
   function state(key) { const f = R[key || 'c']; if (!f) return null; const st = (s) => ({ id: s.id, hp: s.hp, max: s.max, built: !!s.I, visible: !!(s.I && s.I.root.visible && s.I.root.parent), anim: s.anim, x: s.x, y: s.y, dead: s.dead > 0, scale: s.I ? s.I.root.scale.x : null });
-    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key }; }
+    const halo = (typeof LockInHalo !== 'undefined' && f.B.I) ? LockInHalo.stats(f.B.I.root) : { built: false };
+    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key, halo }; }
 
   // hooks: the map frame (after everything else has moved, so the view camera wins), drag / pinch while viewing turn / zoom the view, a tap on the map ends the view (and is not a walk), leaving the map ends it
   if (typeof Explore !== 'undefined' && !Explore.tick._beastFight) { const t0 = Explore.tick, o0 = Explore.orbit, z0 = Explore.zoom, tp0 = Explore.tap, x0 = Explore.exit;
