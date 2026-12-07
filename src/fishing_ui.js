@@ -1,14 +1,14 @@
 /* ---------- FishingUI: Art's fishing UI v1.2 (/workspace/mia/concepts/fishing_ui_v1: spec.md, cast_hud_sheet_v1_1.png, lure_picker_sheet_v1_2.png; Dominic approved 4 Dec 2026).
    The CSS below is Art's fishing.css (the concept's new bits) with its selectors scoped to the game; words / sizes / paths are FISHING_UI (src/fishing_ui_data.js).
-   - Cast HUD v1.1: one parchment panel above the tab bar, left of the right HUD stack, while she stands at a fishing spot (Cast) or fishes by hand (Stop): title + level, the beat
-     track (cast / wait / bite / reel / catch, not to scale) with its countdown and the cycle line, the lure chip (opens the picker), the Spot chip (the Idle Menu's Fishing spots) and one
-     big Stop / Cast button. No timing mini-game. The line and one plain lumen-teal bobber (rough chalky edge) are an SVG paint layer over the 3D view, re-projected every frame:
+   - Cast HUD (Art fly fishing panel v1, Dominic 6 Dec): one parchment panel above the tab bar, left of the right HUD stack, at a fishing spot (Cast) or while fishing by hand (Stop): title + level (site in the title), the beat
+     track (cast / wait / bite / reel / catch, not to scale) with its countdown, the lure icon button (opens the picker), the Stringer chip and one
+     big Stop / Cast button. No Spot picker, no cycle time / rod-tier line, no timing mini-game. The line and one plain lumen-teal bobber (rough chalky edge) are an SVG paint layer over the 3D view, re-projected every frame:
      cast = the bobber arcs from her hand to the cloud sea; wait = it rides with ripples; bite = it sinks halfway with a splash, a "!" and an amber beat (+ a haptic tick where the
      browser has one); reel = the line goes taut, the fish breaks the surface and a reel-spin mark turns at her hands. Catch: the reveal clip when FishReveal has one for the catch;
      otherwise (and after a reveal) the XP float and the one-line toast "<fish> · <lb> · <grade> → Stringer"; the next cast starts by itself (the beat clock never stops).
    - Lure picker v1.2: 5 x 2 grid in unlock order (in use / open / picked / level-locked), the detail (icon, name, Favours line, Rare / Super 1 in N from the lure's active odds), Close
      and In use / Use <lure> / Fishing Lv N.
-   Chips (Art dev_check_v1): Lure, Stringer N (the last fish on the stringer; tapping it opens the Stringer menu, src/stringer_menu.js), Spot.
+   Chips (Art fly fishing panel v1): the lure icon (26×26 button, 20 px icon, no name, no dropdown; open ring while the picker is up), Stringer N (the last fish on the stringer; tapping it opens the Stringer menu, src/stringer_menu.js). Spot is gone.
    API: FishingUI.picker(pickId) / closePicker(), FishingUI.hud() (re-check now), FishingUI.fishSrc(sp), lureSrc(id), lureSet(id), FishingUI.st. ---------- */
 const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; return `
 #fishPaint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
@@ -32,10 +32,12 @@ const FISHING_UI_CSS = (() => { const BREE = '"Bree Serif",Georgia,serif'; retur
 #fishBar .blabs span.on{color:#1e6b5e}#fishBar .blabs span.on.hot{color:#b0573a}
 #fishBar .brow{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px;font:700 12px Georgia,serif;color:#5f4a33}
 #fishBar .brow .now{font:15px ${BREE};color:#1e6b5e}#fishBar .brow .now.hot{color:#b0573a}
-#fishBar .imChips{display:flex;flex-wrap:nowrap;gap:4px;margin:7px 0 0}
+#fishBar .imChips{display:flex;flex-wrap:nowrap;gap:4px;margin:7px 0 0;align-items:center}
 #fishBar .chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px;border-radius:7px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12px Georgia,serif;white-space:nowrap;cursor:pointer}
 #fishBar .chip img{width:20px;height:20px;object-fit:contain}
-#fishBar .chip.lure{background:#e8eef6;border-color:#7f95ae}
+#fishBar .chip.lure{background:#e8eef6;border-color:#7f95ae;width:26px;height:26px;padding:0;justify-content:center;gap:0;flex:none;box-sizing:border-box}
+#fishBar .chip.lure img{width:20px;height:20px}
+#fishBar .chip.lure.open{border-color:#7ff3e8;box-shadow:0 0 0 1.5px #1e4d48,0 0 8px 2px rgba(127,243,232,.75)}
 #fishBar .chip .dn{font-size:9px;opacity:.7}
 #fishBar .act{display:flex;gap:8px;margin-top:8px}
 #fishBar button.imB{flex:1;height:44px;border-radius:12px;border:1px solid #2b1a10;color:#fff3df;font:17px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
@@ -114,17 +116,15 @@ const FishingUI = (() => {
     return { run: false, site: w.site, dock: w.dock }; }
   const siteName = (id) => (C.SITES[id] ? C.SITES[id].name : id);
   const nowTxt = (ph, B, t) => { const b = B.find((q) => q.id === ph); if (!b) return ''; const left = Math.max(0, b.at + b.s - t).toFixed(1); return (T.now[ph] || '').replace('{s}', left); };
-  function cycleTxt() { const r = Fishing.rod(), c = Fishing.cycle(r.speed || 1), cs = Math.abs(c - Math.round(c)) < 0.05 ? String(Math.round(c)) : c.toFixed(1);
-    const g = r.grade ? r.grade[0].toUpperCase() + r.grade.slice(1) : '—'; return T.cycle.replace('{c}', cs).replace('{rod}', g).replace('{x}', (r.speed || 0).toFixed(2)); }
   const strN = () => (typeof FishFood !== 'undefined' ? FishFood.count() : 0);
   const strImg = () => { const L = typeof FishFood !== 'undefined' ? FishFood.st() : null, q = L && L.stringer.length ? L.stringer[L.stringer.length - 1] : null; return q ? `<img src="${fishSrc(q.sp)}" alt="">` : G(Q.G_FISH); };
   function barHTML(s) { const L = Fishing.level(), ph = s.run ? s.a.phase : null, B = Fishing.beats(Fishing.rod().speed || 1), i = ph ? B.findIndex((b) => b.id === ph) : -1, hot = ph === 'bite';
     const seg = B.map((b, k) => `<b class="${k < i ? 'done' : k === i ? 'on' + (hot ? ' hot' : '') : ''}" style="width:${Q.BEAT_W[b.id]}px" data-beat="${b.id}">${k === i ? '<i></i>' : ''}</b>`).join('');
     const labs = B.map((b, k) => `<span class="${k === i ? 'on' + (hot ? ' hot' : '') : ''}" style="width:${Q.BEAT_W[b.id]}px">${b.id === 'wait' || k === i ? Q.BEAT_LAB[b.id] : ''}</span>`).join('');
-    const lu = Fishing.lure(), lname = (Fishing.LURE[lu] || {}).name || lu;
+    const lu = Fishing.lure(), open = !!U.sheet;
     return `<div class="hd"><div class="t">${G(Q.G_FISH)}${esc(T.title.replace('{site}', siteName(s.site)))}</div><span class="lvp">${T.lv.replace('{n}', L)}</span></div>`
-      + `<div class="beats">${seg}</div><div class="blabs">${labs}</div><div class="brow"><span class="now${hot ? ' hot' : ''}"></span><span class="cyc">${esc(cycleTxt())}</span></div>`
-      + `<div class="imChips"><span class="chip lure" data-fa="lure">${lureImg(lu)}${esc(lname)}<span class="dn">▼</span></span><span class="chip str" data-fa="stringer">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span><span class="chip" data-fa="spot">${T.spot}<span class="dn">▼</span></span></div>`
+      + `<div class="beats">${seg}</div><div class="blabs">${labs}</div><div class="brow"><span class="now${hot ? ' hot' : ''}"></span></div>`
+      + `<div class="imChips"><span class="chip lure${open ? ' open' : ''}" data-fa="lure">${lureImg(lu)}</span><span class="chip str" data-fa="stringer">${strImg()}${esc(T.stringer.replace('{n}', strN()))}</span></div>`
       + `<div class="act"><button class="imB ${s.run ? 'stop' : 'cast'}" data-fa="${s.run ? 'stop' : 'cast'}">${s.run ? T.stop : T.cast}</button></div>`; }
   function ensure() { css(); const h = host();
     if (!U.bar || !U.bar.isConnected) { const b = U.bar = document.createElement('div'); b.id = 'fishBar'; h.appendChild(b); stopEv(b); b.addEventListener('click', onBar); }
@@ -136,7 +136,7 @@ const FishingUI = (() => {
     if (a === 'cast') { if (s) Fishing.startActive(s.site); return tick(); }
     if (a === 'lure') return picker();
     if (a === 'stringer' && typeof StringerMenu !== 'undefined') return StringerMenu.open(); // (Dominic 4 Dec) the Stringer chip opens the Stringer menu
-    if (a === 'spot' && typeof IdleMenu !== 'undefined') { IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('flist'); } }
+  }
   // ---- per tick: show / hide, rebuild on a state change, then live numbers
   // (Art dev_check_v1 idle_btn_wait) the HUD Idle button belongs in every beat: a reveal overlay hides it, so re-check the HUD at each beat change
   const hudRefresh = () => { try { if (typeof Explore !== 'undefined' && Explore.drillHud) Explore.drillHud(); } catch (e) { console.error(e); } };
@@ -288,10 +288,10 @@ const FishingUI = (() => {
       + `<div class="btns"><button class="imB brown" data-lu-act="close">${T.close}</button>${btn}</div></div>`; }
   function picker(pick) { css(); U.pick = pick || null; if (!U.sheet) { const d = U.dim = document.createElement('div'); d.id = 'lureDim'; const s = U.sheet = document.createElement('div'); s.id = 'lureSheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', T.lures);
       for (const el of [d, s]) { stopEv(el); document.body.appendChild(el); } d.addEventListener('click', (e) => { e.stopPropagation(); closePicker(); }); s.addEventListener('click', onSheet); }
-    U.sheet.innerHTML = pickerHTML(); return true; }
+    U.sheet.innerHTML = pickerHTML(); const lu = U.bar && U.bar.querySelector('.chip.lure'); if (lu) lu.classList.add('open'); return true; }
   function onSheet(e) { e.stopPropagation(); const a = e.target.closest('[data-lu-act]'); if (a) { if (a.dataset.luAct === 'close') return closePicker(); if (a.dataset.luAct === 'use') { const r = Fishing.setLure(U.pick || Fishing.lure()); U.pick = null; if (U.sheet) U.sheet.innerHTML = pickerHTML(); return r; } }
     const t = e.target.closest('[data-lu]'); if (t) { U.pick = t.dataset.lu; U.sheet.innerHTML = pickerHTML(); } }
-  function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; fire('hd:fishlure', { closed: true }); return true; }
+  function closePicker() { if (U.sheet) U.sheet.remove(); if (U.dim) U.dim.remove(); U.sheet = U.dim = null; U.pick = null; const lu = U.bar && U.bar.querySelector('.chip.lure'); if (lu) lu.classList.remove('open'); fire('hd:fishlure', { closed: true }); return true; }
   U.poll = setInterval(() => { try { tick(); } catch (e) {} }, 250);
   return { picker, closePicker, hud: tick, hit: hitFx, fishSrc, lureSrc, lureSet, lureImg, fishName, releaseView, setInput, get st() { return U; } };
 })();

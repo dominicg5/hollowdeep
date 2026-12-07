@@ -1,4 +1,4 @@
-/* ---------- FISHING_UI: Art's fishing UI v1.2 (concept /workspace/mia/concepts/fishing_ui_v1, spec.md + sheets; Dominic approved 4 Dec 2026). Data only: paths, sizes, colours and words.
+/* ---------- FISHING_UI: Art's fishing UI v1.2 plus fly fishing panel v1 (concept /workspace/mia/concepts/fly_fishing_panel_v1; Dominic 6 Dec: no cycle / rod-tier line). Data only: paths, sizes, colours and words.
    src/fishing_ui.js draws the cast HUD, the line + bobber paint, the catch toast / XP float and the lure picker; src/idle_menu.js draws the Idle Menu's fishing parts with these. ---------- */
 const FISHING_UI = {
   FISH: 'assets/ui/fish/{id}.webp',                 // Art's approved species sprites (fish_catch_anim_v1/work/fleet/sprites, Glowlure: flying_fish_v3), as webp
@@ -17,7 +17,7 @@ const FISHING_UI = {
   XP_FLOAT_S: 1.6, XP_RISE: 26, TOAST_S: 2.6,
   PICKER_H: 478,
   TEXT: {
-    title: FISHING_CFG.NAME + ' · {site}', lv: 'Lv {n}', cycle: 'Cycle {c} s · {rod} ×{x}',
+    title: FISHING_CFG.NAME + ' · {site}', lv: 'Lv {n}',
     now: { cast: 'Casting…', wait: 'Retrieving · {s} s', bite: 'Bite!', reel: 'Reeling · {s} s', reveal: 'Catch!' },
     callBite: 'Bite!', callReel: 'Reeling in…',
     stop: 'Stop', cast: 'Cast', spot: 'Spot', stringer: 'Stringer {n}',
