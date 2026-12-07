@@ -246,10 +246,35 @@ const FishFood = (() => {
     if (F.hp <= 0 || F.hp >= F.max) return { ok: false, why: 'full' };
     if (pool && !pool.take()) return { ok: false, why: 'empty' };
     const amt = mealHp(tier, rarity), got = typeof Combat !== 'undefined' && Combat.fightHeal ? Combat.fightHeal(F, amt, 'food') : Math.min(amt, F.max - F.hp);
-    if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; fire('eat', res); return res;
+    if (!pool) bookTake(f.cooked, rarity, 1, tier); eatAt = now; save_(); const res = { ok: true, rarity, tier, want: amt, healed: got, from: pool ? 'pool' : 'cooked' }; if (o.id) res.id = o.id; emitEat(res); return res;
   }
   const resetEat = () => { eatAt = -1e9; };
   const on = (fn) => { if (typeof fn === 'function') listeners.push(fn); };
+  const emitEat = (res) => { fire('eat', res); try { window.dispatchEvent(new CustomEvent((C.EVENTS && C.EVENTS.EAT) || 'hd:eat', { detail: res })); } catch (e) { /* tests and the backpack wait on this; a missing window must not break eat */ } };
+  // the character's current fight (playground first, then the world). No fight means HP is full (a new fight starts at max).
+  let fightHook = null;
+  const useFight = (F) => { fightHook = F || null; return fightHook; };
+  function playerFight() {
+    if (fightHook) return fightHook;
+    try { if (typeof CharView !== 'undefined' && typeof CharView.meFight === 'function') { const F = CharView.meFight(); if (F) return F; } } catch (e) {}
+    try { if (typeof WorldGolems !== 'undefined' && WorldGolems.W && WorldGolems.W.F) return WorldGolems.W.F; } catch (e) {}
+    return null;
+  }
+  // Eat one cooked food item from the backpack (never raw, never the vault or the cooked book). Heals the current fight by the meal's flat HP.
+  function eatBag(id, o) {
+    o = o || {};
+    const m = foodOfId(id);
+    if (!m) { const res = { ok: false, why: 'not-food' }; emitEat(res); return res; }
+    const it = (typeof Craft !== 'undefined' && Craft.ITEMS && Craft.ITEMS[id]) || {};
+    if (!it.cooked) { const res = { ok: false, why: 'raw' }; emitEat(res); return res; }
+    const F = o.fight || playerFight();
+    if (!F) { const res = { ok: false, why: 'full', id }; emitEat(res); return res; }
+    const pool = { have: () => (typeof Craft !== 'undefined' ? int(Craft.get('bag', id)) : 0), take: () => { if (typeof Craft === 'undefined' || int(Craft.get('bag', id)) <= 0) return false; return !!Craft.add('bag', id, -1); } };
+    const res = eat(F, m.rarity, Object.assign({}, o, { pool, tier: m.tier, id }));
+    if (res) res.id = id;
+    if (res && !res.ok) emitEat(res); // eat() only emits a success; the backpack still waits on a failed Eat
+    return res;
+  }
 
   // ---- food items (Craft / Tether slots): food:lv<tier>_<rarity>, one per FISH_FOOD.TIERS row x rarity
   const foodId = (tier, r) => 'food:lv' + tier + '_' + r;
@@ -260,5 +285,5 @@ const FishFood = (() => {
   if (typeof Craft !== 'undefined' && Craft.ITEMS) foodItems(Craft.ITEMS);
 
   return { CFG: C, SP, ids, foodId, foodOfId, legacyFoodId, foodItems, mealHp, tierAt, tierOf, legacyTier, hpOf, bondOf, tierName, iconOf, foodList, cookedTotals, migrate, st, level, exponent, gradeOf, grade, portionsOf, cookedOf, weightAt, fmtW, tailS, roll, odds, expectedPortions, expected, catchFish, catchStack, seen, seenAll, groups, list, count, cooked, rawPortions, rawCount, takeRaw, takeRawN, record, process, cook, cookLevel, cookYield,
-    dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, resetEat, on };
+    dayKey, room, fedToday, bondXp, xpPer, feed, feedUpToCap, eat, eatBag, playerFight, useFight, resetEat, on };
 })();

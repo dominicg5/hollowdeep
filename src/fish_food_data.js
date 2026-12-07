@@ -50,6 +50,7 @@ const FISH_FOOD = {
   FEED_CAP_XP: 10000,      // Bond XP per beast per calendar day from feeding (applied after Sweet Tooth); no item-count cap (pet_food_v2)
   DAY_TZ: 'America/Chicago', // the daily cap's calendar day (same clock as BOND_CFG.FEED.tz)
   EAT_CD_S: 3,             // (assumption, doc 2) a short cooldown between combat meals so food cannot be chain-eaten
+  EVENTS: { EAT: 'hd:eat' }, // window event: one per Eat attempt from the backpack (and any FishFood.eat), tests wait on this
   SWEET_TOOTH: { id: 'sweet_tooth', per: 0.10 }, // Beast tree Bond node: +10% food Bond XP per rank (dormant today: rank 0)
   FULL_BELLY: { id: 'full_belly', hp: 1 },      // Beast tree: +hp flat HP per meal per rank (dormant: rank 0); src/beasts/branch_data.js full_belly.per shows the same number
   // Cooking (skill not built): cook() maps raw grade -> cooked portions. YIELD is 1 at every cooking level for now (placeholder).
