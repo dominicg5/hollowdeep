@@ -74,13 +74,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(vt && phw && Math.abs(V.fov - V.cfg[2]) < 0.1 && Math.abs(V.pitch - V.cfg[1]) < 1.5 && Math.abs(V.upM - V.cfg[0]) < 0.35 && Math.abs(V.behind - V.cfgBack) < 0.9, 'fishing: the camera eased into the vantage from the table (high over her shoulder: ' + V.upM.toFixed(2) + ' m up, ' + V.behind.toFixed(2) + ' m back, pitch ' + V.pitch.toFixed(1) + ', fov ' + V.fov + ')');
     ok(V.tipOn && V.aimOn && V.aim[1] < V.tip[1], 'the rod tip and the bobber (far out in the cloud sea, above the tip on screen) are both on screen ' + JSON.stringify([V.tip, V.aim]));
     const fi = await p.evaluate(() => { const el = document.getElementById('fishInput'); return { on: !!(el && el.classList.contains('on')), z: el ? getComputedStyle(el).zIndex : null, pe: el ? getComputedStyle(el).pointerEvents : null }; });
-    ok(fi.on && fi.pe === 'auto', 'while she fishes the #fishInput layer is on (orbit, pinch and wheel go to Explore, which releases the vantage) ' + JSON.stringify(fi));
+    ok(fi.on && fi.pe === 'auto', 'while she fishes the #fishInput layer is on (orbit, pinch and wheel go to Explore and keep the vantage) ' + JSON.stringify(fi));
     if (process.env.VSHOT) { await p.evaluate(() => { if (window.__fishTimer) clearInterval(window.__fishTimer); try { if (typeof FishReveal !== 'undefined' && FishReveal.close) FishReveal.close(); } catch (e) {} const el = document.getElementById('fishReveal'); if (el) el.style.display = 'none'; Explore.tick(0.08); try { M3.render(0, CityMap.cam); } catch (e) {} }); await p.screenshot({ path: process.env.VSHOT, type: 'jpeg', quality: 90, timeout: 180000 }); }
-    // the vantage is only the starting view: pinch-zoom and orbit stay free in every fishing phase (Dominic 4 Dec)
-    const FR = await p.evaluate(() => { const o0 = M3.st.camOv, P0 = { x: o0.P.x, y: o0.P.y, z: o0.P.z }, az0 = Explore.EX.az, d0 = Explore.EX.d;
-      Explore.orbit(80, 0); Explore.zoom(1.2); Explore.tick(0); try { M3.render(0, CityMap.cam); } catch (e) {}
-      const o = M3.st.camOv; return { released: !!Explore.vantageReleased(), k: Explore.vantageOn(), moved: Math.hypot(o.P.x - P0.x, o.P.y - P0.y, o.P.z - P0.z) / Explore.WS, az: Explore.EX.az !== az0, d: Explore.EX.d !== d0, phase: Fishing.active() && Fishing.active().phase }; });
-    ok(FR.released && FR.k === 0 && FR.moved > 0.2 && FR.az && FR.d, 'after casting, orbit and pinch-zoom still move the camera (the vantage is not a lock) ' + JSON.stringify(FR));
+    // orbit and pinch-zoom stay free in every fishing phase, but they keep the fish-view vantage; Stop releases it
+    const FR = await p.evaluate(() => { const o0 = M3.st.camOv, P0 = { x: o0.P.x, y: o0.P.y, z: o0.P.z };
+      Explore.orbit(80, 0); Explore.zoom(1.2);
+      for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
+      try { M3.render(0, CityMap.cam); } catch (e) {}
+      const o = M3.st.camOv; return { released: !!Explore.vantageReleased(), k: Explore.vantageOn(), moved: Math.hypot(o.P.x - P0.x, o.P.y - P0.y, o.P.z - P0.z) / Explore.WS, phase: Fishing.active() && Fishing.active().phase }; });
+    ok(!FR.released && FR.k > 0.97 && FR.moved > 0.2, 'after casting, orbit and pinch-zoom still move the camera and keep the fish-view vantage ' + JSON.stringify(FR));
     await p.evaluate(() => Fishing.stopActive('stop')); const out = await wait(() => !Explore.vantageOn() && !Explore.vantageReleased(), 60000); const O = await p.evaluate(() => { Explore.tick(0); return { fov: M3.st.camOv ? M3.st.camOv.fov : 0, k: Explore.vantageOn() }; });
     ok(out && O.fov === 0, 'when fishing stops the follow camera is free again (blend ' + O.k.toFixed(3) + ')');
     await p.evaluate(() => clearInterval(window.__tk));

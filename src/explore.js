@@ -1318,7 +1318,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     return { px, py, pz, lx: px + cx * 12, ly: py + cy * 12, lz: pz + cz * 12 }; }
   function vantageInitOrb(loc) { const dx = loc.px - loc.lx, dy = loc.py - loc.ly, dz = loc.pz - loc.lz, d = Math.max(1e-3, Math.hypot(dx, dy, dz));
     VT.orb = { az: Math.atan2(dx, dz), tilt: Math.atan2(dy, Math.hypot(dx, dz)), d }; const p = VT.pend; if (p) { fishNudge(p.dx || 0, p.dy || 0); if (p.z && p.z !== 1) fishZoom(p.z); VT.pend = null; } }
-  function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.focus = null; VT.fov = 0; VT.orb = null; VT.pend = null; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
+  function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.focus = null; VT.fov = 0; VT.orb = null; VT.pend = null; EX.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
     VT.k += ((c ? 1 : 0) - VT.k) * (1 - Math.exp(-Math.max(dt, 1e-3) / ease)); if (c) VT.last = c; const q = c || VT.last; if (!q) return null; if (c) VT.yaw += vwrap(c.yaw - VT.yaw) * (1 - Math.exp(-Math.max(dt, 1e-3) / 0.35));
     const loc = vantageLocal(q, G); if (VT.pend && !VT.orb) vantageInitOrb(loc); let px = loc.px, py = loc.py, pz = loc.pz;
     if (VT.orb) { const el = VT.orb.tilt, d = VT.orb.d, ce = Math.cos(el) * d; px = loc.lx + Math.sin(VT.orb.az) * ce; py = loc.ly + Math.sin(el) * d; pz = loc.lz + Math.cos(VT.orb.az) * ce; }

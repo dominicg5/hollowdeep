@@ -970,7 +970,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='8237bb46';
+<script>window.HD_BUILD='72e52893';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -992,8 +992,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8237bb46</div>
-<script src="assets/vendor/three.min.js?v=8237bb46"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 72e52893</div>
+<script src="assets/vendor/three.min.js?v=72e52893"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1929,18 +1929,18 @@ const FISHING_CFG = {
     // (Dominic 6 Dec) one-handed overhead cast: the right hand lifts the rod up and back over her right shoulder (windMid splits WIND_S, total 0.30 unchanged); the tip arcs
     // above and behind her head, never through her torso, head or pack. The left arm stays off the rod at her side until the settle into the two-handed retrieve.
     POSE: { windMid: { at: [-0.24, 1.20, 0.02], aim: [0.08, 0.96, -0.18], elbowR: [-1.15, -0.35, -0.40] }, wind: { at: [-0.26, 1.30, -0.08], aim: [0.10, 0.42, -0.90], elbowR: [-1.20, -0.30, -0.45] }, whipMid: { at: [-0.26, 1.14, 0.18], aim: [0.08, 0.55, 0.82], elbowR: [-1.15, -0.45, 0.15] }, whip: { at: [-0.20, 1.00, 0.34], aim: [0.05, 0.28, 0.96], elbowR: [-1.10, -0.55, 0.45] }, follow: { at: [-0.18, 0.88, 0.44], aim: [0.05, 0.08, 0.99], elbowR: [-1.00, -0.55, 0.40] },
-      hook: { at: [-0.22, 0.82, 0.46], aim: [0.08, 0.92, 0.50], elbowL: [-1.16, -0.72, 0.42], elbowR: [-1.10, -0.62, 0.48] },
-      fightLo: { at: [-0.24, 0.64, 0.52], aim: [0.06, 0.50, 0.88], elbowL: [-1.16, -0.70, 0.44], elbowR: [-1.12, -0.58, 0.50] },
-      fightHi: { at: [-0.22, 0.76, 0.46], aim: [0.08, 0.78, 0.64], elbowL: [-1.14, -0.74, 0.40], elbowR: [-1.08, -0.60, 0.46] } } },
+      hook: { at: [-0.14, 0.80, 0.20], aim: [0.36, 0.66, 0.76], elbowL: [-1.04, -1.0, 0.30], elbowR: [-1.3, -1, 0.1] },
+      fightLo: { at: [-0.14, 0.82, 0.20], aim: [0.36, 0.74, 0.76], elbowL: [-1.04, -1.0, 0.30], elbowR: [-1.3, -1, 0.1] },
+      fightHi: { at: [-0.14, 0.85, 0.20], aim: [0.36, 0.84, 0.74], elbowL: [-1.04, -1.0, 0.30], elbowR: [-1.3, -1, 0.1] } } },
   // (Dominic 4-6 Dec, bass fishing) the rig: ONE cast per catch, no bobber and no waiting pose. She casts from her spot (her position and facing there), the lure lands about DIST_FRAC of the old landing distance out (0.5: half of the old far point, 50% farther than the first third-distance pass)
   // in the clouds (a random angle +-ANG_DEG and distance factor K_MIN..K_MAX, never the same place twice running: at least MIN_DA_DEG or MIN_DK from the last), then retrieves slowly and steadily, the retrieve filling the
   // time from the landing to the bite (the cycle less the fixed beats: slower rods reel slower), the lure ending IN_FRAC of the way back with the line still out when the fish takes it. The bite beat is the
   // hook set (a sharp pull back), the reel beat the fight (fast reel, the rod bent hard, the line darting). TIP_U: the line leaves the rod's tip (a fraction of its length: 1 = the very end)
-  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, SAG_M: 0.45, LINE_W: 0.006, LINE_REF: 6, LINE_W_MIN: 0.0025, LINE_W_MAX: 0.016, LINE_COL: 0x8ea49c, LINE_SEG: 20, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // LINE_W: half-width (m) at LINE_REF m from the camera, clamped to LINE_W_MIN..MAX so it stays a thin fishing line; LINE_COL: muted grey-green (not a bright glow); SAG_M: slack sag (m); BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
+  RIG: { TIP_U: 1, LURE_R: 2.6, RIPPLE_K: 0.6, SAG_PX: 22, SAG_M: 0.45, LINE_W: 0.006, LINE_REF: 6, LINE_W_MIN: 0.0025, LINE_W_MAX: 0.016, LINE_COL: 0x8ea49c, LINE_GLOW: 0x7ff3e8, LINE_GLOW_W: 2.4, LINE_GLOW_K: 0.3, LINE_SEG: 20, IN_FRAC: 0.88, NEAR_M: 1.2, BEND_IN: 14, BEND_OUT: 7,   // LINE_W: half-width (m) at LINE_REF m from the camera, clamped to LINE_W_MIN..MAX so it stays a thin fishing line; LINE_COL: muted grey-green (not a bright glow); SAG_M: slack sag (m); BEND_IN / OUT: how fast the rod flexes under load / relaxes (per s)
    
     SPREAD: { DIST_FRAC: 0.5, ANG_DEG: 22, K_MIN: 0.8, K_MAX: 1.25, MIN_DA_DEG: 9, MIN_DK: 0.14 },
     LAND_S: 0.99,                       // the lure lands this long after the cast begins (CAST.RELEASE_S + CAST.FLY_S)
-    RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04, AT_OFF: [-0.04, 0, 0.04] },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m); AT_OFF: a small outward / forward nudge of the two-handed retrieve (her right is -x, forward +z) so the reel hand and the rod sit off her waist, same grip
+    RETRIEVE: { CRANK_HZ: 0.9, WOBBLE_M: 0.25, WOBBLE_HZ: 0.7, BEND: 0.04, AT_OFF: [0, 0, 0] },   // crank turns / s at a 5 s retrieve scale (x 5 / retrieve s, clamped), the lure's sideways wander (m), the rod's load (tip bend, m); AT_OFF: none — HOLD.two already places the rod out in front (Dominic t1142u-t1144u); an extra nudge was flipping the retrieve elbow in
     HOOK: { SET_S: 0.25, BEND: 0.24, SNAP: 1 },     // the pull back takes SET_S; the rod flexes to BEND m at the tip
     FIGHT: { CRANK_HZ: 3.4, DART_M: 1.5, DART_HZ: 1.6, PULSE_HZ: 2.3, BEND: 0.36, BEND_PULSE: 0.1, PUMP_HZ: 0.85, LEAN: 1, NEAR_FRAC: 0.97 } },
   // (Dominic 4-6 Dec) the catch reveal: the clip's card screen fills SIZE of the screen's height (0.75: 50% bigger than the first half-screen pass; centred, aspect kept, never wider than the viewport; the rays and card scale with it; the game shows around it, dimmed by DIM),
@@ -3434,7 +3434,7 @@ const ROD_CFG = {
   // the hold (her hand's frame, like the swords): where the grip sits in the palm, how the rod lies in the fist. roll turns the rod about its own axis: 0 = the eyes and the reel on top
   // as Art drew them (the reel rests on the blank by its foot), PI would hang them underneath.
   // HOLD.two (v5, two-handed): where the grip's middle is held (her own frame, m: her right is -x, forward +z), the rod's line (butt to tip), her left fist at u (a fraction of L)
-  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.10, 0.68, 0.22], aim: [0.24, 0.74, 0.67], u: 0.05, uL: 0.35, elbowL: [-1.04, -0.83, 0.30] }, // (Dominic 6 Dec) two-handed retrieve / fight grip (unchanged): right on the grip, left on the fore-grip (uL) or the crank while she reels; elbow pole elbowL (out and down). Standing / walking (not fishing) uses the pickaxe shoulder carry instead (char3d, motion.carry).
+  HOLD: { pos: [0, 0, 0], roll: 0, aim: [-0.12, 0.5, 0.86], two: { at: [-0.14, 0.78, 0.20], aim: [0.36, 0.634, 0.76], u: 0.05, uL: 0.35, uR: 0.24, gripTilt: 20, reelTop: true, parkCrank: -180, elbowL: [-1.04, -0.83, 0.30], elbowR: [-1.3, -1, 0.1] }, // (Dominic 6 Dec, t1142u-t1144u) ready / retrieve / fight: the rod sits out in front, tip pointing forward toward the water and tipped a little down (not upright or back over her). She holds at uR (upper wrap, next to the reel) so the left hand can reach the crank; right wristR / left wristL let the elbows sit out. Standing / walking (not fishing) uses the pickaxe shoulder carry instead (char3d, motion.carry).
     rest: { P: [0.12, -0.36, 0.14], D: [0.2, 0.64, 0.74], E: [0.3, -0.2, -0.9] } },
   // the shared reel: Fal's GLB as it came (glTF axes: y up, spool axis z, the handle on +z = the reel's RIGHT, the line exit / front +x). Landmarks measured on it (model units):
   // the foot (centre x, underside y, centre z), the plate diameter. Scale makes the plates this fraction of the rod's length; the foot's centre sits at seat (fraction of L).
@@ -3473,7 +3473,7 @@ const Rods = (() => {
   // (v2, Dominic: "mirror the reel so the mechanism is on the other side ... for her left hand") the reel is mirrored across its own spool axis (model z -> -z): the crank
   // and the drag star sit on the rod's -x, her LEFT, while her right hand holds the grip. Only the mesh's scale is negative (three.js flips the winding for a mirrored
   // matrix and the material is double-sided, so faces and normals stay right); the GLB itself is untouched.
-  function reelPlace(m, g) { const R = C.REEL, s = R.plateL * C.L / R.plate, u = R.seat, mz = R.mirror ? -1 : 1; _m.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); _q.setFromRotationMatrix(_m);
+  function reelPlace(m, g, mzOv) { const R = C.REEL, s = R.plateL * C.L / R.plate, u = R.seat, mz = mzOv || (R.mirror ? -1 : 1); m.userData.mz = mz; _m.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); _q.setFromRotationMatrix(_m);
     const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R.roll || 0); _q.premultiply(roll); // (a small roll about the rod so the reel shows beside the blank in the front view, pivoting on its foot)
     const foot = _v.set(mz * R.foot[2], R.foot[0], R.foot[1]).multiplyScalar(s).applyQuaternion(roll); // (rod coords of the foot: x = +-z_m, y = x_m, z = y_m, scaled, then rolled)
     m.scale.set(s, s, mz * s); m.quaternion.copy(_q); m.position.set(-foot.x, yAt(u) - foot.y, rAt(u, g) + zAt(u, g) - foot.z); m.updateMatrix(); }
@@ -3483,9 +3483,12 @@ const Rods = (() => {
     return (RL.split = keepC.length > 30 ? { body: mk(keepB, false), crank: mk(keepC, true) } : { body: RL.geo, crank: null }); }
   function addReel(g) { if (!RL.geo || g.userData.reel) return; const sp = splitReel(), m = new THREE.Mesh(sp.body, RL.mat); m.name = 'reel'; m.userData.shared = true; m.castShadow = true; reelPlace(m, g.userData.rod); g.add(m); g.userData.reel = m;
     if (sp.crank) { const Cc = C.REEL.CRANK, pv = new THREE.Group(); pv.name = 'crank'; pv.position.set(Cc.hub[0], Cc.hub[1], 0); const cm = new THREE.Mesh(sp.crank, RL.mat); cm.userData.shared = true; cm.castShadow = true; pv.add(cm); m.add(pv); g.userData.crank = pv; } }
+  // (6 Dec, fishing hold v2) a spinning reel hangs UNDER the rod with its crank on the side away from the rod hand. The rod is rolled reel-down in her hands while she
+  // fishes (char3d hangReel), so the reel is shown un-mirrored then (crank on her left again, now under the rod); the carry keeps the mirrored, reel-up look.
+  function reelSide(rod, mz) { const m = rod && rod.userData.reel; mz = mz || (C.REEL.mirror ? -1 : 1); if (!m || m.userData.mz === mz) return; reelPlace(m, rod.userData.rod, mz); rod.userData.reelMz = mz; }
   // turn the crank to angle a (rad, model z), and where the gripped knob is (rod frame, m): the knob at a0 + a on the bar's circle, mapped through the reel's placement (reelPlace: model x -> rod y, y -> z, z -> -x mirrored)
   function crank(rod, a) { if (rod.userData.crank) rod.userData.crank.rotation.z = a; rod.userData.crankA = a; }
-  function knob(rod, a) { const R = C.REEL, Cc = R.CRANK, s = R.plateL * C.L / R.plate, g = rod.userData.rod, mz = R.mirror ? -1 : 1, ph = Cc.a0 * Math.PI / 180 + a, px = Cc.hub[0] + Math.cos(ph) * Cc.r, py = Cc.hub[1] + Math.sin(ph) * Cc.r, pz = Cc.z;
+  function knob(rod, a) { const R = C.REEL, Cc = R.CRANK, s = R.plateL * C.L / R.plate, g = rod.userData.rod, mz = (rod.userData.reel && rod.userData.reel.userData.mz) || (R.mirror ? -1 : 1), ph = Cc.a0 * Math.PI / 180 + a, px = Cc.hub[0] + Math.cos(ph) * Cc.r, py = Cc.hub[1] + Math.sin(ph) * Cc.r, pz = Cc.z;
     return new THREE.Vector3(mz * s * (pz - R.foot[2]), yAt(R.seat) + s * (px - R.foot[0]), rAt(R.seat, g) + zAt(R.seat, g) + s * (py - R.foot[1])); }
   /* ---- the bend: a rod under load (FishRig fight). Rods.bend(rod, amt, dx, dz): the part of the rod above the collar curves by amt m at the tip toward the rod-frame direction (dx, dz) (x, z; the rod's own +y is butt -> tip): each vertex above the
      collar moves sideways by a t^2 (a = amt / span^2, tau = height above the collar) and up by -(2/3) a^2 tau^3 (the rod does not stretch); eyes, whips, bands and the blank all follow (their vertices are baked into the rod's frame on the first bend,
@@ -3643,7 +3646,7 @@ const Rods = (() => {
     rod.userData.grip = { y0, y1, top: gTop }; if (o && o.reel === false) rod.userData.noReel = true; else if (RL.state === 'ready') addReel(rod); else { RL.waiting.push(rod); reelLoad(); }
     return rod; }
   const stats = () => ({ state: RL.state, tris: RL.tris, bytes: RL.bytes, ms: RL.ms, loads: RL.loads, err: RL.err ? String(RL.err) : null });
-  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace, crank, knob, bend, pointAt };
+  return { CFG: C, bind: (h) => Object.assign(H, h), make, reelLoad, reelReady: () => RL.state === 'ready', addReel, reelSide, stats, texReady: () => Object.values(TX).every((e) => e.ready || e.err), texBytes: () => Object.keys(TX).length, id, gradeOf, ico, name, rAt, yAt, zAt, slopeAt, reelPlace, crank, knob, bend, pointAt };
 })();
 /* ---------- FISH_GEAR: the Fishing Stringer and the Reel as items (Dominic 4 Dec, t1051u: "the stringer should be an item and so should the reel ... The rod will be equipped
    separately and the reel will be equipped for the 2nd hand slot to complete the rod and reel set up"). Data only: ids, names, icons, slot rules and the one fishing rule.
@@ -4016,7 +4019,7 @@ const Craft = (() => {
     if (it.tiered) return 'Its tier lives on this pickaxe. Equip it to mine; trade it with players at the Colossus Exchange (the shop will not buy it).';
     if (it.kind === 'tool' && it.tool === 'pick') return 'Equip it to mine ore out on the map.';
     if (it.climbGear) return 'Everyone carries these; they climb the same in any look. New looks are cosmetic skins at the Lumen Crystal.';
-    if (it.winch) return 'The ascender winch on her hip. Everyone carries an Iron Winch; it reels her up the rope at the same speed for everyone.';
+    if (it.winch) return 'The ascender winch on your hip. Everyone carries an Iron Winch; it reels you up the rope at the same speed for everyone.';
     if (it.kind === 'ore') return w === 'bag' ? 'Carried in the backpack. Smelt it at the Ledge, or move it to the vault (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
     if (it.kind === 'ingot') return w === 'bag' ? 'Smelted metal, ready to smith. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
     return w === 'bag' ? 'Carried in the backpack. Move it to the vault at the Ledge (Backpack ⇄ Vault).' : 'Stored in the Ledge vault.';
@@ -11437,7 +11440,7 @@ const PLAYER_MODELS = {
     // way a fist holds a hammer. items: per-item grip point on the item's own +y axis (item units, before its scale) and a roll about the handle (deg).
     // Offline check (hd-notes/t788/gripcheck.py, her 5 clips skinned): handles touch the fingers by <= 7 mm (closed fist), nothing reaches her forearm or body.
     handGrip: { R: { fingers: [-0.30, -0.95, 0.05], thumb: [0, 0.05, 1], at: [-0.012, -0.092, -0.012] }, L: { fingers: [0.31, -0.94, 0.13], thumb: [0, 0.13, 0.94], at: [0.012, -0.094, -0.012] },
-      items: { pick: { y: -0.06, roll: 0, dAt: { R: [0.0041, -0.0042, -0.0153], L: [-0.0072, -0.0062, -0.0174] }, tilt: { R: [7.9, -7.6], L: [7.0, -11.8] } } /* (t789u) her right fist on the grip wrap; the left one lower, pickHold.L; (pickgrip) the shaft runs through her fist where the steel sword's hilt does (its fitted at / tilt, 27 mm shaft diameter x toolK) so the same finger curl (fingerGrip.pick) closes round it without a finger into it; was t817u's dAt R [0.002, 0, -0.008], no left offset: the shaft lay across the palm roots with her fingers straight */, climb: { y: 0, roll: 0 }, rod: { y: 0, roll: 0, dAt: { R: [0.0012, -0.0072, -0.0204], L: [-0.0062, -0.0030, -0.0174] }, tilt: { R: [6.9, -6.6], L: [0.0, -14.8] } } /* (fishing rods v2, Dominic: 'her hand needs to actually wrap around the rod handle') the rod's grip wrap runs through her fist where the Lumen hilt's fitted grip puts it (hilt.fit.lumen), the grip's middle in the palm; (v6, Dominic: 'much smaller in hand') the wrap is ROD_CFG.R_GRIP (25 mm on the rod, inside her closed fist), dAt moved in along the hilt's push line from v4's 35.5 mm fit, and the rod is two-handed (char3d rodTwo: this is her right fist; her left one sits lower, toward the butt) */, sword: { y: -0.03, roll: 0, dAt: { R: [-0.0014, 0.0043, -0.0208], L: [0.0038, 0.0028, -0.0174] }, tilt: { R: [-1.1, -12.6], L: [0, -11.8] }, hilt: { fit: {stick: { R: { at: [0.0128, -0.005, -0.0125], tilt: [8.9, -12.6] }, L: { at: [-0.0051, -0.0063, -0.0142], tilt: [9.0, -11.8]} }, bronze: { R: { at: [0.0023, -0.006, -0.0171], tilt: [5.9, -3.6] }, L: { at: [-0.0092, -0.0093, -0.0233], tilt: [2.0, -17.8]} }, iron: { R: { at: [0.0023, -0.0065, -0.0176], tilt: [5.9, -2.6] }, L: { at: [-0.0092, -0.0108, -0.0238], tilt: [2.0, -18.8]} }, steel: { R: { at: [0.0041, -0.0042, -0.0153], tilt: [7.9, -7.6] }, L: { at: [-0.0072, -0.0062, -0.0174], tilt: [7.0, -11.8]} }, gold: { R: { at: [0.0043, -0.01, -0.0101], tilt: [4.9, -5.6] }, L: { at: [-0.0032, -0.0128, -0.0203], tilt: [4.0, -19.8]} }, mithril: { R: { at: [0.0056, -0.0057, -0.0119], tilt: [6.9, -12.6] }, L: { at: [-0.0043, -0.0042, -0.017], tilt: [7.0, -11.8]} }, rune: { R: { at: [0.0036, 0.0008, -0.0099], tilt: [8.9, -13.6] }, L: { at: [-0.0048, 0.0013, -0.008], tilt: [9.0, -11.8]} }, lumen: { R: { at: [0.0039, -0.0094, -0.0199], tilt: [6.9, -6.6] }, L: { at: [-0.0098, -0.0129, -0.0159], tilt: [0.0, -14.8]} }, onyx: { R: { at: [-0.0026, -0.0131, -0.0128], tilt: [1.9, -4.6] }, L: { at: [-0.0047, -0.0119, -0.0227], tilt: [5.0, -21.8]}}} /* (t852u, Dominic: 'her grip on the swords is making her fingers go through the sword hilt') per grade and hand, fitted offline on her skinned fingers (hd-notes/legs/grip_fit.py): at = where the hilt runs through her fist (replaces dAt + push), tilt = its line; with close below, no finger face > 0.4 mm into the hilt and index-pinky touching it */, ref: 0.013, k: 1.1, push: { R: [0.491, -0.87, 0.051], L: [-0.343, -0.93, 0.136] }, r: { stick: 0.018, bronze: 0.017, iron: 0.017, steel: 0.013, gold: 0.017, mithril: 0.012, rune: 0.012, lumen: 0.02, onyx: 0.021 } } /* (t829u, Dominic: 'swords inside her hands instead of actually bending her fingers around them') her file has no finger bones (26 joints: handL / handR are rigid, the glove's fingers are modelled nearly straight) and no morphs, so nothing can bend them; t817u's dAt / tilt had sunk the hilt 14-20 mm INSIDE her hand (its 'surface 0-5 mm on 11/12 sides' was the inside of the glove). Now the hilt lies against her palm in the corner under her finger roots, outside the glove: hand surface within 2.5 mm of the hilt on 3 of 12 sides (palm + finger roots), nothing of the hilt inside her hand, the blade's idle tilt as before t817u (tip level / a little up). hilt: each grade's grip radius (hand-bone metres, measured off the built swords) - a thicker grip than ref slides out of the palm corner along push (hand frame) by k x the extra radius, so no grade sinks into her palm. hd-notes/grip (fit.py / refine3.py / handgeo.py) */ }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
+      items: { pick: { y: -0.06, roll: 0, dAt: { R: [0.0041, -0.0042, -0.0153], L: [-0.0072, -0.0062, -0.0174] }, tilt: { R: [7.9, -7.6], L: [7.0, -11.8] } } /* (t789u) her right fist on the grip wrap; the left one lower, pickHold.L; (pickgrip) the shaft runs through her fist where the steel sword's hilt does (its fitted at / tilt, 27 mm shaft diameter x toolK) so the same finger curl (fingerGrip.pick) closes round it without a finger into it; was t817u's dAt R [0.002, 0, -0.008], no left offset: the shaft lay across the palm roots with her fingers straight */, climb: { y: 0, roll: 0 }, rod: { y: 0, roll: 0, dAt: { R: [-0.0040, 0.0280, 0.0020], L: [-0.0110, 0.0280, 0.0020] }, tilt: { R: [6.9, -6.6], L: [0.0, -14.8] } } /* (fishing rods v2, Dominic: 'her hand needs to actually wrap around the rod handle') the rod's grip wrap runs through her fist where the Lumen hilt's fitted grip puts it (hilt.fit.lumen), the grip's middle in the palm; (v6, Dominic: 'much smaller in hand') the wrap is ROD_CFG.R_GRIP (25 mm on the rod, inside her closed fist), dAt moved in along the hilt's push line from v4's 35.5 mm fit, and the rod is two-handed (char3d rodTwo: this is her right fist; her left one sits lower, toward the butt) */, sword: { y: -0.03, roll: 0, dAt: { R: [-0.0014, 0.0043, -0.0208], L: [0.0038, 0.0028, -0.0174] }, tilt: { R: [-1.1, -12.6], L: [0, -11.8] }, hilt: { fit: {stick: { R: { at: [0.0128, -0.005, -0.0125], tilt: [8.9, -12.6] }, L: { at: [-0.0051, -0.0063, -0.0142], tilt: [9.0, -11.8]} }, bronze: { R: { at: [0.0023, -0.006, -0.0171], tilt: [5.9, -3.6] }, L: { at: [-0.0092, -0.0093, -0.0233], tilt: [2.0, -17.8]} }, iron: { R: { at: [0.0023, -0.0065, -0.0176], tilt: [5.9, -2.6] }, L: { at: [-0.0092, -0.0108, -0.0238], tilt: [2.0, -18.8]} }, steel: { R: { at: [0.0041, -0.0042, -0.0153], tilt: [7.9, -7.6] }, L: { at: [-0.0072, -0.0062, -0.0174], tilt: [7.0, -11.8]} }, gold: { R: { at: [0.0043, -0.01, -0.0101], tilt: [4.9, -5.6] }, L: { at: [-0.0032, -0.0128, -0.0203], tilt: [4.0, -19.8]} }, mithril: { R: { at: [0.0056, -0.0057, -0.0119], tilt: [6.9, -12.6] }, L: { at: [-0.0043, -0.0042, -0.017], tilt: [7.0, -11.8]} }, rune: { R: { at: [0.0036, 0.0008, -0.0099], tilt: [8.9, -13.6] }, L: { at: [-0.0048, 0.0013, -0.008], tilt: [9.0, -11.8]} }, lumen: { R: { at: [0.0039, -0.0094, -0.0199], tilt: [6.9, -6.6] }, L: { at: [-0.0098, -0.0129, -0.0159], tilt: [0.0, -14.8]} }, onyx: { R: { at: [-0.0026, -0.0131, -0.0128], tilt: [1.9, -4.6] }, L: { at: [-0.0047, -0.0119, -0.0227], tilt: [5.0, -21.8]}}} /* (t852u, Dominic: 'her grip on the swords is making her fingers go through the sword hilt') per grade and hand, fitted offline on her skinned fingers (hd-notes/legs/grip_fit.py): at = where the hilt runs through her fist (replaces dAt + push), tilt = its line; with close below, no finger face > 0.4 mm into the hilt and index-pinky touching it */, ref: 0.013, k: 1.1, push: { R: [0.491, -0.87, 0.051], L: [-0.343, -0.93, 0.136] }, r: { stick: 0.018, bronze: 0.017, iron: 0.017, steel: 0.013, gold: 0.017, mithril: 0.012, rune: 0.012, lumen: 0.02, onyx: 0.021 } } /* (t829u, Dominic: 'swords inside her hands instead of actually bending her fingers around them') her file has no finger bones (26 joints: handL / handR are rigid, the glove's fingers are modelled nearly straight) and no morphs, so nothing can bend them; t817u's dAt / tilt had sunk the hilt 14-20 mm INSIDE her hand (its 'surface 0-5 mm on 11/12 sides' was the inside of the glove). Now the hilt lies against her palm in the corner under her finger roots, outside the glove: hand surface within 2.5 mm of the hilt on 3 of 12 sides (palm + finger roots), nothing of the hilt inside her hand, the blade's idle tilt as before t817u (tip level / a little up). hilt: each grade's grip radius (hand-bone metres, measured off the built swords) - a thicker grip than ref slides out of the palm corner along push (hand frame) by k x the extra radius, so no grade sinks into her palm. hd-notes/grip (fit.py / refine3.py / handgeo.py) */ }, hammer: { y: 0, roll: 0 } }, tol: { at: 0.01, deg: 3 } },
     // (t789u, Dominic: 'the same stance we had before where she is grabbing the pickaxe with both hands staggered') two-handed pickaxe hold: left fist at L
     // (pick units, the right one at handGrip.items.pick.y), ready hold at idle / walking (character space: left grip point, shaft pitch from up toward +z,
     // lean to her right, deg), reach = the share of each arm's length the pick may sit at (Mine: it slides in from where Art's clip puts it only this far),
@@ -11450,7 +11453,7 @@ const PLAYER_MODELS = {
     fingerGrip: { fade: 0.16,
       // (pickgrip) the pickaxe in a fist (char3d pickHandW): the sword's curl angles below, each finger closed this far (x the table; steel-hilt fit, her skin 1.8-4 mm off the shaft, none inside) - right hand with the ready carry and the Mine swing, left with the two-hand hold
       pick: { close: { R: [1.0, 0.3, 0.58, 0.51, 0.4], L: [1.0, 0.65, 0.75, 0.6, 1.1] } },
-      rod: { close: { R: [1.0, 1.3, 1.3, 1.3, 1.3], L: [1.0, 1.3, 1.3, 1.3, 1.3] } }, // (v6) closed further round the slim 25 mm grip (ROD_CFG.R_GRIP) so the fingers wrap it; // (fishing rods v2) her fist closed round the rod's grip wrap: the sword's curl angles x the Lumen hilt's closure (re-fitted for the 24 mm grip wrap: per-finger scan of the skinned fingers' distance to the wrap)
+      rod: { close: { R: [1.15, 1.45, 1.45, 1.4, 1.35], L: [1.1, 1.4, 1.4, 1.35, 1.3] } }, // (rod-grip) tighter wrap so the slim grip sits inside the curled fingers; left a little short of the right so it can also close on the crank handle (ROD_CFG.R_GRIP) so the fingers wrap it; // (fishing rods v2) her fist closed round the rod's grip wrap: the sword's curl angles x the Lumen hilt's closure (re-fitted for the 24 mm grip wrap: per-finger scan of the skinned fingers' distance to the wrap)
       sword: {
         close: {stick: {R: [1.0, 0.3, 0.8, 0.71, 0.545], L: [1.0, 0.41, 0.54, 0.6, 0.365]}, bronze: {R: [1.0, 0.0, 0.4, 0.39, 0.28], L: [1.0, 0.075, 0.66, 0.56, 0.42]}, iron: {R: [1.0, 0.035, 0.39, 0.37, 0.26], L: [1.0, 0.2, 0.57, 0.55, 0.42]}, steel: {R: [1.0, 0.3, 0.58, 0.51, 0.4], L: [1.0, 0.65, 0.75, 0.6, 1.1]}, gold: {R: [1.0, 0.29, 0.41, 0.4, 0.31], L: [1.0, 0.29, 0.43, 0.38, 0.3]}, mithril: {R: [1.0, 0.48, 0.65, 0.57, 0.455], L: [1.0, 0.44, 0.71, 0.56, 0.425]}, rune: {R: [1.0, 0.29, 0.58, 0.59, 0.505], L: [1.0, 0.365, 0.77, 0.65, 0.56]}, lumen: {R: [1.0, 0.15, 0.32, 0.32, 0.2], L: [1.0, 0.12, 0.55, 0.47, 0.375]}, onyx: {R: [1.0, 0.0, 0.0, 0.0, 0.0], L: [1.0, 0.0, 0.38, 0.36, 0.22]}}, // (t852u) per grade: each finger's closure x the table below [thumb, index, middle, ring, pinky] - curled until it touches that grade's hilt, never into it (hd-notes/legs/grip_fit.py)
         R: { thumb: [[40, 10, 6], [44, 0, 0], [36, 0, 0]], index: [[38, 0, 0], [40, 0, 0], [14, 0, 0]], middle: [[44, 0, 0], [42, 0, 0], [18, 0, 0]], ring: [[46, 0, 0], [42, 0, 0], [18, 0, 0]], pinky: [[48, 0, 0], [42, 0, 0], [18, 0, 0]] },
@@ -14185,7 +14188,7 @@ const LumenCircle = (() => {
   function anchorFor(task) { const d = drillOf(task); if (d && !taskAt[task]) setTaskAnchor(task, () => drillWorld(d.id)); }
   // link a slot to a drill (activates it); the drill leaves any other slot it was on
   const gated = (id) => typeof IdleSlots !== 'undefined' && !IdleSlots.open(id); // (Dominic 2 Dec) ring slots open with Combat level (src/idle_combat.js IDLE_SLOTS)
-  function link(id, drillId) { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); /* (the se cap comes off at its Combat level) */ if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; const T = st();
+  function link(id, drillId) { if (typeof IdleSlots !== 'undefined') IdleSlots.sync(); /* (the se cap comes off at its Combat level) */ if (!BY[id] || locked(id) || gated(id)) return false; const task = C.LINK.PREFIX + drillId, d = drillOf(task); if (!tethered(d)) return false; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(id, 'drill'); const T = st();
     for (const k in T.task) if (k !== id && T.task[k] === task) { delete T.task[k]; delete T.active[k]; fire(k); }
     anchorFor(task); setTask(id, task); setActive(id, true); return true; }
   function unlink(id) { if (!BY[id]) return false; setActive(id, false); setTask(id, null); return true; }
@@ -17030,8 +17033,9 @@ const CharView = (() => {
   function pickHandW(c, k) { const o = c.built && c.built.pick; if (!o || !o.visible || o.parent !== c.B.hdR || c._pkQ == null) return 0; return clamp(k === 'R' ? Math.max(c._carry || 0, c.artTH || 0) : c.artTH || 0, 0, 1); }
   function fingerPose(c, dt) { const FG = c.pm && c.pm.fingerGrip, fing = c.artFing, rest = c.art && c.art.rest; if (!FG || !fing || !Object.keys(fing).length) return;
     const pose = FG.sword, tau = FG.fade || 0.16, PKC = FG.pick && FG.pick.close; c._fgW = c._fgW || { R: 0, L: 0 };
-    for (const k of ['R', 'L']) { const rL = k === 'L' ? c._rodL || 0 : 0, want = Math.max(swordHandW(c, k), PKC ? pickHandW(c, k) : 0, rL); let w = c._fgW[k]; if (dt >= 1e-3) w += (want - w) * (1 - Math.exp(-dt / tau)); else if (want > 0.99) w = 1; c._fgW[k] = w; w = ss(0, 1, w);
-      const P = pose && pose[k], so = c.built && c.built.swords && c.built.swords[k], pkW = PKC && swordHandW(c, k) < 0.001 && pickHandW(c, k) > 0.001, CL = pkW ? PKC : rL > 0.001 && FG.rod ? FG.rod.close : so && so.userData && so.userData.rod && FG.rod ? FG.rod.close : pose && pose.close && so && so.userData && pose.close[so.userData.grade], cl = CL && CL[k]; /* (t852u) per grade: how far each finger closes (x the table) to wrap that grade's hilt without going into it */
+    const rodR = c.built && c.built.swords && c.built.swords.R, rodOn = !!(rodR && rodR.visible && rodR.userData && rodR.userData.rod);
+    for (const k of ['R', 'L']) { const rL = k === 'L' ? c._rodL || 0 : 0, rR = (k === 'R' && rodOn) ? 1 : 0, want = Math.max(swordHandW(c, k), PKC ? pickHandW(c, k) : 0, rL, rR); let w = c._fgW[k]; if (dt >= 1e-3) w += (want - w) * (1 - Math.exp(-dt / tau)); else if (want > 0.99) w = 1; c._fgW[k] = w; w = ss(0, 1, w);
+      const P = pose && pose[k], so = c.built && c.built.swords && c.built.swords[k], pkW = PKC && swordHandW(c, k) < 0.001 && pickHandW(c, k) > 0.001, CL = pkW ? PKC : (rL > 0.001 || rR > 0.001) && FG.rod ? FG.rod.close : so && so.userData && so.userData.rod && FG.rod ? FG.rod.close : pose && pose.close && so && so.userData && pose.close[so.userData.grade], cl = CL && CL[k]; /* (t852u) per grade: how far each finger closes (x the table) to wrap that grade's hilt without going into it */
       for (const f of FINGER_F) { const ang = P && P[f], sF = cl ? cl[FINGER_F.indexOf(f)] : 1, sY = Math.min(1, sF); for (let j = 0; j < 3; j++) { const nm = f + FINGER_J[j] + k, b = fing[nm], r0 = rest && rest[nm]; if (!b) continue;
         b.quaternion.copy(r0 || b.quaternion); if (w > 0.001 && ang && ang[j]) { const d = ang[j], D2 = Math.PI / 180; _fgE.set((d[0] || 0) * sF * w * D2, (d[1] || 0) * sY * w * D2, (d[2] || 0) * sY * w * D2); b.quaternion.multiply(_fgQ.setFromEuler(_fgE)); } } } } }
 
@@ -17057,23 +17061,68 @@ const CharView = (() => {
     if (a.elbowR || b.elbowR) o.elbowR = (a.elbowR && b.elbowR) ? a.elbowR.map((v, i) => v + (b.elbowR[i] - v) * k) : (b.elbowR || a.elbowR);
     return o; };
   // the pickaxe shoulder-carry target (PLAYER_MODELS motion.carry) in her character frame: at = the right fist, aim = butt -> tip, so a long rod can reuse the same pose and attach
+  // (Dominic 6 Dec) one state function decides the rod pose. 'carry' only when she is not fishing. While a fishing
+  // session is on (Fishing.active: waiting to cast, between cycles, after a reveal, any gap) the rod stays in her hands
+  // in a ready two-hand hold, or follows the live FishRig part, until Stop, leaving, or unequip — it never goes to the
+  // shoulder mid-session. FishRig.now() alone still drives a catch when a test (or the idle path) runs a rig with no session.
+  function fishingSession() { try { return !!(typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()); } catch (e) { return false; } }
+  function rodState() { const N = (typeof FishRig !== 'undefined' && FishRig.now) ? FishRig.now() : null, sess = fishingSession();
+    if (N && N.part) return { mode: N.part, N, part: N.part, sess }; if (sess) return { mode: 'ready', N: null, part: null, sess: true }; return { mode: 'carry', N: null, part: null, sess: false }; }
+  // lock the rod into the right-hand grip bone (handGrip): the wrap sits in the fist, and the rod follows that hand after
+  // the arm is solved. Never placed in the world separately from the hand (that left a gap in the fight: the rod out past her fists).
+  // seat the rod in Art's visible right hand (c.artB.hdR). The mesh is skinned to those bones; the tool node is parented
+  // to the motion-rig hand (c.B.hdR), which can sit a few centimetres off her skinned fist and left the rod outside her fingers.
+  function seatRod(c, o, G) { const hd = (c.artB && c.artB.hdR) || o.parent; hd.updateWorldMatrix(true, false);
+    const wq = hd.getWorldQuaternion(new THREE.Quaternion()).multiply(G.q.clone());
+    const wp = G.at.clone().addScaledVector(V(0, 1, 0).applyQuaternion(G.q), -(G.gy || 0) * (o.scale.y || 1)); hd.localToWorld(wp);
+    const par = o.parent; par.updateWorldMatrix(true, false); o.quaternion.copy(par.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)); o.position.copy(par.worldToLocal(wp.clone())); o.updateMatrixWorld(true); }
+  function rollReelUp(c, k, o) { const hdA = c.artB && c.artB['hd' + k], hdB = c.B && c.B['hd' + k]; if (!hdA || !o) return;
+    const qr = o.getWorldQuaternion(new THREE.Quaternion()), yw = V(0, 1, 0).applyQuaternion(qr), zw = V(0, 0, 1).applyQuaternion(qr), up = V(0, 1, 0);
+    const zt = up.clone().addScaledVector(yw, -yw.dot(up)); if (zt.lengthSq() < 1e-8) return; zt.normalize();
+    const ang = Math.atan2(yw.dot(V(0, 0, 0).crossVectors(zw, zt)), zw.dot(zt)); if (Math.abs(ang) < 1e-4) return;
+    const qdc = new THREE.Quaternion().setFromAxisAngle(yw, ang);
+    for (const h of [hdA, hdB]) { if (!h || !h.parent) continue; h.parent.updateWorldMatrix(true, false); const pw = h.parent.getWorldQuaternion(new THREE.Quaternion()); h.quaternion.premultiply(pw.clone().invert().multiply(qdc).multiply(pw)); }
+    c.root.updateMatrixWorld(true); }
+  // spinning reels hang under the rod with the crank on the side away from the rod hand. The grip is round, so roll the rod about its own axis in the fist
+  // (the hand keeps the neutral wrist its solve found) until the reel foot (+z) points down; the mirrored crank then sits on her left.
+  // (6 Dec, Dominic: 'this rod is a BAITCASTER') dir +1: the reel sits ON TOP of the blank (the mirrored reel, crank on her left), her right fist on the handle just behind it
+  function hangReel(o, dir) { o.updateMatrixWorld(true); const qr = o.getWorldQuaternion(new THREE.Quaternion()), yw = V(0, 1, 0).applyQuaternion(qr), zw = V(0, 0, 1).applyQuaternion(qr), dn = V(0, dir || -1, 0);
+    const zt = dn.clone().addScaledVector(yw, -yw.dot(dn)); if (zt.lengthSq() < 1e-8) return; zt.normalize();
+    const ang = Math.atan2(yw.dot(V(0, 0, 0).crossVectors(zw, zt)), zw.dot(zt)); if (Math.abs(ang) < 1e-4) return;
+    o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ang)); o.updateMatrixWorld(true); }
+  // (6 Dec, v3) the left fist on the crank knob. Its grip line used to be aimed mostly along the rod; her grip line runs ~90 deg across her fist (thumb side), so the
+  // only straight-wrist fits ran her left forearm across her body with the elbow up at shoulder height. Instead: where her elbow should be (a plain two-bone reach
+  // from her shoulder to the knob, elbow down and back by her side, elbowL pref), the forearm line from there to the knob, and the grip line set at her own fist's
+  // angle to that forearm, leaning toward her right (thumb toward the reel, palm over the knob). shaftArm then finds that straight-wrist fit.
+  function crankAim(c, k, gp, G, elbowOv) { const A = c.artB, BQ = c.artBindQ, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
+    const kW = hd.getWorldScale(V(0, 0, 0)).x, S = ua.getWorldPosition(V(0, 0, 0)), Lua = fa.position.length() * kW, Lfa = hd.position.length() * kW, RQ = c.root.getWorldQuaternion(new THREE.Quaternion());
+    const pr = elbowOv || [-0.45, -1, -0.25], pref = V(pr[0] * (k === 'R' ? 1 : -1), pr[1], pr[2]).normalize().applyQuaternion(RQ), at = G.at.clone().multiplyScalar(kW);
+    const fh = hd.position.clone().normalize().applyQuaternion(BQ['hd' + k].clone().invert()), al = Math.acos(clamp(G.y.dot(fh), -1, 1)), side = V(k === 'L' ? -1 : 1, 0, 0).applyQuaternion(RQ);
+    let wp = gp.clone(), s = null;
+    for (let it = 0; it < 3; it++) { const Dv = wp.clone().sub(S), dl = clamp(Dv.length(), Math.abs(Lua - Lfa) + 1e-4, (Lua + Lfa) * 0.999), n = Dv.normalize(), aa = (Lua * Lua - Lfa * Lfa + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, Lua * Lua - aa * aa));
+      const pp = pref.clone().addScaledVector(n, -pref.dot(n)); if (pp.lengthSq() < 1e-10) pp.set(0, -1, 0); pp.normalize(); const E = S.clone().addScaledVector(n, aa).addScaledVector(pp, hh), f = wp.clone().sub(E).normalize();
+      const u = side.clone().addScaledVector(f, -side.dot(f)).normalize(); s = f.clone().multiplyScalar(Math.cos(al)).addScaledVector(u, Math.sin(al)).normalize();
+      const H0 = new THREE.Quaternion().setFromUnitVectors(G.y, s); let bq = null, bd = -2; for (let i = 0; i < 72; i++) { const Hd = new THREE.Quaternion().setFromAxisAngle(s, i / 72 * TAU).multiply(H0), d = fh.clone().applyQuaternion(Hd).dot(f); if (d > bd) { bd = d; bq = Hd; } }
+      wp = gp.clone().sub(at.clone().applyQuaternion(bq)); }
+    return s; }
   function carryTarget(c) { const CY = c.pm && c.pm.motion && c.pm.motion.carry, A = c.artB; if (!CY || !A || !A.chest || !A.uaR) return null;
     c.root.updateMatrixWorld(true); const CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), kW = A.hdR.getWorldScale(V(0, 0, 0)).x;
     const gp = A.uaR.getWorldPosition(V(0, 0, 0)).add(V(...CY.at).multiplyScalar(kW).applyQuaternion(CQ)), sY = V(...CY.dir).normalize().applyQuaternion(CQ);
     const at = c.root.worldToLocal(gp.clone()), aim = sY.clone().applyQuaternion(RQ.clone().invert()); return { at: [at.x, at.y, at.z], aim: [aim.x, aim.y, aim.z] }; }
-  function rigPose(T2, C0) { const CC = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.CAST : null, N = CC && typeof FishRig !== 'undefined' ? FishRig.now() : null; if (!N) return null; const P = CC.POSE, RG = FISHING_CFG.RIG, cl = (x) => Math.max(0, Math.min(1, x)), ss3 = (x) => x * x * (3 - 2 * x);
-    let q, wl = 1, hz = 0; const part = N.part, hold = (C0 && C0.at && C0.aim) ? C0 : T2;
+  function rigPose(T2, C0, fromHands) { const CC = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.CAST : null, N = CC && typeof FishRig !== 'undefined' ? FishRig.now() : null; if (!N) return null; const P = CC.POSE, RG = FISHING_CFG.RIG, cl = (x) => Math.max(0, Math.min(1, x)), ss3 = (x) => x * x * (3 - 2 * x);
+    let q, wl = 1, hz = 0; const part = N.part, hold = fromHands ? T2 : ((C0 && C0.at && C0.aim) ? C0 : T2);
     if (part === 'cast') { const t = N.ct; wl = ss3(cl((t - (RG.LAND_S - 0.2)) / 0.5));
       const mid = P.windMid || P.wind, W1 = CC.WIND_S * 0.5, W2 = CC.WIND_S - W1;
       const seg = [['wind1', W1, hold, mid, _ce.out], ['wind2', W2, mid, P.wind, _ce.out], ['pause', CC.PAUSE_S, P.wind, P.wind, null], ['whip', CC.WHIP_S, P.wind, P.whip, null], ['follow', CC.FOLLOW_S, P.whip, P.follow, (x) => _ce.back(x, CC.OVERSHOOT)], ['settle', CC.SETTLE_S, P.follow, T2, (x) => _ce.back(x, CC.SETTLE_OVERSHOOT)]];
       let t0 = 0; q = hold; for (const [ph, d, a, b, e] of seg) { if (t <= t0 + d || ph === 'settle') { const f = d > 0 ? cl((t - t0) / d) : 1; q = _mix(a, b, e ? e(f) : f); N.sub = ph; break; } t0 += d; } }
     else if (part === 'retrieve') { const off = (RG.RETRIEVE && RG.RETRIEVE.AT_OFF) || [0, 0, 0]; q = { at: T2.at.map((v, i) => v + (off[i] || 0)), aim: T2.aim.slice(), elbowL: T2.elbowL, elbowR: T2.elbowR }; hz = N.crank; }
     else if (part === 'hook') { const f = cl(N.ht / RG.HOOK.SET_S); q = _mix(T2, P.hook, _ce.back(f, RG.HOOK.SNAP)); hz = 0; }
-    else if (part === 'fight') { const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2), base = _mix(P.fightLo, P.fightHi, pump); q = _mix(P.hook, base, ss3(cl(N.ft / 0.3))); hz = RG.FIGHT.CRANK_HZ; }
-    else { const f = ss3(cl(N.rt / 0.45)); const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2); q = _mix(_mix(P.fightLo, P.fightHi, pump), hold, f); wl = 1 - f; }
+    else if (part === 'fight') { const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2), base = _mix(P.fightLo, P.fightHi, pump); q = _mix(T2, base, 0.6 * ss3(cl(N.ft / 0.3))); hz = RG.FIGHT.CRANK_HZ; }
+    else { const f = ss3(cl(N.rt / 0.45)); const pump = 0.5 + 0.5 * Math.sin(2 * Math.PI * RG.FIGHT.PUMP_HZ * N.ft - Math.PI / 2); q = _mix(_mix(P.fightLo, P.fightHi, pump), T2, f); wl = 1; }
     return { at: q.at, aim: q.aim, wl, hz, part, N, elbowL: q.elbowL, elbowR: q.elbowR }; }
-  // one-handed shoulder carry (not fishing): reuse motion.carry (the pickaxe's at / dir / wrist / uaTw) and shaftArm; the rod's +y follows dir (tip up and back over her right shoulder), +z up; the left arm is left alone
-  function rodShoulderCarry(c, o, w) { const CY = c.pm && c.pm.motion && c.pm.motion.carry, A = c.artB, G = handGrip(c, 'R', 'rod'); if (!CY || !G || w < 0.001) return false;
+  // one-handed shoulder carry (not fishing): the original eac8841 pose and placement (motion.carry at / dir, shaftArm, rod at the carry point with +z up).
+  // Stability only: rodTwo locks w=1 and rodState so this pose is used only when she is not fishing (it cannot slerp against Idle / Walk or flip mid-session).
+  function rodShoulderCarry(c, o, w) { if (Rods.reelSide) Rods.reelSide(o); const CY = c.pm && c.pm.motion && c.pm.motion.carry, A = c.artB, G = handGrip(c, 'R', 'rod'); if (!CY || !G || w < 0.001) return false;
     const root = c.root; root.updateMatrixWorld(true); const CQ = A.chest.getWorldQuaternion(new THREE.Quaternion()), kW = A.hdR.getWorldScale(V(0, 0, 0)).x;
     const sY = V(...CY.dir).normalize().applyQuaternion(CQ), gp = A.uaR.getWorldPosition(V(0, 0, 0)).add(V(...CY.at).multiplyScalar(kW).applyQuaternion(CQ));
     const keep = ['ua', 'fa', 'hd'].map((n) => A[n + 'R'].quaternion.clone());
@@ -17084,30 +17133,66 @@ const CharView = (() => {
     const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, sY, zt));
     const pw = o.parent.getWorldQuaternion(new THREE.Quaternion()), q0 = o.getWorldQuaternion(new THREE.Quaternion()), p0 = o.getWorldPosition(V(0, 0, 0)), qw = q0.slerp(Q, w), pwp = p0.lerp(gp, w);
     o.quaternion.copy(pw.invert().multiply(qw)); o.position.copy(o.parent.worldToLocal(pwp)); o.updateMatrixWorld(true);
-    c._rodL = 0; c._rodCast = null; c._rodT = { Q, wl: 0, ok: [h.ok, true], dev: [h.dev, 0], gR: gp.clone(), gL: null, one: true, carry: true }; return true; }
-  function rodTwo(c) { const o = c.built && c.built.swords && c.built.swords.R, A = c.artB; c._rodL = 0; if (!o || !o.userData.rod || !o.visible || o.parent !== c.B.hdR || typeof Rods === 'undefined' || !A || !c.artBindQ) return false;
-    const T2 = Rods.CFG.HOLD.two; if (!T2 || Rods.CFG.TWO_HAND === false) return false; const C0 = carryTarget(c), CP = rigPose(T2, C0), w = ss(0, 1, SWG.w); if (w < 0.001) return true;
-    if (!CP) { if (c._rodTag !== 'carry') { c._shR = null; c._rodTag = 'carry'; } return rodShoulderCarry(c, o, w); }
-    const tag = (CP.part === 'cast' && CP.N && CP.N.sub) ? 'cast:' + String(CP.N.sub).replace(/[12]$/, '') : CP.part;
+    c._rodL = 0; c._rodCast = null; c._rodT = { mode: 'carry', Q, wl: 0, ok: [h.ok, true], dev: [h.dev, 0], gR: gp.clone(), gL: null, one: true, carry: true }; return true; }
+  // fishing only: slide the rod in the right fist so she holds at HOLD.two.uR (a fraction of L, toward the collar / reel), keeping the crank within her left hand's reach when the tip points forward. Carry still uses the grip-middle attach (eac8841).
+  // (Dominic 6 Dec, t1166u: 'her whole arms are inverted') the rod reused the sword grip, whose shaft crosses the fist at ~90 deg to the forearm (a blade stands up out of the
+  // thumb side). Pointed forward like a fishing rod, the only neutral-wrist fits put her forearm pointing back at her chest with the elbow up in front: arms flipped over.
+  // An angler's hand holds the rod diagonally across the palm so the rod runs out along the forearm, so the fishing hold turns the grip line about the fist (G.at stays
+  // in the palm) by HOLD.two.gripTilt deg toward the forearm's line, and slides the hold up to uR (the collar, by the reel). The sword / carry grip is untouched.
+  function fishGrip(c, G, o, T2) { if (!G || !T2 || T2.uR == null || typeof Rods === 'undefined' || !Rods.yAt) return G; let q = G.q, y = G.y;
+    const A = c.artB, BQ = c.artBindQ, th = (T2.gripTilt || 0) * D2R;
+    if (th && A && A.hdR && BQ && BQ.hdR) { const f = A.hdR.position.clone().normalize().applyQuaternion(BQ.hdR.clone().invert()); f.addScaledVector(G.y, -f.dot(G.y)); const n = V(0, 0, 0).crossVectors(G.y, f);
+      if (n.lengthSq() > 1e-10) { const qT = new THREE.Quaternion().setFromAxisAngle(n.normalize(), th); q = qT.clone().multiply(G.q); y = G.y.clone().applyQuaternion(qT); } }
+    return { at: G.at, q, y, gy: (G.gy || 0) + Rods.yAt(T2.uR) / ((o && o.scale && o.scale.y) || 1) }; }
+  function rodTwo(c) { const o = c.built && c.built.swords && c.built.swords.R, A = c.artB; c._rodL = 0; if (!o || !o.userData.rod || o.parent !== c.B.hdR || typeof Rods === 'undefined' || !A || !c.artBindQ) return false;
+    const T2 = Rods.CFG.HOLD.two; if (!T2 || Rods.CFG.TWO_HAND === false) return false; if (!o.visible) { c._rodMode = null; return true; }
+    // once the rod is showing, lock the pose at full weight: a partial SWG.w used to slerp her Idle / Walk arm and pull the rod off the shoulder (Dominic: the carry glitched and came off at random while idle)
+    const w = 1, ST = rodState(), C0 = carryTarget(c);
+    if (ST.mode === 'carry') { if (c._rodTag !== 'carry') { c._shR = null; c._rodTag = 'carry'; } c._rodMode = 'carry'; return rodShoulderCarry(c, o, w); }
+    const fromHands = !!(c._rodMode && c._rodMode !== 'carry'), CP = ST.N ? rigPose(T2, C0, fromHands) : { at: T2.at.slice(), aim: T2.aim.slice(), wl: 1, hz: 0, part: 'ready', N: null, elbowL: T2.elbowL, elbowR: T2.elbowR };
+    if (!CP) { if (c._rodTag !== 'carry') { c._shR = null; c._rodTag = 'carry'; } c._rodMode = 'carry'; return rodShoulderCarry(c, o, w); }
+    const tag = (CP.part === 'cast' && CP.N && CP.N.sub) ? 'cast:' + String(CP.N.sub).replace(/[12]$/, '') : (CP.part || ST.mode);
     if (c._rodTag !== tag) { c._shR = null; c._rodTag = tag; }
-    c._rodCast = CP.part; const HT = Object.assign({}, T2, { at: CP.at, aim: CP.aim, elbowL: CP.elbowL || T2.elbowL, elbowR: CP.elbowR || T2.elbowR });
-    const GR = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR || !GL) return false;
-    const root = c.root; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), D = V(...HT.aim).normalize().applyQuaternion(RQ), up = V(0, 1, 0), zt = up.clone().addScaledVector(D, -D.dot(up)).normalize(), xt = V(0, 0, 0).crossVectors(D, zt);
-    const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xt, D, zt)), gR = root.localToWorld(V(...HT.at)), sR = o.getWorldScale(V(0, 0, 0)).y;
-    const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) + (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
-    const gFore = gR.clone().addScaledVector(D, Rods.yAt(T2.uL ?? T2.u) * sR), wl = CP && o.userData.crank ? CP.wl : 0, kWkn = gR.clone().add(Rods.knob(o, c._crankA).multiplyScalar(sR).applyQuaternion(Q)), gL = gFore.clone().lerp(kWkn, wl), upR = V(0, 0, 1).applyQuaternion(Q), sL = wl > 0.001 ? D.clone().multiplyScalar(1 - wl).addScaledVector(upR, wl).normalize() : D;
-    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {}, clear = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
+    c._rodMode = ST.mode; c._rodCast = CP.part; const HT = Object.assign({}, T2, { at: CP.at, aim: CP.aim, elbowL: CP.elbowL || T2.elbowL, elbowR: CP.elbowR || T2.elbowR });
+    const GR0 = handGrip(c, 'R', 'rod'), GL = handGrip(c, 'L', 'rod'); if (!GR0 || !GL) return false; const GR = (CP.part === 'cast' && !(CP.wl && CP.wl > 0.5)) ? GR0 : fishGrip(c, GR0, o, T2); /* (one-handed cast: grip-middle as the carry; once the left joins in the settle, the fishing hold) */
+    const root = c.root; root.updateMatrixWorld(true); const RQ = root.getWorldQuaternion(new THREE.Quaternion()), D = V(...HT.aim).normalize().applyQuaternion(RQ);
+    const gR = root.localToWorld(V(...HT.at)), sR = o.getWorldScale(V(0, 0, 0)).y;
+    const keep = ['R', 'L'].map((k) => ['ua', 'fa', 'hd'].map((n) => A[n + k].quaternion.clone())), PH = c.pm.pickHold || {}, uaTw = T2.uaTw ?? PH.uaTw, hs = {}, clear = true; /* every fishing pose scores the elbow away from her torso (carry never comes through here) */
     const CY = c.pm && c.pm.motion && c.pm.motion.carry, nearCarry = C0 && Math.hypot(HT.at[0] - C0.at[0], HT.at[1] - C0.at[1], HT.at[2] - C0.at[2]) < 0.12;
-    const hR = hs.R = shaftArm(c, 'R', gR, D, GR, (nearCarry && CY && CY.uaTw != null) ? CY.uaTw : uaTw, (nearCarry && CY && CY.wrist) ? CY.wrist : null, HT.elbowR, clear); A.uaR.quaternion.copy(hR.ua); A.faR.quaternion.copy(hR.fa); A.hdR.quaternion.copy(hR.hd); root.updateMatrixWorld(true);
-    const useL = (CP.part === 'retrieve' || CP.part === 'hook' || CP.part === 'fight' || wl > 0.02);
-    if (useL) { const hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clear); const lw = Math.max(wl, (CP.part === 'hook' || CP.part === 'fight') ? 1 : 0);
+    const twoHand = !!(CP.part !== 'cast' || (CP.wl && CP.wl > 0.5));
+    const wrR = (nearCarry && CY && CY.wrist) ? CY.wrist : (twoHand ? (HT.wristR || T2.wristR || null) : null), wrL = twoHand ? (HT.wristL || T2.wristL || null) : null;
+    const hR = hs.R = shaftArm(c, 'R', gR, D, GR, (nearCarry && CY && CY.uaTw != null) ? CY.uaTw : uaTw, wrR, HT.elbowR, clear, CP.part !== 'cast', 0, CP.part !== 'cast' ? 4 : 1); A.uaR.quaternion.copy(hR.ua); A.faR.quaternion.copy(hR.fa); A.hdR.quaternion.copy(hR.hd);
+    for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
+    // the rod is now locked to the right-hand grip bone; the left hand is driven to the live crank handle (or the fore-grip if there is no reel)
+    seatRod(c, o, GR); if (T2.reelDown || T2.reelTop) { Rods.reelSide(o, T2.reelTop ? 0 : 1); hangReel(o, T2.reelTop ? 1 : -1); } else { rollReelUp(c, 'R', o); seatRod(c, o, GR); }
+    const nowMs = performance.now(), dtc = Math.min(0.1, Math.max(0, (nowMs - (c._crankT || nowMs)) / 1000)); c._crankT = nowMs; c._crankA = ((c._crankA || 0) + (CP && o.userData.crank ? CP.hz : 0) * dtc * TAU) % (TAU * 1000); if (T2.parkCrank != null && o.userData.crank && !(CP && CP.hz)) { const pk = T2.parkCrank * D2R, dA = Math.atan2(Math.sin(pk - c._crankA), Math.cos(pk - c._crankA)); c._crankA += dA * Math.min(1, dtc * 8); } /* (baitcaster ready) the idle crank rests with its knob at the bottom of its turn, by the reel, where her left hand sits low by her side */ if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA);
+    o.updateMatrixWorld(true);
+    const two = (CP.part === 'retrieve' || CP.part === 'hook' || CP.part === 'fight' || CP.part === 'reveal' || CP.part === 'ready' || ST.mode === 'ready');
+    const wl = (two || (CP.part === 'cast' && CP.wl > 0.02)) ? (two ? 1 : CP.wl) : 0;
+    const gFore = o.localToWorld(new THREE.Vector3(0, Rods.yAt(T2.uL ?? T2.u), 0));
+    const kWkn = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, axL = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
+    /* (Dominic 6 Dec) the LEFT arm as the live build has it: the left fist goes to the crank knob (lerped from the fore-grip by wl) with the grip line along the reel's up (the rod's +z), the elbow pole HT.elbowL, plain two-bone solve (no wrist preference, no body-capsule weighting) */
+    const upL = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), crL = wl > 0.001 && !!o.userData.crank, gL = crL ? gFore.clone().lerp(kWkn, wl) : gFore, sL = crL ? D.clone().multiplyScalar(1 - wl).addScaledVector(upL, wl).normalize() : D, clearL = (CP.part === 'hook' || CP.part === 'fight' || CP.part === 'cast');
+    const useL = two || wl > 0.02;
+    if (useL) { let hL = hs.L = shaftArm(c, 'L', gL, sL, GL, uaTw, null, HT.elbowL, clearL); const lw = Math.max(wl, two ? 1 : 0);
+      // if the pumped fight pose puts the crank out of her left hand's reach, pull the right-hand target back toward the ready hold and solve once more so both hands stay on
+      const missL = (hL.miss || 0) + (hL.ok ? 0 : 0), kW0 = A.hdL.getWorldScale(V(0, 0, 0)).x, rch0 = (A.faL.position.length() + A.hdL.position.length()) * kW0, tooStraight = A.uaL.getWorldPosition(V(0, 0, 0)).distanceTo(gL) > 0.93 * rch0; /* (Dominic 6 Dec) never let her left elbow lock out straight: past ~93% of her arm's reach (about a 137 deg elbow) the whole hold comes in toward her */
+      if (two && (missL > 0.02 || !hL.ok || tooStraight)) { const pull = 0.8, at2 = HT.at.map((v, i) => v + (T2.at[i] - v) * pull), aim2 = HT.aim.map((v, i) => v + (T2.aim[i] - v) * pull);
+        // the crank swings round a 7 cm circle: on its far side it is past her left arm's reach, so bring the whole hold in toward her by the shortfall (a few cm, back and toward her left) and solve again
+        if (CP.part === 'fight' || CP.part === 'hook' || CP.part === 'retrieve') { const kWl = A.hdL.getWorldScale(V(0, 0, 0)).x, shL = A.uaL.getWorldPosition(V(0, 0, 0)), rch = (A.faL.position.length() + A.hdL.position.length()) * kWl, need = Math.min(0.07, Math.max(0, shL.distanceTo(gL) - 0.93 * rch) / kWl); at2[2] -= need * 0.8; at2[0] += need * 0.4; }
+        const D2v = V(...aim2).normalize().applyQuaternion(RQ), gR2 = root.localToWorld(V(...at2));
+        const hR2 = shaftArm(c, 'R', gR2, D2v, GR, uaTw, wrR, HT.elbowR, clear, CP.part !== 'cast', 0, CP.part !== 'cast' ? 4 : 1); A.uaR.quaternion.copy(hR2.ua); A.faR.quaternion.copy(hR2.fa); A.hdR.quaternion.copy(hR2.hd);
+        for (const n of ['ua', 'fa', 'hd']) if (c.B[n + 'R']) c.B[n + 'R'].quaternion.copy(A[n + 'R'].quaternion); root.updateMatrixWorld(true);
+        seatRod(c, o, GR); if (T2.reelDown || T2.reelTop) { Rods.reelSide(o, T2.reelTop ? 0 : 1); hangReel(o, T2.reelTop ? 1 : -1); } else { rollReelUp(c, 'R', o); seatRod(c, o, GR); } if (o.userData.crank !== undefined || o.userData.reel) Rods.crank(o, c._crankA); o.updateMatrixWorld(true);
+        const k2 = o.userData.crank ? o.localToWorld(Rods.knob(o, c._crankA)) : gFore, ax2 = V(-1, 0, 0).transformDirection(o.matrixWorld).normalize();
+        const up2 = V(0, 0, 1).transformDirection(o.matrixWorld).normalize(), gL2 = o.userData.crank ? gFore.clone().lerp(k2, wl) : gFore, sL2 = o.userData.crank ? D2v.clone().multiplyScalar(1 - wl).addScaledVector(up2, wl).normalize() : D2v;
+        hL = hs.L = shaftArm(c, 'L', gL2, sL2, GL, uaTw, null, HT.elbowL, clearL); hs.R = hR2; }
       A.uaL.quaternion.copy(keep[1][0].clone().slerp(hL.ua, lw)); A.faL.quaternion.copy(keep[1][1].clone().slerp(hL.fa, lw)); A.hdL.quaternion.copy(keep[1][2].clone().slerp(hL.hd, lw)); }
-    if (w < 0.999) ['R', 'L'].forEach((k, i) => ['ua', 'fa', 'hd'].forEach((n, j) => { if (k === 'L' && !useL) return; A[n + k].quaternion.copy(keep[i][j].clone().slerp(A[n + k].quaternion, w)); }));
     for (const k of ['R', 'L']) for (const n of ['ua', 'fa', 'hd']) if (c.B[n + k]) c.B[n + k].quaternion.copy(A[n + k].quaternion); root.updateMatrixWorld(true);
-    const pw = o.parent.getWorldQuaternion(new THREE.Quaternion()), q0 = o.getWorldQuaternion(new THREE.Quaternion()), p0 = o.getWorldPosition(V(0, 0, 0)), qw = q0.slerp(Q, w), pwp = p0.lerp(gR, w);
-    o.quaternion.copy(pw.invert().multiply(qw)); o.position.copy(o.parent.worldToLocal(pwp)); o.updateMatrixWorld(true);
-    c._rodL = useL ? w * Math.max(wl, (CP.part === 'hook' || CP.part === 'fight') ? 1 : wl) : 0;
-    c._rodT = { Q, gKnob: kWkn, wl, ok: [hs.R.ok, useL ? !!(hs.L && hs.L.ok) : true], dev: [hs.R.dev, useL && hs.L ? hs.L.dev : 0], gR: gR.clone(), gL: useL ? gL.clone() : null, one: !useL, carry: false, part: CP.part }; return true; }
+    // rod stays seated in the right hand — do not re-place it after the left arm solve
+    c._rodL = useL ? w * Math.max(wl, two ? 1 : wl) : 0;
+    c._rodT = { mode: ST.mode, Q: o.getWorldQuaternion(new THREE.Quaternion()), gKnob: o.userData.crank ? kWkn.clone() : null, wl, ok: [hs.R.ok, useL ? !!(hs.L && hs.L.ok) : true], dev: [hs.R.dev, useL && hs.L ? hs.L.dev : 0], gR: o.getWorldPosition(V(0, 0, 0)), gL: useL ? gL.clone() : null, one: !useL, carry: false, part: CP.part }; return true; }
+
   function artPoseAsIs(c, f, I) { const B = c.B, A = c.artB, X = c.artX, PM = c.pm, R0 = c.artRest, dt = f.dt || 0, wrap1 = (x) => ((x % 1) + 1) % 1;
     // her clips: Walk / Run while she moves (phase-locked to her stride, as before), Mine while she swings (clip time = the game's swing phase: Art kept the
     // original timing, so the pick lands on the game's 0.52 hit), Idle the rest of the time; weights sum to 1 (nothing of the bind pose leaks in)
@@ -17338,14 +17423,15 @@ const CharView = (() => {
      elbow, twisted so the elbow bends as a hinge (no twist at the elbow). Out of a fit: the hand stays on the shaft (two-bone onto its wrist point) at the turn needing the least wrist bend, the wrist takes that. Returns the arm's local turns */
   const _qI = new THREE.Quaternion();
   // hook / fight only: reward elbow (and the upper-arm / forearm midpoints) that stay outside a cheap hips-to-neck capsule plus her head, so the arms do not pass into her torso
-  function _armClear(c, sh, el, ho) { const B = c.B; if (!B || !B.hips || !B.neck || !B.head) return 0;
-    const hips = B.hips.getWorldPosition(V(0, 0, 0)), neck = B.neck.getWorldPosition(V(0, 0, 0)), head = B.head.getWorldPosition(V(0, 0, 0)), kW = (B.hdR && B.hdR.getWorldScale(V(0, 0, 0)).x) || 1, tR = 0.13 * kW, hR = 0.12 * kW;
+  function _armClear(c, sh, el, ho, tRk) { const B = c.B; if (!B || !B.hips || !B.neck || !B.head) return 0;
+    const hips = B.hips.getWorldPosition(V(0, 0, 0)), neck = B.neck.getWorldPosition(V(0, 0, 0)), head = B.head.getWorldPosition(V(0, 0, 0)), kW = (B.hdR && B.hdR.getWorldScale(V(0, 0, 0)).x) || 1, tR = (tRk || 0.13) * kW, hR = 0.12 * kW;
     const cap = (p, a, b, r) => { const ab = b.clone().sub(a), l2 = ab.lengthSq() || 1e-8, t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / l2)); return p.clone().sub(a).sub(ab.multiplyScalar(t)).length() - r; };
     const midU = sh.clone().lerp(el, 0.5), midF = el.clone().lerp(ho, 0.5);
-    const d = Math.min(cap(el, hips, neck, tR), cap(midU, hips, neck, tR), cap(midF, hips, neck, tR), el.distanceTo(head) - hR);
+    let d = Math.min(cap(el, hips, neck, tR), cap(midU, hips, neck, tR), cap(midF, hips, neck, tR), el.distanceTo(head) - hR); if (tRk) d = Math.min(d, cap(ho, hips, neck, tR)); /* (v3) the crank fist: its wrist too, the knob swings in toward her belly */
+    d -= 0.012 * kW; /* (a centimetre of margin, so a hold that only just clears does not touch on the next crank angle) */
     if (d < 0) return d * 40 - 6; /* penetration beats the elbow-keep bonus, so a fast whip cannot drag the elbow through her head */
     return Math.min(2, d * 18); }
-  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv, clear) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
+  function shaftArm(c, k, gp, s, G, uaTw, wristD, elbowOv, clear, mustClear, tRk, pw) { const A = c.artB, BQ = c.artBindQ, SH = (c.pm.motion && c.pm.motion.shaftHold) || {}, ua = A['ua' + k], fa = A['fa' + k], hd = A['hd' + k]; c.root.updateMatrixWorld(true);
     const kW = hd.getWorldScale(V(0, 0, 0)).x, S = ua.getWorldPosition(V(0, 0, 0)), Lua = fa.position.length() * kW, hp = hd.position.clone().multiplyScalar(kW), BHi = BQ['hd' + k].clone().invert(), at = G.at.clone().multiplyScalar(kW);
     const H0 = new THREE.Quaternion().setFromUnitVectors(G.y, s), RQ = c.root.getWorldQuaternion(new THREE.Quaternion()), pr = elbowOv || SH.elbowPref || [-0.45, -1, -0.25], pref = V(pr[0] * (k === 'R' ? 1 : -1), pr[1], pr[2]).normalize().applyQuaternion(RQ);
     const WQi = wristD ? new THREE.Quaternion().setFromEuler(new THREE.Euler(wristD[0] * D2R, wristD[1] * D2R, wristD[2] * D2R, 'XYZ')).invert() : null; /* (pickgrip) wristD: a small, natural wrist turn on top of her bind turn (deg about the hand's x, y, z) - a hand holding a shaft that leans forward bends the wrist a little instead of lifting the elbow out */
@@ -17353,14 +17439,16 @@ const CharView = (() => {
     const N = 72, EV = []; for (let i = 0; i <= N; i++) EV.push(ev(i / N * TAU)); const last = c._shR && c._shR[k], adiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), keep = (SH.keep ?? 40) * D2R;
     let best = null, bs = -1e9;
     for (let i = 0; i < N; i++) { const a = EV[i], b = EV[i + 1]; if ((a.f <= 0) === (b.f <= 0)) continue; let lo = a.r, hi = b.r; for (let j = 0; j < 22; j++) { const m = (lo + hi) / 2; if ((ev(m).f <= 0) === (a.f <= 0)) lo = m; else hi = m; }
-      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0) + (clear ? _armClear(c, S, e.el, e.ho) : 0); if (sc > bs) { bs = sc; best = e; } }
+      const e = ev((lo + hi) / 2), sc = e.el.clone().sub(S).normalize().dot(pref) * (pw || 1) + (last != null && adiff(e.r, last) < keep ? 3 - adiff(e.r, last) : 0) + (clear ? _armClear(c, S, e.el, e.ho, tRk) : 0); if (sc > bs) { bs = sc; best = e; } }
     const Lfa = hp.length(), solve = (e) => { const Dv = e.ho.clone().sub(S), dl = clamp(Dv.length(), Math.abs(Lua - Lfa) + 1e-4, (Lua + Lfa) * 0.9995), n = Dv.normalize(), aa = (Lua * Lua - Lfa * Lfa + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, Lua * Lua - aa * aa));
         const pp = e.el.clone().sub(S); pp.addScaledVector(n, -pp.dot(n)); if (pp.lengthSq() < 1e-10) pp.copy(pref).addScaledVector(n, -pref.dot(n)); pp.normalize(); const el = S.clone().addScaledVector(n, aa).addScaledVector(pp, hh), fd = e.ho.clone().sub(el).normalize(), fd0 = hp.clone().applyQuaternion(e.faW).normalize();
         return { e, el, fd, fd0, dev: Math.acos(clamp(fd.dot(fd0), -1, 1)), miss: Math.max(0, e.ho.distanceTo(S) - (Lua + Lfa) * 0.9995) }; };
-    const ok = !!best; let so;
+    let ok = !!best; let so;
+    // fight: a spinning inward crank can make every neutral-wrist fit run her forearm through her chest; drop that fit and allow a little wrist bend so the elbow can go around, keeping the fist on the spindle
+    if (ok && mustClear && _armClear(c, S, best.el, best.ho, tRk) < 0) ok = false;
     if (ok) so = { e: best, el: best.el, dev: 0, miss: 0 };
     else { // out of a neutral-wrist fit: her hand stays on the shaft (two-bone onto its wrist point), the turn round the shaft that needs the least wrist bend
-      const sc = (o) => o.dev + o.miss * 40; let bi = 0, bv = 1e9; const SS = EV.map((e) => solve(e)); SS.forEach((o, i) => { const v = sc(o) + (last != null ? 0.02 * adiff(o.e.r, last) : 0); if (v < bv) { bv = v; bi = i; } });
+      const sc = (o) => { const clr = (clear || mustClear) ? _armClear(c, S, o.el, o.e.ho, tRk) : 0; return o.dev + o.miss * 40 + (clr < 0 ? -clr * (mustClear ? 24 : 8) : 0); }; let bi = 0, bv = 1e9; const SS = EV.map((e) => solve(e)); SS.forEach((o, i) => { const v = sc(o) + (last != null ? 0.02 * adiff(o.e.r, last) : 0); if (v < bv) { bv = v; bi = i; } });
       so = SS[bi]; for (let st = TAU / N / 2; st > 1e-4; st /= 2) for (const r2 of [so.e.r - st, so.e.r + st]) { const o = solve(ev(r2)); if (sc(o) < sc(so)) so = o; }
       best = so.e; }
     (c._shR = c._shR || {})[k] = best.r;
@@ -17370,7 +17458,7 @@ const CharView = (() => {
     const fAx = hd.position.clone().normalize(), BF = BQ['fa' + k].clone().invert(), tw = (t) => { const u = new THREE.Quaternion().setFromAxisAngle(ax, t).multiply(uaA), fl = u.clone().invert().multiply(faW), dq = BF.clone().multiply(fl); const ft = Math.abs(2 * Math.atan2(dq.x * fAx.x + dq.y * fAx.y + dq.z * fAx.z, dq.w)); return { t, u, fl, tw: ft + (uaTw || 0) * Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) + (uaTw && ft > (SH.foreMax || 90) * D2R ? 4 * (ft - SH.foreMax * D2R) : 0) }; }; /* (t817u) uaTw: how much a turn of her upper arm about its own length (from her own pose) costs against the forearm's (the forearm takes the hand's roll, up to foreMax deg, so the upper arm - and her front strap / hood, 19% upper-arm weight - stays as it hangs) */
     let bt = null; for (let i = 0; i < 36; i++) { const e = tw(i / 36 * TAU - Math.PI); if (!bt || e.tw < bt.tw) bt = e; }
     for (let st = TAU / 72; st > 1e-3; st /= 2) for (const t of [bt.t - st, bt.t + st]) { const e = tw(t); if (e.tw < bt.tw) bt = e; }
-    return { ok, f: best.f, r: best.r, dev: so.dev / D2R, Hd: best.Hd, ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bt.u), fa: bt.fl, hd: faW.clone().invert().multiply(best.Hd) }; }
+    return { ok, f: best.f, r: best.r, dev: so.dev / D2R, miss: so.miss || 0, Hd: best.Hd, ua: ua.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bt.u), fa: bt.fl, hd: faW.clone().invert().multiply(best.Hd) }; }
   /* (t789u, Dominic: 'with the pickaxe ... the same stance we had before where she is grabbing the pickaxe with both hands staggered') the old player held the pick
      two-handed, staggered (bottom hand near the butt, the other higher up the shaft). On Art's female, while the pickaxe is in hand (no draw / stow, no fallback
      motion): her right fist on the grip (handGrip items.pick.y), her left fist lower on the handle at pickHold.L, both thumbs toward the head (a bat grip). Idle /
@@ -21654,8 +21742,12 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   if (typeof setTab === 'function' && !setTab._ex) { const o0 = setTab; setTab = function (t) { const r0 = t === 'city' ? EX.ret : null; o0(t); if (r0) EX.ret = r0; /* (the map's Character view may already have put her back at her last spot: a door exit wins) */ if (t === 'city' && EX.ret) { const r = EX.ret; if (typeof CityMap !== 'undefined' && CityMap.mapViewSave) CityMap.mapViewSave({ mode: 'char' }); EX.ret = null; if (CharView.st) CharView.st.exRet = null; setTimeout(() => { if (enter(r.x, r.y)) { const G = CharView.st.gnd; if (G && isFinite(r.face)) G.face = r.face; if (isFinite(r.az)) EX.az = r.az; EX.back = r; } }, 40); } else if (t !== 'home' && t !== 'tree' && t !== 'city') EX.ret = null; drillHud(); }; setTab._ex = true; }
   function reach(x, y) { build(); const k = nearest(x, y, NV.size.indexOf(Math.max(...NV.size))); return cxy(k); } // the nearest spot she can stand on, in the connected world
   function aim(x, y, up) { let best = null; for (let k = 0; k < 16; k++) { EX.az = k * Math.PI / 8; tick(0); M3.render(0, CityMap.cam); const s = M3.project(x, y, up == null ? 20 : up); if (s[0] < 0 || s[1] < 0 || s[0] > innerWidth || s[1] > innerHeight) continue; const d = Math.hypot(s[0] - innerWidth / 2, s[1] - innerHeight / 2); if (!best || d < best[1]) best = [k, d, s]; } if (best) { EX.az = best[0] * Math.PI / 8; tick(0); M3.render(0, CityMap.cam); } return best && best[2]; } // swing the follow camera until a spot is in view
-  function orbit(dx, dy) { vantageRelease(); EX.az -= dx * 0.008; EX.tilt = clamp(EX.tilt + dy * 0.004, -0.5, 0.9); }
-  function zoom(f) { vantageRelease(); EX.d = clamp(EX.d / f, 2.6, 60); }
+  function fishViewOn() { if (VT.cfg) return true; try { return !!(typeof Fishing !== 'undefined' && Fishing.active && Fishing.active()); } catch (e) { return false; } }
+  function fishNudge(dx, dy) { VT.orb.az -= dx * 0.008; VT.orb.tilt = clamp(VT.orb.tilt + dy * 0.004, -1.05, 1.25); }
+  function fishZoom(f) { VT.orb.d = clamp(VT.orb.d / f, 2, 80); }
+  function fishPend(dx, dy, z) { const p = VT.pend || (VT.pend = { dx: 0, dy: 0, z: 1 }); p.dx += dx || 0; p.dy += dy || 0; if (z) p.z *= z; }
+  function orbit(dx, dy) { if (fishViewOn()) { if (VT.orb) fishNudge(dx, dy); else fishPend(dx, dy, 0); return; } vantageRelease(); EX.az -= dx * 0.008; EX.tilt = clamp(EX.tilt + dy * 0.004, -0.5, 0.9); }
+  function zoom(f) { if (fishViewOn()) { if (VT.orb) fishZoom(f); else fishPend(0, 0, f); return; } vantageRelease(); EX.d = clamp(EX.d / f, 2.6, 60); }
   // rock faces and root flanks: the Playground wall-climb takes over - she faces the face, leans onto it and climbs pick-over-pick; the map position advances
   // only by what each push of her body gains (char3d calls G.exAdv), so nothing slides
   function wallPt(G) { const l = G.exLeanS || 0, f = G.face, ZW = 0.36, y = 1.0, lz = Math.sin(l) * y + Math.cos(l) * ZW, ly = Math.cos(l) * y - Math.sin(l) * ZW, o = G.exOff || { x: 0, y: 0, z: 0 }; return { x: G.x + o.x + lz * Math.sin(f), y: G.y + o.y + ly, z: G.z + o.z + lz * Math.cos(f) }; }
@@ -21701,25 +21793,31 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     CharView.st.climbDir = dir; }
   // ---- fishing vantage (GD-118; numbers: DOCK_SPOTS_CFG.VANTAGE, set by src/dock_spots.js). Explore.vantage(cfg | null): cfg = { yaw (rad, the way she looks out), back, up (m), pitch (deg, down is -),
   // yawOff (deg, toward her right), side (m, the camera slides to her right: she sits left), fov (deg, the map camera's), ease (s), bobber: { fwd, right (m out from her), drop (m below her feet) or y (map height, e.g. the cloud top) } }. The pose is built from her feet in her own metres and
-  // blended over the follow camera by an eased 0..1. It is the starting view only (Dominic 4 Dec): pinch-zoom and orbit stay free in every fishing phase (cast, wait, bite, reel, idle); the first orbit or zoom releases the blend and the follow camera takes over from a seeded EX.d / tilt / az / fov so the view does not jump. Explore.vantageOn() is the live blend; vantageAim() the bobber's map point; vantageReleased() is true after the player takes the camera.
-  const VT = { cfg: null, k: 0, yaw: 0, aim: null, fov: 0, released: false }, vss = (x) => x * x * (3 - 2 * x), vwrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // blended over the follow camera by an eased 0..1. While fishing is on, the look-at stays on the fish-view focus (Dominic t1184u): orbit and pinch/wheel zoom move freely around that point, with generous limits, and never fall back to the character-centric follow camera. Only Stop (or leaving fishing) clears the vantage and eases back to the follow camera. Explore.vantageOn() is the live blend; vantageAim() the bobber's map point; vantageFocus() the look-at used while fishing.
+  const VT = { cfg: null, k: 0, yaw: 0, aim: null, focus: null, fov: 0, released: false, orb: null, pend: null }, vss = (x) => x * x * (3 - 2 * x), vwrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function vantageSeed(q) { if (!q) return; const yaw = q.yaw != null ? q.yaw : VT.yaw, back = q.back || 0, side = q.side || 0, fx = Math.sin(yaw), fz = Math.cos(yaw), sx = -Math.cos(yaw) * side, sz = Math.sin(yaw) * side;
     EX.az = Math.atan2(-fx * back + sx, -fz * back + sz); EX.d = Math.max(2.6, Math.min(60, Math.hypot(back, side))); const e0 = Math.atan2(0.7, EX.d + 1.4); EX.tilt = Math.max(-0.5, Math.min(0.9, (-(q.pitch || 0) * Math.PI / 180) - e0)); EX.fov = q.fov || 0; }
-  function vantageRelease() { if (VT.released) return; if ((VT.cfg || VT.k > 0.001) && (VT.cfg || VT.last)) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.released = true; }
-  function vantage(cfg) { if (cfg) { if (!VT.cfg) VT.yaw = cfg.yaw; VT.cfg = cfg; VT.released = false; vantageSeed(cfg); } else { VT.cfg = null; if (VT.released) { VT.k = 0; VT.fov = 0; EX.fov = 0; VT.released = false; } } return !!VT.cfg; }
-  function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
+  function vantageRelease() { if (VT.released) return; if ((VT.cfg || VT.k > 0.001) && (VT.cfg || VT.last)) vantageSeed(VT.cfg || VT.last); VT.cfg = null; VT.k = 0; VT.fov = 0; VT.orb = null; VT.pend = null; VT.focus = null; VT.released = true; }
+  function vantage(cfg) { if (cfg) { if (!VT.cfg) { VT.yaw = cfg.yaw; VT.orb = null; VT.released = false; vantageSeed(cfg); } VT.cfg = cfg; } else { VT.cfg = null; if (VT.released) { VT.k = 0; VT.fov = 0; EX.fov = 0; VT.released = false; VT.orb = null; VT.pend = null; VT.focus = null; } } return !!VT.cfg; }
+  function vantageLocal(q, G) { const yc = VT.yaw - q.yawOff * Math.PI / 180, pr = q.pitch * Math.PI / 180, fx = Math.sin(VT.yaw), fz = Math.cos(VT.yaw), cx = Math.sin(yc) * Math.cos(pr), cy = Math.sin(pr), cz = Math.cos(yc) * Math.cos(pr);
+    const sd = q.side || 0, sx = -Math.cos(VT.yaw) * sd, sz = Math.sin(VT.yaw) * sd, px = G.x - fx * q.back + sx, py = G.y + q.up, pz = G.z - fz * q.back + sz;
+    return { px, py, pz, lx: px + cx * 12, ly: py + cy * 12, lz: pz + cz * 12 }; }
+  function vantageInitOrb(loc) { const dx = loc.px - loc.lx, dy = loc.py - loc.ly, dz = loc.pz - loc.lz, d = Math.max(1e-3, Math.hypot(dx, dy, dz));
+    VT.orb = { az: Math.atan2(dx, dz), tilt: Math.atan2(dy, Math.hypot(dx, dz)), d }; const p = VT.pend; if (p) { fishNudge(p.dx || 0, p.dy || 0); if (p.z && p.z !== 1) fishZoom(p.z); VT.pend = null; } }
+  function vantageStep(dt, G, P, L) { const c = VT.cfg; if (!c && VT.k <= 0.001) { VT.k = 0; VT.aim = null; VT.focus = null; VT.fov = 0; VT.orb = null; VT.pend = null; EX.fov = 0; return null; } const ease = (c || VT.last || { ease: 0.7 }).ease || 0.7;
     VT.k += ((c ? 1 : 0) - VT.k) * (1 - Math.exp(-Math.max(dt, 1e-3) / ease)); if (c) VT.last = c; const q = c || VT.last; if (!q) return null; if (c) VT.yaw += vwrap(c.yaw - VT.yaw) * (1 - Math.exp(-Math.max(dt, 1e-3) / 0.35));
-    const yc = VT.yaw - q.yawOff * Math.PI / 180, pr = q.pitch * Math.PI / 180, fx = Math.sin(VT.yaw), fz = Math.cos(VT.yaw), cx = Math.sin(yc) * Math.cos(pr), cy = Math.sin(pr), cz = Math.cos(yc) * Math.cos(pr);
-    const sd = q.side || 0, sx = -Math.cos(VT.yaw) * sd, sz = Math.sin(VT.yaw) * sd, Pv = toMap(new THREE.Vector3(G.x - fx * q.back + sx, G.y + q.up, G.z - fz * q.back + sz)), Lv = toMap(new THREE.Vector3(G.x - fx * q.back + sx + cx * 12, G.y + q.up + cy * 12, G.z - fz * q.back + sz + cz * 12)), e = vss(Math.min(1, VT.k));
-    P.lerp(Pv, e); L.lerp(Lv, e); VT.fov = e > 0.001 ? 40 + ((q.fov || 40) - 40) * e : 0;
-    const b = q.bobber; if (b) { const rx = -Math.cos(VT.yaw), rz = Math.sin(VT.yaw); { const a = toMap(new THREE.Vector3(G.x + fx * b.fwd + rx * b.right, G.y - (b.drop || 0), G.z + fz * b.fwd + rz * b.right)); if (b.y != null) a.y = b.y; VT.aim = a; } } else VT.aim = null;
+    const loc = vantageLocal(q, G); if (VT.pend && !VT.orb) vantageInitOrb(loc); let px = loc.px, py = loc.py, pz = loc.pz;
+    if (VT.orb) { const el = VT.orb.tilt, d = VT.orb.d, ce = Math.cos(el) * d; px = loc.lx + Math.sin(VT.orb.az) * ce; py = loc.ly + Math.sin(el) * d; pz = loc.lz + Math.cos(VT.orb.az) * ce; }
+    const Pv = toMap(new THREE.Vector3(px, py, pz)), Lv = toMap(new THREE.Vector3(loc.lx, loc.ly, loc.lz)), e = vss(Math.min(1, VT.k));
+    P.lerp(Pv, e); L.lerp(Lv, e); VT.focus = Lv; VT.fov = e > 0.001 ? 40 + ((q.fov || 40) - 40) * e : 0;
+    const b = q.bobber; if (b) { const rx = -Math.cos(VT.yaw), rz = Math.sin(VT.yaw); { const a = toMap(new THREE.Vector3(G.x + Math.sin(VT.yaw) * b.fwd + rx * b.right, G.y - (b.drop || 0), G.z + Math.cos(VT.yaw) * b.fwd + rz * b.right)); if (b.y != null) a.y = b.y; VT.aim = a; } } else VT.aim = null;
     return e > 0.001 ? VT : null; }
   // the rod's tip in map coordinates (the rod in her hand, from its own frame: Rods.yAt / zAt at the tip), or null
   function rodTip() { if (!EX.par || typeof Rods === 'undefined') return null; let rod = null; EX.par.traverse((o) => { if (!rod && o.userData && o.userData.rod && o.visible) { let v = true; for (let p = o; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) rod = o; } }); if (!rod) return null;
     EX.par.updateMatrixWorld(true); const g = rod.userData.rod, g2 = typeof g === 'string' ? g : (g && g.g) || 'twig'; return rod.localToWorld(new THREE.Vector3(0, Rods.yAt(1), Rods.zAt(1, g2))); }
   function tick(dt) { if (!EX.on) return; const G = CharView.st.gnd; if (!G) return exit(); if (EX.ride) EX.ride.sync(); markCheck(G); const [x, y] = here(), c = EX.ride ? 0 : clsAt(x, y); EX.cls = c; G.spdK = (G.exC ? 0.35 : 1) * (CharView.EXK || 1); /* speed scales with her map body scale */ /* full run speed whenever she is not on the wall (no slow band on climb-class cells near a face) */ climbState(G, c, dt); CharView.st.tool = G.exC ? 'climb' : ORE.mining || EX.pend === 'ore' ? 'pick' : 'none'; /* (climbing picks retired) only while actually on the wall: being near a climb-class cell (c === 2) used to set tool='climb' and the t772u visibility toggle brought the pick meshes back */ EX.climbing = !!G.exC;
     CharView.exploreStep(dt); if (EX.ride) EX.ride.keep(G); else { pinGrip(G); unclip(G); slide(G); } const FC = typeof FightCam !== 'undefined' ? FightCam.step(dt, EX, here(), WS) : null, cm = CharView.exploreCam(EX.d * (FC ? FC.mul : 1), EX.tilt + (FC ? FC.tilt : 0), EX.az), P = toMap(cm.P), L = toMap(cm.L); /* (fresh player) the fight camera: farther out for a big creature, over her shoulder */ let gH = -1e9; for (const [ox, oz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) gH = Math.max(gH, M3.meshH(P.x + ox, P.z + oz) + 4); if (P.y < gH) P.y = gH; // out of the ground by height only - the zoom never changes for geometry
-    const VT = vantageStep(dt, G, P, L); /* (GD-118 vantage) starting view only: ease into the site's over-the-shoulder view; orbit/zoom release it; it eases back out when fishing stops if the player never took the camera */
+    const VT = vantageStep(dt, G, P, L); /* (GD-118 / t1184u) ease into the site's fish-view; orbit/zoom stay on that look-at until fishing ends, then it eases back to the follow camera */
     if (EX.climbing || G.exW > 0.05) camClear(P, L);
     M3.st.camOv = { P, L, D: Math.max(60, EX.d * WS * 3), near: 1.2, far: 30000, fov: VT ? VT.fov : (EX.fov || 0) };
     if ((EX.vsT = (EX.vsT || 0) + dt) > 1) { EX.vsT = 0; viewSave(); }
@@ -21742,7 +21840,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     let sb = document.getElementById('exSkillsBtn'); if (!sb && on) { sb = document.createElement('button'); sb.id = 'exSkillsBtn'; sb.innerHTML = '<span>Skills</span>'; sb.setAttribute('aria-label', 'Open skills'); sb.addEventListener('click', () => typeof Skills !== 'undefined' && Skills.screen(!Skills.screenOn())); (document.getElementById('cityWrap') || document.body).appendChild(sb); } if (sb) sb.classList.toggle('on', !!on); if (!on && typeof Skills !== 'undefined' && Skills.screenOn && Skills.screenOn()) Skills.screen(false);
     let bb = document.getElementById('exBagBtn'); if (!bb && on) { bb = document.createElement('button'); bb.id = 'exBagBtn'; bb.innerHTML = '🎒<span>Bag</span>'; bb.setAttribute('aria-label', 'Open the backpack'); bb.addEventListener('click', () => typeof Craft !== 'undefined' && Craft.sheet(!Craft.sheetOn())); (document.getElementById('cityWrap') || document.body).appendChild(bb); } if (bb) bb.classList.toggle('on', !!on); if (!on && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false);
     const eb = document.querySelector('[data-city=explore]'); if (eb) eb.classList.toggle('on', !!on); if (typeof CityMap !== 'undefined' && CityMap.setView && !CityMap.setView._drillHud) { const sv = CityMap.setView; CityMap.setView = function (m) { const r = sv.apply(this, arguments); drillHud(); return r; }; CityMap.setView._drillHud = true; } drillHud(); if (!on && DRILL.sel) drillPanel(null); }
-  return { vantage, vantageOn: () => (VT.k > 0.001 ? VT.k : 0), vantageAim: () => (VT.aim && VT.k > 0.5 ? VT.aim : null), vantageRelease, vantageReleased: () => !!VT.released, rodTip, surfH, markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, respawnAtLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, pickGround, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillPickUp, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillStatusText, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
+  return { vantage, vantageOn: () => (VT.k > 0.001 ? VT.k : 0), vantageAim: () => (VT.aim && VT.k > 0.5 ? VT.aim : null), vantageFocus: () => (VT.focus && VT.k > 0.001 ? VT.focus : null), vantageRelease, vantageReleased: () => !!VT.released, rodTip, surfH, markOff, get markShown() { return !!(EX.mark && EX.mark.visible); }, DRILL_FUEL, drillStep, mineGive, BAG_FULL, tetherPlan, tetherLength, tetherOK, onBridge, orePrune, drillFix, drillRate, spanOK, drillRouteC, act, addSolid, solidsOff, enterLedgeFromMap, outsideLedge, respawnAtLedge, ledgeFront, bodyInside, tapDoor, doorHit, FD, focalRocks, PATHS, lod, genBridges, syncMapBridges, BASE, GEN, doorSpots, get doors() { return DR; }, WS, C, REG, BRIDGES, NV, EX, build, plan, places, sim, follow, clsAt, hAt, nearest, collide, solidAt, colList, BODY_R, buildWorld, get bridges() { return BR; }, enter, exit, tap, pickGround, goTo, here, aim, reach, orbit, zoom, tick, get on() { return EX.on; }, ORE, oreSpots, oreStand, oreHit, mineTap, ORE_LOOK, BITS, DRILL, drillState, drillStep, drillDeploy, drillPickUp, drillWire, drillPanel, drillRoute, drillCaps, drillFlow, drillStrandText, bitPushNeed, drillIsBestOre, longPress, drillNear, drillSetup, drillHud, playHudOk, millHud, drillUI, drillStatusText, drillPlace, drillSwapBit, drillPitch, drillInteract, drillTakeBit, drillNearMe, drillHit, tapDrill, fieldDrills, ORE_MIN, runSpeed, TETHER_ITEM, tetherOwned, tetherFree, tetherUsed, dropState, dropNeed, dropCreate, dropRemove, dropRoute, tetherList, tetherRoutes, homeMoved, tetherRename, teleportTo, placeName, tetherLen };
 })();
 /* ---------- Explore: the Map screen - a full-screen stylized 2D map drawn from the nav grid / heightfield (toon hypsometric tint + hillshade, cliffs, water,
    crevices, the footpath network, every bridge marked), labelled places and Wren's marker; tap anywhere -> A* travel (snapped to the nearest reachable spot)
@@ -23447,8 +23545,8 @@ const HomeMove = (() => {
    Pick a creature kind from the Idle Menu (src/idle_menu.js): she walks to the nearest one, fights it with the map's own combat (WorldGolems.engage:
    pathing, swings, rolls, coins, XP, death), then re-targets the next nearest live one of that kind in her area (SEARCH_M; she only waits at a spawn when none are live there). Offline, the same fight is worked out with maths (rate()).
    (Dominic 3 Dec: 'based on a timer ... progress while I'm away') REWARDS COME FROM ONE TIMER MODEL, NOT FROM THE FIGHT: while idle combat is on, every IDLE_CFG.TIMER.TICK_S seconds (and on return from any time away, from
-   the saved S.idle.main.at timestamp) accrue() turns the elapsed real time into kills at the Idle Menu's own kills/h (IdleCombat.mainRate: Pack Hunt included) and pays them out in ONE batch: her Combat XP, coins, beast XP +
-   captures (Beasts.settle), then the batch hook (IdleCombat.onBatch / window 'hd:idlebatch': Thread + Braid drops plug in there). The visible fight is only a visual (WorldGolems.die pays nothing while IdleCombat.visualOnly()).
+   the saved S.idle.main.at timestamp) accrue() turns the elapsed real time into kills at the Idle Menu's own kills/h (IdleCombat.mainRate: Pack Hunt included) and pays them out in ONE batch: her Combat XP (when she is the fighter), coins, beast XP +
+   captures (Beasts.settle: equipped active beasts if she is fighting, or the chosen beast), then the batch hook (IdleCombat.onBatch / window 'hd:idlebatch': Thread + Braid drops plug in there). The visible fight is only a visual (WorldGolems.die pays nothing while IdleCombat.visualOnly()).
    THE HOOK (lock-in halo, hd-lockin): S.idle.main is non-null while she is locked in. IdleCombat.main() -> that object; IdleCombat.lockedIn() -> 'combat' | null;
    window event 'hd:idle' { detail: { main } } on start / stop / every state change. Spec: hd-notes/idle/SPEC.md. Every number is in IDLE_CFG. ---------- */
 const IDLE_CFG = {
@@ -23478,6 +23576,12 @@ const IDLE_CFG = {
     COIN_LOOP_MAX: 2000 },     // coins: roll this many kills one by one, scale the rest
   TEXT: { start: '⚔️ Idle: {name}', stop: 'Stopped', strong: '☠️ Too strong', none: 'None nearby', // (Art's Idle Menu v2: short toasts)
     tapStop: 'You took over', noSword: '🗡️ Needs a sword', away: 'While you were away' },
+  // (6 Dec: Idle combat is a You / Beast fighter pick, like Idle smithing. Labels live here, not as scattered strings.)
+  FIGHTER: { DEFAULT: 'her', YOU: 'assets/ui/idle/you.png',
+    TEXT: { you: 'You', working: 'Working', change: 'Change', stop: 'Stop', start: 'Start',
+      warn: 'You won\'t receive Combat XP. The beast will.' } },
+  // a ring slot holds one thing: a drill, a beast on idle combat, or the Mole on idle smithing. Labels for those rows and socket text.
+  SLOT: { TEXT: { working: 'Working', combat: 'Idle combat', smithing: 'Idle smithing' } },
 };
 // (Dominic, 2 Dec 2026) Idle Menu tether slots unlock with COMBAT level: the centre slot from the start, then one ring slot every 10 Combat levels.
 // OWNER: Dominic's own device skips the gate. There are no accounts (the save lives in the browser), so his device is marked once by opening the game with
@@ -23523,7 +23627,7 @@ const IdleSlots = (() => {
 const IdleCombat = (() => {
   const C = IDLE_CFG, R = { lastKills: 0, dWas: false, deaths: 0, walkT: 0, tgt: null, credited: null, restOn: false };
   const has = () => typeof S !== 'undefined' && !!S;
-  function st() { if (!has()) return { v: C.V, main: null, last: null }; if (!S.idle || typeof S.idle !== 'object') S.idle = { v: C.V, main: null, last: null }; return S.idle; }
+  function st() { if (!has()) return { v: C.V, main: null, last: null }; if (!S.idle || typeof S.idle !== 'object') S.idle = { v: C.V, main: null, last: null }; return S.idle; } // fighter pref is set by setFighter / Beasts.dropIdleHelpers; unset means You
   const main = () => (has() && S.idle && S.idle.main) || null;
   const lockedIn = () => { const m = main(); return m ? m.mode : null; };
   function fire() { try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: main() } })); } catch (e) {} }
@@ -23552,17 +23656,58 @@ const IdleCombat = (() => {
     return { ok: true, p, E, swings: n, tF, q, Ec, Ea, Dk, walkM, tW, tR, cycleS: t, respawnCap: cap, packHunt: pk, killsH: K, xpH: K * row.xp, coinsH: K * coinAvg }; }
 
   // ---- the enemy list: kinds near her, nearest first ----
-  function nearby() { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
+  function nearby(who) { const h = here(); if (!h) return []; const by = {}; for (const g of list()) { if (!g.C || !g.kind) continue; const d = distM(g, h); if (d > C.LIST_M) continue;
       const b = by[g.kind] || (by[g.kind] = { kind: g.kind, name: g.C.name || g.kind, level: g.C.level || 1, near: Infinity, alive: 0, n: 0, g: null, row: rowOf(g.C) }); b.n++; if (g.dead > 0) continue; b.alive++; if (d < b.near) { b.near = d; b.g = g; } }
-    return Object.values(by).filter((b) => b.alive > 0).sort((a, b) => a.near - b.near).slice(0, C.LIST_MAX).map((b) => Object.assign(b, { nearM: Math.round(b.near), est: rate(b.row, { walkM: spacing(b.kind, b.g), nKind: count(b.kind, b.g) }) })); }
+    return Object.values(by).filter((b) => b.alive > 0).sort((a, b) => a.near - b.near).slice(0, C.LIST_MAX).map((b) => Object.assign(b, { nearM: Math.round(b.near), est: rate(b.row, rateOpt({ walkM: spacing(b.kind, b.g), nKind: count(b.kind, b.g) }, who)) })); }
   function kin(kind, at, r) { return list().filter((g) => g.kind === kind && Math.hypot(g.x - at.x, g.y - at.y) / WS() <= r); }
   function count(kind, g) { return g ? kin(kind, g, C.CHAIN_M).length : 0; }
   function spacing(kind, g) { if (!g) return C.WALK_M; const L = kin(kind, { x: g.sx != null ? g.sx : g.x, y: g.sy != null ? g.sy : g.y }, C.CHAIN_M); if (L.length < 2) return C.CHAIN_M;
     const d = L.map((a) => Math.min(...L.filter((b) => b !== a).map((b) => Math.hypot((a.sx ?? a.x) - (b.sx ?? b.x), (a.sy ?? a.y) - (b.sy ?? b.y)) / WS()))).sort((a, b) => a - b); return d[d.length >> 1]; }
 
   // ---- start / stop ----
-  function start(kind) { if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return false; /* (Dominic 4 Dec) no idle task on a locked port */ if (!hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(), b = L.find((q) => q.kind === kind); if (!b) return false; if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
-    T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0 }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
+  // ---- the fighter: 'her' (default) or an owned beast uid. Saved on S.idle.fighter; a running main carries it too.
+  const beastOf = (uid) => (typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+uid) : null);
+  function validFighter(w) { if (w === 'her' || w == null) return 'her'; const q = beastOf(w); return q ? q.uid : 'her'; }
+  function fighter() { const m = main(); if (m && (m.mode === 'combat' || !m.mode) && m.fighter != null) return validFighter(m.fighter); return validFighter(st().fighter); }
+  const fighterIsHer = (w) => validFighter(w == null ? fighter() : w) === 'her';
+  function fighterName(w) { w = validFighter(w == null ? fighter() : w); if (w === 'her') return C.FIGHTER.TEXT.you; const q = beastOf(w); return (q && typeof Beasts !== 'undefined' && Beasts.name) ? Beasts.name(q.id) : C.FIGHTER.TEXT.you; }
+  function statsOf(w) { w = validFighter(w); if (w === 'her') return null; const s = typeof Beasts !== 'undefined' && Beasts.stats ? Beasts.stats(w) : null; if (!s) return null;
+    return { hp: s.hp, str: s.str, def: s.def, acc: s.acc, regen: (typeof Combat !== 'undefined' && Combat.REGEN) || 0, parry: 0, heavyBlow: 0 }; }
+  function fighterStats() { return statsOf(fighter()); }
+  function rateOpt(base, w) { const opt = Object.assign({}, base || {}), P = statsOf(w === undefined ? fighter() : w); if (P) opt.stats = P; return opt; }
+  function setFighter(w) { w = validFighter(w); st().fighter = w; const m = main(); if (m && (m.mode === 'combat' || !m.mode)) { m.fighter = w; m.fighterName = fighterName(w); } if (typeof save === 'function') save(); fire(); return { ok: true, fighter: w }; }
+  function packBeasts(m) { const w = m && m.fighter != null ? validFighter(m.fighter) : fighter(); if (w === 'her') return (typeof Beasts !== 'undefined' && Beasts.activeBeasts) ? Beasts.activeBeasts() : []; const q = beastOf(w); return q ? [q] : []; }
+  function settleParty(m) { return packBeasts(m); }
+  // ---- side-slot (and pending) beast idle combat: S.idle.slots[id] = a combat job whose fighter is a beast. She never occupies a ring slot.
+  const slotMap = () => { const T = st(); if (!T.slots || typeof T.slots !== 'object') T.slots = {}; return T.slots; };
+  const slotJob = (id) => { const j = slotMap()[id]; return j && j.mode === 'combat' ? j : null; };
+  const slotJobs = () => Object.keys(slotMap()).map((id) => slotJob(id)).filter(Boolean);
+  function slotFighter(id) { const j = slotJob(id); if (j && j.fighter != null) return validFighter(j.fighter); const p = st().slotWho && st().slotWho[id]; return p != null ? validFighter(p) : null; }
+  function setSlotFighter(id, w) { w = validFighter(w); if (w === 'her') return { ok: false, why: 'slot' }; const T = st(); if (!T.slotWho || typeof T.slotWho !== 'object') T.slotWho = {}; T.slotWho[id] = w;
+    const j = slotJob(id); if (j) { j.fighter = w; j.fighterName = fighterName(w); } if (typeof save === 'function') save(); fire(); return { ok: true, fighter: w }; }
+  function findBeastSlot(uid) { uid = +uid; if (!(uid > 0)) return null; if (main() && (main().mode === 'combat' || !main().mode) && +main().fighter === uid) return 'c';
+    for (const j of slotJobs()) if (+j.fighter === uid) return j.slot || null; return null; }
+  function vacate(id, keep) { if (!id) return;
+    if (keep !== 'drill' && typeof LumenCircle !== 'undefined' && LumenCircle.linkOf && LumenCircle.linkOf(id) && LumenCircle.unlink) LumenCircle.unlink(id);
+    if (keep !== 'mole' && typeof MoleSmith !== 'undefined' && MoleSmith.slotOf && MoleSmith.slotOf() === id && MoleSmith.stop) MoleSmith.stop('swap');
+    if (keep !== 'combat' && slotJob(id)) stopSlot(id, 'quiet');
+    if (id === 'c' && keep !== 'her' && keep !== 'combat') { const m = main(); if (m) stop('quiet'); }
+  }
+  function moveBeast(uid, dest) { const from = findBeastSlot(uid); if (from && from !== dest) { if (from === 'c') stop('quiet'); else stopSlot(from, 'quiet'); } }
+  function dropEquip(uid) { uid = +uid; if (!(uid > 0) || typeof Beasts === 'undefined' || !Beasts.where || !Beasts.unassign) return; try { const w = Beasts.where(uid); if (w && w.mode === 'active') Beasts.unassign(uid); } catch (e) {} }
+  function startSlot(id, kind, uid) { if (id === 'c') { setFighter(uid); return start(kind); } if (typeof IdleSlots !== 'undefined' && !IdleSlots.open(id)) return false;
+    const who = validFighter(uid == null ? slotFighter(id) : uid); if (who === 'her' || !beastOf(who)) return false;
+    const L = nearby(who), b = L.find((q) => q.kind === kind); if (!b) return false; moveBeast(who, id); vacate(id, 'combat'); dropEquip(who); const g = b.g, now = Date.now();
+    slotMap()[id] = { mode: 'combat', slot: id, kind, name: b.name, level: b.level, row: b.row, anchor: g ? { x: g.x, y: g.y } : null, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), state: 'working', since: now, at: now, frac: 0, kills: 0, xp: 0, coins: 0, fighter: who, fighterName: fighterName(who) };
+    setSlotFighter(id, who);
+    if (typeof LumenCircle !== 'undefined') { LumenCircle.setTask(id, C.TASK + kind); LumenCircle.setActive(id, true); }
+    if (typeof save === 'function') save(); fire(); return true; }
+  function stopSlot(id, why) { const j = slotJob(id); if (!j) return false; try { if (j.kind && j.row) { const now = Date.now(), d = jobDue(j, now, 'force'); if (d) { j.at = now; credit(j, d.ms, d.away, d.away ? { cappedFrom: d.el } : null); } } } catch (e) { console.error(e); }
+    delete slotMap()[id]; if (typeof LumenCircle !== 'undefined') { const s = LumenCircle.slot && LumenCircle.slot(id); if (s && s.task && String(s.task).indexOf('idle:') === 0) { LumenCircle.setActive(id, false); LumenCircle.setTask(id, null); } }
+    if (typeof save === 'function') save(); fire(); return true; }
+
+  function start(kind) { if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return false; /* (Dominic 4 Dec) no idle task on a locked port */ const who = fighter(); if (fighterIsHer(who) && !hasSword()) { say(C.TEXT.noSword); return false; } const L = nearby(who), b = L.find((q) => q.kind === kind); if (!b) return false; moveBeast(who, 'c'); vacate('c', 'combat'); if (!fighterIsHer(who)) dropEquip(who); if (main() && main().mode !== 'combat') stop('quiet'); /* (another idle activity pays up to now, then she switches) */ const T = st(), g = b.g;
+    T.main = { mode: 'combat', kind, name: b.name, level: b.level, row: b.row, anchor: { x: g.x, y: g.y }, walkM: +spacing(kind, g).toFixed(1), nKind: count(kind, g), target: null, state: 'walking', since: Date.now(), at: Date.now(), frac: 0, kills: 0, xp: 0, coins: 0, fighter: who, fighterName: fighterName(who) }; // at = the last moment the timer paid out (saved), frac = the fraction of a kill carried over
     R.lastKills = W().kills; R.deaths = 0; R.dWas = false; R.tgt = null; R.walkT = 0; R.restOn = false; R.skip = new Set();
     if (typeof LumenCircle !== 'undefined') { const sl = LumenCircle.slot(C.SLOT); if (!(sl && sl.task && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(C.SLOT, C.TASK + kind); /* (Dominic 4 Dec) a drill linked to the main port keeps its link */ LumenCircle.setActive(C.SLOT, true); }
     if (W().eng) WorldGolems.disengage(); go(g); say(C.TEXT.start, T.main); if (typeof save === 'function') save(); fire(); return true; }
@@ -23609,7 +23754,7 @@ const IdleCombat = (() => {
   const registerMode = (name, h) => { MODES[name] = h; return true; };
   const TM = () => C.TIMER, capMs = () => ((typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || TM().CAP_H) * 3600e3, hooks = [];
   // the rate the menu shows and the timer pays: kills/h from her stats, the creature row, the measured walk + spawn count, Pack Hunt. away: time away (a beast passed out in a fight has healed by then)
-  const mainRate = (m, away) => { m = m || main(); if (m && MODES[m.mode]) return MODES[m.mode].rate(m, away); return m ? rate(m.row, { walkM: m.walkM, nKind: m.nKind, offline: !!away, eff: away ? C.OFFLINE_EFF : 1 }) : null; };
+  const mainRate = (m, away) => { m = m || main(); if (!m) return null; if (MODES[m.mode]) return MODES[m.mode].rate(m, away); if (!m.row) return null; return rate(m.row, rateOpt({ walkM: m.walkM, nKind: m.nKind, offline: !!away, eff: away ? C.OFFLINE_EFF : 1 }, m.fighter)); };
   // THE BATCH HOOK for anything that should pay per kill (Thread + Braid drops): onBatch(name, fn) -> fn(batch) runs once per paid batch (timer ticks AND time away), after her XP / coins / beasts;
   // batch = { kind, id, name, level, row, kills, xp, coins, ms, source: 'timer' | 'away', away, rate, at }. Return { chips: ['text', ...] } to add chips to the While you were away card (kept in last.ext[name]).
   // The same batch is announced on window 'hd:idlebatch' { detail: batch }. A visible kill never pays (visualOnly()), so a drop table must roll HERE, not in WorldGolems.die, while idle combat is on.
@@ -23617,28 +23762,33 @@ const IdleCombat = (() => {
   const visualOnly = () => { const m = main(); return !!(m && m.mode === 'combat'); }; // true while the timer pays: a visible fight (die()) pays nothing
   function credit(m, ms, away, extra) { const r = mainRate(m, away), h = ms / 3600e3; let kills = 0;
     if (r && r.ok) { const f = (m.frac || 0) + r.killsH * h; kills = Math.floor(f + 1e-9); m.frac = Math.max(0, f - kills); }
-    const xp = kills * (m.row.xp || 0); let coins = 0;
-    for (let i = 0; i < Math.min(kills, TM().COIN_LOOP_MAX); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(m.row.level) : 2 * m.row.level; if (kills > TM().COIN_LOOP_MAX) coins = Math.round(coins * kills / TM().COIN_LOOP_MAX);
-    let got = 0; if (xp > 0 && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
-    let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: m.row.xp || 0, timer: !away }); } catch (e) { console.error(e); } // beast XP (her level cap after her own XP) + capture rolls / pity
-    m.kills += kills; m.xp += xp; m.coins += got;
-    const b = { kind: m.kind, id: m.kind, name: m.name, level: m.row.level || m.level || 1, row: m.row, kills, xp, coins: got, lost: coins - got, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, ext: {}, at: Date.now() };
+    const row = m.row || {}, xp = kills * (row.xp || 0); let coins = 0;
+    for (let i = 0; i < Math.min(kills, TM().COIN_LOOP_MAX); i++) coins += typeof CoinDrops !== 'undefined' ? CoinDrops.roll(row.level) : 2 * (row.level || 0); if (kills > TM().COIN_LOOP_MAX) coins = Math.round(coins * kills / TM().COIN_LOOP_MAX);
+    const her = fighterIsHer(m.fighter); let got = 0; if (xp > 0 && her && typeof Combat !== 'undefined') Combat.addXp(xp); if (coins > 0 && typeof Gold !== 'undefined') got = Gold.addGold(coins) || 0;
+    let bs = null; if (kills > 0 && typeof Beasts !== 'undefined') try { bs = Beasts.settle({ id: m.kind, kills, xp: row.xp || 0, timer: !away, party: settleParty(m) }); } catch (e) { console.error(e); } // beast XP (equipped active beasts if she is the fighter, else the chosen beast) + capture rolls / pity
+    const herXp = her ? xp : 0; m.kills += kills; m.xp += herXp; m.coins += got;
+    const b = { kind: m.kind, id: m.kind, name: m.name, level: row.level || m.level || 1, row: m.row, kills, xp: herXp, coins: got, lost: coins - got, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, beasts: bs ? { captured: bs.captured, xp: bs.xp } : null, ext: {}, at: Date.now() };
     if (extra) Object.assign(b, extra);
     if (kills > 0) for (const q of hooks.slice()) try { const x = q.fn(b); if (x != null) b.ext[q.name] = x; } catch (e) { console.error(e); }
     if (kills > 0 || away) try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
   // pay out the time since m.at. why: undefined = only when a tick (TICK_S) or an away gap is due; 'force' = whatever is due now (stop, tab hidden, page hidden). Away (>= AWAY_AFTER_S) is capped and summarised.
-  function accrue(now, why) { const m = main(); if (!m || (m.mode !== 'combat' && !MODES[m.mode]) || R.busy) return null; now = now || Date.now();
-    if (!(m.at > 0)) m.at = Math.min(now, (typeof S !== 'undefined' && S.lastReal > 0) ? S.lastReal : now); // a save from before the timer: its last save is the best 'last paid' there is
-    const el = now - m.at; if (el < 0) { m.at = now; return null; } // the clock went back: start again from here
-    const away = why === 'away' || el >= TM().AWAY_AFTER_S * 1000; if (!away && !(why === 'force' ? el > 0 : el >= TM().TICK_S * 1000)) return null;
-    const ms = away ? Math.min(el, capMs()) : el; m.at = now; R.busy = true;
-    let after = null; try { const H = MODES[m.mode], b = (H ? H.credit : credit)(m, ms, away, away ? { cappedFrom: el } : null); let L = null; if (b.stop) after = b.stop; /* a mode asks to switch off after paying (bag + vault full) */
-      if (away) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms, cappedFrom: el, kills: b.kills, xp: b.xp, coins: b.coins, lost: b.lost, kind: m.kind, name: m.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.reason || (b.rate && b.rate.ok ? '' : (b.rate && b.rate.why) || ''), rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: Math.round(r.xpH || 0), coinsH: Math.round(r.coinsH || 0) } }; if (m.mode !== 'combat') Object.assign(L, { mode: m.mode, ore: b.ore || 0, lost: b.lost || 0, rate: Object.assign(L.rate, { oreH: +(r.oreH || 0).toFixed(1) }) }); }
-      if ((b.kills > 0 || L) && typeof save === 'function') save();
+  function jobDue(m, now, why) { if (!m) return null; if (!(m.at > 0)) m.at = Math.min(now, (typeof S !== 'undefined' && S.lastReal > 0) ? S.lastReal : now);
+    const el = now - m.at; if (el < 0) { m.at = now; return null; } const away = why === 'away' || el >= TM().AWAY_AFTER_S * 1000; if (!away && !(why === 'force' ? el > 0 : el >= TM().TICK_S * 1000)) return null;
+    return { away, ms: away ? Math.min(el, capMs()) : el, el }; }
+  function mergeBeasts(a, b) { const A = a || {}, B = b || {}, xp = (A.xp || []).concat(B.xp || []), cap = (A.captured || []).concat(B.captured || []); return { xp, captured: cap }; }
+  function accrue(now, why) { if (R.busy) return null; now = now || Date.now(); const m = main(), hasMain = !!(m && (m.mode === 'combat' || MODES[m.mode])), sides = slotJobs().filter((j) => j.kind); if (!hasMain && !sides.length) return null;
+    R.busy = true; let after = null, L = null, out = null, paid = false;
+    try {
+      if (hasMain) { const d = jobDue(m, now, why); if (d) { m.at = now; const H = MODES[m.mode], b = (H ? H.credit : credit)(m, d.ms, d.away, d.away ? { cappedFrom: d.el } : null); out = b; paid = !!(b && (b.kills > 0 || b.ore > 0 || d.away)); if (b && b.stop) after = b.stop;
+          if (d.away) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms: d.ms, cappedFrom: d.el, kills: b.kills, xp: b.xp, coins: b.coins, lost: b.lost, kind: m.kind, name: m.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.reason || (b.rate && b.rate.ok ? '' : (b.rate && b.rate.why) || ''), rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: Math.round(r.xpH || 0), coinsH: Math.round(r.coinsH || 0) } }; if (m.mode !== 'combat') Object.assign(L, { mode: m.mode, ore: b.ore || 0, lost: b.lost || 0, rate: Object.assign(L.rate, { oreH: +(r.oreH || 0).toFixed(1) }) }); } } }
+      for (const j of sides) { const d = jobDue(j, now, why); if (!d) continue; j.at = now; const b = credit(j, d.ms, d.away, d.away ? { cappedFrom: d.el } : null); out = out || b; paid = paid || !!(b && (b.kills > 0 || d.away));
+        if (d.away) { if (!L) { const r = b.rate || { killsH: 0, xpH: 0, coinsH: 0 }; L = st().last = { at: now, ms: d.ms, cappedFrom: d.el, kills: b.kills, xp: 0, coins: b.coins, lost: b.lost, kind: j.kind, name: j.fighterName || j.name, beasts: b.beasts, ext: b.ext, source: 'away', reason: b.reason || '', rate: { killsH: +(r.killsH || 0).toFixed(1), xpH: 0, coinsH: Math.round(r.coinsH || 0) }, slot: j.slot }; }
+          else { L.kills = (L.kills || 0) + (b.kills || 0); L.coins = (L.coins || 0) + (b.coins || 0); L.lost = (L.lost || 0) + (b.lost || 0); L.beasts = mergeBeasts(L.beasts, b.beasts); } } }
+      if ((paid || L) && typeof save === 'function') save();
       if (L) try { window.dispatchEvent(new CustomEvent('hd:idleaway', { detail: L })); } catch (e) {}
-      return L || b; } finally { R.busy = false; if (after && why !== 'force') { const w = after; after = null; stop(w); } } }
+      return L || out; } finally { R.busy = false; if (after && why !== 'force') { const w = after; after = null; stop(w); } } }
   // (kept for callers / tests) pay realMs of time away at once, capped
-  function settle(realMs) { const m = main(); if (!m || (m.mode !== 'combat' && !MODES[m.mode]) || !(realMs > 0)) return null; const now = Date.now(); m.at = now - realMs; return accrue(now, 'away'); }
+  function settle(realMs) { if (!(realMs > 0)) return null; const now = Date.now(), m = main(); if (m && (m.mode === 'combat' || MODES[m.mode])) m.at = now - realMs; for (const j of slotJobs()) j.at = now - realMs; if (!(m && (m.mode === 'combat' || MODES[m.mode])) && !slotJobs().some((j) => j.kind)) return null; return accrue(now, 'away'); }
   const clock = () => { if (!R.hold) pulse(); }, hold = (on) => { R.hold = !!on; return R.hold; }; // hold(true): tests drive the clock by hand (pulse(fakeNow)), the page's own poll + events stand by
   const pulse = (now) => { try { return accrue(now); } catch (e) { console.error(e); return null; } };
   const flush = () => { try { accrue(Date.now(), 'force'); if (main() && typeof save === 'function') save(); } catch (e) { console.error(e); } }; // tab hidden / page hidden: pay out and write the save with the new timestamp
@@ -23655,7 +23805,7 @@ const IdleCombat = (() => {
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
     Explore.tap = function () { if (main() && Explore.on) stop('tap'); return tp0.apply(this, arguments); }; }
-  return { CFG: C, registerMode, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, get R() { return R; } };
+  return { CFG: C, registerMode, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, fighter, fighterIsHer, fighterName, setFighter, fighterStats, packBeasts, settleParty, slotJob, slotJobs, slotFighter, setSlotFighter, startSlot, stopSlot, vacate, findBeastSlot, get R() { return R; } };
 })();
 /* ---------- Tether ports (Dominic 4 Dec: "There is a port for tethers that is covered and that's the same look I want for all of the locked tethers.
    Also stop all idle drills if I do not have the unlocked port for it."). The Lumen Circle's floor ports were only covered (the brass cap) on one slot, se;
@@ -24070,12 +24220,12 @@ const IdleSmithUI = (() => {
 #idleMenu .imRow .who{display:flex;align-items:center;gap:6px;margin-top:1px;color:#5f4a33;font:12.5px/1.25 Georgia,serif;white-space:nowrap}
 #idleMenu .imRow .whoMed{flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid #c19443;box-shadow:0 0 0 1px #2b1a10;background:#12302f;display:block}
 #idleMenu .imRow .whoMed img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
-#idleMenu .imRow[data-task=smithing] .dl{white-space:normal;overflow:visible;text-overflow:unset}
-#idleMenu .imRow[data-task=smithing] .imActs{display:flex;gap:6px;flex:none;align-items:center}
-#idleMenu .imRow[data-task=smithing] .imActs .imB.row{padding:0 9px}
-#idleMenu .imRow[data-task=smithing] .wk{white-space:nowrap}
-#idleMenu .imRow[data-task=smithing].on{align-items:center;min-height:56px}
-#idleMenu .imRow[data-task=smithing].on .txt .wk{display:inline-block;margin:3px 0 0}
+#idleMenu .imRow[data-task=smithing] .dl,#idleMenu .imRow[data-task=combat] .dl{white-space:normal;overflow:visible;text-overflow:unset}
+#idleMenu .imRow[data-task=smithing] .imActs,#idleMenu .imRow[data-task=combat] .imActs{display:flex;gap:6px;flex:none;align-items:center}
+#idleMenu .imRow[data-task=smithing] .imActs .imB.row,#idleMenu .imRow[data-task=combat] .imActs .imB.row{padding:0 9px}
+#idleMenu .imRow[data-task=smithing] .wk,#idleMenu .imRow[data-task=combat] .wk{white-space:nowrap}
+#idleMenu .imRow[data-task=smithing].on,#idleMenu .imRow[data-task=combat].on{align-items:center;min-height:56px}
+#idleMenu .imRow[data-task=smithing].on .txt .wk,#idleMenu .imRow[data-task=combat].on .txt .wk{display:inline-block;margin:3px 0 0}
 #idleMenu .imRow .med.smith img{width:34px;height:34px;object-fit:contain}
 #idleMenu .imSlot .por.smith{object-fit:contain;padding:6px;box-sizing:border-box}
 `;
@@ -24128,7 +24278,7 @@ const IdleSmithUI = (() => {
    tools/bake_creature_icons.js), ore icons from the game's items. Short labels only. Every size / text / path is in IDLE_MENU; every style in IDLE_MENU_CSS.
    IdleMenu.hud(show) - the HUD button (called from Explore.drillHud with playHudOk()); IdleMenu.open() / close() / select(slotId) / view('list' | 'task' | 'teth').
    A tapped slot's home panel is two buttons: Tethers (the existing Socket 1/2/3 Equip rows) and Idle Task (a small IDLE_TASKS registry: Idle combat, Idle mining when present, future skills).
-   Idle Task has a beast Send / Recall row for every slot, including the centre (Beasts.assignIdle), without the old send-hint subtitle. A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
+   Idle combat Start opens a You / Beast fighter pick (Art's idle_smithing_row_v1 typography). The Beast Send / Recall helper row is gone from the centre Idle Task list; ring slots still have it (Beasts.assignIdle). A ring slot with a drill shows that drill's stats (the old All drills panel: ore, bit, ore/h → vault, status, totals, vault coal); actions stay on the slot. The All drills footer button is gone; Close is centred. ---------- */
 const IDLE_MENU = {
   ART: 'assets/ui/idle/',                                  // Art's v2 sprites (3x webp)
   CREATURE_ICON: 'assets/ui/creatures/{id}.webp',          // baked from the real model (tools/bake_creature_icons.js); the creature's data icon if missing
@@ -24207,7 +24357,7 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imRow .med{flex:none;width:40px;height:40px;border-radius:50%;box-sizing:border-box;border:3px solid #c19443;box-shadow:0 0 0 1px #2b1a10,inset 0 0 0 1px #2b1a10;background:radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
 #idleMenu .imRow .med img{width:36px;height:36px;object-fit:contain}#idleMenu .imRow .med.ore{background:radial-gradient(circle,#3a5a58,#14292a)}#idleMenu .imRow .med.ore img{width:26px;height:26px}
 #idleMenu .imRow .txt{flex:1;min-width:0}#idleMenu .imRow .nm{font:15px/1.25 ${BREE};color:#2b1a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .nm .lv{margin-left:4px}
-#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}
+#idleMenu .imRow .dl{font:12.5px/1.3 ${BODY};color:#5f4a33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#idleMenu .imRow .dl .bad{color:#a33a2a;font-weight:700}#idleMenu [data-fish-spots] .imRow.no .dl{white-space:normal}#idleMenu [data-fighter-pick] .imRow .dl{white-space:normal;overflow:visible;text-overflow:unset}
 #idleMenu .imRow .dm{flex:none;font:700 15px ${BREE};color:#1e6b5e;white-space:nowrap}#idleMenu .imRow.no .dm{color:#a33a2a}#idleMenu .imRow.no .med,#idleMenu .imRow.no .nm{opacity:.55}
 #idleMenu .imRow .go{position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}#idleMenu .imRow .go:active{background:rgba(74,46,26,.1)}#idleMenu .imRow .go:disabled{cursor:default}
 #idleMenu .imBeast{flex:none;min-height:46px;border-bottom:0;border-top:1px solid rgba(122,90,46,.3);margin-top:4px}#idleMenu .imBeast .med img{width:34px;height:34px}#idleMenu .imBeast.none .med{opacity:.6}
@@ -24295,6 +24445,11 @@ const IdleMenu = (() => {
     return { cls: 'c on' + (m.state === 'dead' ? ' dead' : m.state === 'paused' ? ' idlepaused' : ''), st: m.state, inner: img('centre_' + art + sel, 'art') + por + bdg(m.state, 'bdg'), lab: T.states[m.state] || cap(m.state) }; }
   function slotHTMLring(s, nxt) { const sel = M.sel === s.id ? '_sel' : '', G = GATE();
     const st = G && G.slotState ? G.slotState(s.id) : null; if (st && st.locked) return { cls: 'lock' + (st.next || nxt === s.id ? ' next' : ''), st: 'locked', lv: st.need, inner: img('sock_locked' + sel, 'art'), lab: st.label }; /* (the label hook: data-lock-lv + IdleSlots.slotState) */
+    const wk = (IdleCombat.CFG.SLOT && IdleCombat.CFG.SLOT.TEXT.working) || T.working, job = (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) ? IdleCombat.slotJob(s.id) : null;
+    if (job && job.fighter && job.fighter !== 'her') { const q = typeof Beasts !== 'undefined' ? Beasts.get(job.fighter) : null, nm = job.fighterName || (q && Beasts.name(q.id)) || '';
+      return { cls: job.kind ? 'on' : '', st: job.kind ? 'running' : 'empty', inner: img((job.kind ? 'sock_running' : 'sock_empty') + sel, 'art') + (q ? creatureImg(q.id, 'ore') : ''), lab: nm ? `${nm} · ${wk}` : wk }; }
+    if (typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === s.id) { const moleSrc = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.UI) ? MOLE_SMITH_CFG.UI.MOLE : '', moleNm = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.TEXT) ? MOLE_SMITH_CFG.TEXT.MOLE : 'Mole';
+      return { cls: 'on', st: 'running', inner: img('sock_running' + sel, 'art') + (moleSrc ? `<img class="ore" src="${moleSrc}" alt="" draggable="false">` : (SM() ? SM().glyph('ore') : '')), lab: `${moleNm} · ${wk}` }; }
     const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: T.slotHint };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
@@ -24317,7 +24472,7 @@ const IdleMenu = (() => {
   const fmtOreH = (r) => (Math.round((Number(r) || 0) * 10) / 10).toFixed(1);
   const fmtOreHr = (r) => { const n = Math.round((Number(r) || 0) * 10) / 10; return n % 1 ? n.toFixed(1) : String(Math.round(n)); };  // 120, or 16.5 if it is not a whole number
   const vaultCoal = () => (typeof S !== 'undefined' && S && S.res && S.res.coal) || 0;
-  const homeBtns = () => `<div class="imBtns imHome"><button class="imB teal" data-act="tethers" style="flex:1">${T.tethers}</button><button class="imB teal" data-act="task" data-idle-task="1" style="flex:1">${T.idleTask}</button></div>`;
+  const homeBtns = () => `<div class="imBtns imHome"><button class="imB teal" data-act="tethers" style="flex:1">${T.tethers}</button>` + (M.sel === 'c' ? `<button class="imB teal" data-act="task" data-idle-task="1" style="flex:1">${T.idleTask}</button>` : '') + `</div>`;
   const combatRate = (m) => (typeof IdleCombat.mainRate === 'function' ? IdleCombat.mainRate(m) : (m && IdleCombat.rate(m.row, { walkM: m.walkM, nKind: m.nKind })));
   function lastAwayHTML(last) { if (!last || Date.now() - last.at >= Q.LAST_AWAY_H * 3600e3) return '';
     if (last.mode === 'mining') return (last.ore > 0 || last.reason) ? `<div class="imSub">${T.lastAway}</div><div class="imChips"><span class="chip">${dur(last.ms)}</span>${last.ore > 0 ? `<span class="chip">${oreImg(last.kind, '')}${T.oreChip.replace('{n}', fmt(last.ore))}</span><span class="chip">${img('g_xp', '')}+${fmt(last.xp)} Mining XP</span>` : ''}</div>` : '';
@@ -24330,8 +24485,9 @@ const IdleMenu = (() => {
     if (m.mode === 'cooking' && CK()) return CK().runHTML(m, ckO(m));
     if (m.mode === 'smithing' && SM()) return SM().runHTML(m);
     if (m.mode === 'fishing' && FU()) return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="fishing">${gFish('')}${esc(FT().idle)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
-    const nm = m.mode === 'mining' ? T.mine : T.combat;
-    return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="${esc(m.mode || 'combat')}">${m.mode === 'mining' ? oreImg(m.kind, '') : img('g_swords', '')}${esc(nm)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m); }
+    if (m.mode === 'mining') return `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}" data-idle-run="mining">${oreImg(m.kind, '')}${esc(T.mine)} · ${esc(m.name)} · ${esc(T.states[m.state] || cap(m.state))}</div>` + rateChips(m);
+    const FX = (typeof IdleCombat !== 'undefined' && IdleCombat.CFG && IdleCombat.CFG.FIGHTER) ? IdleCombat.CFG.FIGHTER.TEXT : T, lab = (typeof IdleCombat !== 'undefined' && IdleCombat.fighterName) ? IdleCombat.fighterName() : FX.you || 'You';
+    return `<div class="imState" style="color:${Q.STATE_COL.working || '#2c7f74'}" data-idle-run="combat">${img('g_swords', '')}${esc(T.combat)} · ${esc(lab)} · ${esc(FX.working || T.working)}</div>`; }
   // (fresh player) the running task's own rate, right under its state: kills per hour and XP per hour for combat, ore and XP per hour for mining (the same numbers the offline pay uses)
   // fishing: casts/h + XP/h, then the lure chip (opens the lure picker) and the rod speed; a refusal shows as the bad chip (FISHING_CFG.TEXT)
   function fishChips(m) { let r = null; try { r = Fishing.rate(m); } catch (e) {} const lu = Fishing.lure(), L = Fishing.LURE[lu] || {}, rod = Fishing.rod(), F = FT();
@@ -24342,7 +24498,7 @@ const IdleMenu = (() => {
     const xp = `<span class="chip rate" data-idle-rate="xp">${img('g_xp', '')}${T.xpH.replace('{n}', fmt(r.xpH))}</span>`;
     return `<div class="imChips">` + (m.mode === 'mining' ? `<span class="chip rate" data-idle-rate="ore">${oreImg(m.kind, '')}${T.oreH.replace('{n}', fmtOreH(r.oreH))}</span>` : `<span class="chip rate" data-idle-rate="kills">${img('g_swords', '')}${T.killsH.replace('{n}', fmtOreH(r.killsH))}</span>`) + xp + `</div>`; }
   const taskTitle = (m) => (m ? (m.mode === 'cooking' && CK() ? CK().task.name() : m.mode === 'mining' ? T.mine : m.mode === 'fishing' && FU() ? FT().idle : m.mode === 'smithing' && SM() ? SM().task.name() : T.combat) : T.tether); // the centre panel's title is the running task; with no task it stays 'Tether here' (Dominic's earlier wording)
-  function listHTML() { const L = IdleCombat.nearby();
+  function listHTML() { const who = M.sel !== 'c' && IdleCombat.slotFighter ? IdleCombat.slotFighter(M.sel) : undefined, L = IdleCombat.nearby(who);
     return `<div class="imTR"><div class="imT">${T.pick}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList">` + L.map((b) => { const ok = b.est && b.est.ok;
       return `<div class="imRow${ok ? '' : ' no'}" data-kind="${esc(b.kind)}"><span class="med">${creatureImg(b.kind, '')}</span><div class="txt"><div class="nm">${esc(b.name)}<span class="lv">${T.lv.replace('{n}', b.level)}</span></div>`
         + `<div class="dl">${T.nearby.replace('{n}', b.alive)} · ${ok ? `≈ ${fmt(b.est.xpH)} XP/h · ${fmt(b.est.coinsH)} coins/h` : `<span class="bad">${why(b.est)}</span>`}</div></div><span class="dm">${b.nearM} m</span>`
@@ -24365,7 +24521,7 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${F.spots}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div><div class="imList" data-fish-spots>${rows}</div>`; }
   // ---- Idle Task registry: add an entry here to offer a new idle skill (timer modes still register with IdleCombat.registerMode) ----
   const IDLE_TASKS = [
-    { id: 'combat', act: 'list', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
+    { id: 'combat', act: 'fpick', mode: 'combat', name: () => T.combat, ready: () => typeof IdleCombat !== 'undefined', ico: () => img('g_swords_btn', '') },
     { id: 'mining', act: 'mlist', mode: 'mining', name: () => T.mine, ready: () => typeof IdleMine !== 'undefined', ico: () => oreImg('copper', '') },
     { id: 'fishing', act: 'flist', mode: 'fishing', med: 'fish', name: () => FT().idle, ready: () => !!FU(), ico: () => gFish('') },
   ];
@@ -24384,20 +24540,30 @@ const IdleMenu = (() => {
     return { state: `<div class="imState" style="color:${Q.STATE_COL[m.state] || '#2b1a10'}">${bdg(m.state, '')}${esc(T.states[m.state] || cap(m.state))}${m.level ? ` · ${esc(m.name)} <span class="lv">${T.lv.replace('{n}', m.level)}</span>` : ''}</div>`,
       chips: `<div class="imChips">${totals(m)}</div><div class="imChips">${r && r.ok ? `${r.killsH != null ? `<span class="chip rate">${img('g_swords', '')}≈ ${fmt(r.killsH)} kills/h</span>` : ''}<span class="chip rate">${img('g_xp', '')}≈ ${fmt(r.xpH)} XP/h</span><span class="chip rate">${COIN}≈ ${fmt(r.coinsH)} coins/h</span>` : `<span class="chip bad">${why(r)}</span>`}</div>`,
       change: 'list', changeLab: T.change }; }
-  function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); const m = IdleCombat.main(), on = taskIsOn(t, m);
+  function fighterMed(who) { const F = IdleCombat.CFG.FIGHTER; if (who === 'her' || who == null) return `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`;
+    const q = typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+who) : null; return q ? `<span class="whoMed">${creatureImg(q.id, '')}</span>` : `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`; }
+  function combatRow() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, m = IdleCombat.main(), on = !!(m && (m.mode === 'combat' || !m.mode)), who = IdleCombat.fighter(), lab = IdleCombat.fighterName(), her = IdleCombat.fighterIsHer(), warn = her ? '' : `<div class="dl">${esc(X.warn)}</div>`;
+    if (!on) return `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    return `<div class="imRow on" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
+      + `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="stop" style="flex:1">${esc(X.stop)}</button></div>`; }
+  function fighterPickHTML() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, side = M.sel !== 'c', you = side ? '' : `<div class="imRow" data-who="her"><span class="med"><img src="${F.YOU}" alt="" draggable="false"></span><div class="txt"><div class="nm">${esc(X.you)}</div></div><button class="imB teal row" data-act="cgo" data-who="her">${esc(X.start)}</button></div>`;
+    const L = (typeof Beasts !== 'undefined' ? Beasts.owned() : []).filter((q) => q.id !== 'mole' && q.id !== 'mole_pet').slice().sort((a, b) => Beasts.level(b) - Beasts.level(a) || a.uid - b.uid);
+    const rows = L.map((q) => `<div class="imRow" data-who="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(Beasts.name(q.id))}</div><div class="dl">${esc(X.warn)}</div></div><button class="imB teal row" data-act="cgo" data-who="${q.uid}">${esc(X.start)}</button></div>`).join('');
+    return `<div class="imTR"><div class="imT">${esc(T.combat)}</div><button class="imB ghost sm" data-act="back">${esc(T.back)}</button></div><div class="imList" data-fighter-pick>${you}${rows}</div>`; }
+  function taskRow(t) { if (t.mode === 'smithing' && SM()) return SM().row(); if (t.mode === 'combat') return combatRow(); const m = IdleCombat.main(), on = taskIsOn(t, m);
     if (!on) return `<div class="imRow" data-task="${t.id}"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}</div></div><button class="imB teal row" data-act="${t.act}">${T.start}</button></div>`;
     const x = taskRunBits(t, m);
-    const gear = (t.mode === 'combat' && typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.gearHTML) ? IdleCombatSettings.gearHTML() : '';
-    return `<div class="imRow on" data-task="${t.id}" data-running="1"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}<span class="wk">${T.working}</span></div></div>${gear}</div>`
+    return `<div class="imRow on" data-task="${t.id}" data-running="1"><span class="med${t.med ? ' ' + t.med : ''}">${t.ico()}</span><div class="txt"><div class="nm">${esc(t.name())}<span class="wk">${T.working}</span></div></div></div>`
       + x.state + x.chips + `<div class="imBtns"><button class="imB" data-act="${x.change}" style="flex:1.4">${x.changeLab}</button><button class="imB ghost" data-act="stop" style="flex:1">${T.stop}</button></div>`; }
   function taskHTML() {
     if (M.view === 'list') return listHTML();
+    if (M.view === 'fpick') return fighterPickHTML();
     if (M.view === 'mlist') return mineListHTML();
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
     if (M.view === 'clist' && CK()) return CK().setupHTML();
     if (M.view === 'slist' && SM()) return SM().pickerHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>`
-      + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>` + beastRow(M.sel); }
+      + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>`; }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
   function centreHomeHTML() { const m = IdleCombat.main(), last = IdleCombat.st().last, cd = !m ? centreDrill() : null;
     if (cd) return runningChip(m) + drillStatsHTML(cd, ''); // the drill on the main port: its stats + Pause / Change drill / Unlink, then Tethers and Idle Task
@@ -24416,31 +24582,49 @@ const IdleMenu = (() => {
   function ladderHTML() { const G = GATE(); if (!G) return ''; const U = IDLE_SLOTS.UNLOCK_LV, nx = nextLocked(), L = lvl();
     return `<div class="imSub" style="margin-top:6px">${T.combatLv.replace('{n}', L)}</div><div class="imLadder">` + Object.keys(U).map((id) => { const o = G.open(id), cl = o ? 'open' : id === nx ? 'next' : '';
       return `<div class="rung ${cl}" data-rung="${id}"><i>${Q.SHORT[id]}</i>${o ? '<b>✓</b>' : img('g_lock', '')}${U[id] ? T.lv.replace('{n}', U[id]) : T.start}</div>`; }).join('') + `</div>`; }
-  // ---- Beast Send / Recall on the Idle Task view for this slot, including the centre (Beasts.assignIdle). The empty-row subtitle under No beast is gone. The Beast book still equips active combat slots on the Character screen. ----
+  // ---- Beast Send / Recall on a ring-slot Idle Task view (Beasts.assignIdle). The centre slot has no helper row: idle combat is a You / Beast fighter pick. The Mole is a pick on the Idle smithing row, not this one.
   const BS = () => (typeof Beasts !== 'undefined' ? Beasts : null);
   const roleOf = (id) => { const d = BS() && BS().info(id); return d ? (typeof BEAST_BOOK !== 'undefined' && BEAST_BOOK.TEXT.roles[d.role]) || d.role : ''; };
-  // (Art's idle_smithing_row_v1, approved 6 Dec: "the Mole off the Beast row") this row is only other beasts (No beast / Send). The Mole is a pick on the Idle smithing row.
   const MSM = () => (typeof MoleSmith !== 'undefined' && typeof PetView !== 'undefined' ? MoleSmith : null);
-  function beastRow(id) { const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
+  function beastRow(id) { if (id === 'c') return ''; const b = BS(); if (!b) return ''; const uid = b.st().idle[id], q = uid != null ? b.get(uid) : null;
     if (q) return `<div class="imRow imBeast" data-beast-row="${esc(id)}" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${IdleCombat.main() ? `<span class="wk">${T.working}</span>` : ''}</div></div><button class="imB ghost row" data-act="brecall">${T.recall}</button></div>`;
     return `<div class="imRow imBeast none" data-beast-row="${esc(id)}"><span class="med">🐾</span><div class="txt"><div class="nm">${T.noBeast}</div></div><button class="imB teal row" data-act="bsend"${b.owned().length ? '' : ' disabled'}>${T.send}</button></div>`; }
-  function beastPickHTML(id) { const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
+  function beastPickHTML(id) { if (id === 'c') return taskHTML(); const b = BS(), L = b ? b.owned().filter((q) => b.st().idle[id] !== q.uid).sort((x, y) => b.level(y) - b.level(x) || x.uid - y.uid) : [];
     const where = (q) => { const w = b.where(q.uid); return !w ? '' : w.mode === 'active' ? ` · Slot ${w.slot + 1}` : ` · ${esc(slotName(w.slot))}`; };
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.sendTitle.replace('{s} · ', '').replace('{s}', '').trim()))}</div><button class="imB ghost sm" data-act="back">${T.back}</button></div>` + (L.length ? `<div class="imList" data-beast-pick="${esc(id)}">` + L.map((q) => `<div class="imRow" data-uid="${q.uid}"><span class="med">${creatureImg(q.id, '')}</span><div class="txt"><div class="nm">${esc(b.name(q.id))}</div><div class="dl">${T.lv.replace('{n}', b.level(q))} · ${esc(roleOf(q.id))}${where(q)}</div></div><button class="imB teal row" data-act="bgo" data-uid="${q.uid}">${T.send}</button></div>`).join('') + `</div>` : `<div class="imEmpty"><span>${T.noBeasts}</span></div>`); }
+  const slotTxt = () => (typeof IdleCombat !== 'undefined' && IdleCombat.CFG.SLOT) ? IdleCombat.CFG.SLOT.TEXT : { working: T.working, combat: T.combat, smithing: T.mine };
+  const moleOwned = () => { try { if (typeof Equip !== 'undefined' && Equip.ownedCompanions && Equip.ownedCompanions().some((d) => d.id === 'mole')) return true; } catch (e) {} try { if (typeof Beasts !== 'undefined' && Beasts.owned && Beasts.owned().some((q) => q.id === 'mole' || q.id === 'mole_pet')) return true; } catch (e) {} return false; };
+  const moleOn = (id) => !!(typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === id);
+  function drillRows(id, cur) { const L = LC(), D = drills(), slotOf = (did) => L ? L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did) : null;
+    if (!D.length) return `<div class="imEmpty"><span>${T.noDrills}</span></div>`;
+    return D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
+      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join(''); }
+  function sideOfferHTML(id) { const L = LC(), cur = L ? drillById(L.linkOf(id)) : null, X = IdleCombat.CFG.FIGHTER.TEXT, Sx = slotTxt(), name = slotName(id);
+    const combat = `<div class="imRow" data-task="combat"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(Sx.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
+    const smith = (moleOwned() && SM()) ? `<div class="imRow" data-task="smithing"><span class="med smith">${SM().glyph('')}</span><div class="txt"><div class="nm">${esc(Sx.smithing)}</div></div><button class="imB teal row" data-act="sside">${esc(X.start)}</button></div>` : '';
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.empty))}</div></div><div class="imList" data-side-offer="${esc(id)}">` + drillRows(id, cur) + combat + smith + `</div>` + homeBtns(); }
+  function sideCombatHTML(id) { const j = IdleCombat.slotJob(id), X = IdleCombat.CFG.FIGHTER.TEXT, name = slotName(id); if (!j) return sideOfferHTML(id);
+    const lab = j.fighterName || IdleCombat.fighterName(j.fighter), warn = `<div class="dl">${esc(X.warn)}</div>`, wk = j.kind ? `<span class="wk">${esc(X.working)}</span>` : '';
+    const btns = j.kind ? `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`
+      : `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1.4">${esc(X.start)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`;
+    return `<div class="imTR"><div class="imT">${esc(panelHead(id, X.working))}</div></div>`
+      + `<div class="imRow on" data-task="combat" data-slot-job="${esc(id)}"><span class="med">${img('g_swords_btn', '')}</span><div class="txt"><div class="nm">${esc(slotTxt().combat)}</div><div class="dl who">${fighterMed(j.fighter)}${esc(lab)}${wk}</div>${warn}</div></div>` + btns + homeBtns(); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
     if (G && !G.open(id)) return `<div class="imT">${esc(name)}</div><div class="imLock">${img('g_lock', '')}${esc(G.label(id))}</div>${ladderHTML()}`;
-    const cur = drillById(L.linkOf(id)), D = drills(), slotOf = (did) => L.slots().find((q) => q.task === LUMEN_CIRCLE_CFG.LINK.PREFIX + did);
+    const job = (typeof IdleCombat !== 'undefined' && IdleCombat.slotJob) ? IdleCombat.slotJob(id) : null;
+    if (job && M.view !== 'link') return sideCombatHTML(id);
+    if (moleOn(id) && M.view !== 'link') return `<div class="imTR"><div class="imT">${esc(panelHead(id, slotTxt().smithing))}</div></div>` + (SM() ? SM().row() : '') + homeBtns();
+    const cur = drillById(L.linkOf(id));
     if (cur && M.view !== 'link') return drillStatsHTML(cur, name);
-    const head = `<div class="imTR"><div class="imT">${esc(panelHead(id, cur ? T.changeDrill : T.empty))}</div>${cur ? `<button class="imB ghost sm" data-act="back">${T.back}</button>` : ''}</div>`;
-    if (!D.length) return head + `<div class="imEmpty"><span>${T.noDrills}</span></div>` + (cur ? '' : homeBtns());
-    return head + `<div class="imList">` + D.map((d) => { const x = drillLine(d), o = slotOf(d.id), on = cur && cur.id === d.id;
-      return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join('') + `</div>` + (cur ? '' : homeBtns()); }
+    return sideOfferHTML(id); }
   function panelHTML() {
     if (M.view === 'thr' && TUI()) return TUI().picker(M.sel, M.tsock, M.tcat, panelHead(M.sel, ''), M.titem);
     if (M.view === 'beast') return beastPickHTML(M.sel);
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
-    if (M.view === 'task' || M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
+    if (M.sel !== 'c' && (M.view === 'fpick' || M.view === 'list')) return M.view === 'fpick' ? fighterPickHTML() : listHTML();
+    if (M.sel !== 'c' && M.view === 'task') return slotHTML(M.sel);
+    if (M.view === 'task' || M.view === 'list' || M.view === 'fpick' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
   function render() { const d = el(); if (!M.on) return; if (GATE()) GATE().sync();
     const card = (M.view === 'thr' && M.titem && typeof ThreadItemCard !== 'undefined' && typeof ThreadKit !== 'undefined' && ThreadKit.item(M.titem)) ? `<i class="imItemCatch" data-act="tdismiss"></i>` + ThreadItemCard.html(ThreadKit.item(M.titem), ThreadKit.owned(M.titem)) : '';
@@ -24451,13 +24635,18 @@ const IdleMenu = (() => {
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
     if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
-  function backView() { if (M.view === 'list' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
+  function backView() { if (M.view === 'list') return view('fpick'); if (M.view === 'fpick') return M.sel === 'c' ? view('task') : view(''); if (M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close();
     if (a === 'tethers') return view('teth'); if (a === 'task') return view('task');
     if (a === 'cset') return view('cset');
     if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
+    if (a === 'fpick') return view('fpick');
+    if (a === 'cgo') { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
+      if (IdleCombat.setFighter) IdleCombat.setFighter(w); return (IdleCombat.main() && (IdleCombat.main().mode === 'combat' || !IdleCombat.main().mode)) ? view('task') : view('list'); }
+    if (a === 'sside') { if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
+    if (a === 'sstop') { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop')) { const r = SM().onAct(a, b); if (r === 'view') return view('slist'); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
@@ -24470,10 +24659,10 @@ const IdleMenu = (() => {
     if (a === 'tdismiss') { M.titem = ''; M.sig = ''; return render(); }
     if (a === 'tpick' && typeof ThreadKit !== 'undefined') { ThreadKit.equip(M.sel, M.tsock, b.dataset.id); return view('teth'); }
     if (a === 'tremove' && typeof ThreadKit !== 'undefined') { ThreadKit.unequip(M.sel, M.tsock); return view('teth'); }
-    if (a === 'bview') { if (MSM() && MSM().view()) close(); return; } if (a === 'bsend') return view('beast'); if (a === 'brecall') { if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
+    if (a === 'bview') { if (MSM() && MSM().view()) close(); return; } if (a === 'bsend') { if (M.sel === 'c') return view('task'); return view('beast'); } if (a === 'brecall') { if (M.sel === 'c') { M.sig = ''; return render(); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); else if (BS()) BS().unassignIdle(M.sel); M.sig = ''; return render(); } if (a === 'bgo') { if (M.sel === 'c') return view('task'); if (b.dataset.uid === 'mole') { if (MSM()) { const r = MSM().send({ slot: M.sel }); if (!r.ok) return render(); if (BS()) BS().unassignIdle(M.sel); } return view('task'); } if (MSM() && MSM().slotOf() === M.sel) MSM().recall(); if (BS()) BS().assignIdle(+b.dataset.uid, M.sel); return view('task'); }
     if (a === 'mgo') { if (typeof IdleMine !== 'undefined' && IdleMine.start(b.dataset.kind)) close(); else render(); return; }
-    if (a === 'go') { if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
-    if (a === 'stop') { IdleCombat.stop(); M.sig = ''; return view('task'); }
+    if (a === 'go') { if (M.sel !== 'c') { if (IdleCombat.startSlot(M.sel, b.dataset.kind)) view(''); else render(); return; } if (IdleCombat.start(b.dataset.kind)) close(); else render(); return; }
+    if (a === 'stop') { if (M.sel !== 'c' && IdleCombat.slotJob && IdleCombat.slotJob(M.sel)) { IdleCombat.stopSlot(M.sel); return view(''); } IdleCombat.stop(); M.sig = ''; return view('task'); }
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
@@ -24705,8 +24894,24 @@ const Beasts = (() => {
     const used = new Set(), ok = (u) => u != null && seen.has(u) && !used.has(u) && (used.add(u), true);
     b.active = Array.from({ length: C.ACTIVE_SLOTS }, (_, i) => { const u = Array.isArray(b.active) ? b.active[i] : null; return ok(u) ? u : null; });
     const ix = {}; if (b.idle && typeof b.idle === 'object') for (const k of Object.keys(b.idle)) if (idleIds().includes(k) && ok(b.idle[k])) ix[k] = b.idle[k]; b.idle = ix;
-    return s; }
-  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); else if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(S); return S.beasts; };
+    dropIdleHelpers(s); return s; }
+  // (6 Dec: no helper beasts. A centre helper becomes the saved fighter if none is set. A side-slot helper becomes that slot's idle-combat job if the slot is free of a drill / the Mole; otherwise the assignment is dropped.)
+  function dropIdleHelpers(s) { s = s || (has() ? S : null); if (!s || !s.beasts) return s; const b = s.beasts; if (b.idleDrop) return s;
+    const idl = b.idle && typeof b.idle === 'object' ? b.idle : {}, idle = s.idle || (s.idle = {});
+    const owned = new Set((Array.isArray(b.owned) ? b.owned : []).map((q) => q && q.uid));
+    if (idle.fighter == null && idl.c != null && owned.has(idl.c)) idle.fighter = idl.c;
+    if (!idle.slots || typeof idle.slots !== 'object') idle.slots = {};
+    const drillOn = (k) => { try { return typeof LumenCircle !== 'undefined' && LumenCircle.linkOf && !!LumenCircle.linkOf(k); } catch (e) { return false; } };
+    const moleOn = (k) => { try { return typeof MoleSmith !== 'undefined' && MoleSmith.slotOf && MoleSmith.slotOf() === k; } catch (e) { return false; } };
+    const open = (k) => (typeof IdleSlots !== 'undefined' ? IdleSlots.open(k) : k === 'c');
+    const src = idle.main && (idle.main.mode === 'combat' || !idle.main.mode) && idle.main.kind && idle.main.row ? idle.main : null;
+    const now = Date.now();
+    for (const k of Object.keys(idl)) { if (k === 'c') continue; const uid = idl[k], clean = owned.has(uid) && open(k) && !drillOn(k) && !moleOn(k) && !idle.slots[k];
+      if (clean) { const q = (Array.isArray(b.owned) ? b.owned : []).find((r) => r && r.uid === uid), name = (q && (T[q.id] || P[q.id]) && (T[q.id] || P[q.id]).name) || '';
+        idle.slots[k] = src ? { mode: 'combat', slot: k, fighter: uid, fighterName: name, kind: src.kind, name: src.name, level: src.level, row: src.row, walkM: src.walkM, nKind: src.nKind, state: 'working', since: now, at: now, frac: 0, kills: 0, xp: 0, coins: 0 }
+          : { mode: 'combat', slot: k, fighter: uid, fighterName: name, kind: null, state: 'waiting', since: now, at: now, frac: 0, kills: 0, xp: 0, coins: 0 }; } }
+    b.idle = {}; b.idleDrop = 1; return s; }
+  const st = () => { if (!has()) return { v: C.V, owned: [], active: [null, null, null], idle: {}, meter: {}, seen: {}, kills: {}, caught: {}, knots: 0, nextUid: 1, lost: 0 }; if (!S.beasts || S.beasts.v !== C.V) migrate(S); else if (typeof BeastBond !== 'undefined' && BeastBond.migrate) BeastBond.migrate(S); if (has()) dropIdleHelpers(S); return S.beasts; };
 
   // ---- the roster ----
   const owned = () => st().owned.slice();
@@ -24772,10 +24977,10 @@ const Beasts = (() => {
   // n kills in bulk (offline): the same per-kill roll and meter. Returns the beasts caught.
   function rollBulk(id, n, source, run0) { const out = []; if (!T[id] || !(n > 0) || !has()) return out; source = source === 'active' ? 'active' : 'idle'; const r0 = run0 == null ? runOf(id) : run0, P = CB() && CB().playerStats ? CB().playerStats() : null, pLo = chance(id, source, P, 0), pHi = chance(id, source, P, 1e9), cut = typeof BeastTree !== 'undefined' ? BeastTree.STAKEOUT_RUN : Infinity;
     for (let i = 0; i < n; i++) { const r = roll(id, source, r0 + i >= cut ? pHi : pLo); if (r.hit) out.push(add(id, { source, pity: r.pity, offline: true })); } return out; }
-  // IdleCombat.accrue (timer batches and time away): kills x xp for each idle beast (awake: none is passed out while away), and the captures
-  function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [];
-    if (xp > 0) for (const q of idleBeasts()) if (!k.timer || awake(q.uid)) gave.push({ uid: q.uid, gained: addXp(q, xp) }); // k.timer = an online timer batch (IdleCombat.accrue): only awake beasts earn, nobody wakes
-    if (!k.timer) for (const q of idleBeasts()) wake(q.uid); // (the time away heals a passed-out beast)
+  // IdleCombat.accrue (timer batches and time away): kills x xp for the settle party (equipped active beasts if she is the fighter, or the chosen beast; k.party if passed), and the captures
+  function settle(k) { if (!has() || !k) return null; const n = Math.max(0, Math.floor(+k.kills || 0)), xp = n * Math.floor((+k.xp || 0) * C.XP_SHARE), gave = [], party = Array.isArray(k.party) ? k.party : idleBeasts();
+    if (xp > 0) for (const q of party) if (q && (!k.timer || awake(q.uid))) gave.push({ uid: q.uid, gained: addXp(q, xp) }); // k.timer = an online timer batch (IdleCombat.accrue): only awake beasts earn, nobody wakes
+    if (!k.timer) for (const q of party) if (q) wake(q.uid); // (the time away heals a passed-out beast)
     const run0 = runOf(k.id); tally(k.id, n);
     const got = rollBulk(k.id, n, 'idle', run0); return { kills: n, xp: gave, captured: got.map((q) => q.id), uids: got.map((q) => q.uid) }; }
 
@@ -24835,12 +25040,14 @@ const BeastBond = (() => {
   const drillOre = (id) => { try { const L = typeof S !== 'undefined' && S.drills && S.drills.list ? S.drills.list : []; const d = L.find((q) => q && String(q.id) === String(id)); return d && (d.type || d.ore || d.kind) || ''; } catch (e) { return ''; } };
   const fightLevel = () => { try { const g = typeof WorldGolems !== 'undefined' && WorldGolems.W && WorldGolems.W.tgt; const L = g && g.C && g.C.level; return L > 0 ? L : 0; } catch (e) { return 0; } };
   // the level of a LumenCircle task (or a fight). A chore / unknown task uses her Combat level, as pet_food_v2 assumes for pre-pet Tether chores.
+  const smithLevel = () => { try { return typeof Skills !== 'undefined' && Skills.level ? Math.max(1, Skills.level('smithing')) : 1; } catch (e) { return 1; } };
   function activityLevel(task, fallback) {
     const t = task == null ? '' : String(task), fb = fallback == null ? herCombat() : fallback;
     if (!t) return fb;
     if (t.indexOf('idle:combat:') === 0) return creatureLevel(t.slice(12)) || fb;
     if (t.indexOf('idle:mine:') === 0) return oreLevel(t.slice(10)) || fb;
     if (t.indexOf('idle:fish:') === 0) return siteLevel(t.slice(10)) || fb;
+    if (t === 'idle:smith' || t.indexOf('idle:smith') === 0) return smithLevel() || fb; // reuse her Smithing level with the existing rateIdle table (no pre-existing smithing band)
     if (typeof LUMEN_CIRCLE_CFG !== 'undefined' && LUMEN_CIRCLE_CFG.LINK && t.indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0) { const ore = drillOre(t.slice(LUMEN_CIRCLE_CFG.LINK.PREFIX.length)); return ore ? oreLevel(ore) : fb; }
     return fb;
   }
@@ -24869,15 +25076,28 @@ const BeastBond = (() => {
     try { window.dispatchEvent(new CustomEvent('hd:bond', { detail: Object.assign({ gained: g }, d) })); } catch (e) {} // (every XP gain: a quiet event, the book does not redraw on it)
      for (let k = s0 + 1; k <= s1; k++) { fire('star', Object.assign({}, d, { stars: k, from: k - 1 })); if (k >= C.STAR_AT.length) fire('pet', d); } return g; } // (one 'star' event per star crossed)
 
-  // idle: every beast on an OPEN idle slot whose task is running earns rateIdle(activity level) per hour; online (a steady clock) and after time away (the gap since S.beasts.bondAt) at the same rate
+  // idle Bond: a beast working its own idle-combat job in any of the 9 slots, and the Mole on idle smithing, earn rateIdle(activity level) per hour (online and after time away, from S.beasts.bondAt)
   const slotWorking = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return !!(s && s.active); } return id === 'c' && typeof IdleCombat !== 'undefined' && !!IdleCombat.main(); };
   const slotTask = (id) => { if (typeof LumenCircle !== 'undefined' && LumenCircle.slot) { const s = LumenCircle.slot(id); return s && s.task || null; } return null; };
-  function idleWorkers() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push(q); } } return out; }
-  function idleJobs() { const b = Beasts.st(), out = []; for (const k of Beasts.openIdleSlots()) { const u = b.idle[k]; if (u != null && slotWorking(k)) { const q = Beasts.get(u); if (q) out.push({ q, level: activityLevel(slotTask(k)) }); } } return out; }
+  const moleBondRow = () => { try { return typeof PetView !== 'undefined' && PetView.moleRow ? PetView.moleRow() : null; } catch (e) { return null; } };
+  function sheIdleCombat() { if (typeof IdleCombat === 'undefined' || !IdleCombat.main) return null; const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat')) return null;
+    const her = (m.fighter == null || m.fighter === 'her' || (IdleCombat.fighterIsHer && IdleCombat.fighterIsHer(m.fighter))); return her ? m : null; }
+  function pushJob(out, q, level) { if (!q) return; const id = q.uid != null ? q.uid : q; if (out.some((j) => (j.q.uid != null && j.q.uid === id) || j.q === q)) return; out.push({ q, level }); }
+  function idleJobs() { const out = [];
+    if (typeof IdleCombat !== 'undefined') { const m = IdleCombat.main && IdleCombat.main();
+      if (m && (m.mode === 'combat' || !m.mode) && m.fighter && m.fighter !== 'her') { const q = Beasts.get(m.fighter); if (q) pushJob(out, q, activityLevel(m.kind ? ('idle:combat:' + m.kind) : slotTask('c'))); }
+      if (IdleCombat.slotJobs) for (const j of IdleCombat.slotJobs()) { if (!j || !j.kind || !j.fighter || j.fighter === 'her') continue; const q = Beasts.get(j.fighter); if (q) pushJob(out, q, activityLevel('idle:combat:' + j.kind)); } }
+    if (typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on()) { const q = moleBondRow(); if (q) pushJob(out, q, activityLevel('idle:smith')); }
+    return out; }
+  function idleWorkers() { return idleJobs().map((j) => j.q); }
   function accrue(now) { if (!has()) return 0; ready(); const b = Beasts.st(); now = now || Date.now(); if (!(b.bondAt > 0)) { b.bondAt = now; return 0; }
     let ms = now - b.bondAt; if (ms <= 0) { b.bondAt = now; return 0; } if (C.OFFLINE_CAP_H > 0) ms = Math.min(ms, C.OFFLINE_CAP_H * 3600e3); b.bondAt = now;
-    let t = 0; for (const j of idleJobs()) t += addXp(j.q, rateIdle(j.level) * ms / 3600e3, 'idle'); return t; }
-  // combat training: the active party's awake beasts earn rateCombat(fight level) per hour while she is in a fight (dt seconds per call); a Train session (not built) would call credit() at the same rate
+    let t = 0; for (const j of idleJobs()) t += addXp(j.q, rateIdle(j.level) * ms / 3600e3, 'idle');
+    // combat Bond: ONLY equipped active-slot (1-3) beasts, and only while SHE is in combat (a live fight, or idle combat with her as the fighter). Existing rateCombat table. Paid here so time away is covered (combat() is capped at COMBAT_DT_MAX_S per tick).
+    const m = sheIdleCombat(); if (m) { const L = (m.kind && creatureLevel(m.kind)) || m.level || (m.row && m.row.level) || herCombat(), rate = rateCombat(L);
+      for (const q of Beasts.activeBeasts()) if (Beasts.awake(q.uid)) t += addXp(q, rate * ms / 3600e3, 'combat'); }
+    return t; }
+  // combat training (a live map fight, not idle): the equipped active party's awake beasts earn rateCombat(fight level) per hour. Idle combat pays the same rate through accrue() instead, so this path stays off while IdleCombat.main() is set.
   const fighting = () => { if (typeof WorldGolems === 'undefined' || !WorldGolems.W) return false; const w = WorldGolems.W; return !!(w.eng && w.tgt && w.fought && !(w.dying > 0) && !(typeof IdleCombat !== 'undefined' && IdleCombat.main()) && Beasts.mode() === 'active'); };
   function combat(dt, force, level) { if (!has() || !(dt > 0) || !(force || fighting())) return 0; ready(); dt = Math.min(dt, C.COMBAT_DT_MAX_S);
     const L = level != null ? level : (fightLevel() || 1); const rate = rateCombat(L);
@@ -25111,7 +25331,7 @@ const FRESH_PLAYER = {
       ['⛏️', 'Ledge', 'your camp on the Silverseam cliff. Tap the vein to mine ore. <b>Mining</b> and <b>Smithing</b> level up as you work.'],
       ['⚔️', 'Combat', 'tap a creature to fight it. Kills give XP and coins, and some creatures can be tamed.'],
       ['📖', 'Beasts', 'every creature you meet is added to your Beast Book.'],
-      ['💤', 'Idle Menu', 'set her fighting or mining and she keeps going while you are away (up to 72 hours).'],
+      ['💤', 'Idle Menu', 'set yourself fighting or mining and you keep going while you are away (up to 72 hours).'],
       ['🕳️', 'The Hollow', 'the chasm at the heart of the map. Lumen, a living light, glows far below.'],
     ],
     kit: 'You start with <b>{coins} coins</b>, a <b>bronze drill bit</b> and a little <b>coal</b> for the Ledge drill.',
@@ -25148,7 +25368,7 @@ const FreshPlayer = (() => {
 const FIRST_GOAL = {
   ID: 'mine',
   TABS: { city: 'Your first goal: mine some ore. Tap <b>Ledge</b> below, then tap the ore vein on the cliff.', home: 'Your first goal: tap the ore vein on the cliff to mine your first ore.' },
-  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set her idling from the Idle Menu.',
+  DONE: '⛏️ First ore mined! Mining XP grows as you work. Try Attack, or set yourself idling from the Idle Menu.',
   CHECK_MS: 500,
   TOP: { city: 112, home: 58 },     // CSS px below the top of the screen (the map's info line sits at the top of the Colossus screen; the Ledge's card starts lower)
   CSS: `#firstGoal{position:fixed;left:12px;right:12px;z-index:30;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;border:1.4px solid #7a5a2e;background:linear-gradient(#f4e8c8,#e6d4a8);color:#2b1a10;font:600 13px/1.3 Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:auto}
@@ -25210,7 +25430,7 @@ const BEAST_TREE = {
 
     { id: 'night_lure', limb: 'camp', name: 'Night Lure', max: 5, cost: 40, req: { combat: 20, own: 1 }, fx: 'capIdle', live: 'live', per: 3, u: '% idle', text: '+3% idle capture / rank', long: '+3% capture chance on regulars in idle and offline combat only. Max +15%.' },
     { id: 'pack_hunt', limb: 'camp', name: 'Pack Hunt', max: 5, cost: 60, req: { combat: 50, limb: 40 }, fx: 'packHunt', live: 'live', per: 1, u: '% kills', text: '+1% idle kills/h / rank', long: '+1% idle kills per hour while a beast is awake. Max +5%.' },
-    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Her hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Her share of the even split drops 5% per rank. Max \u221220%: with one beast she takes 40% instead of 50%.' },
+    { id: 'cover', limb: 'camp', name: 'Cover', max: 4, cost: 80, req: { combat: 30, limb: 40 }, fx: 'cover', live: 'none', per: -5, u: '% share', text: 'Your hit share \u22125% / rank', long: 'Beasts take a bigger share of incoming hits. Your share of the even split drops 5% per rank. Max \u221220%: with one beast you take 40% instead of 50%.' },
 
     { id: 'sweet_tooth', limb: 'bond', name: 'Sweet Tooth', max: 3, cost: 60, req: { dormant: 'Bond' }, fx: 'sweet', live: 'dormant', per: 10, u: '% food', text: '+10% food from each fish', long: '+10% food points from each fish fed. Max +30%.' },
     { id: 'warm_heart', limb: 'bond', name: 'Warm Heart', max: 3, cost: 100, req: { dormant: 'Bond' }, fx: 'warm', live: 'dormant', per: 1, u: '% boost', text: 'Pet stat boost +1% / rank', long: 'A Tethered Pet\u2019s stat boost is +1% higher per rank.' },
@@ -25276,7 +25496,7 @@ const BeastTree = (() => {
   function statBonus(stat, ctx) { ctx = ctx || {}; let s = ({ hp: rank('hearty') * per('hearty'), str: rank('claws') * per('claws'), def: rank('hide') * per('hide'), acc: rank('aim') * per('aim') })[stat] || 0;
     if (stat === 'str' && rank('pack') && ctx.others > 0) s += rank('pack') * per('pack') * ctx.others;
     if (ctx.slot === 0 && rank('alpha')) s += per('alpha'); return Math.min(D.CAPS.stat, s); }
-  function packHunt(offline) { const r = rank('pack_hunt'); if (!r || !BX()) return 0; const bs = BX().idleBeasts(); if (!bs.length || (!offline && !bs.some((q) => BX().awake(q.uid)))) return 0; return Math.min(D.CAPS.packHunt, r * per('pack_hunt')); }
+  function packHunt(offline) { const r = rank('pack_hunt'); if (!r || !BX()) return 0; const bs = (typeof IdleCombat !== 'undefined' && IdleCombat.packBeasts) ? IdleCombat.packBeasts() : BX().idleBeasts(); if (!bs.length || (!offline && !bs.some((q) => BX().awake(q.uid)))) return 0; return Math.min(D.CAPS.packHunt, r * per('pack_hunt')); }
 
   // ---- labels
   const fmt = (v) => String(+v.toFixed(2));
@@ -25325,7 +25545,7 @@ const BEAST_BOOK = {
     bindQ: 'Bind a spare {name}?', lowest: 'Lv {n} · lowest spare copy', keep: 'You keep the other: Lv {n}', keepN: 'You keep {n} others', knots: 'Beast Knots',
     yourKnots: 'Your Beast Knots', cancel: 'Cancel', bindBtn: 'Bind', notCaught: 'Not captured yet', roles: { tank: 'Tank', striker: 'Striker', sharpshooter: 'Sharpshooter', bruiser: 'Bruiser', allrounder: 'All-rounder' },
     slot: 'Beast slot {n}', equip: 'Equip', swap: 'Swap', unequip: 'Unequip', none: 'No beasts yet: capture one in combat', where: { active: 'Slot {n}', idle: 'Idle {s}', free: 'Book' },
-    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside her in idle combat',
+    beast: 'Beast', send: 'Send', recall: 'Recall', working: 'Working', sendTitle: '{s} · Send a beast', noBeast: 'No beast', sendHint: 'Fights beside you in idle combat',
   },
 };
 /* ---------- THE TETHER BEAST BOOK (Art's Beast book v2, Dominic approved 3 Dec 2026). The Beasts tab (in place of the Backpack tab; the Backpack stays one tap
@@ -27405,7 +27625,7 @@ const FishingUI = (() => {
 
   // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
   // sat over #cityCanvas and swallowed pinch / drag / wheel on iPhone Safari, so the follow camera could not zoom or turn. A transparent HTML
-  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, a short tap on empty ground ends
+  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, around the fish-view look-at (not the character). A short tap on empty ground ends
   // the view (Stop does the same). A camera drag is never a hook / reel or away tap. HUD chips, Idle and Stop sit above this layer. She does
   // not walk or map-travel until the view has ended (Explore.goTo / ExMap.travelTo).
   const FI = { el: null, pts: new Map(), g: null, TAP: 8, TAP_MS: 600 };
@@ -27485,14 +27705,25 @@ const FishingUI = (() => {
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const mat = new THREE.MeshBasicMaterial({ color: C.RIG.LINE_COL || 0x8ea49c, side: THREE.DoubleSide, depthTest: true, depthWrite: true, toneMapped: false, fog: false, transparent: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false; host.add(m); U.line = m; return m; }
+    const m = new THREE.Mesh(g, mat); m.name = 'fishLine'; m.frustumCulled = false; m.renderOrder = 0; m.castShadow = false; m.receiveShadow = false; m.visible = false;
+    // (Dominic 6 Dec) the old lumen glow, back as a faint halo hugging the thin core: a 3-wide additive strip (black at both edges, soft teal on the centre line), so the core line itself is unchanged
+    { const gh = new THREE.BufferGeometry(), idh = [], col = new Float32Array((n + 1) * 3 * 3), gc = new THREE.Color(C.RIG.LINE_GLOW || 0x7ff3e8), k = C.RIG.LINE_GLOW_K ?? 0.3;
+      for (let i = 0; i <= n; i++) { col.set([0, 0, 0, gc.r * k, gc.g * k, gc.b * k, 0, 0, 0], i * 9); }
+      for (let i = 0; i < n; i++) { const a = i * 3; idh.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); }
+      gh.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3 * 3), 3)); gh.setAttribute('color', new THREE.BufferAttribute(col, 3)); gh.setIndex(idh);
+      const hm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false });
+      const h = new THREE.Mesh(gh, hm); h.name = 'fishLineGlow'; h.frustumCulled = false; h.renderOrder = 1; h.castShadow = false; h.receiveShadow = false; m.add(h); m.userData.glow = h; }
+    host.add(m); U.line = m; return m; }
   function paintLine(N, W) { const m = lineMesh(); if (!m) return; if (!N || N.part === 'reveal' || !W || !W.tip || !W.lure) { m.visible = false; return; }
     const A = _lp[0].copy(W.tip), B = _lp[1].copy(W.lure), n = Math.max(4, C.RIG.LINE_SEG || 20), slack = W.slack || 0, sag = (C.RIG.SAG_M || 0.45) * slack;
-    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
+    const mid = _lp[2].lerpVectors(A, B, 0.5); mid.y -= sag; const cam = M3.camera, pos = m.geometry.attributes.position, P = _lp[3], T = _lp[4], S = _lp[5]; const gp = m.userData.glow && m.userData.glow.geometry.attributes.position; let hw = C.RIG.LINE_W || 0.006; if (cam) { const dist = cam.getWorldPosition(S).distanceTo(mid), ref = C.RIG.LINE_REF || 6; hw = _cl(hw * (dist / ref), C.RIG.LINE_W_MIN ?? 0.0025, C.RIG.LINE_W_MAX ?? 0.016); }
     let prev = null; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.set(u * u * A.x + 2 * u * t * mid.x + t * t * B.x, u * u * A.y + 2 * u * t * mid.y + t * t * B.y, u * u * A.z + 2 * u * t * mid.z + t * t * B.z);
       if (i === 0) T.subVectors(mid, A); else if (i === n) T.subVectors(B, mid); else T.subVectors(P, prev || A); if (T.lengthSq() < 1e-10) T.set(0, 1, 0);
       if (cam) { cam.getWorldPosition(S); S.sub(P); } else S.set(0, 0, 1); S.cross(T); if (S.lengthSq() < 1e-10) { S.set(0, 1, 0).cross(T); } S.normalize().multiplyScalar(hw);
-      pos.setXYZ(i * 2, P.x - S.x, P.y - S.y, P.z - S.z); pos.setXYZ(i * 2 + 1, P.x + S.x, P.y + S.y, P.z + S.z); prev = _lp[6]; prev.copy(P); }
+      pos.setXYZ(i * 2, P.x - S.x, P.y - S.y, P.z - S.z); pos.setXYZ(i * 2 + 1, P.x + S.x, P.y + S.y, P.z + S.z);
+      if (gp) { const k = C.RIG.LINE_GLOW_W || 2.4; gp.setXYZ(i * 3, P.x - S.x * k, P.y - S.y * k, P.z - S.z * k); gp.setXYZ(i * 3 + 1, P.x, P.y, P.z); gp.setXYZ(i * 3 + 2, P.x + S.x * k, P.y + S.y * k, P.z + S.z * k); }
+      prev = _lp[6]; prev.copy(P); }
+    if (gp) { gp.needsUpdate = true; m.userData.glow.geometry.computeBoundingSphere(); }
     pos.needsUpdate = true; m.geometry.computeBoundingSphere(); m.visible = true; }
   function paint(s, N) { if (!N || N.part === 'reveal') { hideLine(); return; }
     if (N.part === 'hook' && U.bang !== N.n) { U.bang = N.n; try { if (navigator.vibrate) navigator.vibrate(Q.HAPTIC_MS); } catch (e) {} }
@@ -27721,7 +27952,7 @@ const DOCK_SPOTS_CFG = {
   // back out when fishing stops. Per site: `aim` 'dock' = look out along her dock's axis, 'face' = the way she faces when she starts. back / up (m from her feet), pitch (deg, down is
   // negative), yawOff (deg, turns the view toward her right), side (m, the camera slides to her right so she sits left), fov (deg, vertical), ease (s). bobber: where the line lands, m out from her (fwd, right: the cloud sea
   // is ~47 m under the decks, so it is far out, as FISHING_UI_CFG.DOCK_U) and `layer` = the CreviceMist layer whose top it sits on (or `drop` m below her feet).
-  // Second pass (the painting, and the fishing panel covering the bottom ~29% of the game frame): farther back and higher than the first vantage, offset to her right, so she sits in the lower-left third, full-length with her boots above the panel, and a wedge of deck shows under her. A 45 deg lens. yawOff stays slightly toward her left so the Heartwood trunk stays out of the right of the frame; the rod still reads diagonally up and right. The vantage is the starting view only (#fishInput calls Explore.orbit / zoom, which release it).
+  // Second pass (the painting, and the fishing panel covering the bottom ~29% of the game frame): farther back and higher than the first vantage, offset to her right, so she sits in the lower-left third, full-length with her boots above the panel, and a wedge of deck shows under her. A 45 deg lens. yawOff stays slightly toward her left so the Heartwood trunk stays out of the right of the frame; the rod still reads diagonally up and right. Orbit and zoom stay on this look-at while fishing is on (#fishInput calls Explore.orbit / zoom); they do not drop to the character-centric follow camera.
   VANTAGE: {
     ease: 0.9,
     default: { aim: 'face', back: 6, up: 5, pitch: -26, yawOff: -4, side: 1.3, fov: 45, bobber: { fwd: 235, right: 0, layer: 'crown' } },
@@ -27772,11 +28003,11 @@ const DockSpots = (() => {
       return { site: w.site, dock: w.dock, spots: R.SPOTS.map((s) => { const ev = s.edge || s.stand, hy = (FishDocks.localH(ev[0], ev[1]) || FishDocks.localH(s.stand[0], s.stand[1]) || 0) + (R.RING_LIFT || 0.06), p = FishDocks.world(d, ev[0], ev[1], hy), q = FishDocks.world(d, s.stand[0], s.stand[1], 0); const at = FishDocks.world(d, (s.at || ev)[0], (s.at || ev)[1], 0); return { id: w.dock + ':' + s.id, wx: p[0], wh: p[1], wy: p[2], sx: q[0], sy: q[2], ax: at[0], ay: at[2] }; }) }; }
     return null; }
   function clear() { if (L) L.innerHTML = ''; sig = ''; SHOWN.clear(); hide3d(); }
-  // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site] as the starting view; a pinch or orbit releases it (never a lock). If she stops without moving the camera it eases back out
+  // ---- the fishing vantage: when Fishing.active() starts, Explore eases the camera into DOCK_SPOTS_CFG.VANTAGE[site]. Orbit and zoom stay on that fish-view look-at (they do not fall back to the character). When fishing stops it eases back out
   let VK = '', VC = null;
   function drive() { if (typeof Explore === 'undefined' || !Explore.vantage || !C.VANTAGE) return; let a = null; try { a = Explore.on && typeof Fishing !== 'undefined' ? Fishing.active() : null; } catch (e) { a = null; }
     if (!a) { if (VC || (Explore.vantageReleased && Explore.vantageReleased()) || Explore.vantageOn()) { Explore.vantage(null); VC = null; VK = ''; } return; }
-    if (Explore.vantageReleased && Explore.vantageReleased()) return; // the player took the camera: do not lock it back onto the vantage
+    if (Explore.vantageReleased && Explore.vantageReleased()) return; // a leftover release (older builds): do not lock the camera back onto the vantage
     const R = C.VANTAGE.sites[a.site] || C.VANTAGE.default, k = a.site + '|' + a.dock;
     if (k !== VK || !VC) { VK = k; let yaw = null; if (R.aim === 'dock' && typeof FishDocks !== 'undefined') { const d = (FishDocks.list() || [])[a.dock]; if (d) yaw = Math.atan2(d.Ux, d.Uy); }
       if (yaw == null) { const G = typeof CharView !== 'undefined' && CharView.st ? CharView.st.gnd : null; yaw = G ? G.face : 0; } VC = { yaw }; }
@@ -28649,7 +28880,7 @@ const MoleSmith = (() => {
     if (centre && typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(C.SLOT)) return { ok: false, why: 'port' }; /* (no idle task on a locked tether port) */
     const c = cur(); if (c) { if (c === main() && centre) { if (wh !== who(c)) setSmither(wh); return { ok: true, again: true, smither: who(c) }; }
       if (c === st() && !centre && wh === 'mole') { c.slot = slot; return { ok: true, again: true, smither: 'mole' }; } if (c === main() && !centre) return { ok: false, why: 'busy' }; stop('swap'); }
-    const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
+    const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(slot, 'mole'); if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
     const now = Date.now();
     if (!centre) { Object.assign(st(), { on: true, smither: 'mole', slot, k: p.k, i: p.i, acc: 0, at: now, made: 0 }); persist(); fire('start'); return { ok: true, smither: 'mole', k: p.k, i: p.i, out: p.r.out }; }
     const I = IC(); if (!I) return { ok: false, why: 'nogame' };

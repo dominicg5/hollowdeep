@@ -194,9 +194,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(/Bite/.test(Hd.bite.call) && Hd.bite.hot, 'bite: the amber beat and the "Bite!" call ' + JSON.stringify(Hd.bite));
   ok(/Fly Fishing XP/.test(Hd.away) && /Hollow docks/.test(Hd.away) && /cast/i.test(Hd.away) && Hd.awaySw === false, 'away card: site + time, casts, Fly Fishing XP, rarity; no swords / coins / kills ' + JSON.stringify(Hd.away.slice(0, 160)));
   ok(/^[A-Z][a-z]+ · [\d.]+ lb · [A-Za-z]+ → Stringer$/.test(Hd.toast.trim()) && Hd.xpf, 'catch: the XP float + the one-line toast "<Fish> · <wt> lb · <grade> → Stringer" ' + JSON.stringify(Hd.toast));
-  // ---- fish view: after a cast, pinch / drag / wheel still move the camera; map travel and goTo are blocked until Stop (or a tap-away)
+  // ---- fish view: after a cast, pinch / drag / wheel still move the camera and keep the vantage; map travel and goTo are blocked until Stop (which releases the vantage)
   const Fv = await p.evaluate(async () => {
-    const wait = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return f(); };
+    const wait = async (f, n) => { for (let i = 0; i < (n || 80) && !f(); i++) { try { Explore.tick(0.05); } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return f(); };
+    const camP = () => { const o = M3.st && M3.st.camOv && M3.st.camOv.P; return o ? { x: o.x, y: o.y, z: o.z } : { x: 0, y: 0, z: 0 }; };
     try { FirstGoal.dismiss(); } catch (e) {}
     const d = FishDocks.list()[0], q = FishDocks.world(d, 25.0, 0.4, 0);
     Explore.enter(q[0], q[2], { d: 15, tilt: 0.3, az: 1.57, face: Math.atan2(d.Ux, d.Uy) });
@@ -205,33 +206,38 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const started = Fishing.startActive();
     await wait(() => evs.includes('cast') || !!(Fishing.active() && Fishing.active().phase));
     const phase = Fishing.active() && Fishing.active().phase;
-    const d0 = Explore.EX.d, az0 = Explore.EX.az;
-    await wait(() => { try { FishingUI.hud(); } catch (e) {} return !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on')); });
+    await wait(() => { try { FishingUI.hud(); } catch (e) {} return !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on') && Explore.vantageOn && Explore.vantageOn() > 0.97); }, 2400);
+    Explore.tick(0); try { M3.render(0, CityMap.cam); } catch (e) {}
+    const P0 = camP();
     const el = document.getElementById('fishInput') || document.getElementById('cityCanvas');
     const box = el.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
     el.dispatchEvent(new WheelEvent('wheel', { deltaY: -240, bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
     const PT = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', clientX: x, clientY: y }));
     PT('pointerdown', 11, cx, cy); PT('pointermove', 11, cx + 80, cy + 10); PT('pointerup', 11, cx + 80, cy + 10);
-    const d1 = Explore.EX.d, az1 = Explore.EX.az;
+    for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
+    try { M3.render(0, CityMap.cam); } catch (e) {}
+    const P1 = camP(), k = Explore.vantageOn ? Explore.vantageOn() : 0, released = !!(Explore.vantageReleased && Explore.vantageReleased());
+    const camMoved = Math.hypot(P1.x - P0.x, P1.y - P0.y, P1.z - P0.z) / Explore.WS;
     const h0 = Explore.here(), trip = (typeof ExMap !== 'undefined' && ExMap.travelTo) ? ExMap.travelTo(h0[0] + 800, h0[1] + 800, 'test') : 'no-exmap';
     const go = Explore.goTo(h0[0] + 800, h0[1] + 800), hereMid = Explore.here(), still = !!Fishing.active();
     const stopBtn = document.querySelector('#fishBar [data-fa="stop"]'); if (stopBtn) stopBtn.click(); else Fishing.stopActive('stop');
-    await wait(() => !Fishing.active());
+    await wait(() => !Fishing.active() && !(Explore.vantageOn && Explore.vantageOn() > 0.05), 1200);
     const inputOff = !document.querySelector('#fishInput.on'), g = document.querySelector('#fishPaint #fpG'), paintClear = !g || !g.innerHTML, stopped = !Fishing.active();
+    const kAfter = Explore.vantageOn ? Explore.vantageOn() : 0;
     let go2 = null; for (const p of (Fishing.stand('hollow_docks', 8) || [])) { go2 = Explore.goTo(p.x, p.y); if (go2) break; } window.removeEventListener('hd:fishing', h);
-    return { started: !!(started && started.ok), evs, phase, zoomed: d1 < d0 - 0.05, rotated: Math.abs(az1 - az0) > 0.01, d0, d1, az0, az1, trip: trip == null, go: go == null, still, same: Math.hypot(hereMid[0] - h0[0], hereMid[1] - h0[1]) < 1, stopped, inputOff, paintClear, moved: !!(go2 && go2.pts) };
+    return { started: !!(started && started.ok), evs, phase, camMoved, k, released, kAfter, trip: trip == null, go: go == null, still, same: Math.hypot(hereMid[0] - h0[0], hereMid[1] - h0[1]) < 1, stopped, inputOff, paintClear, moved: !!(go2 && go2.pts) };
   });
   ok(Fv.started && (Fv.evs.includes('cast') || Fv.phase === 'cast' || Fv.phase), 'fish view: startActive fires a cast (hd:fishing) ' + JSON.stringify({ evs: Fv.evs, phase: Fv.phase }));
-  ok(Fv.zoomed && Fv.rotated, 'after a cast, wheel zoom and a drag rotate still change the follow camera ' + JSON.stringify({ d0: Fv.d0, d1: Fv.d1, az0: Fv.az0, az1: Fv.az1 }));
+  ok(Fv.camMoved > 0.2 && Fv.k > 0.97 && !Fv.released, 'after a cast, wheel zoom and a drag still move the camera and keep the fish-view vantage ' + JSON.stringify({ camMoved: Fv.camMoved, k: Fv.k, released: Fv.released }));
   ok(Fv.trip && Fv.go && Fv.still && Fv.same, 'while the fish view is on, ExMap.travelTo and Explore.goTo do not move her ' + JSON.stringify({ trip: Fv.trip, go: Fv.go, still: Fv.still, same: Fv.same }));
-  ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved, 'tap Stop ends the fish view (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved }));
+  ok(Fv.stopped && Fv.inputOff && Fv.paintClear && Fv.moved && Fv.kAfter < 0.05, 'tap Stop ends the fish view and releases the vantage (line/bobber and input clear) and movement works again ' + JSON.stringify({ stopped: Fv.stopped, inputOff: Fv.inputOff, paintClear: Fv.paintClear, moved: Fv.moved, kAfter: Fv.kAfter }));
 
   // ---- starting idle while already in active fishing must hand off cleanly (Dominic 6 Dec): the camera lock / #fishInput must not stay on after the switch, and stop must leave pan + zoom free
   const Lo = await p.evaluate(async () => {
-    const wait = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return f(); };
+    const wait = async (f, n) => { for (let i = 0; i < (n || 80) && !f(); i++) { try { Explore.tick(0.05); } catch (e) {} await new Promise((r) => setTimeout(r, 50)); } return f(); };
     const inputOn = () => !!(document.getElementById('fishInput') && document.getElementById('fishInput').classList.contains('on'));
     const cam = () => ({ az: Explore.EX.az, d: Explore.EX.d });
-    const nudge = () => { Explore.orbit(1, 0); /* consume a vantage release without measuring the seed snap */ const a0 = cam(); Explore.orbit(80, 12); Explore.zoom(1.15); const a1 = cam(); return { a0, a1, rotated: Math.abs(a1.az - a0.az) > 0.01, zoomed: Math.abs(a1.d - a0.d) > 0.02 }; };
+    const nudge = () => { Explore.orbit(1, 0); /* a tiny seed orbit so the measured turn is not the first frame */ const a0 = cam(); Explore.orbit(80, 12); Explore.zoom(1.15); const a1 = cam(); return { a0, a1, rotated: Math.abs(a1.az - a0.az) > 0.01, zoomed: Math.abs(a1.d - a0.d) > 0.02 }; };
     try { FirstGoal.dismiss(); } catch (e) {}
     try { if (typeof FishReveal !== 'undefined' && FishReveal.open && FishReveal.open()) FishReveal.close('tap'); } catch (e) {}
     try { Fishing.stopIdle('quiet'); } catch (e) {}
