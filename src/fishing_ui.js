@@ -159,7 +159,7 @@ const FishingUI = (() => {
 
   // ---- camera + tap-away while the fish view is on (Dominic 4 Dec): after a cast, #fishPaint's full-screen SVG (filters, the line and bobber)
   // sat over #cityCanvas and swallowed pinch / drag / wheel on iPhone Safari, so the follow camera could not zoom or turn. A transparent HTML
-  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, a short tap on empty ground ends
+  // layer (#fishInput) takes those gestures while she fishes: one-finger drag orbits, pinch or wheel zooms, around the fish-view look-at (not the character). A short tap on empty ground ends
   // the view (Stop does the same). A camera drag is never a hook / reel or away tap. HUD chips, Idle and Stop sit above this layer. She does
   // not walk or map-travel until the view has ended (Explore.goTo / ExMap.travelTo).
   const FI = { el: null, pts: new Map(), g: null, TAP: 8, TAP_MS: 600 };
