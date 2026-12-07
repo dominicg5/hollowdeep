@@ -14,6 +14,10 @@ const FISH_REVEAL_CFG = {
     'slagwing', 'whiskerflare', 'caldersun', 'hushwing', 'amberpuff', 'seamwisp', 'veilfin', 'reedglint', 'brasswing'],
   // card layers: Art's PNGs at @2x / @3x (assets/ui/fish_card/<name>@<k>x.png); [x, y, w, h] at 1x
   LAYER: 'assets/ui/fish_card/{n}@{k}x.png',
+  // rarity trim (Art's catch_frames_v1): one painted frame per rarity, centre punched so the clip and card show through.
+  // Place the asset so the hole lines up with .frFrame. If k is the reveal scale (min(REVEAL.SIZE * vh / SCREEN.h, vw / SCREEN.w)):
+  // CSS size = W*k x H*k, CSS position = frame left/top minus INSET*k. Unique ornaments sit in the corners; bands can 9-slice (INSET on each side).
+  FRAME: { SRC: 'assets/ui/fish_card/catch_frame_{r}.png', SRC2: 'assets/ui/fish_card/catch_frame_{r}@{k}x.png', W: 636, H: 1216, INSET: 66, SLICE: [66, 66, 66, 66] },
   POS: {
     new_catch: [161, 175, 218, 20], tap_to_continue: [198, 1060, 145, 19],
     badge_small: [205, 744, 131, 52], badge_medium: [182, 741, 177, 58], badge_large: [178, 738, 185, 64], badge_trophy: [126, 723, 288, 82], badge_colossal: [31, 706, 478, 107],
