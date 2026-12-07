@@ -430,8 +430,8 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
 #skillsSheet .skTag{display:none;font:700 11px system-ui,sans-serif;letter-spacing:.04em;color:#f6ecd0;background:linear-gradient(#6f8640,#3d4d1f);border-radius:8px;padding:4px 10px;box-shadow:0 0 0 2px #2b1a10}
 #skillsSheet .skClose{position:absolute;top:0;right:0;width:44px;height:44px;min-width:44px;min-height:44px;z-index:4}
 #skillsSheet .skCols{display:none}
-#skillsSheet .skList{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;overscroll-behavior:none;padding:2px 4px}
-#skillsSheet .skRow{flex:1 1 0;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ico id" "prog prog" "chip chip";align-items:center;column-gap:8px;row-gap:4px;padding:8px 10px;border-radius:12px;background:linear-gradient(#f4e8c8,#dcc79a);box-shadow:0 0 0 2px #8c6428;position:relative}
+#skillsSheet .skList{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:4px 2px 12px}
+#skillsSheet .skRow{flex:0 0 auto;min-height:0;height:auto;overflow:visible;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ico id" "prog prog" "chip chip";align-items:center;column-gap:8px;row-gap:6px;padding:10px;border-radius:12px;background:linear-gradient(#f4e8c8,#dcc79a);box-shadow:0 0 0 2px #8c6428;position:relative}
 #skillsSheet .skRow:before{content:"";position:absolute;left:12px;right:12px;top:6px;height:2px;background:repeating-linear-gradient(90deg,#b08a50 0 7px,transparent 7px 14px);opacity:.7;pointer-events:none}
 #skillsSheet .skIco{grid-area:ico;width:56px;height:56px;border:0;padding:0;border-radius:8px;background:radial-gradient(110% 95% at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #a76d33,0 0 0 3px #4e2d12;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
 #skillsSheet .skIco img{width:78%;height:78%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
@@ -451,12 +451,12 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
 #skillsSheet .skBar-empty{background:linear-gradient(#2a1a10,#140c06)}
 #skillsSheet .skProgMeta{display:flex;justify-content:space-between;align-items:baseline;font:400 12px/1.2 "Bree Serif",Georgia,serif;color:#2b1a10}
 #skillsSheet .skPctDesk{display:none}#skillsSheet .skPctMob{display:inline;color:#5a3a1e;font-family:system-ui,sans-serif}
-#skillsSheet .skChip{grid-area:chip;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:linear-gradient(#f7efd8,#e8d4a8);box-shadow:0 0 0 2px #8c6428;min-width:0}
-#skillsSheet .skChipIco{flex:none;width:28px;height:28px;background:center/contain no-repeat}
+#skillsSheet .skChip{grid-area:chip;display:flex;align-items:center;gap:8px;padding:7px 8px;min-height:48px;border-radius:10px;background:linear-gradient(#f7efd8,#e8d4a8);box-shadow:0 0 0 2px #8c6428;min-width:0}
+#skillsSheet .skChipIco{flex:none;width:36px;height:36px;background:center/contain no-repeat}#skillsSheet .skThenIco{width:22px;height:22px}
 #skillsSheet .skChipBody{display:flex;flex-direction:column;min-width:0}
 #skillsSheet .skChipLab{font:700 8px system-ui,sans-serif;letter-spacing:.08em;color:#7a5a3a}
-#skillsSheet .skChipName{font:400 13px/1.2 "Bree Serif",Georgia,serif;color:#2b1a10}
-#skillsSheet .skChipThen{display:flex;align-items:center;gap:6px;font:400 11px/1.2 system-ui,sans-serif;color:#3a2414;margin-top:2px}
+#skillsSheet .skChipName{font:400 13px/1.2 "Bree Serif",Georgia,serif;color:#2b1a10;white-space:normal;overflow-wrap:break-word;word-break:break-word}
+#skillsSheet .skChipThen{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:400 11px/1.2 system-ui,sans-serif;color:#3a2414;margin-top:2px}
 #skillsSheet .skThenIco{width:16px;height:16px}
 #skillsSheet .skRow.skLock{background:linear-gradient(#c9b896,#a8977a);flex:0.55 1 0;grid-template-areas:"ico id"}
 #skillsSheet .skRow.skLock .skName{color:#4a4036}#skillsSheet .skRow.skLock .skSub{grid-column:1 / -1;color:#5a5046;font:400 12px system-ui,sans-serif}
@@ -515,13 +515,12 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
   #skillsSheet .skHead h2{font-size:22px}
   #skillsSheet .skIco,#skillsSheet .skMedal{width:44px;height:44px}
   #skillsSheet .skName{font-size:16px}
-  #skillsSheet .skList{gap:5px}
   #skillsSheet .skFoot{margin-top:4px;font-size:10px;padding:4px 8px}
 }
 @media (min-width:900px) and (max-height:680px){
   #skillsSheet{top:50%;bottom:auto;padding:10px 16px}
-  #skillsSheet .skRow{flex:1 1 0;height:auto;min-height:0}
-  #skillsSheet .skRow.skLock{flex:0.75 1 0;height:auto}
+  #skillsSheet .skRow{flex:0 0 auto;height:auto;min-height:0}
+  #skillsSheet .skRow.skLock{flex:0 0 auto;height:auto}
   #skillsSheet .skIco{width:56px;height:56px}
   #skillsSheet .skMedal{width:48px;height:48px}
   #skillsSheet .skName{font-size:24px}
@@ -567,7 +566,7 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
 #skillsSheet .skGroup-next .skTl .skMedal{}
 #skillsSheet .skToGo{font:400 10px/1.15 "Bree Serif",Georgia,serif;color:#0f5a5a;text-align:center}
 #skillsSheet .skEntries{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
-#skillsSheet .skCard{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:linear-gradient(#f4e8c8,#dcc79a);box-shadow:0 0 0 2px #8c6428;min-width:0;position:relative}
+#skillsSheet .skCard{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:7px 8px;min-height:48px;border-radius:10px;background:linear-gradient(#f4e8c8,#dcc79a);box-shadow:0 0 0 2px #8c6428;min-width:0;position:relative}
 #skillsSheet .skCardIco{grid-row:1 / span 2;width:36px;height:36px;background:center/contain no-repeat}
 #skillsSheet .skCardTag{grid-column:2;justify-self:start;font:700 8px/1 system-ui,sans-serif;letter-spacing:.06em;color:#f6ecd0;background:#b4583a;border-radius:8px;padding:3px 6px}
 #skillsSheet .skCardTag-bar{background:#c07a3c}#skillsSheet .skCardTag-slot{background:#b8893a}
@@ -665,8 +664,6 @@ nav#tabs button.on .tabi{transform:scale(1.12);filter:drop-shadow(0 0 6px rgba(2
 #skillsSheet .skEndNote span + span{margin-top:4px}
 @media (max-width:899px){
   #skillsSheet{top:calc(env(safe-area-inset-top) + 8px);bottom:calc(env(safe-area-inset-bottom) + 60px + 8px)}
-  #skillsSheet .skList{gap:5px}
-  #skillsSheet .skRow{padding:8px 10px;row-gap:4px}
   #skillsSheet .skBar,#skillsSheet .skSum .skBar{height:12px}
   #skillsSheet .skTabs{gap:5px}
   #skillsSheet .skTabs button{font-size:14px;padding:0 4px;white-space:nowrap}
@@ -973,7 +970,7 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='bc285ee8';
+<script>window.HD_BUILD='8237bb46';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -995,8 +992,8 @@ html:has(#millProgress.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn){display:none!im
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build bc285ee8</div>
-<script src="assets/vendor/three.min.js?v=bc285ee8"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8237bb46</div>
+<script src="assets/vendor/three.min.js?v=8237bb46"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -1952,6 +1949,19 @@ const FISHING_CFG = {
   ACTIVE: { TICK_MS: 250, DT_MAX_S: 2 }, // the active loop's clock; a hidden / throttled page never banks more than DT_MAX_S a tick (time away is idle's job)
 };
 FISHING_CFG.TEXT = { lvl: FISHING_CFG.NAME + ' level {n}', lock: FISHING_CFG.NAME + ' Lv {n} to cast here', noRod: 'Needs a rod', far: 'Stand at a fishing spot', lure: FISHING_CFG.NAME + ' Lv {n} for this lure' };
+/* ---------- SHORT_WALK_CFG (Dominic t1133u: "when selecting a nearby location to the character to walk to its inconsistently letting the character walk a few steps away"). Data only.
+   ROOT CAUSE: the walk grid is 16 map units = 2.5 m per cell (about 3 to 4 of her steps). Explore.plan() snapped a walk's start and goal to cell CENTRES, and a tap inside her own cell
+   (or one cell over) came back as a route to the cell centre: she walked off to the centre of her cell (up to 1.8 m, often the wrong way) or did not move at all. The fixes below let a
+   short route end exactly on the tapped point and start exactly where she stands. Used by src/explore.js (plan) and src/map_ui.js (the finger slop). ---------- */
+const SHORT_WALK_CFG = {
+  SAME_CELL_DIRECT: true, // a tap inside her own grid cell walks to the tapped point (a straight hop), not to the cell centre
+  START_DIRECT: true,     // a route leaves from where she stands (when the first leg is clear) instead of stepping back to her cell centre first
+  MIN_MOVE_M: 0.05,       // m: a tap this close to her feet counts as already there
+  DOCK_LOS: true,         // a pulled-taut leg that starts or ends on a dock must stay on the planks (FishDocks.walkable): no cutting the stair-mouth corner into the rail
+  DOCK_STEP_T: [0.25, 0.5, 0.75], // where along a grid step between two dock cells the planks are checked (the walk grid's A* in Explore.plan)
+  TAP_SLOP_PX: 10,        // CSS px a finger may wander and still be a tap (was 8: an iPhone fingertip often rolls more, and the tap became a camera orbit)
+  TAP_MAX_MS: 600,        // ms: a press held longer than this is not a tap (unchanged)
+};
 /* ---------- COOKING skill: the numbers (spec: /workspace/mia/design/cooking/cooking_skill_v1.md, approved by Dominic via Art, 6 Dec 2026). Data only; logic is src/cooking.js, the placeholder panel src/cooking_ui.js.
    Key 'cooking', name 'Cooking'. Same XP curve as Mining / Smithing / Fishing (Skills.xpToReach), no max level. Cook at the dock campfires or the Ledge fireplace (both identical).
    One cook = 1 raw fish off the Fishing Stringer -> 1 cooked food item (food:lv<tier>_<rarity>, FishFood.foodId) straight into the backpack. Nothing is stored on the fire.
@@ -1966,24 +1976,112 @@ const COOKING_CFG = {
   GATE: 'fish-level',
   // XP per cook = the Fishing XP for catching that fish at its rarity (Skills.fishBand(level) x FISHING_CFG.RARITY_XP[rarity]); the size bonus is not applied (a stack has no single size)
   XP: { FROM: 'fishing', SIZE: false, MULT: 1 },
-  // how close she must stay to a fire for it to keep cooking, and where she stands when she walks up to one (metres past the ring's outer edge)
-  FIRE: { REACH_M: 4.0, STAND_M: 1.6, TAP_PAD_PX: 26, TAP_H_M: 1.3, HOME_NEAR: 1.2 },
+  // how close she must be to a fire to start cooking there (and stay, for it to keep cooking)
+  FIRE: { REACH_M: 4.0, TAP_PAD_PX: 26, TAP_H_M: 1.3, HOME_NEAR: 2.0 }, // REACH_M: how far (m past a dock campfire's ring) she may be to start or keep cooking there; HOME_NEAR: the same at the Ledge fireplace (m from where she stands to cook). Out of reach nothing opens and nothing starts (no auto-walk).
   TICK_MS: 200,           // how often a running cook checks its clock (a step is capped so a background tab never catches up in a burst)
   MAX_STEP_S: 0.5,
   EVENTS: { COOK: 'hd:cook', STATE: 'hd:cookstate' }, // window events: one per cooked item, and one on every start / stop (why: stop | empty | full | gate | away | closed | swap)
   // ---- Art's Cooking UI v2 (/workspace/mia/concepts/cooking_ui_v1, approved by Dominic via Art, 6 Dec 2026): the words on his mockups, nothing else. Look and layout are in src/cooking_ui.js (and src/cooking_idle_ui.js for the Idle Menu).
   // Fish are picked by SPECIES from the Stringer; any number can be queued and they cook in the order picked. WARN is the one approved warning line (Dominic, 6 Dec 2026).
-  TEXT: { TITLE: 'Cooking', FIRE: { camp: 'Dock campfire', hearth: 'Hearth' }, LV: 'Lv {n}', FISH_LV: 'Fish Lv {n}', COOK_LV: 'Cooking Lv {n}', MORE: '\u25BC more on your Stringer',
+  TEXT: { TITLE: 'Cooking', FIRE: { camp: 'Dock campfire', hearth: 'Hearth' }, LV: 'Lv {n}', FISH_LV: 'Fish Lv {n}', COOK_LV: 'Cooking Lv {n}', FAR: 'Stand by a fire', MORE: '\u25BC more on your Stringer',
     SUB: '{fire} \u00B7 from your Stringer \u00B7 tap to queue, tap again to remove', SUB_EMPTY: '{fire} \u00B7 nothing on your Stringer',
     EMPTY: 'Nothing on your Stringer', EMPTY_SUB: 'Catch fish at a dock. They hang on your Stringer until you cook them.',
     READY: 'Ready \u00B7 {n} in queue', COOKING: 'Cooking \u00B7 {s} s', EACH: '{s} s each', PER: '{s} s per cook', XP: '+{n} XP', XP_EACH: '+{n} XP each', CYCLE: '1 raw \u2192 1 food, in order', FROM: '{rarity} \u00B7 from {fish}', LEFT: 'left',
     WARN: 'Idle cooking stops if your backpack runs out of space.', COOK: 'Cook', STOP: 'Stop', CLOSE: 'Close', FULL: '\uD83C\uDF92 Backpack full' }, // FULL is the game's own backpack-full toast (Craft), not panel text
   // Idle cooking (Art's idle_menu_*_v2 mockups): a row in the Idle Task list, a setup card, and the running card. The words are his.
-  IDLE: { MODE: 'cooking', SLOT: 'c', TASK: 'idle:cook', GLYPH: 'assets/ui/idle/g_cook.png', REPATH_S: 2.5, AWAY_EFF: 1,
+  IDLE: { MODE: 'cooking', SLOT: 'c', TASK: 'idle:cook', GLYPH: 'assets/ui/idle/g_cook.png', AWAY_EFF: 1,
     TEXT: { NAME: 'Idle cooking', STATE: 'Cooking', SUB: 'From your Stringer \u00B7 tap to queue, tap again to remove', START: 'Start', BACK: 'Back', RUN: '{name} \u00B7 {fire} \u00B7 {state}', QUEUE: '{n} in queue', XPH: '\u2248 {n} XP/h', WARN: 'Idle cooking stops if your backpack runs out of space.' } },
   // the panel's art: framed food icons exist for these tier levels (the highest one at or below a tier is shown), the fish icons are the Journal's (assets/ui/fish_ui)
   UI: { FOOD: 'assets/ui/cooking/food__lv{n}_{r}_80pt@{k}x.png', FOOD_LEVELS: [1, 5, 10, 15, 20, 25, 30, 35], FISH: 'assets/ui/fish_ui/fish_{id}@{k}x.png', CLOSE: 'assets/ui/icons/btn_close_idle.webp', SKILL: 'assets/ui/items/skill__cooking.png', ROWS: 4, Z: 55 },
 };
+/* Skills screen layout (Art's skills_screen_v2, approved by Dominic 6 Dec 2026).
+   Data only: phone spacing, chip / card icon sizes, and unlock-icon paths.
+   src/skills.js draws the sheet; SKILL_SCREEN_CSS is built from these numbers. */
+const SKILL_SCREEN_CFG = {
+  LIST: { GAP: 10, PAD_T: 4, PAD_X: 2, PAD_B: 12 },
+  ROW: { PAD: 10, GAP: 6 },
+  CHIP: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36, THEN_ICO: 22 },
+  CARD: { MIN_H: 48, PAD_Y: 7, PAD_X: 8, GAP: 8, ICO: 36 },
+  // drill slots have no item id: Art's map-pin drill (skills_screen_v1/v2)
+  SLOT_ICON: 'assets/ui/skill_unlock/drill_bit_bronze.png',
+  BIT_ICON: 'assets/ui/skill_unlock/drill_bit_{id}.png',
+  FISH_ICON: 'assets/ui/fish_ui/fish_{id}@3x.png',
+  ITEM_ICON: 'assets/ui/items/{id}.png',
+  ROD_ICON: 'assets/ui/icons/rod_{g}.webp',
+  // kinds / id prefixes with no existing art: leave the slot empty so Art can make them
+  NO_ICON: { kind: [], prefix: ['tether:'] },
+  SITE_ICON: 'assets/ui/skill_unlock/site_{id}.png',
+  // Pet / beast manager roles shown on a skill's detail unlock list (Dominic 6 Dec).
+  // Add a row to repeat this for another skill or beast. Icon files live in UNLOCK_ICON;
+  // Art drops them next to the v2 unlock exports, then they are copied here.
+  UNLOCK_ICON: 'assets/ui/skill_unlock/{id}.png',
+  ROLES: [
+    { skill: 'smithing', level: 1, kind: 'role', name: 'Mole Smithing', id: 'mole_smithing' }
+  ],
+
+  itemSrc(id) {
+    if (!id) return this.SLOT_ICON;
+    const s = String(id);
+    if (s.indexOf('fish:') === 0) return this.FISH_ICON.replace('{id}', s.slice(5));
+    const rod = s.match(/^tool:rod_(.+)$/);
+    if (rod) return this.ROD_ICON.replace('{g}', rod[1]);
+    if (s.indexOf('bit:') === 0) return this.BIT_ICON.replace('{id}', s.slice(4));
+    return this.ITEM_ICON.replace('{id}', s.replace(/:/g, '__'));
+  },
+  roleIcon(id) { return this.UNLOCK_ICON.replace('{id}', id); },
+  // URL for a Next Unlock / detail-card icon, or null when there is no art yet
+  unlockSrc(u) {
+    if (!u) return null;
+    const kind = u.kind || '';
+    const id = u.id == null ? '' : String(u.id);
+    if (u.icon) return u.icon;
+    if (kind === 'role' && id) return this.roleIcon(id);
+    if (kind === 'site' && id.indexOf('site:') === 0) return this.SITE_ICON.replace('{id}', id.slice(5));
+    if (this.NO_ICON.kind.indexOf(kind) >= 0) return null;
+    for (const p of this.NO_ICON.prefix) if (id.indexOf(p) === 0) return null;
+    if (!id) return (kind === 'slot' || !kind) ? this.SLOT_ICON : null;
+    return this.itemSrc(id);
+  }
+};
+
+const SKILL_SCREEN_CSS = (() => {
+  const L = SKILL_SCREEN_CFG.LIST, R = SKILL_SCREEN_CFG.ROW, H = SKILL_SCREEN_CFG.CHIP, K = SKILL_SCREEN_CFG.CARD;
+  return `
+#skillsSheet .skList{
+  overflow-y:auto !important;overflow-x:hidden !important;overscroll-behavior:contain;touch-action:pan-y;
+  gap:${L.GAP}px !important;padding:${L.PAD_T}px ${L.PAD_X}px ${L.PAD_B}px !important;
+}
+#skillsSheet .skRow{
+  flex:0 0 auto !important;height:auto !important;min-height:0 !important;overflow:visible !important;
+  padding:${R.PAD}px !important;row-gap:${R.GAP}px !important;align-items:center;
+}
+#skillsSheet .skChip{
+  min-height:${H.MIN_H}px !important;padding:${H.PAD_Y}px ${H.PAD_X}px !important;gap:${H.GAP}px !important;
+  align-items:center;min-width:0;
+}
+#skillsSheet .skChipIco{
+  width:${H.ICO}px !important;height:${H.ICO}px !important;flex:none;
+  background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;
+}
+#skillsSheet .skChipName{white-space:normal !important;overflow-wrap:break-word;word-break:break-word}
+#skillsSheet .skName{white-space:normal !important;overflow-wrap:break-word;min-width:0}
+#skillsSheet .skThenIco{
+  width:${H.THEN_ICO}px !important;height:${H.THEN_ICO}px !important;flex:none;
+  background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;
+}
+#skillsSheet .skChipThen{flex-wrap:wrap;align-items:center;gap:6px}
+#skillsSheet .skCard{
+  min-height:${K.MIN_H}px !important;padding:${K.PAD_Y}px ${K.PAD_X}px !important;column-gap:${K.GAP}px !important;
+  align-items:center;
+}
+#skillsSheet .skCardIco{
+  width:${K.ICO}px !important;height:${K.ICO}px !important;flex:none;
+  background-size:contain !important;background-repeat:no-repeat !important;background-position:center !important;
+}
+#skillsSheet .skTabs{flex-wrap:wrap !important;overflow-x:visible}
+#skillsSheet .skTabs button{flex:0 0 auto !important;padding:0 10px !important}
+`;
+})();
 /* Mining and Smithing: one shared XP curve, no max level (Lv 300 is the practical ceiling).
    Numbers follow /workspace/mining_design/v7.py. Post-120 growth is LOCKED at 3% (Dominic, 2026-11-23: x1.5 tiers + 3% is "the perfect balance", about 3.5 years 120->300). */
 const Skills = (() => {
@@ -2262,9 +2360,10 @@ const Skills = (() => {
 
   const BAR_NAMES = { bronze: 'Bronze', iron: 'Iron', steel: 'Steel', gold: 'Gold', mithril: 'Mithril', rune: 'Rune', lumen: 'Lumen', onyx: 'Ember Onyx' };
   const UNLOCK_ORES = ['copper', 'tin', 'coal', 'iron', 'gold', 'mithril', 'runite', 'lumenite', 'onyx'];
-  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat: Art's leather book with crossed swords, skill__combat.png)
+  const SKILL_ICONS = { cooking: COOK_ON ? COOKING_CFG.ICON : 'food:lv1', mining: 'tool:pick_mithril', smithing: 'ingot:steel', tethercraft: 'tether:mithril', combat: 'skill:combat', fishing: FISH_ON ? FISHING_CFG.ICON : 'skill:fishing' }; // (combat / fly fishing / cooking: Art's standalone skill icons, skills_screen_v2)
   const COMBAT_SWORD = 'skill:combat_sword'; // (a steel sword thumbnail for the Strength & Defense rows)
-  const itemSrc = (id) => id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png';
+  const itemSrc = (id) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.itemSrc(id) : (id ? 'assets/ui/items/' + String(id).replace(/:/g, '__') + '.png' : 'assets/ui/items/map_drill.png'));
+  const unlockSrc = (u) => (typeof SKILL_SCREEN_CFG !== 'undefined' ? SKILL_SCREEN_CFG.unlockSrc(u) : itemSrc(u && u.id));
 
   // Soonest unlock above L. Mining: ores + drill slots (ore wins a tie). If the soonest is not an ore, also return the next ore as "then".
   function nextUnlock(skill, L) {
@@ -2296,11 +2395,11 @@ const Skills = (() => {
   }
 
   // Detail screen: stand gates and milestone perks are Page proposals, so this list only uses tables already in Skills.
-  const TYPE_ORDER = { ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2, fish: 0, site: 1, lure: 2 };
-  const TYPE_TAG = { ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
+  const TYPE_ORDER = { role: -1, ore: 0, bar: 0, roll: 0, slot: 1, use: 2, make: 2, tree: 0, rule: 1, stat: 2, fish: 0, site: 1, lure: 2 };
+  const TYPE_TAG = { role: 'ROLE', ore: 'ORE', bar: 'BAR', roll: 'MILL', slot: 'DRILL SLOT', use: 'TOOL USE', make: 'TOOL MAKE', tree: 'TREE', rule: 'RULE', stat: 'STAT', fish: 'FISH', site: 'SITE', lure: 'LURE' };
   const TOOL_MAKE = [
     { key: 'pick', name: 'pickaxe', icon: (k) => 'tool:pick_' + k },
-    { key: 'bit', name: 'drill bit', icon: () => 'tool:bit' } // (the winch is fixed Iron: no Ledge Tether tool is made)
+    { key: 'bit', name: 'drill bit', icon: (k) => 'bit:' + k } // Art's skill_unlock/drill_bit_{grade} (skills_screen_v2); the winch is fixed Iron: no Ledge Tether tool is made
   ];
   const PRIZE = {
     mining: { 95: 'THE LUMENITE WALL', 120: 'EMBER ONYX · MASTER OF THE SEAM' },
@@ -2344,6 +2443,14 @@ const Skills = (() => {
         });
       }
     }
+    if (typeof SKILL_SCREEN_CFG !== 'undefined' && SKILL_SCREEN_CFG.ROLES) {
+      for (const r of SKILL_SCREEN_CFG.ROLES) {
+        if (r.skill !== skill) continue;
+        const id = r.id || null;
+        const icon = r.icon || (id && SKILL_SCREEN_CFG.roleIcon ? SKILL_SCREEN_CFG.roleIcon(id) : null);
+        E.push({ level: r.level, kind: r.kind || 'role', name: r.name, id, icon });
+      }
+    }
     E.sort((a, b) => a.level - b.level || (TYPE_ORDER[a.kind] - TYPE_ORDER[b.kind]) || a.name.localeCompare(b.name));
     return E;
   }
@@ -2358,7 +2465,7 @@ const Skills = (() => {
   }
 
   let onDetail = null, detailSkill = null;
-  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0 }, hist: false };
+  const ui = { on: false, pin: null, view: 'list', detail: 'mining', listPos: { mining: 0, smithing: 0, tethercraft: 0, combat: 0, fishing: 0, cooking: 0 }, hist: false };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function pinSkillsScroll(on) {
@@ -2369,7 +2476,7 @@ const Skills = (() => {
   }
   function chipHTML(st) {
     if (!st.next) return `<div class="skChip skChipDone"><span class="skChipLab">NEXT UNLOCK</span><span class="skChipName">All unlocks reached</span></div>`;
-    const ico = (u, cls) => `<i class="skChipIco ${cls || ''}" style="background-image:url(${itemSrc(u.id)})"></i>`;
+    const ico = (u, cls) => { const src = unlockSrc(u); return `<i class="skChipIco ${cls || ''}"${src ? ` style="background-image:url(${src})"` : ''}></i>`; };
     return `<div class="skChip${st.then ? ' skHasThen' : ''}">${ico(st.next)}<div class="skChipBody"><span class="skChipLab">NEXT UNLOCK</span><span class="skChipName">${esc(st.next.name)} · Lv ${st.next.level}</span>`
       + (st.then ? `<span class="skChipThen">${ico(st.then, 'skThenIco')} then ${esc(st.then.name)} · Lv ${st.then.level}</span>` : '')
       + `</div></div>`;
@@ -2398,7 +2505,8 @@ const Skills = (() => {
     return `<div class="skMedal skBadge" data-d="${String(L).length}" role="img" aria-label="Level ${L}"><b>${L}</b></div>`;
   }
   function cardHTML(e, st, prize) {
-    return `<article class="skCard skCard-${st}${prize ? ' skCardPrize' : ''}"><i class="skCardIco" style="background-image:url(${itemSrc(e.id)})"></i>`
+    const src = unlockSrc(e);
+    return `<article class="skCard skCard-${st}${prize ? ' skCardPrize' : ''}"><i class="skCardIco"${src ? ` style="background-image:url(${src})"` : ''}></i>`
       + `<span class="skCardTag skCardTag-${e.kind}">${TYPE_TAG[e.kind] || e.kind}</span>`
       + `<span class="skCardName">${esc(e.name)}</span><i class="skCardMark" aria-hidden="true"></i></article>`;
   }
@@ -2433,10 +2541,7 @@ const Skills = (() => {
     if (end.length) body += `<div class="skEndNote"><b>${esc(end[0])}</b>${end.slice(1).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     return `<div class="skDetHead"><button type="button" class="kX skBack back" data-sk="back" aria-label="Back"></button>`
       + `<h2>${esc(st.name)} unlocks</h2>`
-      + `<div class="skTabs"><button type="button" data-sk-tab="mining"${skill === 'mining' ? ' class="on"' : ''}>Mining</button>`
-      + `<button type="button" data-sk-tab="smithing"${skill === 'smithing' ? ' class="on"' : ''}>Smithing</button>`
-      + (MILL_ON ? `<button type="button" data-sk-tab="tethercraft"${skill === 'tethercraft' ? ' class="on"' : ''}>Tethercraft</button>` : '')
-      + `<button type="button" data-sk-tab="combat"${skill === 'combat' ? ' class="on"' : ''}>Combat</button></div>`
+      + `<div class="skTabs">${BOOK_KEYS.map((k) => `<button type="button" data-sk-tab="${k}"${skill === k ? ' class="on"' : ''}>${esc(NAMES[k])}</button>`).join('')}</div>`
       + `<button type="button" class="kX skClose" data-sk="close" aria-label="Close">✕</button></div>`
       + `<div class="skSum"><div class="skIco" aria-hidden="true"><img src="${itemSrc(st.icon)}" alt=""></div>`
       + `<div class="skSumId"><div class="skName">${esc(st.name)}</div><div class="skSumMeta"><span>Total ${fmtXp(st.total)} XP</span><span>${st.max ? `Lv ${st.level} · MAX` : `${fmtXp(st.into)} / ${fmtXp(st.need)} XP · ${st.pct}%`}</span></div>`
@@ -2513,14 +2618,14 @@ const Skills = (() => {
   }
   function bindSheet(el) {
     el.addEventListener('wheel', (e) => {
-      const list = e.target.closest('.skUnlocks');
+      const list = e.target.closest('.skUnlocks, .skList');
       if (list) {
         const atTop = list.scrollTop <= 0 && e.deltaY < 0, atBot = list.scrollTop + list.clientHeight >= list.scrollHeight - 1 && e.deltaY > 0;
         if (atTop || atBot) e.preventDefault();
       } else e.preventDefault();
     }, { passive: false });
     el.addEventListener('touchmove', (e) => {
-      if (!e.target.closest('.skUnlocks')) e.preventDefault();
+      if (!e.target.closest('.skUnlocks, .skList')) e.preventDefault();
     }, { passive: false });
     el.addEventListener('scroll', (e) => { if (e.target && e.target.classList && e.target.classList.contains('skUnlocks')) applyFades(); }, true);
     el.addEventListener('click', (e) => {
@@ -2540,6 +2645,9 @@ const Skills = (() => {
     if (!el && on) {
       el = document.createElement('div'); el.id = 'skillsSheet'; el.className = 'kLeather kKit';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Skills');
+      if (typeof SKILL_SCREEN_CSS === 'string' && !document.getElementById('skillScreenCss')) {
+        const s = document.createElement('style'); s.id = 'skillScreenCss'; s.textContent = SKILL_SCREEN_CSS; document.head.appendChild(s);
+      }
       (document.getElementById('cityWrap') || document.body).appendChild(el); bindSheet(el);
     }
     if (!el) return false;
@@ -2563,7 +2671,7 @@ const Skills = (() => {
     yieldChance, levelSpeedBonus, swingBonus, characterOrePerHour, drillOrePerHour, characterXpPerHour, drillXpPerHour,
     bestPickTier, bestAct, tessDrillQuestDone, slotsUnlocked, nextSlotLevel, hoursToLevel, bitBurn, BIT_BURN, bitTier, pickTierFromGrade,
     equippedPickTier, PICK_TIER_MAX, PICK_TIER_STEP, tierMult, multLabel, pickUpgCost, pickUpgTier, pickUpgMult, equippedPickMult, equippedOrePerHour, oreFromStrike, PICK_KINDS: BIT_KEYS, pickReaches, pickReachRank, oreReachBest, oreName, ORE_RANK, awardMine, awardCraft, awardFish, cookGate, cookXp, cookEntries, fishXp, fishBase, fishBand, fishEntries, FISH_ON, awardMill, fmtXp, skillLine, uiLine, hopperHours, NAMES,
-    nextUnlock, skillState, itemSrc, unlockEntries, openDetail,
+    nextUnlock, skillState, itemSrc, unlockSrc, unlockEntries, openDetail,
     get onDetail() { return onDetail; }, set onDetail(fn) { onDetail = fn; },
     get detailSkill() { return detailSkill; },
     get view() { return ui.view; },
@@ -10209,8 +10317,8 @@ const CityMap = (() => {
   const exP = new Map(); let exG = null, exLP = 0;
   function exDown(e) { try { cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic */ } exP.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, t0: performance.now() }); exG = exP.size === 1 ? { tap: true } : { tap: false, d: exPinch() }; clearTimeout(exLP); if (exP.size === 1) { const g0 = exG, x0 = e.offsetX, y0 = e.offsetY; exLP = setTimeout(() => { if (exG === g0 && g0.tap && exP.size === 1 && Explore.longPress && Explore.longPress(x0, y0)) g0.tap = false; }, 550); } } /* long press: deploy / open a drill on an ore node */
   function exPinch() { const p = [...exP.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; }
-  function exMove(e) { const p = exP.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; if (exP.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > 8 && exG) exG.tap = false; if (exG && !exG.tap) Explore.orbit(dx, dy); } else if (exG && exG.d) { const d = exPinch(); Explore.zoom(d / Math.max(1, exG.d)); exG.d = d; } }
-  function exUp(e) { const p = exP.get(e.pointerId); exP.delete(e.pointerId); if (p && exG && exG.tap && !exP.size && performance.now() - p.t0 < 600) Explore.tap(e.offsetX, e.offsetY); if (!exP.size) exG = null; }
+  function exMove(e) { const p = exP.get(e.pointerId); if (!p) return; const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; if (exP.size === 1) { if (Math.hypot(p.x - p.x0, p.y - p.y0) > SHORT_WALK_CFG.TAP_SLOP_PX && exG) exG.tap = false; if (exG && !exG.tap) Explore.orbit(dx, dy); } else if (exG && exG.d) { const d = exPinch(); Explore.zoom(d / Math.max(1, exG.d)); exG.d = d; } }
+  function exUp(e) { const p = exP.get(e.pointerId); exP.delete(e.pointerId); if (p && exG && exG.tap && !exP.size && performance.now() - p.t0 < SHORT_WALK_CFG.TAP_MAX_MS) Explore.tap(e.offsetX, e.offsetY); if (!exP.size) exG = null; }
   function onUp(e) { if (typeof Explore !== 'undefined' && Explore.on) return exUp(e); const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
     if (p && gesture && gesture.tap && ptrs.size === 0 && performance.now() - p.t0 < 600) { cam.vx = cam.vy = 0; handleTap(e.offsetX, e.offsetY); }
     if (ptrs.size === 1) gesture = { tap: false }; if (ptrs.size === 0) gesture = null; }
@@ -14494,9 +14602,9 @@ const FishDocks = (() => {
       for (const P of C.PARTS) if (u > P.u[0] - pm - 1 && u < P.u[1] + pm + 1 && v > P.v[0] - pm - 1 && v < P.v[1] + pm + 1) return true;
       if (u > C.PATH.u[0] - pm && u < C.PATH.u[1] + pm && Math.abs(v) < C.PATH.w / 2 + pm + 2) return true; for (const r of C.ROCKS) if (Math.hypot(u - r[0], v - r[1]) < r[2] + pm + 1) return true; } return false; }
   // the walk grid: every cell whose centre is inside a part (shrunk NAV_PAD so her body stays on the planks) is walkable at deck height (class 1: ordinary running ground, not a bridge)
-  function nav(cls, h, nx, ny, REG, Cc) { if (!C.ON || !ensure()) return 0; let n = 0;
+  function nav(cls, h, nx, ny, REG, Cc, mask) { if (!C.ON || !ensure()) return 0; let n = 0;
     for (const d of D) { const R = d.reach + 100, i0 = Math.max(0, Math.floor((d.cx - R - REG.X0) / Cc)), i1 = Math.min(nx - 1, Math.ceil((d.cx + R - REG.X0) / Cc)), j0 = Math.max(0, Math.floor((d.cy - R - REG.Y0) / Cc)), j1 = Math.min(ny - 1, Math.ceil((d.cy + R - REG.Y0) / Cc));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; n++; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = REG.X0 + i * Cc, y = REG.Y0 + j * Cc, [u, v] = local(d, x, y), hh = innerH(u, v, C.NAV_PAD); if (hh == null) continue; const k = j * nx + i; cls[k] = 1; h[k] = d.h0 + hh * WS; if (mask) mask[k] = 1; n++; } }
     return n; }
   // ---- invisible edge collision (circles of radius RAIL_COL_R, every RAIL_COL_STEP): she cannot step off a deck. The visible railing is off (SHOW_RAILS).
   let COLS = null;
@@ -14596,7 +14704,9 @@ const FishDocks = (() => {
       if (d.g) { d.g.visible = dist < C.SHOW_R; const nt = o.night || 0, k = 0.7 + 0.3 * Math.min(1, nt); for (const s of d.glows) s.material.opacity = 0.6 * k + 0.35 * nt; } }
   }
   const info = () => ({ docks: D ? D.length : 0, built: D ? D.filter((d) => d.g).length : 0, tris, errs: D ? D.filter((d) => d.err).map((d) => d.err) : [] });
-  return { CFG: C, ensure, innerH, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
+  // true when (x, y) is on the walk area of any dock: on a plank and NAV_PAD inside its edge (the same test that paints the walk grid), seams between parts open
+  function walkable(x, y) { if (!C.ON || !D) return false; for (const d of D) { if (Math.abs(x - d.cx) > d.reach || Math.abs(y - d.cy) > d.reach) continue; const [u, v] = local(d, x, y); if (innerH(u, v, C.NAV_PAD) != null) return true; } return false; }
+  return { CFG: C, ensure, innerH, walkable, list: () => ensure() || [], tick, deckAt, snapWalk, ray, nav, cols, hit, info, localH, world, local, rebuild() { if (root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.parent && root.parent.remove(root); root = null; } tris = 0; if (D) for (const d of D) d.g = null; } };
 })();
 /* ---------- DOCK_CLOUDS_CFG (Dominic 6 Dec 2026, t1083u: "Push more rolling clouds up under the docks so it leaves it up to imagination more")
    Extra rolling clouds that rise up under and around the three fishing docks, so the long posts and the void under the planks are hidden and left to the imagination.
@@ -14826,7 +14936,7 @@ const SKYFISH_CFG = {
   FOG_K: 0.10,             // share of the scene haze applied (low so colour still reads on the white cloud tops)
   PUFF: { SIZE: 1.15, GROW: 1.6, LIFE: 1.3, RISE: 12, OP: 0.95, WISPS: 2, WISP_SIZE: 0.8, WISP_LIFE: 0.9 }, // size x the fish card; wisps trail the fish briefly
   SHOW_R: 12000,           // camera within this of the Hollow centre
-  RENDER_ORDER: 4,         // fish after the mist sheets (order 3); depth test off so a flight just above the cloud top is not buried in a billow
+  RENDER_ORDER: 4,         // fish after the mist sheets (order 3); depthTest on, depthWrite off so the dock, terrain and her body hide a flight behind them
   LAUNCH_K: 24,            // placement attempts in one try-cycle (same search depth as before)
   LAUNCH_FRAME: 4,         // attempts in one tick: the rest continue on the next frame so a failed search cannot hitch
   FAIL_S: [0.45, 0.9],     // wait after a full failed try-cycle (was a fixed 0.3 s, which retried too hard when the vista was tight)
@@ -14872,11 +14982,11 @@ const SkyFish = (() => {
     U.fogC = { value: new THREE.Color(0.75, 0.83, 0.91) }; U.lit = { value: new THREE.Color(1, 0.99, 0.96) }; U.shade = { value: new THREE.Color(0.55, 0.64, 0.82) };
     const common = () => ({ uUV: { value: new THREE.Vector4(0, 0, 1, 1) }, uSize: { value: new THREE.Vector2(1, 1) }, uRot: { value: 0 }, uFlip: { value: 1 }, uFogC: U.fogC, uFogN: U.fogN, uFogF: U.fogF, uFogK: U.fogK, uTint: U.tint });
     for (let i = 0; i < C.POOL; i++) { const u = common(); u.tA = { value: atlas };
-      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_FISH, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_FISH, transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false });
       const mesh = new THREE.Mesh(plane, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = C.RENDER_ORDER; mesh.name = 'skyFish_' + i; root.add(mesh);
       fish.push({ mesh, u, st: 0, wait: rr(C.FIRST_S), t: 0, T: 1, sx: 0, sz: 0, ex: 0, ez: 0, y0: 0, y1: 0, top0: 0, top1: 0, H: 0, curve: 0, size: 100, row: 0, ph: 0, above: false, wisps: 0, id: '' }); }
     for (let i = 0; i < C.PUFFS; i++) { const u = common(); u.tP = { value: puffTex }; u.uOp = { value: 0 }; u.uLit = U.lit; u.uShade = U.shade; u.uUV.value.set(0, 0, 1, 1);
-      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_PUFF, transparent: true, depthWrite: false, toneMapped: false, fog: false });
+      const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS_PUFF, transparent: true, depthTest: true, depthWrite: false, toneMapped: false, fog: false });
       const mesh = new THREE.Mesh(plane, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 12; mesh.name = 'skyPuff_' + i; root.add(mesh);
       puffs.push({ mesh, u, t: 0, life: 1, x: 0, y: 0, z: 0, s: 1, grow: 1, rise: 0, op: 0, live: false }); }
   }
@@ -15009,7 +15119,6 @@ const SkyFish = (() => {
       const p = at(F, u), x = p.x, y = p.y, z = p.z, s = p.s, surf = F.top0 + (F.top1 - F.top0) * s;
       const du = 0.004, q = at(F, Math.min(1, u + du)), vx = (q.x - x) * rx + (q.y - y) * ry + (q.z - z) * rz, vy = (q.x - x) * ux + (q.y - y) * uy + (q.z - z) * uz;
       F.mesh.position.set(x, y, z);
-      F.mesh.material.depthTest = !inVista(x, y, z, cam); // over the open clouds: draw on top of billows; behind the dock lip: stay depth-tested so they do not paint on the boards
       // break the cloud top: a puff and a couple of trailing wisps on the way out, a puff on the way in
       const above = y > surf; if (above !== F.above) { if (F.t > 0.05) puffAt(x, surf, z, F.size * C.PUFF.SIZE * (above ? 1 : 1.15), C.PUFF.LIFE, C.PUFF.RISE, C.PUFF.OP); F.above = above; }
       if (above && F.wisps < C.PUFF.WISPS && y - surf > F.size * (0.35 + 0.55 * F.wisps)) { puffAt(x, y - F.size * 0.25, z, F.size * C.PUFF.WISP_SIZE * (1 - 0.25 * F.wisps), C.PUFF.WISP_LIFE, C.PUFF.RISE * 0.4, C.PUFF.OP * 0.7); F.wisps++; }
@@ -19758,7 +19867,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const rr = o.ring.r, ring = new THREE.Mesh(new THREE.RingGeometry(rr * 0.78, rr, 48), new THREE.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(o.ring.x, o.ring.y || 0.012, o.ring.z); ring.renderOrder = 3; par.add(ring); I.ringM = ring;
     const tap = () => iaGo(I); I.tap = tap; I.label.userData.tap = tap; if (o.obj) o.obj.traverse((m) => { m.userData.tap = tap; }); IA.list.push(I); return I; }
   function iaScene() { return st.tree ? 'tree' : st.home && HM.mode === 'in' ? (HM.area === 'basement' ? 'basement' : 'home') : null; } /* (the Basement meadow is its own interactable scene) */
-  function iaGo(I) { const G = st.gnd; st.lastInput = clk; if (HM.anim && HM.anim.k === 'bs') return true; /* (no new walk while the Basement flash is playing) */ if (!G || I.scene !== iaScene()) return I.open(), true; const d = Math.hypot(G.x - I.spot.x, G.z - I.spot.z);
+  function iaGo(I) { const G = st.gnd; st.lastInput = clk; if (HM.anim && HM.anim.k === 'bs') return true; /* (no new walk while the Basement flash is playing) */ if (!G || I.scene !== iaScene()) return I.open(), true; if (I.gate && !I.gate()) return true; /* (Cooking: the fireplace answers only when she is already within reach) */ const d = Math.hypot(G.x - I.spot.x, G.z - I.spot.z);
     const bs = I.key === 'bsDown' || I.key === 'bsUp', near = bs ? bsArriveD() : 0.3;
     if (!bs) bsCancelWalk();
     const token = bs ? (HM.bsWalk = (HM.bsWalk || 0) + 1) : 0;
@@ -19782,7 +19891,7 @@ function exploreOn(par, x, z, face, hy) { soloOff(); if (!R && !initGL()) return
     const dh = new THREE.Mesh(new THREE.BoxGeometry(HM.dw, HM.dh, 0.12), new THREE.MeshBasicMaterial({ visible: false })); dh.position.set(HM.dx, HM.dh / 2, HM.FZ - 0.08); R.add(dh); HM.doorHit = dh;
     // (Cooking) the fireplace: tap it (or walk up) -> she stands in front of it, then the cook panel opens; it only cooks while she stays near (homeFireNear)
     if (HM.fireplace && FIRE_CFG.ON && typeof Cooking !== 'undefined') { const HF = FIRE_CFG.HOME, spot = { x: HM.XR - HF.BLOCK.x - HF.BLOCK.r - 0.45, z: HF.AT_Z };
-      iaAdd(R, 'fireplace', sm({ text: 'Fireplace', obj: HM.fireplace, at: V(spot.x + 0.9, 1.6, spot.z), near: 1.1, spot, face: Math.PI / 2, ring: { x: spot.x + 0.35, z: spot.z, r: 0.45 }, noRing: true, open: () => Cooking.open({ id: 'hearth', type: 'hearth', near: () => homeFireNear(spot) }) })); }
+      iaAdd(R, 'fireplace', sm({ text: 'Fireplace', obj: HM.fireplace, at: V(spot.x + 0.9, 1.6, spot.z), near: 1.1, spot, face: Math.PI / 2, ring: { x: spot.x + 0.35, z: spot.z, r: 0.45 }, noRing: true, gate: () => homeFireNear(spot) || Cooking.tooFar(), open: () => Cooking.open({ id: 'hearth', type: 'hearth', near: () => homeFireNear(spot) }) })); Cooking.setHearth(() => homeFireNear(spot)); }
     iaAdd(R, 'door', sm({ text: 'Go outside', /* (t644u: no pop-up label - tap the door) */ obj: dh, at: V(HM.dx, HM.dh + 0.35, HM.FZ - 0.15), spot: { x: HM.dx, z: HM.FZ - 0.75 }, face: 0, ring: { x: HM.dx, z: HM.FZ - 0.3, r: 0.45 }, open: () => goOutside() })); }
   function iaTree() { if (IA.tree) return; IA.tree = true; const g = TR.g, sc = 2.6, tr = (o) => Object.assign(o, { scene: 'tree', near: 5.5, sc: 2.8 });
     const cz = TR.CR + 0.75; iaAdd(g, 'crystal', Object.assign(tr({ text: 'Lumen Crystal', obj: TR.crystal, at: V(0, TR.PH + TR.CR * 3.1, 0), spot: { x: 0, z: cz }, face: Math.PI, ring: { x: 0, y: TR.PH + 0.03, z: 0, r: TR.CR + 0.55 }, /* she walks up the front flight onto the dais and right up to the crystal; it only offers itself when she stands at it */ open: () => (typeof Craft !== 'undefined' ? Craft.open('exchange') : null) }), { near: 1.9 }));
@@ -20290,6 +20399,7 @@ const FieldDrill = (() => {
 /* ---------- Explore: Wren on the main map at true scale - tap to run / climb there across one connected core world ---------- */
 const Explore = (() => {
   const WS = 6.35; // map units per metre, set by the doors: every house door is 11.1 units tall (HOUSE_KIT.DOOR_H) and Wren (1.62 m) stands ~13 cm under its frame -> 11.1 / 1.75; her strides cover the map ~1.6x faster than at the old 4/m
+  const SW = SHORT_WALK_CFG; // short tap-to-walk tunables (src/short_walk_data.js)
   const C = 16, REG = { X0: -11920, X1: 11920, Y0: -11920, Y1: 11920 }; // all the land: the summit (Grand Tree, Hollow rim, Colossus, the Silverseam cliff) and every lowland home out to the world's edge peaks
   const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // walkable under ~32 deg; steeper rock up to ~72 deg is climbable if the face is under ~105 m tall
   // sturdy timber-truss bridges on stone abutments across the clefts that break the summit into three (ends on solid ground, both lips)
@@ -20411,7 +20521,7 @@ const Explore = (() => {
     if (typeof Town !== 'undefined' && Town.nav) Town.nav(cls, nx, ny, REG, C); // the beginner town: flat terraces walk, its walls and buildings are solid, the cobble stairs walk
     // the Silverseam climb is a made route: its ledges walk and its rock pitches climb, however tall the cliff around it
     { const R = M3.SSR, [ax, ay] = R.a, dx = R.b[0] - ax, dy = R.b[1] - ay, L2 = dx * dx + dy * dy; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = REG.X0 + i * C, y = REG.Y0 + j * C, t = ((x - ax) * dx + (y - ay) * dy) / L2; if (t < -0.05 || t > 1.05) continue; const tc = clamp(t, 0, 1), d = Math.hypot(x - (ax + dx * tc), y - (ay + dy * tc)); if (d > R.w - 8) continue; const k = j * nx + i; cls[k] = sl[k] < SLOPE_WALK ? 1 : sl[k] < SLOPE_CLIMB ? 2 : 0; } }
-    if (typeof FishDocks !== 'undefined' && FishDocks.nav) NV.docks = FishDocks.nav(cls, h, nx, ny, REG, C); // the three fishing docks round the Hollow rim: walkway, stairs and decks walk at deck height, the bank end joins the rim's own ground
+    if (typeof FishDocks !== 'undefined' && FishDocks.nav) { NV.dockM = new Uint8Array(nx * ny); NV.docks = FishDocks.nav(cls, h, nx, ny, REG, C, NV.dockM); } // the three fishing docks round the Hollow rim: walkway, stairs and decks walk at deck height, the bank end joins the rim's own ground
     // bridge decks (and their abutments) are walkable at deck height
     for (const B0 of BRIDGES) { const B = brSpec(B0); const bw = B.dw || DW; for (let t = -12; t <= B.L + 12; t += C / 3) for (let s = -(bw / 2 - 2); s <= bw / 2 - 2; s += C / 3) { const x = B.a[0] + B.ux * t - B.uy * s, y = B.a[1] + B.uy * t + B.ux * s, i = Math.round((x - REG.X0) / C), j = Math.round((y - REG.Y0) / C); if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (t > 0 && t < B.L) { cls[k] = 3; h[k] = deckH(B, t / B.L); } else if (!cls[k]) cls[k] = 1; }
     // (Dominic t419u) a generated link taken out for having no real gap under it (a hairline crack under ~2 m) or banks ~2 m apart left its regions cut off -
@@ -20465,23 +20575,26 @@ const Explore = (() => {
     for (let R = 1; R < Math.max(nx, ny); R++) { let best = -1, bd = 1e18; for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== R || i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (!ok(k)) continue; const d = (i - i0) ** 2 + (j - j0) ** 2; if (d < bd) { bd = d; best = k; } } if (best >= 0) return best; } return -1; }
   // A* over the grid: running ground costs 1 per metre, climbing 3.5x plus height gained; diagonal moves never cut a blocked corner
   function plan(sx, sy, tx, ty) { build(); const { nx, ny, cls, h, comp, hs } = NV, s = nearest(sx, sy), sc = comp[s]; tx = clamp(tx, REG.X0, REG.X1); ty = clamp(ty, REG.Y0, REG.Y1); const g = nearest(tx, ty, sc); if (s < 0 || g < 0) return null;
+    const DM = SW.DOCK_LOS && NV.dockM && typeof FishDocks !== 'undefined' && FishDocks.walkable ? NV.dockM : null, dockStep = (n, m) => { const a = cxy(n), b = cxy(m); for (const t of SW.DOCK_STEP_T) if (!FishDocks.walkable(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; return true; };
     const snapped = Math.hypot(cxy(g)[0] - tx, cxy(g)[1] - ty) > C * 0.75, N = NV.N, gs = NV.gs || (NV.gs = new Float32Array(N)), par = NV.par || (NV.par = new Int32Array(N)), mark = NV.mark || (NV.mark = new Uint16Array(N)); const stamp = nvStamp();
     const [gx, gy] = [g % nx, (g / nx) | 0], H = (k) => { const dx = Math.abs(k % nx - gx), dy = Math.abs(((k / nx) | 0) - gy); return (dx + dy + (Math.SQRT2 - 2) * Math.min(dx, dy)) * C; };
     let hk = new Float64Array(1024), hn = new Int32Array(1024), hl = 0; const push = (f, n) => { if (hl >= hk.length) { const a = new Float64Array(hk.length * 2), b = new Int32Array(hk.length * 2); a.set(hk); b.set(hn); hk = a; hn = b; } let k = hl++; while (k > 0) { const p = (k - 1) >> 1; if (hk[p] <= f) break; hk[k] = hk[p]; hn[k] = hn[p]; k = p; } hk[k] = f; hn[k] = n; };
     const pop = () => { const n = hn[0], lf = hk[--hl], ln = hn[hl]; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = -1; if (a < hl) m = a; if (b < hl && hk[b] < hk[a]) m = b; if (m < 0 || hk[m] >= lf) break; hk[k] = hk[m]; hn[k] = hn[m]; k = m; } hk[k] = lf; hn[k] = ln; return n; };
     mark[s] = stamp; gs[s] = 0; par[s] = -1; push(H(s), s); const closed = NV.closed || (NV.closed = new Uint16Array(N)); let found = false, it = 0;
     while (hl) { const n = pop(); if (closed[n] === stamp) continue; closed[n] = stamp; it++; if (n === g) { found = true; break; } const i = n % nx, j = (n / nx) | 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue; if (DM && DM[n] && DM[m] && !dockStep(n, m)) continue; /* (t1133u) a step between two dock cells must stay on the planks: the diagonal from the stair into the deck cut the rail corner at the stair mouth */
         const dh = Math.abs(h[m] - h[n]) * hs, cl = cls[m] === 2 || cls[n] === 2; if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
     if (!found) return null; const raw = []; for (let n = g; n !== -1; n = par[n]) raw.push(n); raw.reverse();
     // string pulling on running ground (never across a climb or off a deck); climbs keep every cell so she follows the rock
     // string pulling on running ground (never across a climb); climbs keep every cell so she follows the rock; a bridge is crossed on its
     // centre line from abutment to abutment, so she never cuts a corner off the deck
-    const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5; let prevH = null; for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } const [ci, cj] = cellOf(x, y), ht = (NV.h0 || 0) + h[cj * nx + ci] * hs; if (prevH != null && Math.abs(ht - prevH) > WS * 1.85) return false; prevH = ht; } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { if (c.key === 'dockrail') continue; /* the invisible rail circles keep her on the planks; they must not break string-pull and zigzag the exit */ const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
+    const dockLos = SW.DOCK_LOS && typeof FishDocks !== 'undefined' && FishDocks.walkable; const los = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / (C / 8)), ox = -(B[1] - A[1]) / (L || 1) * 3.5, oy = (B[0] - A[0]) / (L || 1) * 3.5, onDock = dockLos && FishDocks.deckAt(A[0], A[1]) != null && FishDocks.deckAt(B[0], B[1]) != null; let prevH = null; /* (Dominic t1133u) a leg from one dock plank to another must stay on the planks: the stair mouth is a concave corner and a pulled-taut leg cut across it into the invisible rail, where she stalled 3 m short of the fishing spot */ for (let q = 1; q < n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; if (onDock && !FishDocks.walkable(x, y)) return false; for (const o of [0, 1, -1]) { const [i, j] = cellOf(x + ox * o, y + oy * o); if (cls[j * nx + i] !== 1) return false; } const [ci, cj] = cellOf(x, y), ht = (NV.h0 || 0) + h[cj * nx + ci] * hs; if (prevH != null && Math.abs(ht - prevH) > WS * 1.85) return false; prevH = ht; } if (PC.length) { const vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy || 1, x0 = Math.min(A[0], B[0]), x1 = Math.max(A[0], B[0]), y0 = Math.min(A[1], B[1]), y1 = Math.max(A[1], B[1]); for (const c of PC) { if (c.key === 'dockrail') continue; /* the invisible rail circles keep her on the planks; they must not break string-pull and zigzag the exit (the dock's own walkable-area test below keeps a leg off the rail corners) */ const m = c.r + 1.5; if (c.x < x0 - m || c.x > x1 + m || c.y < y0 - m || c.y > y1 + m) continue; const t = Math.max(0, Math.min(1, ((c.x - A[0]) * vx + (c.y - A[1]) * vy) / L2)); if (Math.hypot(A[0] + vx * t - c.x, A[1] + vy * t - c.y) < m) return false; } } return true; }; // a 3.5-unit margin each side: her walker's corner smoothing never clips a blocked cell; and a pulled-taut leg never cuts across a solid trunk or boulder's circle (thin trunks fall between the blocked cells)
     const PC = []; { const m = colHash(), S = COLH.S, seenB = new Set(), seen = new Set(); let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; for (const k of raw) { const [x, y] = cxy(k), bi = Math.floor(x / S), bj = Math.floor(y / S); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const key = (bi + di) * 73856093 ^ (bj + dj) * 19349663; if (seenB.has(key)) continue; seenB.add(key); const a = m.get(key); if (a) for (const c of a) if (!seen.has(c)) { seen.add(c); PC.push(c); } } } for (const c of COLH.dyn) if (c.x > bx0 - S * 2 && c.x < bx1 + S * 2 && c.y > by0 - S * 2 && c.y < by1 + S * 2) PC.push(c); } /* the solid scenery along the raw route's corridor */
     const seq = []; for (let q = 0; q < raw.length; q++) { if (cls[raw[q]] !== 3) { seq.push({ p: cxy(raw[q]), c: cls[raw[q]] }); continue; } let e = q; while (e + 1 < raw.length && cls[raw[e + 1]] === 3) e++; const mid = cxy(raw[(q + e) >> 1]), ob = onBridge(mid[0], mid[1], C); if (ob) { const B = ob[0], tt = (k) => { const [x, y] = cxy(k); return (x - B.a[0]) * B.ux + (y - B.a[1]) * B.uy; }, fwd = tt(raw[e]) > tt(raw[q]), P0 = (t) => [B.a[0] + B.ux * t, B.a[1] + B.uy * t]; seq.push({ p: P0(fwd ? -10 : B.L + 10), c: 1, br: 1 }, { p: P0(fwd ? B.L + 10 : -10), c: 1, br: 2 }); } q = e; }
     const pts = [seq[0].p], kinds = [seq[0].c]; let a = 0; while (a < seq.length - 1) { let b = a + 1; if (seq[a].c !== 2 && seq[b].c !== 2 && seq[a].br !== 1) { let lim = Math.min(seq.length - 1, a + 160); while (lim > a + 1 && (seq.slice(a + 1, lim).some((q) => q.c === 2 || q.br) || !los(seq[a].p, seq[lim].p))) lim--; b = lim; } pts.push(seq[b].p); kinds.push(seq[b].c); a = b; }
-    const end = snapped ? cxy(g) : [tx, ty]; if (!snapped && pts.length > 1) pts[pts.length - 1] = end; if (Math.hypot(pts[0][0] - sx, pts[0][1] - sy) < C * 0.7 && clsAt(sx, sy)) { pts.unshift([sx, sy]); kinds.unshift(kinds[0]); } // she steps to the start cell centre first, never cutting from an off-grid spot
+    const end = snapped ? cxy(g) : [tx, ty]; if (!snapped && pts.length > 1) pts[pts.length - 1] = end; else if (!snapped && SW.SAME_CELL_DIRECT && pts.length === 1 && kinds[0] === 1) pts.push(end); /* (Dominic t1133u) a tap inside her own cell (cells are 2.5 m, a few steps) kept the one-point route to the cell CENTRE: she went there, or nowhere, never to the tap */
+    if (Math.hypot(pts[0][0] - sx, pts[0][1] - sy) < C * 0.7 && clsAt(sx, sy)) { const f0 = [sx, sy]; if (SW.START_DIRECT && pts.length > 1 && kinds[0] === 1 && los(f0, pts[1])) pts[0] = f0; else { pts.unshift(f0); kinds.unshift(kinds[0]); } } // she leaves from where she stands when the way is clear; otherwise she steps to the start cell centre first, never cutting from an off-grid spot
+    if (!snapped && raw.length === 1 && pts.length > 1 && Math.hypot(end[0] - sx, end[1] - sy) < SW.MIN_MOVE_M * WS) pts.length = 1; /* the tap is on her feet: already there */
     let len = 0, climb = 0, up = 0; for (let q = 1; q < raw.length; q++) { const [ax, ay] = cxy(raw[q - 1]), [bx, by] = cxy(raw[q]), L = Math.hypot(bx - ax, by - ay); len += L; if (cls[raw[q]] === 2) { climb += L; up += Math.abs(h[raw[q]] - h[raw[q - 1]]); } }
     const bridges = new Set(); for (const k of raw) if (cls[k] === 3) { const [x, y] = cxy(k), ob = onBridge(x, y, 4); if (ob) bridges.add(ob[0].id); }
     return { pts, kinds, raw, goal: end, snapped, len, climb, up, it, bridges: [...bridges] }; }
@@ -21233,7 +21346,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!Craft.take('bit:' + v, 1)) return false; if (d.tier && !giveBack('bit:' + d.tier)) { giveBack('bit:' + v, true); if (typeof toast === 'function') toast(Craft.FULL); return false; } d.tier = v; D.bit = v;
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade(v);
     const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, v); else if (m && CharView.swapDrillBit) { CharView.swapDrillBit(m, v); if (m.userData.bitCol && CharView.BIT_SPARK) m.userData.bitCol.setHex(CharView.BIT_SPARK[v] || 0xffb35c); } else if (m) { m.parent && m.parent.remove(m); DRILL.meshes.delete(d.id); }
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillPitch(d, dir) { if (!d || isV7(d)) return null; /* (v7: fixed pitch, no stand to tilt) */ const A = CharView.DRILL_ANG, cur = d.pitch != null ? d.pitch : (d.camp ? 0 : A.pitchDef);
     const i = A.pitches.reduce((b, p, j) => Math.abs(p - cur) < Math.abs(A.pitches[b] - cur) ? j : b, 0), j = Math.max(0, Math.min(A.pitches.length - 1, i + (dir > 0 ? 1 : -1)));
     d.pitch = A.pitches[j]; const m = DRILL.meshes.get(d.id); if (m && CharView.setDrillAngle) CharView.setDrillAngle(m, d.pitch, d.yaw == null ? 0 : d.yaw);
@@ -21243,7 +21356,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (!giveBack('bit:' + d.tier)) { if (typeof toast === 'function') toast('Backpack full'); return false; }
     d.tier = null; const m = DRILL.meshes.get(d.id); if (m && m.userData.v7) FieldDrill.setTier(m, null); else if (m && CharView.swapDrillBit) CharView.swapDrillBit(m, null);
     if (d.camp && CharView.setDrillGrade) CharView.setDrillGrade('bronze');
-    if (typeof save === 'function') save(); return true; }
+    if (typeof save === 'function') save(); if (typeof ExMap !== 'undefined' && ExMap.st && ExMap.st.open && ExMap.draw) ExMap.draw(); return true; }
   function drillAct(d, k, v) { if (!d) return; if (k === 'x' || v === 'x') { if (DRILL.view) { DRILL.view = ''; drillUseUI(); return; } return drillClose(); }
     if (v === 'swap') DRILL.view = 'swap'; else if (v === 'tset') DRILL.view = 'tether'; else if (v === 'back') DRILL.view = '';
     else if (k === 'bit') drillSwapBit(d, v); else if (k === 'pitch') drillPitch(d, v === '+' || v === '1' ? 1 : -1);
@@ -21427,7 +21540,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     const mainOn = !!(typeof CharView !== 'undefined' && CharView.homeState && (CharView.homeState().ports || {}).c);
     if (mainOn) { out.push({ key: 'door', kind: 'door', port: 'c', name: nm.door || 'Ledge door', x: F.x, y: F.y, pts: [[F.x, F.y]] });
       out.push({ key: 'camp', kind: 'camp', port: 'c', name: nm.camp || 'Hanging Camp (Silverseam portaledge)', camp: true }); }
-    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2] }); }
+    if (D) for (const d of D.list) if (d.port && !d.camp) { const n = drillNode(d); if (!n) continue; const st2 = oreStand(n) || [n.x, n.y], r = drillRouteC(d); out.push({ key: d.id, kind: 'drill', port: d.port, name: nm[d.id] || placeName(n.x, n.y, 'drill'), x: st2[0], y: st2[1], pts: r ? r.pts : [st2], tier: d.tier }); }
     if (DS) for (const dp of DS.list) { NV.tdest = NV.tdest || {}; const r = NV.tdest['drop:' + dp.id] || (NV.tdest['drop:' + dp.id] = dropRoute(dp)); out.push({ key: dp.id, kind: 'drop', port: dp.port, name: dp.name, x: dp.x, y: dp.y, len: dp.len, pts: r ? r.pts : [[dp.x, dp.y]] }); }
     return out; }
   // a door port's laid length in metres (what an upgrade / swap of one strand needs): drill and drop tethers by their route, the main line to the camp, else a short stub
@@ -21635,15 +21748,21 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
    crevices, the footpath network, every bridge marked), labelled places and Wren's marker; tap anywhere -> A* travel (snapped to the nearest reachable spot)
    with the route drawn and an ETA (walk / run pace; climb pitches at the equipped Climbing Pick grade); a progress chip with cancel stays on the Explore view.
    Travel destinations are plain world points {x, y, label} (TRAVEL.dest), so a later teleport - e.g. to a Ledge Tether end dropped anywhere - can reuse them. ---------- */
-/* every marker on the Explore map shares one size (Dominic 4 Dec: "everything should be smaller ... zoomable map like the basement map"): z = v.s / v.s0 (1 = whole land);
-   size = clamp(min, max, min + (z - 1) * perZoom); below labelAt the name chips hide and every icon drops to min (Basement map's labelAt / smallPin). Player is a bit larger; taps never under hitMin. */
-const MAP_MARK = { min: 16, max: 26, perZoom: 2, labelAt: 3, player: 1.5, playerMin: 26, hitMin: 28, pinR: 0.42, pinFont: 0.48, chipGap: 4, chipH: 18, textGap: 9 };
+/* every marker on the Explore map shares one size (Dominic 4 Dec: "everything should be smaller ... zoomable map like the basement map"): z = v.s / v.s0 (1 = whole land).
+   Icons stay at min through the default open zoom and when zoomed out, then grow on a log curve to max at max zoom (Dominic 6 Dec: a little bigger when you zoom in, so the bit in a drill pin is readable).
+   max is 1.7 × the previous 26 px cap (mid of 1.5–1.8). Below labelAt the name chips hide. Player is a bit larger; taps never under hitMin. */
+const MAP_VIEW = { open: 2, min: 0.8, max: 60, step: 1.6, wheel: 1.15, me: 4 }; // z = v.s / v.s0; open is the default; min / max clamp zoomAt; +/- multiply by step
+const MAP_MARK = { min: 16, max: 44, labelAt: 3, player: 1.5, playerMin: 26, playerMax: 44, hitMin: 28, pinR: 0.42, pinFont: 0.48, chipGap: 4, chipH: 18, textGap: 9, hiAt: 36,
+  IMG: 'assets/ui/icons/{name}.webp', IMG_HI: 'assets/ui/icons/{name}.png' }; // 72 px webp; Art's 144 px map_drill_*.png when the blit is at least hiAt
 const ExMap = (() => {
   const st = { open: false, base: null, bw: 0, bh: 0, view: null, trip: null, ptr: new Map(), lastTap: null, marks: {} };
-  function markImg(name) { if (!name) return null; let im = st.marks[name]; if (im) return im.complete && im.naturalWidth ? im : null; im = new Image(); im.src = 'assets/ui/icons/' + name + '.webp'; im.onload = () => { if (st.open) draw(); }; st.marks[name] = im; return null; }
-  function mark() { const M = MAP_MARK, v = st.view, z = v && v.s0 ? v.s / v.s0 : 1, lab = z >= M.labelAt; return { z, lab, s: lab ? Math.max(M.min, Math.min(M.max, M.min + (z - 1) * M.perZoom)) : M.min }; } // the shared marker size now + whether names show
+  function markImg(name, hi) { if (!name) return null; const key = hi ? name + '@hi' : name; let im = st.marks[key]; if (im) return im.complete && im.naturalWidth ? im : null; im = new Image(); im.src = (hi ? MAP_MARK.IMG_HI : MAP_MARK.IMG).replace('{name}', name); im.onload = () => { if (st.open) draw(); }; st.marks[key] = im; return null; }
+  function markHi(name, s) { return !!(s >= MAP_MARK.hiAt && name && name.indexOf('map_drill_') === 0 && DRILL_BITS[name.slice(10)]); } // Art's 144 px drill pins, only once the blit is large enough
+  function mark() { const M = MAP_MARK, V = MAP_VIEW, v = st.view, z = v && v.s0 ? v.s / v.s0 : V.open, lab = z >= M.labelAt; const t = z <= V.open ? 0 : Math.log(Math.min(z, V.max) / V.open) / Math.log(V.max / V.open); return { z, lab, s: M.min + (M.max - M.min) * t }; } // shared marker size + whether names show: min at default / zoomed out, log curve up to max
   function pin(g, x, y, emo, col, s) { s = s || mark().s; const r = s * MAP_MARK.pinR; g.save(); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 1, y + 2, r * 1.07, 0, 6.3); g.fill(); g.fillStyle = col; g.strokeStyle = '#fff1d0'; g.lineWidth = Math.max(1.5, r * 0.2); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.stroke(); g.strokeStyle = '#3a2a18'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * 1.13, 0, 6.3); g.stroke(); g.font = Math.round(s * MAP_MARK.pinFont) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emo, x, y + 1); g.restore(); return true; } // a drawn marker disc (no image) in the markers' size and frame
-  function blit(g, name, x, y, s) { const im = markImg(name); if (!im) return false; const w = s || 36; g.drawImage(im, x - w / 2, y - w / 2, w, w); return true; }
+  const DRILL_BITS = { bronze: 1, iron: 1, steel: 1, gold: 1, mithril: 1, rune: 1, lumen: 1, onyx: 1 };
+  function drillMark(tier) { return (tier && DRILL_BITS[tier]) ? 'map_drill_' + tier : 'map_drill'; } // Art's brass-pin markers, one per running bit (skills_screen_v2/export/map_marker)
+  function blit(g, name, x, y, s) { const w = s || 36, im = markImg(name, markHi(name, w)) || markImg(name); if (!im) return false; g.drawImage(im, x - w / 2, y - w / 2, w, w); return true; }
   const PAL = [[0, [78, 128, 64]], [0.25, [112, 156, 76]], [0.45, [164, 176, 96]], [0.62, [176, 150, 104]], [0.78, [150, 136, 124]], [0.9, [206, 202, 198]], [1, [246, 246, 250]]];
   const palAt = (t) => { for (let i = 1; i < PAL.length; i++) if (t <= PAL[i][0]) { const [a, A] = PAL[i - 1], [b, B] = PAL[i], u = (t - a) / (b - a); return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; } return PAL[PAL.length - 1][1]; };
   // ---- the base picture: one texel per 2x2 nav cells
@@ -21671,7 +21790,14 @@ const ExMap = (() => {
   ];
   function labels() { const L = [], P = Explore.places(), by = (id) => P.find((q) => q.id === id);
     for (const p of PLACE_PINS) { const q = by(p.id); if (q) L.push({ x: q.ox, y: q.oy, t: p.t, k: p.k }); }
-    if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind }); // every tether end, by its (renamable) name; kind picks the marker
+    if (Explore.tetherList) for (const t of Explore.tetherList()) if (!t.camp && t.kind !== 'door' && isFinite(t.x)) L.push({ x: t.x, y: t.y, t: (t.kind === 'drop' ? '🪢 ' : '🛠️ ') + t.name, k: 'teth', kind: t.kind, tier: t.tier }); // every tether end, by its (renamable) name; kind picks the marker
+    if (Explore.fieldDrills) for (const d of Explore.fieldDrills()) {
+      if (d.port) continue; // a wired drill is already on the map as a tether end
+      const n = Explore.ORE && Explore.ORE.nodes && Explore.ORE.nodes[d.node]; if (!n) continue;
+      const st2 = (Explore.oreStand && Explore.oreStand(n)) || [n.x, n.y];
+      const nm = (typeof S !== 'undefined' && S.tnames) || {};
+      L.push({ x: st2[0], y: st2[1], t: nm[d.id] || d.name || 'Drill', k: 'drill', tier: d.tier });
+    }
     if (typeof Mosby !== 'undefined' && Mosby.MS && Mosby.MS.trip && Mosby.MS.at) L.push({ x: Mosby.MS.at.x, y: Mosby.MS.at.y, t: Mosby.MS.trip.done ? '🏠 Your house (on Mosby\'s cousin)' : '🏠 Your house, on the move', k: 'tort' });
     if (typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.at) L.push({ x: Mosby.GM.at.x, y: Mosby.GM.at.y, t: '🐢 Mosby', k: 'mosby' }); // the giant tortoise, where he is now (tap: walk to him)
     if (typeof MILL !== 'undefined' && MILL.F) { const [x, y] = MILL.wld(10, 6); L.push({ x, y, t: '⚙️ Tether Mill', k: 'mill' }); }
@@ -21707,8 +21833,8 @@ const ExMap = (() => {
     if (Explore.oreSpots) { const r = mark().s; for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }
     }
     const MK = { home: 'map_home_ledge', tort: 'map_home_ledge', tree: 'map_lumen_tree', city: 'map_town', ss: 'map_portaledge', drop: 'map_drop_tether_end', drill: 'map_drill', teth: 'map_drop_tether_end', mosby: 'map_mosby', mill: 'map_tether_mill', theus: 'map_theus' };
-    const MK0 = mark(), M = MAP_MARK, top = MK0.s / 2 + M.chipGap + M.chipH, base = MK0.s / 2 + M.chipGap + M.textGap; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; if (L.k === 'fish') { MapFish.draw(g, L.sp, x, y, markImg, MK0.s, MK0.lab); continue; } const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : (L.k === 'teth' && L.kind === 'drill' ? 'map_drill' : MK[L.k]); const shown = (icon && blit(g, icon, x, y, MK0.s)) ; if (!MK0.lab && shown) continue; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? top : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? top : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? base : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
-    const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, Math.max(MAP_MARK.playerMin, mark().s * MAP_MARK.player))) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
+    const MK0 = mark(), M = MAP_MARK, top = MK0.s / 2 + M.chipGap + M.chipH, base = MK0.s / 2 + M.chipGap + M.textGap; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; for (const L of labels()) { const [x, y] = W2S(L.x, L.y); if (x < -80 || y < -20 || x > v.W + 80 || y > v.H + 20) continue; if (L.k === 'fish') { MapFish.draw(g, L.sp, x, y, markImg, MK0.s, MK0.lab); continue; } const icon = L.k === 'mosby' && typeof Mosby !== 'undefined' && Mosby.GM && Mosby.GM.walk ? 'map_mosby_transit' : ((L.k === 'drill' || (L.k === 'teth' && L.kind === 'drill')) ? drillMark(L.tier) : MK[L.k]); const shown = (icon && blit(g, icon, x, y, MK0.s)) ; if (!MK0.lab && shown) continue; const w = g.measureText(L.t).width + 12; g.fillStyle = L.k === 'bridge' ? 'rgba(90,58,28,.88)' : 'rgba(246,236,212,.94)'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - (shown ? top : 26), w, 18, 9) : g.rect(x - w / 2, y - (shown ? top : 26), w, 18); g.fill(); g.fillStyle = L.k === 'bridge' ? '#fff1d0' : '#3a2a18'; g.fillText(L.t, x, y - (shown ? base : 13)); if (!shown) { g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(x, y, 3, 0, 6.3); g.fill(); } }
+    const h = Explore.here(); if (h) { const [x, y] = W2S(h[0], h[1]), G = CharView.st.gnd, f = G ? G.face : 0; if (!blit(g, 'map_player', x, y, Math.max(MAP_MARK.playerMin, Math.min(MAP_MARK.playerMax, mark().s * MAP_MARK.player)))) { g.save(); g.translate(x, y); g.rotate(-f + Math.PI); g.fillStyle = '#2f6fe0'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); } }
     chip(); }
   // ---- ETA: walk / run pace on the ground, the Climbing Pick grade's pace on climb pitches (3D length), deck = ground
   const CLIMB_MPS = { stone: 1.1, bronze: 1.4, iron: 1.5, steel: 1.6, gold: 1.7, mithril: 1.85, rune: 2.0, lumen: 2.15, onyx: 2.3 };
@@ -21729,11 +21855,11 @@ const ExMap = (() => {
     c.innerHTML = `<button data-trip="map" class="tpm">🗺️</button><div class="tpt"><b>${T.done ? 'Arrived' : (T.dest.label ? '→ ' + T.dest.label : 'Travelling')}</b><small>${T.done ? '' : 'ETA ' + mmss(left) + ' · '}${Math.round(pr * 100)}%${T.eta.climb > 1 ? ' · climbs ' + Math.round(T.eta.climb) + ' m' : ''}${T.snapped ? ' · nearest reachable spot' : ''}</small><i style="width:${(pr * 100).toFixed(1)}%"></i></div><button data-trip="cancel" class="tpx" aria-label="Cancel travel">✕</button>`; if (T.done) setTimeout(() => { if (st.trip === T) { st.trip = null; chip(); } }, 2500); }
   setInterval(() => { if (st.trip && Explore.on) { chip(); if (st.open) draw(); } else if (st.trip && !Explore.on) chip(); }, 500); // travel carries on while the player is idle; the chip just reports it
   // ---- the screen
-  function fit() { const R = Explore.REG, cr = typeof CITY !== 'undefined' ? Math.min(CITY.R, R.X1) : R.X1, v = st.view; v.s0 = Math.min(v.W, v.H) / (2 * cr * 1.04); const h = Explore.here() || [0, 0]; v.s = v.s0 * 2; v.cx = h[0] * 0.6; v.cy = h[1] * 0.6; } // opens zoomed in a little towards Wren; − shows the whole land
+  function fit() { const R = Explore.REG, cr = typeof CITY !== 'undefined' ? Math.min(CITY.R, R.X1) : R.X1, v = st.view; v.s0 = Math.min(v.W, v.H) / (2 * cr * 1.04); const h = Explore.here() || [0, 0]; v.s = v.s0 * MAP_VIEW.open; v.cx = h[0] * 0.6; v.cy = h[1] * 0.6; } // opens zoomed in a little towards Wren; − shows the whole land
   function open() { if (!Explore.on) return false; let el = document.getElementById('exMap'); if (!el) { el = document.createElement('div'); el.id = 'exMap';
       el.innerHTML = '<canvas></canvas><div class="exmTop"><b>🗺️ Map</b><span class="dim">Tap to travel there</span><button data-exm="in">+</button><button data-exm="out">−</button><button data-exm="me">◎</button><button data-exm="close">✕</button></div><div class="exmLeg"><span><i style="background:#e2c890"></i>Paths &amp; bridges</span><span><i style="background:#46a8c4"></i>Water</span><span><i style="background:#0c0810"></i>Crevice</span><span><i style="background:#2f6fe0"></i>You</span></div>';
       (document.getElementById('cityWrap') || document.body).appendChild(el); st.cv = el.querySelector('canvas');
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-exm]'); if (!b) return; const k = b.dataset.exm; if (k === 'close') close(); else if (k === 'in' || k === 'out') zoomAt(st.view.W / 2, st.view.H / 2, k === 'in' ? 1.6 : 1 / 1.6); else if (k === 'me') { const h = Explore.here(); st.view.cx = h[0]; st.view.cy = h[1]; st.view.s = Math.max(st.view.s, st.view.s0 * 4); draw(); } });
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-exm]'); if (!b) return; const k = b.dataset.exm; if (k === 'close') close(); else if (k === 'in' || k === 'out') zoomAt(st.view.W / 2, st.view.H / 2, k === 'in' ? MAP_VIEW.step : 1 / MAP_VIEW.step); else if (k === 'me') { const h = Explore.here(); st.view.cx = h[0]; st.view.cy = h[1]; st.view.s = Math.max(st.view.s, st.view.s0 * MAP_VIEW.me); draw(); } });
       const cv = st.cv; cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); st.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }); });
       cv.addEventListener('pointermove', (e) => { const p = st.ptr.get(e.pointerId); if (!p) return; const pts = [...st.ptr.values()];
         if (pts.length === 1) { st.view.cx -= (e.clientX - p.x) / st.view.s; st.view.cy -= (e.clientY - p.y) / st.view.s; }
@@ -21741,15 +21867,15 @@ const ExMap = (() => {
         p.x = e.clientX; p.y = e.clientY; draw(); });
       const up = (e) => { const p = st.ptr.get(e.pointerId); st.ptr.delete(e.pointerId); if (!p || st.ptr.size) return; if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 8 && performance.now() - p.t < 600) { const r = cv.getBoundingClientRect(), [x, y] = S2W(e.clientX - r.left, e.clientY - r.top); tapAt(x, y); } };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => st.ptr.delete(e.pointerId));
-      cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false }); }
+      cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? MAP_VIEW.wheel : 1 / MAP_VIEW.wheel); }, { passive: false }); }
     el.classList.add('on'); st.open = true; const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); st.cv.width = r.width * dpr; st.cv.height = r.height * dpr; st.cv.style.width = r.width + 'px'; st.cv.style.height = r.height + 'px';
     if (!st.view) { st.view = { W: r.width, H: r.height, dpr }; fit(); } else Object.assign(st.view, { W: r.width, H: r.height, dpr }); draw(); return true; }
-  function zoomAt(sx, sy, k, quiet) { const v = st.view, [wx, wy] = S2W(sx, sy); v.s = Math.max(v.s0 * 0.8, Math.min(v.s0 * 60, v.s * k)); v.cx = wx - (sx - v.W / 2) / v.s; v.cy = wy - (sy - v.H / 2) / v.s; if (!quiet) draw(); }
+  function zoomAt(sx, sy, k, quiet) { const v = st.view, [wx, wy] = S2W(sx, sy); v.s = Math.max(v.s0 * MAP_VIEW.min, Math.min(v.s0 * MAP_VIEW.max, v.s * k)); v.cx = wx - (sx - v.W / 2) / v.s; v.cy = wy - (sy - v.H / 2) / v.s; if (!quiet) draw(); }
   // pick mode (Mosby's move): the next tap picks a spot instead of travelling there
   function pick(cb, onCancel) { st.pick = { cb, onCancel }; const ok = open(); const el = document.getElementById('exMap'); if (el) { el.classList.add('pick'); const d = el.querySelector('.exmTop .dim'); if (d) d.textContent = 'Tap where your home should go'; } return ok; }
   function tapAt(x, y) { if (st.pick) { const P = st.pick; st.pick = null; close(); P.cb(x, y); return { picked: [x, y] }; } const L = labels().find((q) => { const a = W2S(q.x, q.y), b = W2S(x, y); return Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(MAP_MARK.hitMin, mark().s) / 2 + 8; }); if (L && L.k === 'mosby' && typeof Mosby !== 'undefined') { close(); return Mosby.meet(); } return travelTo(L ? L.x : x, L ? L.y : y, L ? (L.k === 'fish' ? L.t : L.t.replace(/^\S+\s/, '')) : null); }
   function close() { const el = document.getElementById('exMap'); if (el) { el.classList.remove('on'); el.classList.remove('pick'); const d = el.querySelector('.exmTop .dim'); if (d) d.textContent = 'Tap to travel there'; } st.open = false; if (st.pick) { const P = st.pick; st.pick = null; if (P.onCancel) P.onCancel(); } }
-  return { st, MARK: MAP_MARK, mark, TRAVEL, labels, open, close, draw, travelTo, tapAt, pick, cancel, eta, progress, baseImage, W2S, S2W, CLIMB_MPS };
+  return { st, MARK: MAP_MARK, VIEW: MAP_VIEW, mark, TRAVEL, labels, open, close, draw, travelTo, tapAt, pick, cancel, eta, progress, baseImage, W2S, S2W, CLIMB_MPS };
 })();
 /* ---------- MAP FISH MARKERS (Dominic 4 Dec, via Art: fishing_map_marker_v1, approved). One marker on the pull-out map (ExMap) at each of the three Hollow docks (the middle of
    each dock's main deck, where she casts) and at each fishing crevice (FishSites: the centre of the opening). A spot is locked while the Fishing level is below its gate: grey
@@ -24066,13 +24192,13 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .imT{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font:17px/1.2 ${BREE};color:#2b1a10}#idleMenu .imT .g{width:20px;height:20px}
 #idleMenu .imTR{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:2px;border-bottom:1.2px solid #8a6a3e}#idleMenu .imTR .imT{margin:0}
 #idleMenu .imSub{font:700 12px ${BODY};color:#5f4a33;margin:6px 0 4px}
-#idleMenu .lv,#idleAway .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
-#idleMenu .imChips,#idleAway .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
-#idleMenu .chip,#idleAway .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
-#idleMenu .chip img,#idleAway .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad,#idleAway .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
+#idleMenu .lv{display:inline-block;padding:1px 5px;border-radius:5px;background:#4a2e1a;border:.8px solid #2b1a10;color:#fff3df;font:700 10.5px/1.3 ${BODY};vertical-align:middle}
+#idleMenu .imChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#idleMenu .chip{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#fff8ea;border:.9px solid #b9996a;color:#2b1a10;font:700 12.5px ${BODY};white-space:nowrap}
+#idleMenu .chip img{width:15px;height:15px}#idleMenu .chip.rate{background:#e4f2ea;border-color:#7fae9f}#idleMenu .chip.bad{background:#f7d6c8;border-color:#c98a72;color:#8a2a1a}
 #idleMenu .imState{display:flex;align-items:center;gap:6px;font:700 14px ${BODY};margin:0 0 4px}#idleMenu .imState img{width:20px;height:20px}
 #idleMenu .imBtns{display:flex;gap:12px;margin-top:8px;padding-top:4px}#idleMenu .imBtns.imHome{margin-top:4px}
-#idleMenu button.imB,#idleAway button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#idleMenu button.imB{height:42px;padding:0 16px;border-radius:12px;border:1px solid #2b1a10;background:linear-gradient(#6a4428,#3e2412);color:#fff3df;font:15px ${BREE};box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 #idleMenu button.imB.teal{background:linear-gradient(#3c8f81,#245a50);border-color:#16403a;color:#f2fff9}#idleMenu button.imB.ghost{background:linear-gradient(#f3e8c8,#e3d3a8);border:1.4px solid #4a2e1a;color:#4a2e1a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
 #idleMenu button.imB:disabled{background:linear-gradient(#b8ab90,#a09479);border-color:#7a6a50;color:#e9e0cc}#idleMenu button.imB img{width:21px;height:21px}
 #idleMenu button.imB.sm{height:28px;padding:0 10px;border-radius:9px;font-size:13px}#idleMenu button.imB.row{height:32px;padding:0 12px;font-size:13.5px;flex:none}
@@ -24098,15 +24224,9 @@ html:has(#skillTree.on) #idleHud{display:none!important}
 #idleMenu .rung i{position:absolute;left:7px;top:4px;font:700 10px ${BODY};font-style:normal}#idleMenu .rung b{position:absolute;right:6px;top:3px;font:700 11px ${BODY};color:#2c7f74}#idleMenu .rung img{position:absolute;right:4px;top:3px;width:15px;height:15px;opacity:.6}
 #idleMenu .rung.open{background:#d4efe5;border-color:#7fae9f;color:#245a50}#idleMenu .rung.next{background:#ffeec0;border:2px solid #e0a82e;color:#5a3c16}#idleMenu .rung.next img{opacity:.9}
 #idleMenu .imFoot{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:center}#idleMenu .imFoot .imB{height:40px;width:108px}
-#idleAway{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:72;width:min(327px,90vw);box-sizing:border-box;border-radius:12px;border:2px solid #1e4d48;background:linear-gradient(#f4e8c8,#e6d4a8);box-shadow:0 6px 20px rgba(0,0,0,.5);padding:12px 12px 12px 14px;color:#2b1a10;font:13.5px ${BODY};font-variant-numeric:lining-nums}
-#idleAway h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:18px ${BREE}}#idleAway h3 img{width:20px;height:20px}
-#idleAway .imOk{display:flex;justify-content:flex-end;margin-top:6px}#idleAway button.imB{height:36px;min-width:72px}
 #idleMenu .imSlot .por.fish{object-fit:contain;padding:6px;box-sizing:border-box}
 #idleMenu .chip.lure{background:#e8eef6;border-color:#7f95ae;cursor:pointer}#idleMenu .chip .dn{font-size:9px;opacity:.7;margin-left:1px}
 #idleMenu .imRow .med.fish{background:radial-gradient(circle at 50% 42%,#3f7f86,#10283a 72%)}#idleMenu .imRow .med.fish img{width:36px;height:36px;object-fit:contain}
-#idleAway .rar{display:inline-flex;align-items:center;gap:4px}#idleAway .rar i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #2b1a10}
-#idleAway .rar.c i{background:#f3e6c4}#idleAway .rar.r i{background:#4fd1c5}#idleAway .rar.s i{background:#f0c24a}
-#idleAway .chip.new{background:#e4f2ea;border-color:#7fae9f}#idleAway .chip.lvup{background:#fff1c9;border-color:#c9a24a}#idleAway .chip img.sp{width:22px;height:18px;object-fit:contain}
 `; })();
 const IdleMenu = (() => {
   const Q = IDLE_MENU, T = Q.TEXT, A = Q.ART, M = { on: false, sel: 'c', view: '', el: null, hud: null, tm: null, sig: '', tsock: 0, tcat: 'all', titem: '' }; /* (tsock / tcat / titem: the Thread picker's socket, category chip, and open detail card, view 'thr') */
@@ -24357,26 +24477,7 @@ const IdleMenu = (() => {
     if (a === 'relink') return view('link'); if (a === 'unlink' && L) { L.unlink(M.sel); return view(''); }
     if (a === 'link' && L) { L.link(M.sel, b.dataset.id); return view(''); }
     if (a === 'toggle') { const dr = drillById(b.dataset.id); if (dr) { dr.off = !dr.off; if (dr.off) dr.on = false; if (typeof save === 'function') save(); } M.sig = ''; render(); refreshHud(); } }
-  // ---- the 'While you were away' card (shown once the play screen is up, so never over a loading screen) ----
-  // the away card's extra chips: beast XP / captures, plus whatever an IdleCombat.onBatch listener returned as { chips: [...] } (Thread + Braid drops)
-  const extras = (L) => { const c = [], b = L.beasts; if (b && b.xp && b.xp.length) c.push(`🐾 +${fmt(b.xp.reduce((a, q) => a + (q.gained || 0), 0))} beast XP`); if (b && b.captured && b.captured.length) c.push(`🐾 ${b.captured.length} captured`);
-    for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) c.push(t); return c.length ? `<div class="imChips">${c.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''; };
-  // fishing's away card (Art's idle_fishing sheet): site + time, casts + Fishing XP, fish by rarity (reveal colours), new species, levels gained. No swords, coins or kills
-  function fishAwayHTML(L) { const F = FT(), x = L.ext || {}, R = x.fish || { common: 0, rare: 0, super: 0 }, fresh = x.fresh || [];
-    return `<h3>${gFish('')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-      + (L.reason ? `<div class="imChips"><span class="chip bad">${esc(fishWhy({ why: L.reason }))}</span></div>` : '')
-      + ((x.casts || 0) > 0 ? `<div class="imChips"><span class="chip">${gFish('')}${F.casts.replace('{n}', fmt(x.casts))}</span><span class="chip">${img('g_xp', '')}${F.xpGain.replace('{n}', fmt(L.xp))}</span></div>`
-        + `<div class="imChips"><span class="chip rar c"><i></i>${F.rar.common.replace('{n}', fmt(R.common))}</span><span class="chip rar r"><i></i>${F.rar.rare.replace('{n}', fmt(R.rare))}</span><span class="chip rar s"><i></i>${F.rar.super.replace('{n}', fmt(R.super))}</span></div>` : '')
-      + (fresh.length || x.L1 > x.L0 ? `<div class="imChips">${fresh.map((sp) => `<span class="chip new">${fishImg(sp, 'sp')}${esc(F.fresh.replace('{f}', typeof FishFood !== 'undefined' && FishFood.SP[sp] ? FishFood.SP[sp].name : sp))}</span>`).join('')}${x.L1 > x.L0 ? `<span class="chip lvup">${F.lvUp.replace('{a}', x.L0).replace('{b}', x.L1)}</span>` : ''}</div>` : '')
-      + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }
-  function away(L) { const fishing = !!(L && L.mode === 'fishing' && FU()); if (!L || L.mode === 'smithing' || !(L.kills > 0 || L.ore > 0 || L.reason || (fishing && L.ext && L.ext.casts > 0) || (L.mode === 'cooking' && L.ext && L.ext.cooked > 0))) return; const show = () => { if (bootOn() || !(typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk())) return setTimeout(show, 500); css(); let c = document.getElementById('idleAway'); if (!c) { c = document.createElement('div'); c.id = 'idleAway'; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
-      if (fishing) { c.innerHTML = fishAwayHTML(L); return; }
-      if (L.mode === 'cooking' && CK()) { c.innerHTML = CK().awayHTML(L, { title: IDLE_CFG.TEXT.away, dur, max: T.max, ok: T.ok, img: img('g_xp', '') }); return; }
-      const mn = L.mode === 'mining'; c.innerHTML = `<h3>${mn ? oreImg(L.kind, '') : img('g_swords', '')}${IDLE_CFG.TEXT.away}</h3><div class="imChips"><span class="chip">${esc(L.name)}</span><span class="chip">${dur(L.ms)}</span>${L.cappedFrom > L.ms ? `<span class="chip">${T.max}</span>` : ''}</div>`
-        + (mn ? `${L.ore > 0 ? `<div class="imChips">${mineTotals(L)}</div>` : ''}${L.reason ? `<div class="imChips"><span class="chip bad">${why({ why: L.reason })}</span></div>` : ''}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.oreLost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`
-          : L.reason ? `<div class="imChips"><span class="chip bad">${L.reason === 'nosword' ? T.noSword : T.strong}</span></div>` : `<div class="imChips">${totals(L)}</div>${extras(L)}${L.lost > 0 ? `<div class="imChips"><span class="chip bad">${T.lost.replace('{n}', fmt(L.lost))}</span></div>` : ''}`)
-        + `<div class="imOk"><button class="imB">${T.ok}</button></div>`; }; show(); }
-  window.addEventListener('hd:idleaway', (e) => away(e.detail));
+  // ---- the 'While you were away' card is src/away_screen.js (AwayScreen), drawn from the same 'hd:idleaway' summary ----
   window.addEventListener('hd:lumencircle', () => refreshHud());
   setInterval(() => { if (M.hud && M.hud.classList.contains('on')) refreshHud(); }, Q.HUD_POLL_MS); // the number follows drills starting / stalling / pausing: re-read live (the DOM only changes when the number does)
   window.addEventListener('hd:idle', () => { refreshHud(); if (M.on) { M.sig = ''; render(); } });
@@ -27594,11 +27695,11 @@ const DOCK_SPOTS_CFG = {
       RING_LIFT: 0.06, // m above the plank lip so the follow camera sees the light; the dock depth test only hides it behind a higher deck
       SPOTS: [ // lights sit on the very edge of the planks; stand is ~1 m inside so she stays on the walk grid
         { id: 'end',     edge: [27.5, 0],     stand: [26.4, 0],     at: [30.2, 0] },      // main deck, far end
-        { id: 'endL',    edge: [27.5, -4.5],  stand: [26.4, -3.4],  at: [30.0, -5.4] },  // main deck, far-left corner
+        { id: 'endL',    edge: [27.5, -4.5],  stand: [25.6, -3.6],  at: [30.0, -5.4] },  // main deck, far-left corner (stand clear of the barrel and the lamp post: she was pushed off it, and a stand inside a collider ends the walk early)
         { id: 'endR',    edge: [27.5, 4.5],   stand: [26.4, 3.4],   at: [30.0, 5.4] },   // main deck, far-right corner
         { id: 'left',    edge: [23.0, -4.5],  stand: [23.0, -3.4],  at: [23.0, -6.6] },  // main deck, left side
         { id: 'left2',   edge: [20.0, -4.5],  stand: [20.0, -3.4],  at: [20.0, -6.6] },  // main deck, left side nearer the walk
-        { id: 'right',   edge: [19.5, 4.5],   stand: [19.5, 3.4],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs)
+        { id: 'right',   edge: [19.5, 4.5],   stand: [20.0, 3.3],   at: [19.5, 6.6] },   // main deck, right side (before the side stairs; stand clear of the lamp post at 19.0, 3.7: it sat inside the post's collider, so a walk in from the stair stopped 3 m short)
         { id: 'lowend',  edge: [28.0, 12.3],  stand: [26.8, 12.3],  at: [30.2, 12.3] },  // lower side deck, far end
         { id: 'lowside', edge: [24.0, 15.0],  stand: [24.0, 13.9],  at: [24.0, 17.2] },  // lower side deck, outer side
       ],
@@ -27701,7 +27802,9 @@ const DockSpots = (() => {
       const o = sprite(s.id), go = !!(want && want.id === s.id), kH = sH * (go ? 1.08 : 1), kC = sC * (go ? 1.12 : 1);
       if (o) { o.halo.position.set(s.wx, s.wh, s.wy); o.core.position.set(s.wx, s.wh, s.wy); o.halo.scale.set(kH, kH, 1); o.core.scale.set(kC, kC, 1); o.halo.visible = true; o.core.visible = true; } }
     for (const o of POOL.values()) if (!seen.has(o.id)) { o.halo.visible = false; o.core.visible = false; }
-    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; el.innerHTML = on.map((s) => `<div class="ds${want && want.id === s.id ? ' go' : ''}" data-id="${s.id}" role="button" aria-label=""></div>`).join(''); }
+    const k = H.site + '|' + on.map((s) => s.id).join(','); if (k !== sig) { sig = k; /* (Dominic t1133u) keyed update: a light that stays keeps its element. innerHTML wiped them all whenever any one light hid or showed (the camera rides the stairs), and a tap whose element was replaced between touch-down and touch-up never fired its click */
+      const keep = new Set(on.map((s) => s.id)); for (const e of [...el.querySelectorAll('.ds')]) if (!keep.has(e.dataset.id)) e.remove();
+      for (const s of on) if (!el.querySelector(`.ds[data-id="${s.id}"]`)) { const e = document.createElement('div'); e.className = 'ds' + (want && want.id === s.id ? ' go' : ''); e.dataset.id = s.id; e.setAttribute('role', 'button'); e.setAttribute('aria-label', ''); el.appendChild(e); } }
     SHOWN.clear(); for (const s of on) { SHOWN.set(s.id, s); const d = el.querySelector(`.ds[data-id="${s.id}"]`); if (d) { const x = s.x.toFixed(1), y = s.y.toFixed(1); if (d.dataset.x !== x || d.dataset.y !== y) { d.dataset.x = x; d.dataset.y = y; d.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } d.classList.toggle('go', !!(want && want.id === s.id)); } } }
   // a tap: walk to the plank beside it, then fish (the existing flow); a second tap elsewhere re-targets
   function tap(id) { const s = SHOWN.get(id) || ((here() || { spots: [] }).spots.find((q) => q.id === id)); if (!s) return { ok: false, why: 'gone' };
@@ -27821,8 +27924,149 @@ const IdleView = (() => {
 
   return { CFG: C, scene, engage, step, owns, walkState, targetSpot, gearOk, latched: () => R.latch, get R() { return R; } };
 })();
+/* ---------- AWAY_SCREEN_CFG (Dominic, 6 Dec 2026: "Work with art on making a better 'while you were away' screen"; approved from Art's /workspace/mia/concepts/away_screen_v1).
+   Every layout number, colour, text and icon path of the 'While you were away' card is here; src/away_screen.js only reads it. ---------- */
+const AWAY_SCREEN_CFG = {
+  ID: 'idleAway',                       // the card's element id (the one the old card used)
+  SHOW_RETRY_MS: 500,                   // wait for the play screen (never over a loading screen)
+  FONT: { title: '"Bree Serif",Georgia,serif', body: 'Georgia,serif' },
+  // the card: Art's sheet, 390 x 844 frame
+  CARD: { top: 56, width: 362, sideGap: 28, bottomGap: 76, pad: '14px 14px 10px', radius: 12, border: '2px solid #1e4d48', bg: 'linear-gradient(#f4e8c8,#e6d4a8)', shadow: '0 6px 20px rgba(0,0,0,.5)', color: '#2b1a10', z: 72, size: 13.5 },
+  TITLE: { size: 22, line: 1.15, mb: 8 },
+  TIME: { gap: 6, mb: 10 },
+  XP: { cols: 2, gap: 6, mb: 2, cellPad: '5px 8px', cellGap: 8, cellBg: 'rgba(255,248,234,.7)', cellBorder: '.9px solid #c4a46a', cellRadius: 8, icon: 36, iconPct: 78, amt: 13.5, name: 12, nameColor: '#5f4a33' },
+  ROW: { pad: '8px 0 6px', rule: '1px solid rgba(122,90,46,.35)', headGap: 8, headMb: 7, icon: 28, name: 16, sub: 12.5, subColor: '#5f4a33', med: 28, medGap: 4, medBorder: '2px solid #c19443', medBg: 'radial-gradient(circle at 50% 42%,#4a8a7e,#12302f 72%)' },
+  CHIP: { gap: 7, h: 24, padX: 8, radius: 6, inGap: 5, size: 12.5, icon: 18, sp: [22, 18], fi: 20, star: 14, bg: '#fff8ea', border: '.9px solid #b9996a', color: '#2b1a10',
+    cap: { bg: '#fff1c9', border: '#c9a24a' }, bad: { bg: '#f7d6c8', border: '#c98a72', color: '#8a2a1a' }, fresh: { bg: '#e4f2ea', border: '#7fae9f' }, lvup: { bg: '#fff1c9', border: '#c9a24a' } },
+  RAR: { dot: 9, colours: { c: '#f3e6c4', r: '#4fd1c5', s: '#f0c24a' } },
+  OK: { h: 36, minW: 72, mt: 8, padX: 16, radius: 12, size: 15, bg: 'linear-gradient(#6a4428,#3e2412)', color: '#fff3df', border: '1px solid #2b1a10', shadow: '0 2px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,240,200,.18)' },
+  FADE: { h: 26, bottom: 46, inset: 2, to: '#e6d4a8' },     // the parchment fade over a list that scrolls
+  SCROLL_SLACK: 2,
+  ORDER: ['combat', 'mining', 'fishing', 'drill', 'beasts', 'cooking'],   // the sections, top to bottom; only the ones that ran are drawn
+  // the XP tile grid: order, and the Skills-screen icon of each skill (Skills.SKILL_ICONS: the standalone icons Dominic approved)
+  SKILLS: ['combat', 'mining', 'fishing', 'cooking'],
+  NAMES: { combat: 'Combat', mining: 'Mining', fishing: 'Fly Fishing', cooking: 'Cooking' },   // used only when the game's own name is not loaded
+  ICON: 'assets/ui/items/{id}.png',                      // an item id 'a:b' is the file a__b.png
+  ART: { swords: 'assets/ui/idle/g_swords.webp', xp: 'assets/ui/idle/g_xp.webp', cook: 'assets/ui/idle/g_cook.png', drill: 'assets/ui/items/map_drill.png', coin: 'assets/ui/icons/coin.webp', star: 'assets/ui/bond/star_filled@2x.png', fish: 'assets/ui/idle/g_fish.webp', creature: 'assets/ui/creatures/{id}.webp', ore: 'assets/ui/items/ore__{id}.png' },
+  FOOD_SCALE: 2,                                         // COOKING_CFG.UI.FOOD @2x
+  // text the game does not already have (the rest is read from IDLE_MENU.TEXT, FISHING_UI.TEXT, FISHING_CFG.TEXT and COOKING_CFG.TEXT, so a chip reads the same everywhere)
+  TEXT: { title: 'While you were away', ok: 'OK', max: 'max', combat: 'Combat', mining: 'Mining', drill: 'Drill', beasts: 'Beasts sent out', cooking: 'Cooking',
+    kills: '{n} kills', coins: '+{n} coins', ore: '{n} {name}', bond: '+{n} Bond XP', beastXp: '\uD83D\uDC3E +{n} beast XP', captured: '\uD83D\uDC3E {n} captured', xp: '+{n}' },
+};
+/* ---------- THE 'WHILE YOU WERE AWAY' SCREEN (Dominic, 6 Dec 2026; Art's away_screen_v1, approved). It replaces the old away card in src/idle_menu.js.
+   One card per return: the time away (+ a cap chip only when the 72 h cap was hit), an XP-per-skill tile grid, then one section per task that really ran, with the game's real icons.
+   Nothing is invented: the centre task's batch is the 'hd:idleaway' summary IdleCombat.accrue already builds (combat / mining / fishing / cooking), the drills are the ore
+   the field drills mined during simulateAway() (their d.mined counters, before -> after), and the beasts are the Bond XP the idle slots earned for the gap (BeastBond.accrue),
+   with the beast XP + captures of that same combat summary. Every number, text and path is in AWAY_SCREEN_CFG (src/away_screen_data.js).
+   AwayScreen.model(input) -> { ms, capped, xp:{skill:n}, rows:[...] } ; .html(model) ; .show(input) draws it (waits for the play screen) ; .close() ; .input() reads what a return produced. ---------- */
+const AwayScreen = (() => {
+  const C = AWAY_SCREEN_CFG, X = C.TEXT, R = { snap: null, collect: false, L: null, sum: null };
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o[k] != null ? o[k] : m));
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = (n) => { n = Math.round(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US'); };
+  const dur = (ms) => { const m = Math.round(ms / 60000); if (m >= 60 && m % 60 === 0) return Math.floor(m / 60) + ' h'; return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; }; // 72 h, 5 h 50 min, 45 min
+  const T = () => (typeof IDLE_MENU !== 'undefined' ? IDLE_MENU.TEXT : {});
+  const FUI = () => (typeof FISHING_UI !== 'undefined' ? FISHING_UI : null), CCFG = () => (typeof COOKING_CFG !== 'undefined' ? COOKING_CFG : null);
+  const capH = () => (typeof CONFIG !== 'undefined' && CONFIG.offlineCapHours) || (typeof IdleCombat !== 'undefined' && IdleCombat.CFG.TIMER.CAP_H) || 72;
+  const img = (src, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${src}" alt="" draggable="false">`;
+  const chip = (inner, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${inner}</span>`;
+  const itemSrc = (id) => C.ICON.replace('{id}', String(id).replace(/:/g, '__'));
+  const oreSrc = (t) => C.ART.ore.replace('{id}', encodeURIComponent(t || 'tin'));
+  const oreName = (t) => { const O = typeof Explore !== 'undefined' && Explore.ORE_LOOK; return (O && O[t] && O[t].name) || (t ? t[0].toUpperCase() + t.slice(1) : '-'); };
+  const skillName = (k) => (k === 'fishing' && typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.NAME : k === 'cooking' && CCFG() ? CCFG().NAME : C.NAMES[k]);
+  const skillIcon = (k) => { const m = typeof Skills !== 'undefined' && Skills.SKILL_ICONS; return itemSrc((m && m[k]) || 'skill:' + k); };
+  const xpOf = (k) => (typeof Skills === 'undefined' ? 0 : k === 'combat' ? (typeof S !== 'undefined' && S.combat && S.combat.xp) || 0 : Skills.xp(k) || 0);
+
+  // ---- the model: what ran, in the order of C.ORDER ----
+  // input = { L: the centre task's away summary (IdleCombat.st().last) | null, ms, capped, drill: { oreId: n }, drillXp, bond: n, sent: [species ids] }
+  function model(inp) {
+    inp = inp || {}; const L = inp.L || null, xp = {}, rows = {}, add = (k, n) => { if (n > 0) xp[k] = (xp[k] || 0) + n; };
+    const ms = L ? L.ms : inp.ms || 0, capped = L ? L.cappedFrom > L.ms : !!inp.capped, mode = L ? (L.mode || 'combat') : '';
+    const hookChips = []; if (L) for (const k in (L.ext || {})) for (const t of ((L.ext[k] && L.ext[k].chips) || [])) hookChips.push(t);
+    if (L && mode === 'combat' && (L.kills > 0 || L.reason || hookChips.length)) { add('combat', L.xp);
+      const bad = L.reason ? [L.reason === 'nosword' ? T().noSword : T().strong] : [];
+      if (L.lost > 0) bad.push(fill(T().lost, { n: fmt(L.lost) }));
+      rows.combat = { id: 'combat', icon: C.ART.swords, name: X.combat, sub: L.name, chips: (L.kills > 0 ? [{ ico: C.ART.swords, t: fill(X.kills, { n: fmt(L.kills) }) }] : []).concat(L.coins > 0 ? [{ ico: C.ART.coin, t: fill(X.coins, { n: fmt(L.coins) }) }] : [], hookChips.map((t) => ({ t }))), bad }; }
+    if (L && mode === 'mining' && (L.ore > 0 || L.reason || L.lost > 0)) { add('mining', L.xp); const bad = [];
+      if (L.reason) bad.push(L.reason === 'nopick' ? T().noPick : L.reason === 'weak' ? T().weakPick : L.reason === 'full' ? T().fullBag : T().strong); if (L.lost > 0) bad.push(fill(T().oreLost, { n: fmt(L.lost) }));
+      rows.mining = { id: 'mining', icon: oreSrc(L.kind), name: X.mining, sub: L.name, chips: L.ore > 0 ? [{ ico: oreSrc(L.kind), t: fill(X.ore, { n: fmt(L.ore), name: L.name }) }] : [], bad }; }
+    if (L && mode === 'fishing' && FUI() && (((L.ext || {}).casts > 0) || L.reason)) { const F = FUI().TEXT, e = L.ext || {}, R3 = e.fish || { common: 0, rare: 0, super: 0 }, fresh = e.fresh || []; add('fishing', L.xp);
+      const FC = typeof FISHING_CFG !== 'undefined' ? FISHING_CFG.TEXT : {}, why = L.reason === 'level' ? fill(FC.lock || '', { n: L.need }) : L.reason === 'norod' ? FC.noRod : FC.far;
+      rows.fishing = { id: 'fishing', icon: FUI().G_FISH, name: skillName('fishing'), sub: L.name, bad: L.reason ? [why] : [],
+        chips: e.casts > 0 ? [{ ico: FUI().G_FISH, t: fill(F.casts, { n: fmt(e.casts) }) }, { rar: 'c', t: fill(F.rar.common, { n: fmt(R3.common) }) }, { rar: 'r', t: fill(F.rar.rare, { n: fmt(R3.rare) }) }, { rar: 's', t: fill(F.rar.super, { n: fmt(R3.super) }) }]
+          .concat(fresh.map((sp) => ({ cls: 'new', ico: FUI().FISH.replace('{id}', encodeURIComponent(sp)), icoCls: 'sp', t: fill(F.fresh, { f: typeof FishFood !== 'undefined' && FishFood.SP[sp] ? FishFood.SP[sp].name : sp }) })), e.L1 > e.L0 ? [{ cls: 'lvup', t: fill(F.lvUp, { a: e.L0, b: e.L1 }) }] : []) : [] }; }
+    if (L && mode === 'cooking' && CCFG() && (((L.ext || {}).cooked > 0) || L.reason)) { const e = L.ext || {}, fd = e.food || {}; add('cooking', L.xp);
+      const lvNeed = () => { try { const g = Cooking.species().filter((x) => !x.ok).sort((a, b) => a.need - b.need)[0]; return g ? g.need : ''; } catch (er) { return ''; } };
+      rows.cooking = { id: 'cooking', icon: C.ART.cook, name: X.cooking, sub: L.name, bad: L.reason === 'full' ? [CCFG().TEXT.FULL] : L.reason === 'level' ? [fill(CCFG().TEXT.COOK_LV, { n: lvNeed() })] : [],
+        chips: Object.keys(fd).map((id) => { const m = /^food:lv(\d+)_(\w+)$/.exec(id); return m ? { ico: CCFG().UI.FOOD.replace('{n}', m[1]).replace('{r}', m[2]).replace('{k}', C.FOOD_SCALE), icoCls: 'fi', t: '&times;' + fmt(fd[id]), raw: true } : null; }).filter(Boolean) }; }
+    const dr = Object.keys(inp.drill || {}).filter((k) => inp.drill[k] > 0);
+    if (dr.length) { add('mining', inp.drillXp); rows.drill = { id: 'drill', icon: C.ART.drill, name: X.drill, sub: '', chips: dr.map((k) => ({ ico: oreSrc(k), t: fill(X.ore, { n: fmt(inp.drill[k]), name: oreName(k) }) })), bad: [] }; }
+    const sent = inp.sent || [], bs = L && L.beasts, bxp = bs && bs.xp ? bs.xp.reduce((a, q) => a + (q.gained || 0), 0) : 0, cap = bs && bs.captured ? bs.captured.length : 0, bond = inp.bond || 0;
+    if ((sent.length && (bond > 0 || bxp > 0)) || cap > 0) rows.beasts = { id: 'beasts', meds: sent.map((id) => C.ART.creature.replace('{id}', id)), name: X.beasts, sub: sent.map((id) => (typeof Beasts !== 'undefined' ? Beasts.name(id) : id)).join(', '), bad: [],
+      chips: (bond > 0 ? [{ ico: C.ART.star, icoCls: 'star', t: fill(X.bond, { n: fmt(bond) }) }] : []).concat(bxp > 0 ? [{ t: fill(X.beastXp, { n: fmt(bxp) }) }] : [], cap > 0 ? [{ t: fill(X.captured, { n: fmt(cap) }) }] : []) };
+    return { ms, capped, xp, rows: C.ORDER.map((k) => rows[k]).filter(Boolean) }; }
+
+  // ---- the markup (Art's classes: awTime / awXp / awList / awRow) ----
+  const chipHTML = (c) => { const inner = (c.ico ? img(c.ico, c.icoCls || '') : '') + (c.rar ? '<i></i>' : '') + (c.raw ? c.t : esc(c.t)); return c.rar ? `<span class="chip rar ${c.rar}">${inner}</span>` : chip(inner, c.cls); };
+  const rowHTML = (r) => `<div class="awRow" data-task="${r.id}"><div class="awRowH">${r.meds ? `<span class="awMeds">${r.meds.map((s) => img(s, 'awMed')).join('')}</span>` : img(r.icon, 'awRowIco')}<span class="awRowId"><span class="awRowName">${esc(r.name)}</span>${r.sub ? `<span class="awRowSub">${esc(r.sub)}</span>` : ''}</span></div>`
+    + `<div class="imChips">${r.chips.map(chipHTML).join('')}${r.bad.map((t) => chip(esc(t), 'bad')).join('')}</div></div>`;
+  function html(m) { const cells = C.SKILLS.filter((k) => m.xp[k] > 0).map((k) => `<div class="awXpItem" data-xp="${k}"><span class="awSk">${img(skillIcon(k))}</span><span class="awXpTxt"><span class="awXpAmt">${esc(fill(X.xp, { n: fmt(m.xp[k]) }))}</span><span class="awXpName">${esc(skillName(k))}</span></span></div>`);
+    return `<h3>${esc(X.title)}</h3><div class="awTime">${chip(esc(dur(m.ms)))}${m.capped ? chip(esc(dur(capH() * 3600e3) + ' ' + X.max), 'cap') : ''}</div>`
+      + (cells.length ? `<div class="awXp">${cells.join('')}</div>` : '') + `<div class="awList">${m.rows.map(rowHTML).join('')}</div><div class="imOk"><button class="imB">${esc(X.ok)}</button></div><div class="awFade" aria-hidden="true"></div>`; }
+
+  // ---- the look: every number from AWAY_SCREEN_CFG ----
+  const CSS = (() => { const K = C.CARD, TT = C.TITLE, XP = C.XP, RW = C.ROW, CH = C.CHIP, OK = C.OK, FD = C.FADE, B = C.FONT.title, BODY = C.FONT.body, A = `#${C.ID}`;
+    return `${A}{position:fixed;left:50%;top:${K.top}px;transform:translateX(-50%);z-index:${K.z};width:min(${K.width}px,calc(100vw - ${K.sideGap}px));max-height:calc(100% - ${K.top}px - ${K.bottomGap}px);display:flex;flex-direction:column;box-sizing:border-box;padding:${K.pad};overflow:hidden;border-radius:${K.radius}px;border:${K.border};background:${K.bg};box-shadow:${K.shadow};color:${K.color};font:${K.size}px ${BODY};font-variant-numeric:lining-nums}
+${A} h3{display:block;margin:0 0 ${TT.mb}px;font:${TT.size}px/${TT.line} ${B};color:${K.color}}
+${A} .awTime{display:flex;flex-wrap:wrap;gap:${C.TIME.gap}px;margin:0 0 ${C.TIME.mb}px}
+${A} .awXp{display:grid;grid-template-columns:repeat(${XP.cols},1fr);gap:${XP.gap}px;margin:0 0 ${XP.mb}px}
+${A} .awXpItem{display:flex;align-items:center;gap:${XP.cellGap}px;min-width:0;background:${XP.cellBg};border:${XP.cellBorder};border-radius:${XP.cellRadius}px;padding:${XP.cellPad};box-sizing:border-box}
+${A} .awSk{width:${XP.icon}px;height:${XP.icon}px;flex:none;border-radius:${XP.cellRadius}px;background:radial-gradient(110% 95% at 50% 38%,#3f2716,#22130a);box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 2px #a76d33,0 0 0 3px #4e2d12;display:flex;align-items:center;justify-content:center;overflow:hidden}
+${A} .awSk img{width:${XP.iconPct}%;height:${XP.iconPct}%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+${A} .awXpTxt{min-width:0;line-height:1.2}${A} .awXpAmt{display:block;font:700 ${XP.amt}px/1.2 ${BODY};color:${K.color};font-variant-numeric:lining-nums}${A} .awXpName{display:block;font:${XP.name}px/1.2 ${BODY};color:${XP.nameColor};overflow-wrap:break-word}
+${A} .awList{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:0 1px 2px}
+${A} .awRow{padding:${RW.pad};border-top:${RW.rule}}
+${A} .awRowH{display:flex;align-items:center;gap:${RW.headGap}px;margin:0 0 ${RW.headMb}px;min-width:0}${A} .awRowIco{width:${RW.icon}px;height:${RW.icon}px;flex:none;object-fit:contain}
+${A} .awMeds{display:flex;align-items:center;gap:${RW.medGap}px;flex:none}${A} .awMed{width:${RW.med}px;height:${RW.med}px;flex:none;border-radius:50%;box-sizing:border-box;border:${RW.medBorder};box-shadow:0 0 0 1px ${K.color};background:${RW.medBg};overflow:hidden;display:block;object-fit:contain}
+${A} .awRowId{min-width:0}${A} .awRowName{display:block;font:${RW.name}px/1.15 ${B};color:${K.color};overflow-wrap:break-word}${A} .awRowSub{display:block;font:${RW.sub}px/1.2 ${BODY};color:${RW.subColor};overflow-wrap:break-word;margin-top:1px}
+${A} .imChips{display:flex;flex-wrap:wrap;gap:${CH.gap}px;margin:0}
+${A} .chip{display:inline-flex;align-items:center;gap:${CH.inGap}px;height:${CH.h}px;padding:0 ${CH.padX}px;border-radius:${CH.radius}px;background:${CH.bg};border:${CH.border};color:${CH.color};font:700 ${CH.size}px ${BODY};white-space:nowrap;font-variant-numeric:lining-nums;max-width:100%;box-sizing:border-box}
+${A} .chip img{width:${CH.icon}px;height:${CH.icon}px;object-fit:contain;flex:none}${A} .chip img.sp{width:${CH.sp[0]}px;height:${CH.sp[1]}px}${A} .chip img.fi{width:${CH.fi}px;height:${CH.fi}px}${A} .chip img.star{width:${CH.star}px;height:${CH.star}px}
+${A} .chip.cap{background:${CH.cap.bg};border-color:${CH.cap.border}}${A} .chip.bad{background:${CH.bad.bg};border-color:${CH.bad.border};color:${CH.bad.color}}${A} .chip.new{background:${CH.fresh.bg};border-color:${CH.fresh.border}}${A} .chip.lvup{background:${CH.lvup.bg};border-color:${CH.lvup.border}}
+${A} .rar i{display:inline-block;width:${C.RAR.dot}px;height:${C.RAR.dot}px;border-radius:50%;border:1px solid ${K.color};flex:none}${A} .rar.c i{background:${C.RAR.colours.c}}${A} .rar.r i{background:${C.RAR.colours.r}}${A} .rar.s i{background:${C.RAR.colours.s}}
+${A} .imOk{display:flex;justify-content:flex-end;margin-top:${OK.mt}px;flex:none}${A} button.imB{height:${OK.h}px;min-width:${OK.minW}px;padding:0 ${OK.padX}px;border-radius:${OK.radius}px;border:${OK.border};background:${OK.bg};color:${OK.color};font:${OK.size}px ${B};box-shadow:${OK.shadow};cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD.inset}px;bottom:${FD.bottom}px;height:${FD.h}px;background:linear-gradient(to bottom,rgba(230,212,168,0),${FD.to});display:none;border-radius:0 0 10px 10px}${A}.hasOverflow:not(.atEnd) .awFade{display:block}`; })();
+
+  const bootOn = () => { const b = document.getElementById('hdBoot'); return !!(b && b.classList.contains('on') && !b.classList.contains('out')); };
+  const ready = () => !bootOn() && typeof Explore !== 'undefined' && Explore.playHudOk && Explore.playHudOk();
+  const css = () => { if (document.getElementById('awayScreenCss')) return; const s = document.createElement('style'); s.id = 'awayScreenCss'; s.textContent = CSS; document.head.appendChild(s); };
+  const close = () => { const c = document.getElementById(C.ID); if (c) c.remove(); };
+  function draw(m) { css(); let c = document.getElementById(C.ID); if (!c) { c = document.createElement('div'); c.id = C.ID; document.body.appendChild(c); c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) c.remove(); }); }
+    c.className = ''; c.innerHTML = html(m); const list = c.querySelector('.awList'), sync = () => { const over = list.scrollHeight > list.clientHeight + 1; c.classList.toggle('hasOverflow', over); c.classList.toggle('atEnd', !over || list.scrollTop + list.clientHeight >= list.scrollHeight - C.SCROLL_SLACK); };
+    list.addEventListener('scroll', sync, { passive: true }); sync(); return c; }
+  // show a return's card (shown once the play screen is up, so never over a loading screen). Returns the model, or null when nothing ran (no card).
+  function show(inp) { const m = model(inp); if (!m.rows.length) return null; const go = () => { if (!ready()) return setTimeout(go, C.SHOW_RETRY_MS); draw(m); }; go(); return m; }
+
+  // ---- what a return produced: the main task's summary + the drills' ore + the beasts' Bond XP ----
+  const drillsNow = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
+  const snap = () => ({ drills: new Map(drillsNow().map((d) => [d.id, d.mined || 0])), mining: xpOf('mining') });
+  function bondGap() { const out = { bond: 0, sent: [] }; if (typeof BeastBond === 'undefined' || typeof Beasts === 'undefined' || !Beasts.idleBeasts) return out;
+    const on = (e) => { if (e.detail && e.detail.src === 'idle') out.bond += e.detail.gained || 0; }; window.addEventListener('hd:bond', on);
+    try { BeastBond.accrue(Date.now()); } catch (e) { console.error(e); } finally { window.removeEventListener('hd:bond', on); } /* the same pay the Bond clock makes, a moment earlier: bondAt moves on, nothing is paid twice */
+    try { out.sent = Beasts.idleBeasts().map((q) => q.id); } catch (e) { console.error(e); } return out; }
+  function input(s0, L, sum) { const drill = {}; for (const d of drillsNow()) { const n = (d.mined || 0) - (s0.drills.get(d.id) || 0); if (n > 0 && d.type) drill[d.type] = (drill[d.type] || 0) + n; }
+    const b = bondGap(), sp = typeof speed === 'function' ? speed() : 1; return { L, drill, drillXp: s0.drillXp, bond: b.bond, sent: b.sent, ms: sum && sum.gameMs ? sum.gameMs / sp : 0, capped: !!(sum && sum.cappedFrom > sum.gameMs) }; }
+
+  // simulateAway() starts a return (the drills mine in it): note where they were. awayReturn(sum) ends it: IdleCombat's wrapper pays the main task there ('hd:idleaway'), then the card is drawn
+  if (typeof simulateAway === 'function' && !simulateAway._away) { const s0 = simulateAway; simulateAway = function () { try { R.snap = snap(); } catch (e) { R.snap = null; } return s0.apply(this, arguments); }; simulateAway._away = true; }
+  if (typeof awayReturn === 'function' && !awayReturn._away) { const a0 = awayReturn; awayReturn = function (sum) { const s0 = R.snap; R.snap = null; R.L = null; R.collect = true; if (s0) s0.drillXp = Math.max(0, xpOf('mining') - s0.mining);
+      let r; try { r = a0.apply(this, arguments); } finally { R.collect = false; } const L = R.L; R.L = null; try { show(input(s0 || { drills: new Map(), mining: 0, drillXp: 0 }, L, sum)); } catch (e) { console.error(e); } return r; }; awayReturn._away = true; }
+  // a summary that arrives on its own (a long hidden tab: the timer pays from its clock): its card alone
+  window.addEventListener('hd:idleaway', (e) => { if (R.collect) { R.L = e.detail; return; } show({ L: e.detail }); });
+  return { CFG: C, model, html, show, close, draw, input, dur, fmt, ready, get css() { return CSS; } };
+})();
 /* ---------- COOKING: the skill's logic (numbers: COOKING_CFG in src/cooking_data.js; raw fish: FishFood stringer; food items: Craft; XP: Skills 'cooking'; spec: /workspace/mia/design/cooking/cooking_skill_v1.md; UI v2 by Art).
-   Tap a fire (a dock campfire in the world, the fireplace in the Ledge room) -> open(fire) -> tap SPECIES of raw fish from the Stringer to queue them (any number, cooked in the order picked; tap again to remove) -> start().
+   Tap a fire she is standing within reach of (a dock campfire in the world, the fireplace in the Ledge room; out of reach: a short toast, nothing opens) -> open(fire) -> tap SPECIES of raw fish from the Stringer to queue them (any number, cooked in the order picked; tap again to remove) -> start().
    Each cook takes COOKING_CFG.TIME seconds, then takes 1 raw fish off the Stringer and puts 1 cooked food of the same tier and rarity straight into the backpack (Craft.add 'bag'; a tethered food slot sends it to the vault),
    and pays the fish's Fishing XP. The head species cooks until its raw fish run out (its rarities lowest first), then the next one. Nothing is stored on the fire.
    It stops by itself when the queue runs out, the backpack is full, or the gate fails; it PAUSES (stops, the queue stays) when she walks off from the fire, the panel closes, or another fire is opened.
@@ -27910,7 +28154,8 @@ const Cooking = (() => {
 
   // ---- the panel: open at a fire, close; the plain view model the panel draws
   // fire = { id, type: 'camp' | 'hearth', near: () => bool }  (near() is true while she stands close enough to the fire)
-  function open(f) { if (!f || typeof f.near !== 'function') return false; if (run.going && (!run.fire || run.fire.id !== f.id)) stop('swap'); run.fire = f; const c = st(); run.q = cleanQ(c ? c.queue : []).filter((sp) => { const g = speciesOf(sp); return g && g.ok; }); run.why = null;
+  const tooFar = () => { if (typeof toast === 'function') toast(C.TEXT.FAR); return false; }; // (the game's own short toast; the same wording Fishing uses for 'Stand at a fishing spot')
+  function open(f) { if (!f || typeof f.near !== 'function') return false; if (!f.near()) return tooFar(); if (run.going && (!run.fire || run.fire.id !== f.id)) stop('swap'); run.fire = f; const c = st(); run.q = cleanQ(c ? c.queue : []).filter((sp) => { const g = speciesOf(sp); return g && g.ok; }); run.why = null;
     if (typeof CookingPanel !== 'undefined') CookingPanel.open(view()); return true; }
   function close() { stop('closed'); run.fire = null; if (typeof CookingPanel !== 'undefined') CookingPanel.close(); }
   function view() { const L = level(), g = species(), sc = secsAt(L), q = run.q.filter((sp) => g.some((x) => x.sp === sp)), h = head(), qs = q.map((sp, i) => { const x = g.find((y) => y.sp === sp); return { sp, name: x.name, ord: i + 1 }; });
@@ -27919,7 +28164,7 @@ const Cooking = (() => {
       running: run.going, progress: run.going ? Math.min(1, run.acc / sc) : 0, remain: run.going ? Math.max(0, sc - run.acc) : sc, why: run.why, canStart: !!(h && !run.going && !blocked(h.sp) && near()), total: (st() || {}).total || 0, text: C.TEXT, ui: C.UI }; }
   function refresh(light) { if (typeof CookingPanel !== 'undefined' && CookingPanel.isOpen()) CookingPanel[light ? 'tick' : 'update'](view()); }
 
-  // ---- world fires: a screen tap on a dock campfire -> she walks up (stands just outside the ring), then the panel opens. Returns 'cook' when the tap was on a fire, else false.
+  // ---- world fires: a screen tap on a dock campfire opens the panel only when she is already within reach (no auto-walk); out of reach it is just the short toast. Returns 'cook' when the tap was on a fire, else false.
   const FS = () => (typeof FireProps !== 'undefined' && FireProps.spots ? FireProps.spots() : []);
   const wsM = () => (typeof FishDocks !== 'undefined' ? FishDocks.CFG.M : 6.35);
   function worldFire(i) { const q = FS()[i]; if (!q) return null; return { id: 'camp:' + i, type: 'camp', x: q.x, y: q.z, r: q.r, near: () => { if (typeof Explore === 'undefined' || !Explore.on || !Explore.here) return false; const h = Explore.here(); return !!h && Math.hypot(h[0] - q.x, h[1] - q.z) <= q.r + C.FIRE.REACH_M * wsM(); } }; }
@@ -27927,16 +28172,16 @@ const Cooking = (() => {
     for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.g || !q.g.visible) continue; const a = M3.project(q.x, q.z, 0), b = M3.project(q.x, q.z, C.FIRE.TAP_H_M * WS); if (a[0] < -999 || b[0] < -999) continue;
       const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy), rad = Math.max(C.FIRE.TAP_PAD_PX, Math.sqrt(l2) * 0.8);
       if (d < rad && d - rad < bd) { bd = d - rad; best = i; } } return best; }
-  function tapWorld(sx, sy) { const i = hitCamp(sx, sy); if (i < 0) return false; const f = worldFire(i); if (!f) return false; return openAt(f) ? 'cook' : false; }
-  // walk to a world fire (or open at once when she is close), then open the panel there; the walk is Explore.goTo (it keeps her outside the ring)
-  function openAt(f) { if (typeof Explore === 'undefined' || !Explore.here) return false; const h = Explore.here(); if (!h) return false;
-    if (f.near()) return open(f); const WS = wsM(), d = Math.hypot(h[0] - f.x, h[1] - f.y) || 1, sr = f.r + C.FIRE.STAND_M * WS, tx = f.x + (h[0] - f.x) / d * sr, ty = f.y + (h[1] - f.y) / d * sr;
-    const P = Explore.goTo(tx, ty, () => { if (!f.near()) return; open(f); }); return !!P; }
+  function tapWorld(sx, sy) { const i = hitCamp(sx, sy); if (i < 0) return false; const f = worldFire(i); if (!f) return false; openAt(f); return 'cook'; } // (a tap on a fire is always a cook tap: out of reach it only shows the short toast, she does not walk there)
+  // open the panel at a world fire, but only when she is already within reach of it (no auto-walk); out of reach: the toast and nothing else
+  function openAt(f) { if (!f) return false; return f.near() ? open(f) : tooFar(); }
   // test / UI hook: open at world fire i without any walking (she must be near, else nothing opens)
   function openWorld(i) { const f = worldFire(i); return f && f.near() ? open(f) : false; }
+  // the Ledge fireplace registers how to tell she is in reach of it (src/char3d.js); Idle cooking asks. setHearth(fn) returns the previous one.
+  let hearthFn = null; const setHearth = (fn) => { const was = hearthFn; hearthFn = typeof fn === 'function' ? fn : null; return was; }; const hearthNear = () => { try { return !!(hearthFn && hearthFn()); } catch (e) { return false; } };
   const info = () => ({ running: run.going, queue: run.q.slice(), fire: run.fire ? run.fire.id : null, why: run.why, secs: secs(), level: level() });
 
-  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info };
+  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, setHearth, hearthNear, tooFar, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info };
 })();
 /* ---------- COOKING PANEL: Art's Cooking UI v2 (/workspace/mia/concepts/cooking_ui_v1, approved by Dominic via Art, 6 Dec 2026; mockups export/ui/cook_panel_dock_ready_v2, cook_panel_home_empty_v2, cook_bar_dock_cooking_v2).
    Two looks from one view model (Cooking.view()): the leather SHEET (Stringer species list with the queue order badges, the head fish -> food card, queue chips, Ready row, the warning, Close / Cook) while she is not cooking or has
@@ -28068,7 +28313,7 @@ const CookingPanel = (() => {
   return { render, open, update, tick, close, isOpen, ID, H: { fish, food, qchips, rar, rc, esc, fill, fmtS } };
 })();
 /* ---------- IDLE COOKING (Art's idle_menu_*_v2 mockups, approved by Dominic via Art, 6 Dec 2026): her fourth idle activity, through the same centre tether slot of the Lumen Circle and the same Idle Menu as idle combat / mining / fishing.
-   She cooks the raw fish of the species she queued from the Stringer, in the order she picked them, at a fire (the Ledge fireplace when she is home, else the nearest dock campfire; she walks up to it). REWARDS COME FROM THE ONE IDLE TIMER
+   She cooks the raw fish of the species she queued from the Stringer, in the order she picked them, at a fire, and it only STARTS when she is already within reach of the Ledge fireplace or a dock campfire (COOKING_CFG.FIRE; out of reach: the short toast, nothing starts, she never auto-walks). Once running it keeps paying wherever she goes, and for time away. REWARDS COME FROM THE ONE IDLE TIMER
    (IdleCombat.accrue, src/idle_combat.js), exactly like idle mining: every IDLE_CFG.TIMER.TICK_S seconds, and on return from time away (from the saved S.idle.main.at, 72 h cap), the elapsed real time is cooked in ONE batch with the same step
    the fire panel uses (Cooking.cookN): the head species first, its rarities lowest first, one cook per COOKING_CFG.TIME seconds at her Cooking level (a level-up inside a batch speeds the rest up), 1 raw fish -> 1 food in the BACKPACK, the fish's
    Fishing XP per cook. A species the Cooking level does not reach (the gate) is skipped, never cooked. It stops (and tells the timer to switch off) when the backpack has no room for the next food or no raw fish of the queue are left.
@@ -28083,12 +28328,11 @@ const IdleCook = (() => {
   const WS = () => CK.wsM();
   const here = () => (typeof Explore !== 'undefined' && Explore.on && Explore.here ? Explore.here() : null);
 
-  // ---- which fire: the nearest dock campfire when she is out on the map, else the Ledge fireplace
-  function pickFire() { const h = here(), L = CK.FS(); if (h && L.length) { let bi = 0, bd = Infinity; L.forEach((q, i) => { const d = Math.hypot(q.x - h[0], q.z - h[1]); if (d < bd) { bd = d; bi = i; } }); return { type: 'camp', i: bi }; } return { type: 'hearth', i: 0 }; }
+  // ---- which fire: only one she is already within reach of (Dominic 6 Dec: she has to be close to start). A dock campfire in reach, else the Ledge fireplace when she stands at it, else none
   const fireName = (f) => C.TEXT.FIRE[f && f.type === 'hearth' ? 'hearth' : 'camp'];
   const fireSpot = (f) => { const q = f && f.type === 'camp' ? CK.FS()[f.i] : null; return q ? { x: q.x, y: q.z, r: q.r } : null; };
-
-  const nearFire = (f) => { const sp = fireSpot(f), h = here(); if (!sp) return true; return !!h && Math.hypot(h[0] - sp.x, h[1] - sp.y) <= sp.r + C.FIRE.REACH_M * WS(); }; // (the fireplace: always; a campfire: within the panel's own reach)
+  function nearFire(f) { if (!f) return false; if (f.type === 'hearth') return CK.hearthNear(); const sp = fireSpot(f), h = here(); return !!(sp && h) && Math.hypot(h[0] - sp.x, h[1] - sp.y) <= sp.r + C.FIRE.REACH_M * WS(); }
+  function pickFire() { const h = here(), L = CK.FS(); if (h) { let bi = -1, bd = Infinity; L.forEach((q, i) => { const d = Math.hypot(q.x - h[0], q.z - h[1]); if (nearFire({ type: 'camp', i }) && d < bd) { bd = d; bi = i; } }); if (bi >= 0) return { type: 'camp', i: bi }; } return CK.hearthNear() ? { type: 'hearth', i: 0 } : null; }
 
   // ---- the queue and what the timer pays ----
   const queueOf = (m) => ((m && m.queue) || []).slice();
@@ -28103,25 +28347,18 @@ const IdleCook = (() => {
 
   // ---- start / stop ----
   function start(list) { if (!has() || typeof Craft === 'undefined') return { ok: false, why: 'noidle' }; if (typeof TetherPorts !== 'undefined' && !TetherPorts.canRun(I.SLOT)) return { ok: false, why: 'port' };
-    const q = (list || []).filter((sp, i, a) => CK.speciesOf(sp) && a.indexOf(sp) === i), r = rateFor(q); if (!q.length) return { ok: false, why: 'empty' }; if (!r.ok) { if (r.why === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return { ok: false, why: r.why }; }
+    const q = (list || []).filter((sp, i, a) => CK.speciesOf(sp) && a.indexOf(sp) === i), r = rateFor(q); if (!q.length) return { ok: false, why: 'empty' }; const f = pickFire(); if (!f) { CK.tooFar(); return { ok: false, why: 'far' }; } /* (not within reach of a fire: the short toast, nothing starts) */ if (!r.ok) { if (r.why === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return { ok: false, why: r.why }; }
     CK.stop('swap'); if (typeof Fishing !== 'undefined' && Fishing.stopActive) { try { Fishing.stopActive('quiet'); } catch (e) {} } if (IdleCombat.main()) IdleCombat.stop('quiet'); /* the other activity pays up to now, then she switches */
-    const f = pickFire(), now = Date.now(), c = CK.st(); if (c) { c.iq = q.slice(); }
-    IdleCombat.st().main = { mode: I.MODE, kind: I.MODE, name: fireName(f), level: 0, queue: q, fire: f, anchor: null, target: null, state: nearFire(f) ? 'cooking' : 'walking', since: now, at: now, frac: 0, acc: 0, kills: 0, cooked: 0, ore: 0, xp: 0, coins: 0 };
+    const now = Date.now(), c = CK.st(); if (c) { c.iq = q.slice(); }
+    IdleCombat.st().main = { mode: I.MODE, kind: I.MODE, name: fireName(f), level: 0, queue: q, fire: f, anchor: null, target: null, state: 'cooking', since: now, at: now, frac: 0, acc: 0, kills: 0, cooked: 0, ore: 0, xp: 0, coins: 0 };
     if (typeof LumenCircle !== 'undefined') { try { const sl = LumenCircle.slot(I.SLOT); if (!(sl && sl.task && typeof LUMEN_CIRCLE_CFG !== 'undefined' && String(sl.task).indexOf(LUMEN_CIRCLE_CFG.LINK.PREFIX) === 0)) LumenCircle.setTask(I.SLOT, I.TASK); LumenCircle.setActive(I.SLOT, true); } catch (e) {} }
-    R.walkT = 0; if (typeof save === 'function') save(); evt(); return { ok: true, queue: q, fire: f }; }
+    if (typeof save === 'function') save(); evt(); return { ok: true, queue: q, fire: f }; }
   const stopIdle = (why) => (on() ? IdleCombat.stop(why || 'stop') : false);
-  const R = { walkT: 0 };
   function stop(m, why) { if (why === 'full') { say(C.TEXT.FULL); return true; } return why === 'quiet' || why === 'empty'; }
 
-  // ---- each map frame (IdleCombat.tick routes here): she walks up to the fire and stands there; the cooking itself is paid by the timer ----
+  // ---- each map frame (IdleCombat.tick routes here): only the picture of the state. She does not walk to the fire (she had to be there to start); the cooking itself is paid by the timer, near the fire or not ----
   const setState = (m, s) => { if (m.state === s) return; m.state = s; evt(); };
-  function tick(m, dt) { R.walkT -= dt; const f = m.fire || { type: 'hearth', i: 0 }, sp = fireSpot(f), h = here(); if (!h) return setState(m, 'paused');
-    const ok = rate(m).ok;
-    if (!sp) return setState(m, ok ? 'cooking' : 'waiting'); // the Ledge fireplace: nothing to walk to
-    const ws = WS(), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd, d = Math.hypot(h[0] - sp.x, h[1] - sp.y);
-    if (nearFire(f)) return setState(m, ok ? 'cooking' : 'waiting');
-    if (G && G.goal) return setState(m, 'walking');
-    if (R.walkT > 0) return; R.walkT = I.REPATH_S; const dd = d || 1, sr = sp.r + C.FIRE.STAND_M * ws; Explore.goTo(sp.x + (h[0] - sp.x) / dd * sr, sp.y + (h[1] - sp.y) / dd * sr); setState(m, 'walking'); }
+  function tick(m) { if (!here()) return setState(m, 'paused'); setState(m, rate(m).ok ? 'cooking' : 'waiting'); }
 
   // ---- THE TIMER'S PAYOUT (called by IdleCombat.accrue for a cooking main): cook the elapsed time off the queue, in order ----
   function credit(m, ms, away, extra) { const q = queueOf(m), made = {}, lv0 = CK.level(); let n = 0, xp = 0, why = '', guard = 0; const eff = away ? I.AWAY_EFF : 1; let budget = (ms / 1000) * eff + (m.acc || 0);
