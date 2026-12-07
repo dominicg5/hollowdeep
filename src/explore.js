@@ -1248,7 +1248,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
   // the in-world front-door menu on the map house (same rows as the Ledge tab's door menu), pinned above the door on screen
   // Enter from the map door goes straight inside the Ledge (no stop at the old door scene); coming out lands her just in front of this door on the map
   function ledgeFront() { const o = doorSpots()[0]; return { x: o.x, y: o.y, face: Math.atan2(o.nx || 0, o.nz || 0), az: EX.az }; }
-  function enterLedgeFromMap() { const r = Object.assign(ledgeFront(), { az: EX.az }); if (EX.on) exit(); EX.ret = r; doorPanel(false); if (typeof S !== 'undefined' && S) S.homeArrive = 'in'; if (typeof setTab === 'function') setTab('home'); if (CharView.st) CharView.st.exRet = () => setTab('city'); }
+  function enterLedgeFromMap() { if (typeof HomeMove !== 'undefined' && HomeMove.blockEnter && HomeMove.blockEnter()) return false; const r = Object.assign(ledgeFront(), { az: EX.az }); if (EX.on) exit(); EX.ret = r; doorPanel(false); if (typeof S !== 'undefined' && S) S.homeArrive = 'in'; if (typeof setTab === 'function') setTab('home'); if (CharView.st) CharView.st.exRet = () => setTab('city'); }
   // (Dominic 2 Dec: she dies and 'starts back at their ledge') put her on the map just outside her Ledge door, facing out, keeping the camera: used by WorldGolems.herRespawn
   function respawnAtLedge() { if (!EX.on) return false; const F = ledgeFront(), k = reach(F.x, F.y); EX.tp = (EX.tp || 0) + 1; return enter(k[0], k[1], { az: EX.az, d: EX.d, tilt: EX.tilt, face: F.face }); }
   function outsideLedge() { if (EX.on) exit(); EX.ret = ledgeFront(); if (typeof setTab === 'function') setTab('city'); }
