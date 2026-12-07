@@ -26,12 +26,12 @@ function hdFreeGeo(g) { if (!g || !g.isBufferGeometry || typeof QUALITY === 'und
   const f = function () { if (this.array) { HD_MEM.geoMB = (HD_MEM.geoMB || 0) + this.array.byteLength / 1048576; this.array = null; } }; for (const k in g.attributes) g.attributes[k].onUpload(f); if (g.index) g.index.onUpload(f); return g; }
 /* =====================================================================
    HOLLOWDEEP — playable prototype
-   All tunable numbers live in CONFIG. Times are in GAME hours/minutes;
-   TEST MODE multiplies the clock (default 1 game hour = 1 real minute).
+   All tunable numbers live in CONFIG. Times are in GAME hours/minutes.
+   The clock is always real time (the old ×60 test mode is gone).
    ===================================================================== */
 const CONFIG = {
   saveKey: 'hollowdeep.save.v1',
-  testMode: { defaultOn: false, speed: 60 },     // ×60: 1 game hour = 1 real minute (off for a new save; FRESH_PLAYER.TEST_MODE keeps it on for the owner's device)
+  testMode: { defaultOn: false, speed: 1 },      // retired: speed() always returns 1; existing saves drop the flag on load
   offlineCapHours: 72,                            // max game hours simulated while away
   simStepMinutes: 5,                              // simulation granularity (game minutes)
   awayThresholdRealSec: 45,                       // gap that triggers "While you were away"
@@ -162,7 +162,7 @@ const $ = (s) => document.querySelector(s);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const speed = () => (S.testMode ? CONFIG.testMode.speed : 1);
+const speed = () => 1;  // real time for everyone (the ×60 test clock is gone)
 const layerById = (id) => CONFIG.layers[id - 1];
 function veinById(id) { for (const L of CONFIG.layers) for (const v of L.veins) if (v.id === id) return Object.assign({ layer: L.id }, v); return null; }
 function fmt(n) { n = Math.floor(n + 1e-9); if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M'; if (n >= 1e4) return (n / 1e3).toFixed(1) + 'k'; return String(n); }
@@ -683,6 +683,6 @@ function save() { S.lastReal = Date.now(); try { localStorage.setItem(CONFIG.sav
 function clearRaids(s) { if (CONFIG.raidsEnabled) return s; s.pendingReveal = null; s.lastRaid = null; s.nextRaidAt = 1e15; s.shieldUntil = 0;
   if (s.hero && s.hero.task && s.hero.task.type === 'raid') s.hero.task = null; return s; }
 function load() {
-  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(out); /* (Dominic 4 Dec) Tether slots: S.tetherSlots */ return out; } catch (e) { return null; }
+  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); if (!s || s.v !== 1) return null; window.HD_LOAD_REAL = s.lastReal; /* (drill v7 migration: when the save was last live) */ const d = newState(); s.buildings = Object.assign(d.buildings, s.buildings || {}); s.res = Object.assign(Object.fromEntries(RES.map((k) => [k, 0])), s.res || {}); if (s.home && (s.home.tv || 0) < 2) { s.home.ports = {}; s.home.tv = 2; } /* migration: clear the old test Ledge Tethers on the door (only real, routed tethers stay) */ const out = clearRaids(Object.assign(d, s)); if (typeof Skills !== 'undefined') Skills.migrate(out); else if (!out.skills) out.skills = { mining: 0, smithing: 0 }; if (typeof Combat !== 'undefined') Combat.migrate(out); /* (combat design: Combat level XP + skill tree points; old saves start at Lv 1, no points spent) */ if (typeof Gold !== 'undefined') Gold.migrate(out); /* (t575s2576: the old gold purse -> Gold coins in the backpack, nothing lost) */ if (typeof Beasts !== 'undefined') Beasts.migrate(out); /* (Tether Beasts: S.beasts, src/beasts/beasts.js) */ if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(out); /* (t961u) idle combat settings: S.idle.settings */ if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(out); /* (Dominic 4 Dec) Tether slots: S.tetherSlots */ out.testMode = false; /* no ×60 clock: existing saves drop test mode */ return out; } catch (e) { return null; }
 }
 function resetSave() { localStorage.removeItem(CONFIG.saveKey); S = newState(); if (typeof FreshPlayer !== 'undefined') FreshPlayer.seed(S); if (typeof FirstGoal !== 'undefined') FirstGoal.seed(S); if (typeof Gold !== 'undefined') Gold.migrate(S); if (typeof IdleCombatSettings !== 'undefined') IdleCombatSettings.migrate(S); if (typeof TetherSlots !== 'undefined') TetherSlots.migrate(S); if (typeof FishGear !== 'undefined') FishGear.ensure(); ensureRivals(); closeModal(); rerender(true); toast('Fresh start. Welcome to Colossus Idle.'); }

@@ -1,7 +1,7 @@
 /* ---------- (Dominic 4 Dec: 'based on your review I would clean those items up for a fresh player') the FRESH PLAYER's first minutes. Every number and every line of
    text is in FRESH_PLAYER; nothing here touches an existing save except the owner gating, which is a CSS class.
    FreshPlayer.seed(s)         the new-save kit, called from init() / resetSave() in src/ui.js and src/game.js (never from newState() or load()): a modest start of coins, the Ledge drill's bit and some coal, no tether
-                               coil and no tether-meter total (the tether-ports branch shelves tether meters), Real time unless this is the owner's device
+                               coil and no tether-meter total (the tether-ports branch shelves tether meters), always real time (the ×60 test clock is gone)
    FreshPlayer.welcomeHTML()   the Welcome modal, written for the game as it is now (the Colossus map, her Ledge, Mining, Smithing, Combat, Beasts, the Idle Menu, the Hollow)
    FreshPlayer.owner()         the owner device (IdleSlots.owner(): the SHA-256 code check in src/idle_combat.js, never the code itself); the <html> class hdOwner shows the
                                map's Dev view buttons, which a player never sees
@@ -13,7 +13,6 @@ const FRESH_PLAYER = {
     tetherCoilM: 0,          // metres of Bronze tether coil in the backpack (was 1500): none; src/craft.js only seeds one while S.tetherSeed is unset
     drillsTetherM: 0,        // S.drills.tetherM, the old whole-save tether total (never read by anything); none
   },
-  TEST_MODE: { newSave: false, ownerKeepsOn: true },   // a new save runs in real time; the owner's device still gets the x60 clock
   OWNER_CLASS: 'hdOwner',
   WELCOME: {
     title: 'Welcome to Colossus Idle',
@@ -28,7 +27,6 @@ const FRESH_PLAYER = {
     ],
     kit: 'You start with <b>{coins} coins</b>, a <b>bronze drill bit</b> and a little <b>coal</b> for the Ledge drill.',
     save: 'Your game saves in this browser. On iPhone, Share, then Add to Home Screen, keeps it safe.',
-    testNote: 'TEST MODE is on (owner): 1 game hour = 1 real minute.',
     begin: 'Begin',
   },
 };
@@ -41,11 +39,11 @@ const FreshPlayer = (() => {
     if (!(K.tetherCoilM > 0)) s.tetherSeed = 1;            // src/craft.js adds the 1500 m starter coil only while this is unset
     s.drills = { left: 0, tetherM: K.drillsTetherM, list: [], nid: 1, bit: 'mithril' };   // the shape src/explore.js drillState() would have made, with this coal
     s.res = s.res || {}; s.res.coal = Math.max(s.res.coal || 0, K.coal);
-    s.testMode = F.TEST_MODE.newSave || (F.TEST_MODE.ownerKeepsOn && owner());
+    s.testMode = false;  // real time for everyone, including the owner
     return s; }
-  function welcomeHTML() { const W = F.WELCOME, t = typeof S !== 'undefined' && S && S.testMode;
+  function welcomeHTML() { const W = F.WELCOME;
     return `<h2>${W.title}</h2><p>${W.intro}</p><ul class="small">` + W.rows.map(([i, n, d]) => `<li>${i} <b>${n}</b>: ${d}</li>`).join('') + `</ul>`
-      + `<p class="small">${W.kit.replace('{coins}', K.coins)}</p><p class="dim">${W.save}${t ? ' ' + W.testNote : ''}</p>`
+      + `<p class="small">${W.kit.replace('{coins}', K.coins)}</p><p class="dim">${W.save}</p>`
       + `<button class="btn" style="width:100%" data-act="close">${W.begin}</button>`; }
   // owner gating: the map's Dev view buttons (and its camera keys) exist for the owner's device only. A saved Dev view on a non-owner device goes back to the Character view.
   function syncOwner(late) { const on = owner(); document.documentElement.classList.toggle(F.OWNER_CLASS, on);
