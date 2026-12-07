@@ -60,6 +60,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(M1.text && M1.text.you === 'You' && M1.text.warn === "You won't receive Combat XP. The beast will." && M1.text.working === 'Working' && M1.text.change === 'Change', 'fighter labels live in IDLE_CFG.FIGHTER.TEXT');
     ok(WARN === "You won't receive Combat XP. The beast will.", 'the beast idle combat warning uses the You / beast wording');
 
+    // unstarted rows stay blank until a You / Beast (or You / Mole) pick is saved
+    const MENU_STILL = process.env.MENU_STILL || '/workspace/hd-notes/screens/idle_combat/combat_blank.png';
+    const B0 = await E(() => {
+      if (S.idle) delete S.idle.fighter;
+      if (S.mole) delete S.mole.smithBy;
+      IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task');
+      const a = document.getElementById('idleAway'); if (a) a.remove();
+      const combat = document.querySelector('#idleMenu [data-task=combat]'), smith = document.querySelector('#idleMenu [data-task=smithing]');
+      const whoC = combat && combat.querySelector('.who'), whoS = smith && smith.querySelector('.who');
+      return { cWho: whoC && whoC.textContent.replace(/\s+/g, ' ').trim(), sWho: whoS && whoS.textContent.replace(/\s+/g, ' ').trim(),
+        cNm: combat && (combat.querySelector('.nm') || {}).textContent, sNm: smith && (smith.querySelector('.nm') || {}).textContent,
+        cStart: !!(combat && combat.querySelector('[data-act=fpick]')), sStart: !!(smith && smith.querySelector('[data-act=slist]')) };
+    });
+    await painted(); await p.screenshot({ path: MENU_STILL, timeout: 150000 });
+    ok(!B0.cWho && !B0.sWho && B0.cNm === 'Idle combat' && B0.sNm === 'Idle smithing' && B0.cStart && B0.sStart, 'unstarted Idle combat and Idle smithing sit blank under the icon until a pick ' + JSON.stringify(B0));
+
     // reset to a known roster: You default, one equipped beast, one extra
     const R = await E(() => {
       IdleCombat.setFighter('her');
