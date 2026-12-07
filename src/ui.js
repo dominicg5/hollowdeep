@@ -382,7 +382,7 @@ const AreaLoader = (() => { const SC = { city: 'Colossus', home: 'your Ledge', l
     const ready = () => { const now = performance.now(); if (now - L.t0 >= 300 && (fr >= 2 || now - t1 > 2500)) return hide(); L.tm = setTimeout(ready, 40); }; const raf = () => { if (++fr < 2 && L.on) requestAnimationFrame(raf); }; requestAnimationFrame(raf); L.tm = setTimeout(ready, 40); }
   function hide() { if (!L.on) return; L.on = false; L.hides++; clearTimeout(L.tm); const d = el(); d.classList.add('out'); setTimeout(() => { if (!L.on) d.classList.remove('on', 'out'); }, 300); }
   return { show, hide, st: L, SC }; })();
-function setTab(t) { if (t !== ui.tab && AreaLoader.SC[t] && AreaLoader.SC[ui.tab]) AreaLoader.show(t); if (t !== ui.tab && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false); /* (t800u: the backpack sheet belongs to the screen it was opened on) */ ui.tab = t; ui.lastHtml = ''; rerender(true); window.scrollTo(0, 0); }
+function setTab(t) { if (t === 'home' && ui.tab !== 'home' && typeof HomeMove !== 'undefined' && HomeMove.blockEnter && HomeMove.blockEnter()) return; if (t !== ui.tab && AreaLoader.SC[t] && AreaLoader.SC[ui.tab]) AreaLoader.show(t); if (t !== ui.tab && typeof Craft !== 'undefined' && Craft.sheetOn && Craft.sheetOn()) Craft.sheet(false); /* (t800u: the backpack sheet belongs to the screen it was opened on) */ ui.tab = t; ui.lastHtml = ''; rerender(true); window.scrollTo(0, 0); }
 
 let lastRender = 0, lastSave = 0;
 function tick() {

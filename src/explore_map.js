@@ -81,7 +81,7 @@ const ExMap = (() => {
       if (imA) drawStrand(imA, -2.5); if (imB) drawStrand(imB, 2.5);
     };
     if (Explore.tetherList) for (const t of Explore.tetherList()) if (t.kind === 'drop' || t.kind === 'drill') strokeTether(t);
-    if (typeof S !== 'undefined' && S.mosbyTrip && S.mosbyTrip.pts) { line(S.mosbyTrip.pts, 5, 'rgba(0,0,0,.35)'); line(S.mosbyTrip.pts, 3, '#6fbf5a', [10, 6]); } // the transport tortoise's route with her house
+    /* t1213u: no path of a house travelling across the map (the move is a timer now) */
     const T = st.trip; if (T && T.P) { line(T.P.pts, 5, 'rgba(0,0,0,.35)'); line(T.P.pts, 3, '#ff6a3d', [8, 6]); const [dx, dy] = W2S(T.dest.x, T.dest.y); g.fillStyle = '#ff6a3d'; g.beginPath(); g.arc(dx, dy, 6, 0, 6.3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
     // ore spots: a small crystal per cluster (copper orange, tin silver-blue, coal black); cliff veins get a dashed ring (seen, not yet minable)
     if (Explore.oreSpots) { const r = mark().s; for (const p of Explore.oreSpots()) { if (Explore.ORE.pruned && p.nodes && !p.nodes.length) continue; const [x, y] = W2S(p.x, p.y); if (x < -10 || y < -10 || x > v.W + 10 || y > v.H + 10) continue; if (!blit(g, 'map_vein_' + p.type, x, y, r)) blit(g, 'map_ore_vein', x, y, r); }

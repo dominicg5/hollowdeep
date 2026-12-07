@@ -1,8 +1,9 @@
-/* ===== Mosby's dialogue and the transport tortoise (Art: /workspace/mia/ui/v3/mosby_dialog, Direction B field kit) =====
-   In person only (she is beside the giant and taps him): a wide leather-and-canvas bar low in the view, the brass porthole portrait over its top-left edge
-   (talking / sleepy / pleased). He asks where she came from, whether she'd like her home moved (green Yes / rust No), whether she'd pay; the map opens to pick
-   the spot; the trip card shows Distance, Cost (gold coin) and Time (Confirm blue / Cancel cream). Fare: 1 gold per metre of the transport tortoise's own route
-   from her house to the spot. The transport tortoise (Mosby's old size) then appears at her house with the house on its back and walks straight there. */
+/* ===== Mosby's dialogue and the home move (Art: /workspace/mia/ui/v3/mosby_dialog, Direction B field kit) =====
+   In person only (the player is beside the giant and taps him): a wide leather-and-canvas bar low in the view, the brass porthole portrait over its top-left edge
+   (talking / sleepy / pleased). He asks where you came from, whether you'd like your home moved (green Yes / rust No), whether you'd pay; the map opens to pick
+   the spot; the trip card shows Distance, Cost (gold coin) and Time (Confirm blue / Cancel cream). Fare: 1 gold per metre of the route from the house to the spot.
+   Time comes from HOME_MOVE_CFG. On Confirm, Mosby says he will move the home; a real-time timer runs and the house cannot be entered until it finishes, then
+   the house is at the new spot. No turtle walks it across the map. */
 const MosbyTalk = (() => {
   const WSf = () => Explore.WS;
   // ---- the transport tortoise's route: his own crossing rules on a 40-unit grid (lazy, built once)
@@ -36,9 +37,9 @@ const MosbyTalk = (() => {
     while (heap.length) { const [, k] = pop(); if (k === t) break; const i = k % nx, j = (k / nx) | 0; for (const [di, dj, c] of NB) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m]) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue; const ng = gS[k] + c * (cls[m] === 2 ? 1.6 : 1); if (ng < gS[m]) { gS[m] = ng; from[m] = k; push(m, ng + Math.hypot(a - tx, b - ty)); } } }
     if (from[t] < 0 && t !== s) return null; const cells = [t]; while (cells[cells.length - 1] !== s) cells.push(from[cells[cells.length - 1]]); cells.reverse(); const raw = [H, ...cells.map(cxy)];
     const pts = [raw[0]]; let i = 0; while (i < raw.length - 1) { let j = raw.length - 1; while (j > i + 1 && !los(raw[i], raw[j])) j--; pts.push(raw[j]); i = j; }
-    let L = 0; for (let q = 1; q < pts.length; q++) L += Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); const m = L / WSf(), v = Mosby.tSpeed() / WSf();
+    let L = 0; for (let q = 1; q < pts.length; q++) L += Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); const m = L / WSf(), eta = (typeof HomeMove !== 'undefined' && HomeMove.etaSec) ? HomeMove.etaSec(m) : m / (Mosby.tSpeed() / WSf());
     let wade = 0, steps = 0; for (let q = 1; q < pts.length; q++) { const a = pts[q - 1], b = pts[q], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 20); let inCr = false; for (let k2 = 0; k2 <= n; k2++) { const x2 = a[0] + (b[0] - a[0]) * k2 / n, y2 = a[1] + (b[1] - a[1]) * k2 / n, [ci, cj] = cellOf(x2, y2); if (cls[cj * nx + ci] === 2) wade++; const w = crackW(x2, y2); if (w && !inCr) steps++; inCr = !!w; } }
-    return { pts, len: L, metres: Math.round(m), fee: Math.round(m), eta: m / v, dest: pts[pts.length - 1], wade: wade * 20 / WSf(), steps }; }
+    return { pts, len: L, metres: Math.round(m), fee: Math.round(m), eta, dest: pts[pts.length - 1], wade: wade * 20 / WSf(), steps }; }
   function crackW(x, y) { for (const cr of W.cracks || []) for (let q = 0; q + 1 < cr.pts.length; q++) { const a = cr.pts[q], c = cr.pts[q + 1]; if (Math.abs(a[0] - x) > 300 || Math.abs(a[1] - y) > 300) continue; const dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)), w = cr.ws[q] + (cr.ws[q + 1] - cr.ws[q]) * t; if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < w / 2) return w; } return 0; }
   // ---- gold (seeded for the trip)
   const gold = () => Gold.getGold(); // (t575s2576) the Gold coins in her backpack
@@ -77,18 +78,18 @@ const MosbyTalk = (() => {
     from: { face: 'talking', say: 'Where have you come from, on such small feet?', btn: [['From my Ledge', 'ledge', 'cream'], ['Just wandering', 'wander', 'cream'], ['Hitch a ride', 'ride', 'blue']] },
     ledge: { face: 'pleased', say: 'The Ledge\u2026 I remember it. Pretty cliffs. Sleepy cliffs. Good for napping.', next: 'move' },
     wander: { face: 'sleepy', say: 'Wandering is good. I wander too\u2026 only very, very slowly.', next: 'move' },
-    move: { face: 'talking', say: 'My little cousin carries houses on his back. Would you like him to move your home somewhere new?', btn: [['Yes', 'pay', 'yes'], ['No', 'nomove', 'no']] },
+    move: { face: 'talking', say: 'I can move your home for you, little one. Somewhere new, if you\'d like?', btn: [['Yes', 'pay', 'yes'], ['No', 'nomove', 'no']] },
     nomove: { face: 'sleepy', say: 'Mm. Another time, then. I\u2019ll be plodding round here\u2026 I always am.', end: true },
-    pay: { face: 'talking', say: 'He asks one gold for every metre he walks. Would you pay that?', btn: [['Yes', 'pick', 'yes'], ['No', 'nopay', 'no']] },
+    pay: { face: 'talking', say: 'One gold for every metre to the new spot. Would you pay that?', btn: [['Yes', 'pick', 'yes'], ['No', 'nopay', 'no']] },
     nopay: { face: 'sleepy', say: 'Fair enough. Gold is heavy. So is a house, mind\u2026', end: true },
     pick: { face: 'pleased', say: 'Lovely. Show me on the map where you\u2019d like to live.', next: '@map' },
-    sent: { face: 'pleased', say: 'He\u2019s on his way. Your house rides on his back \u2014 he\u2019ll go gently.', end: true },
-    poor: { face: 'sleepy', say: 'Ah\u2026 not quite enough gold for that walk. A nearer spot, perhaps?', next: '@map' },
+    sent: { face: 'pleased', say: 'I\u2019ll move it for you. You won\u2019t be able to go in until I\u2019m done.', end: true },
+    poor: { face: 'sleepy', say: 'Ah\u2026 not quite enough gold for that. A nearer spot, perhaps?', next: '@map' },
     badspot: { face: 'sleepy', say: () => `Hmm\u2026 not there, little one \u2014 ${ST.bad}. Somewhere flat and dry, with room around it?`, next: '@map' },
     // (Dominic) hitch a ride on his back - free for now (the fee is undecided); she gets down only by asking him
     rideon: { face: 'pleased', say: 'Up you come, then. Walk about on my shell if you like \u2014 just keep to the flat of the top. Tap me when you want down.', end: true },
     aboard: { face: 'talking', say: 'Comfortable up there, little one? Say when you\u2019d like to get down.', btn: [['Hop off', 'hopoff', 'yes'], ['Stay on', '@close', 'cream']] },
-    busy: { face: 'sleepy', say: 'He\u2019s still carrying your house, little one. Let him finish first\u2026', end: true } };
+    busy: { face: 'sleepy', say: () => { const t = (typeof HomeMove !== 'undefined' && HomeMove.pending && HomeMove.pending() && HomeMove.leftText) ? HomeMove.leftText() : ''; return t ? ('I\u2019m still moving your home, little one. ' + t + ' left\u2026') : 'I\u2019m still moving your home, little one. Let me finish first\u2026'; }, end: true } };
   function go(id) { if (id === '@map') return pickMap(); const s = STEPS[id]; if (!s) return close(); ST.step = Object.assign({ id }, s); const d = el(); d.classList.remove('hidden'); d.querySelector('.mdPort').style.backgroundImage = `url(assets/ui/mosby/${s.face}.webp)`; d.querySelector('.mdWell p').textContent = typeof s.say === 'function' ? s.say() : s.say;
     d.querySelector('.mdPip').style.display = s.next || s.end ? '' : 'none'; const bt = d.querySelector('.mdBtns'); bt.className = 'mdBtns n' + (s.btn || []).length; bt.innerHTML = (s.btn || []).map(([t, a, c]) => `<button class="mdB ${c}" data-a="${a}">${t}</button>`).join(''); if (s.end) ST.step.next = '@close'; }
   function act(a) { if (a === '@close') return close(); if (a === 'ride') { if (typeof MosbyRide === 'undefined' || !MosbyRide.mount()) return close(); return go('rideon'); } if (a === 'hopoff') { close(); return typeof MosbyRide !== 'undefined' && MosbyRide.dismount(); } if (a === 'confirm') return confirm(); if (a === 'cancel') return closeCard(); go(a); }

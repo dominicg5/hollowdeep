@@ -621,8 +621,8 @@ function rimRing(h) { return h.ring || 0; }
 function ringLabel(h) { return 'Ring ' + h.ring; }
 // move the player's home to the ring that matches their record (called on load and whenever the record improves)
 function relocatePlayer(force) { const P = W.player, d = playerDeepest(); if (!P) return false;
-  /* a home moved by Mosby (S.home, saved) stays where he set it down; while a paid move is under way the house rides on his back (P.away: the plot stands empty) */
-  const HS = typeof S !== 'undefined' && S && S.homeAt, away = !!(typeof S !== 'undefined' && S && S.mosbyTrip && !S.mosbyTrip.done && S.mosbyTrip.home);
+  /* a home moved by Mosby (S.homeAt, saved) stays where he set it down; while a paid move's timer is running the house stays on its plot (you just cannot go in) */
+  const HS = typeof S !== 'undefined' && S && S.homeAt, away = false;
   /* t569u: a saved home on ground that is not flat grassland (see houseGround) is deleted - not moved anywhere; S.homeDeleted keeps the plot empty until Mosby sets a new one down */
   if (HS && isFinite(HS.x) && isFinite(HS.y) && !away && W.homeAtChk !== HS) { W.homeAtChk = HS; if (!houseGround(HS.x, HS.y, P.size * 0.62).ok) { S.homeDeleted = { x: Math.round(HS.x), y: Math.round(HS.y), t: Date.now() }; W.homeAtDropped = (W.homeAtDropped || 0) + 1; try { save(); } catch (e) {} } }
   if (typeof S !== 'undefined' && S && S.homeDeleted) { if (!P.away) { P.away = true; W.playerMoves = (W.playerMoves || 0) + 1; return true; } return false; } // deleted: no house stands (Mosby can set a new one down)

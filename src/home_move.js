@@ -1,9 +1,11 @@
-// ---- Mosby moves her real home (no copy): on Confirm the house is lifted onto the transport tortoise (its plot stands empty, its door and ports with it);
-// when he arrives the house itself is set down on the spot she picked (S.homeAt, saved - it stays there on every reload). If the ground there is not dead
-// level the house sits on the high side on its own small packed-earth apron (a plinth filling down to the lowest ground under it). Everything that hangs
-// off the home follows it: door + ports + interior entry (the door spot), the Tether Orb's teleport targets, the tether start points and their routes.
+// ---- Mosby moves the player's real home (no copy). Confirm starts a real-time timer (HOME_MOVE_CFG); the house stays on its plot
+// but cannot be entered until the wait is up, then the house itself is set down on the spot that was picked (S.homeAt, saved — it stays
+// there on every reload). No turtle walks the house across the map (the walk code in src/mosby.js is left in place, unused). If the
+// ground at the new spot is not dead level the house sits on the high side on its own small packed-earth apron (a plinth filling down
+// to the lowest ground under it). Everything that hangs off the home follows it: door + ports + interior entry, the Tether Orb's
+// teleport targets, the tether start points and their routes.
 const HomeMove = (() => {
-  const ST = { apron: null };
+  const ST = { apron: null, now: null, lastBlock: null };
   const WSf = () => Explore.WS;
   function playerSolid() { return M3.solids ? M3.solids().find((q) => q.player) : null; }
   // the house's footprint radius (its model's bounding box, the player's larger house)
@@ -37,11 +39,28 @@ const HomeMove = (() => {
     const geo = new THREE.BoxGeometry(sx, hgt, sz), m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x7c6446 })); const cx = (sol.b[0] + sol.b[1]) / 2 * sol.w, cz = (sol.b[2] + sol.b[3]) / 2 * sol.w;
     m.position.set(P.x + cx * sol.cs + cz * sol.sn, HS.elev - hgt / 2 + WS * 0.05, P.y - cx * sol.sn + cz * sol.cs); m.rotation.y = Math.atan2(sol.sn, sol.cs); m.name = 'homeApron'; m.receiveShadow = true; M3.scene.add(m); return (ST.apron = m); }
   function refreshAll() { if (typeof relocatePlayer === 'function') relocatePlayer(true); if (M3.refresh) M3.refresh(); if (typeof CityMap !== 'undefined' && CityMap.minimapBase) try { CityMap.minimapBase(); } catch (e) {} if (Explore.homeMoved) Explore.homeMoved(); apron(); }
-  // Confirm: the house goes up onto his back (the plot empties, the door and its ports go with it)
-  function depart() { if (W.player) W.player.away = true; refreshAll(); return true; }
-  // arrival: the house itself is set down where she picked; saved
-  function arrive(T) { if (!T || !T.home) return false; const c = T.home; S.homeAt = { x: c.x, y: c.y, elev: c.elev, lo: c.lo, t: Date.now() }; delete S.homeDeleted; clearPlot(c.x, c.y, (c.R || footR()) + WSf() * 2); if (W.player) W.player.away = false; refreshAll(); if (typeof MosbyTalk !== 'undefined' && MosbyTalk.step === 'sent') MosbyTalk.close(); try { save(); } catch (e) {} return true; }
-  /* on load: the apron goes back under a moved house once the models are in */
-  { const iv = setInterval(() => { if (typeof M3 === 'undefined' || M3.models !== 'ready' || !M3.scene) return; clearInterval(iv); if (typeof S !== 'undefined' && S && S.homeAt) apron(); }, 1000); }
-  return { check, WHY, footR, loopD, depart, arrive, apron, clearPlot, refreshAll, get apronMesh() { return ST.apron; } };
+  function fire(why, extra) { try { window.dispatchEvent(new CustomEvent('hd:homemove', { detail: Object.assign({ why }, extra || {}) })); } catch (e) {} }
+  function trip() { return (typeof S !== 'undefined' && S && S.mosbyTrip) || null; }
+  function nowMs() { return ST.now != null ? ST.now : Date.now(); }
+  function etaSec(metres) {
+    const C = typeof HOME_MOVE_CFG !== 'undefined' ? HOME_MOVE_CFG : { BASE_S: 0, SEC_PER_M: 3.6 / (1.7 * 1.15), MIN_S: 1, MAX_S: 24 * 3600 };
+    const s = (C.BASE_S || 0) + Math.max(0, metres) * (C.SEC_PER_M != null ? C.SEC_PER_M : 3.6 / (1.7 * 1.15));
+    const lo = C.MIN_S != null ? C.MIN_S : 0, hi = C.MAX_S != null ? C.MAX_S : 1e12;
+    return Math.max(lo, Math.min(hi, s));
+  }
+  function pending() { const T = trip(); return !!(T && !T.done && T.home && T.t0 != null && T.eta != null); }
+  function leftMs() { const T = trip(); if (!pending()) return 0; return Math.max(0, T.t0 + T.eta * 1000 - nowMs()); }
+  function leftText() { const ms = leftMs(); return typeof fmtDur === 'function' ? fmtDur(ms) : (ms >= 60000 ? Math.floor(ms / 60000) + 'm ' + Math.floor((ms / 1000) % 60) + 's' : Math.max(1, Math.ceil(ms / 1000)) + 's'); }
+  function blockMsg() { return 'Your home can\u2019t be entered yet \u2014 ' + leftText() + ' left'; }
+  // Confirm: the house stays where it is; it just cannot be entered until the timer ends
+  function depart() { fire('depart', { eta: trip() && trip().eta, t0: trip() && trip().t0 }); return true; }
+  // arrival: the house itself is set down where it was picked; saved
+  function arrive(T) { T = T || trip(); if (!T || !T.home || T.done) return false; T.done = true; T.at = Date.now(); const c = T.home; S.homeAt = { x: c.x, y: c.y, elev: c.elev, lo: c.lo, t: Date.now() }; delete S.homeDeleted; clearPlot(c.x, c.y, (c.R || footR()) + WSf() * 2); if (W.player) W.player.away = false; refreshAll(); if (typeof MosbyTalk !== 'undefined' && MosbyTalk.step === 'sent') MosbyTalk.close(); try { save(); } catch (e) {} fire('arrive', { home: S.homeAt }); return true; }
+  function tick(t) { const n = t != null ? t : nowMs(); const T = trip(); if (!T || T.done || !T.home || T.t0 == null || T.eta == null) return false; if (n >= T.t0 + T.eta * 1000) return arrive(T); return false; }
+  function blockEnter() { tick(); if (!pending()) return false; const text = blockMsg(); if (typeof toast === 'function') toast(text); ST.lastBlock = { at: Date.now(), text, left: leftMs() }; fire('block', ST.lastBlock); return true; }
+  /* on load: finish a move whose wait already ended (real time, including while away), then put the apron back under a moved house once the models are in */
+  { let aproned = false; setInterval(() => { tick(); if (aproned) return; if (typeof M3 === 'undefined' || M3.models !== 'ready' || !M3.scene) return; if (typeof S !== 'undefined' && S && S.homeAt) apron(); aproned = true; }, 1000); }
+  return { check, WHY, footR, loopD, depart, arrive, apron, clearPlot, refreshAll, etaSec, pending, leftMs, leftText, blockMsg, blockEnter, tick, fire, trip,
+    get apronMesh() { return ST.apron; }, get lastBlock() { return ST.lastBlock; },
+    get tNow() { return ST.now; }, set tNow(v) { ST.now = v; } };
 })();

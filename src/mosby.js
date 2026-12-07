@@ -1,7 +1,7 @@
 /* ---- Mosby, the transportation turtle. (t736u) His body is Art's i23d model (assets/models/creatures/mosby_i23d.glb, NPC_MODELS.mosby_giant / MOSBY_RIG in
    src/creatures/data.js): a huge mossy domed tortoise with ore plates baked into his shell and a Lumen Crystal crown on his head, Idle / Walk / Talk clips. The
-   giant walks one big loop round the map (below); the same model at 1/10 is the small transport tortoise that carries her house on a move (S.mosbyTrip).
-   The old procedural build (painted dome, scutes, glyphs, pines, moss, cradle deck, legs, neck, head, eyes, procedural gait) is gone. */
+   giant walks one big loop round the map (below). A paid home move is a timer now (src/home_move.js, HOME_MOVE_CFG) — the small transport-tortoise walk that
+   used to carry the house (S.mosbyTrip) is left in the file but is not started. The old procedural build is gone. */
 const Mosby = (() => {
   const newMS = () => ({ g: null, at: null, t: 0, st: 'idle', wait: 6, ph: 0, path: null, turn: 0, dust: [], col: null, houseKey: null, last: 0 }), MSm = newMS();
   let MS = MSm;
@@ -127,7 +127,12 @@ const Mosby = (() => {
   function tripState() { const T = typeof S !== 'undefined' && S.mosbyTrip; if (!T || !T.pts || T.pts.length < 2) return null; if (!MS.tc || MS.tc.t0 !== T.t0) { const cum = [0]; for (let i = 1; i < T.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(T.pts[i][0] - T.pts[i - 1][0], T.pts[i][1] - T.pts[i - 1][1])); MS.tc = { t0: T.t0, cum, L: cum[cum.length - 1], src: T }; } return MS.tc; }
   function tAt(d) { const C = MS.tc, P = C.src.pts; d = Math.max(0, Math.min(C.L, d)); let i = 1; while (i < P.length - 1 && C.cum[i] < d) i++; const a = P[i - 1], b = P[i], u = (d - C.cum[i - 1]) / ((C.cum[i] - C.cum[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
   function tick(dtSim) { if (typeof M3 === 'undefined' || !M3.scene || !M3.st || !M3.st.ok || typeof Explore === 'undefined' || !Explore.ledgeFront) return; const now = performance.now(), dt = dtSim || Math.min(0.1, MS.last ? (now - MS.last) / 1000 : 0.016); MS.last = now;
-    const T = tripState(); if (!T) { MS.trip = null; if (MS.g) MS.g.visible = false; if (MS.col) for (const c of MS.col) { c.x = 1e9; c.y = 1e9; } return; } MS.trip = T.src;
+    /* t1213u: a home move is a timer — do not spawn the small transport tortoise or walk the house across the map. Arrival still uses the wall clock (MS.tNow in tests). */
+    if (typeof HomeMove !== 'undefined' && HomeMove.tick) HomeMove.tick(MS.tNow != null ? MS.tNow : Date.now());
+    const T = tripState(); if (T) MS.trip = T.src; else MS.trip = null;
+    if (MS.g) MS.g.visible = false; if (MS.col) for (const c of MS.col) { c.x = 1e9; c.y = 1e9; } return;
+    /* the walk-across-the-map body is kept below, unused, so a later pass can turn it back on */
+    if (!T) { MS.trip = null; if (MS.g) MS.g.visible = false; if (MS.col) for (const c of MS.col) { c.x = 1e9; c.y = 1e9; } return; } MS.trip = T.src;
     if (!MS.g) MS.g = frame(MS, 'mosby'); if (!MS.g.parent) M3.scene.add(MS.g); const WS = Explore.WS; MS.g.scale.setScalar(WS * B.K); rig(MS); houseSync(); MS.t += dt;
     let d = ((MS.tNow != null ? MS.tNow : Date.now()) - T.t0) / 1000 * tSpeed(); const moving = d < T.L; if (!moving) { d = T.L; if (!T.src.done) { T.src.done = true; T.src.at = Date.now(); if (typeof HomeMove !== 'undefined') HomeMove.arrive(T.src); try { save(); } catch (e) {} } }
     /* he has set the house down (the real one now stands on its plot): he is gone, nothing rides on his back */ if (T.src.done && T.src.home) { MS.g.visible = false; if (MS.col) for (const c of MS.col) { c.x = 1e9; c.y = 1e9; } return; }
