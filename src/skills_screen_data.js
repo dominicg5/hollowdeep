@@ -30,7 +30,7 @@ const SKILL_SCREEN_CFG = {
     const rod = s.match(/^tool:rod_(.+)$/);
     if (rod) return this.ROD_ICON.replace('{g}', rod[1]);
     if (s.indexOf('bit:') === 0) return this.BIT_ICON.replace('{id}', s.slice(4));
-    if (s.indexOf('alc:') === 0 && typeof ALCHEMY_CFG !== 'undefined' && typeof ALCHEMY_ICON_FILES !== 'undefined') { const k = s.slice(4).split(/[@+]/)[0]; return ALCHEMY_CFG.ART.ITEM.replace('{id}', String(ALCHEMY_ICON_FILES[k] || k).split('/').pop()); } // Art's Alchemy icons (alchemy_icons_v1)
+    if ((s.indexOf('alc:') === 0 || s.indexOf('drop:') === 0) && typeof Alchemy !== 'undefined' && Alchemy.iconSrc) return Alchemy.iconSrc(s); // Art's Alchemy icons + creature drops (alchemy_icons_v1 / v6)
     return this.ITEM_ICON.replace('{id}', s.replace(/:/g, '__'));
   },
   roleIcon(id) { return this.UNLOCK_ICON.replace('{id}', id); },

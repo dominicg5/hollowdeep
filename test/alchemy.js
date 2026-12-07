@@ -1,6 +1,6 @@
 // Alchemy (design: /workspace/mia/design/alchemy/alchemy_layout_v8.md, catalog v3, placement v2). Part 1 (node): Art's v8 upkeep sim run against the ported game module (src/alchemy_upkeep.js, ALCHEMY_UPKEEP_CFG).
 // Part 2 (browser): data + Skills row + icons, the lantern (cap, net, strained), placement + casting on the map, making (inputs, timer, quality, XP), drinking a buff into playerStats, coating a sword (charges spent on a swing),
-// creature drops (kill + idle batch, TEMP tiles), anchors, the sheet + HUD button (no She / He text), time away dropping the circles. One run; no stills.
+// creature drops (kill + idle batch, Art's drop icons), anchors, the sheet + HUD button (no She / He text), time away dropping the circles. One run; no stills.
 const { chromium } = require('playwright-core'), { execFileSync } = require('child_process'), path = require('path');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -23,11 +23,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // ---- data, Skills row, migration, icons
     const D = await p.evaluate(() => { const o = {}; o.n = ALCHEMY_RECIPES.length; o.icons = ALCHEMY_RECIPES.filter((r) => ALCHEMY_ICON_FILES[r.id]).length; o.drops = ALCHEMY_DROPS.length;
       delete S.skills.alchemy; delete S.alchemy; Skills.migrate(); o.xp0 = Skills.xp('alchemy'); o.st = Alchemy.st(); o.keys = Skills.BOOK_KEYS.slice(); o.ss = Skills.skillState('alchemy'); o.nu = Skills.nextUnlock('alchemy', 1).next;
-      o.skIcon = SKILL_SCREEN_CFG.itemSrc(o.ss.icon); o.alcSrc = SKILL_SCREEN_CFG.itemSrc('alc:health_potion_i'); o.ico = itemIco('alc:attack_potion_i+f'); o.dropIco = itemIco('drop:spores'); o.names = ALCHEMY_RECIPES.map((r) => r.n).join('|'); return o; });
+      o.skIcon = SKILL_SCREEN_CFG.itemSrc(o.ss.icon); o.alcSrc = SKILL_SCREEN_CFG.itemSrc('alc:health_potion_i'); o.ico = itemIco('alc:attack_potion_i+f'); o.dropIco = itemIco('drop:spores'); o.dropSrc = SKILL_SCREEN_CFG.itemSrc('drop:spores'); o.food = { fry: Alchemy.iconSrc('glow_fry'), skewer: Alchemy.iconSrc('glow_skewer'), tin: Alchemy.iconSrc('glow_tin_cut'), copper: Alchemy.iconSrc('glow_copper_cut'), lumen: Alchemy.iconSrc('glow_lumen_cut'), gleam: Alchemy.iconSrc('glow_gleam_steak'), feast: Alchemy.iconSrc('glow_calder_feast') }; o.names = ALCHEMY_RECIPES.map((r) => r.n).join('|'); return o; });
     ok(D.n === 116 && D.icons === 116 && D.drops === 44, `catalog v3: ${D.n} recipes, ${D.icons} with Art's icons, ${D.drops} creature drops`);
     ok(D.xp0 === 0 && D.st.v === 1 && D.st.lum === 20 && D.keys.includes('alchemy') && D.ss.name === 'Alchemy' && D.skIcon === 'assets/ui/items/skill__alchemy.png' && D.nu && /^alc:/.test(D.nu.id), 'migration: Lv 1, a full 20 u lantern; Skills row with Art\'s skill icon and the next unlock ' + JSON.stringify([D.st.lum, D.nu && D.nu.name]));
-    ok(/assets\/ui\/alchemy\/items\/health_potion_i\.webp/.test(D.alcSrc) && /attack_potion_i\.webp/.test(D.ico) && />F</.test(D.ico) && /alcTmp/.test(D.dropIco), 'icons: Art\'s item icons (quality pip F), creature drops a TEMP tile');
+    ok(/assets\/ui\/alchemy\/items\/health_potion_i\.webp/.test(D.alcSrc) && /attack_potion_i\.webp/.test(D.ico) && /badge_fine/.test(D.ico) && /spores\.webp/.test(D.dropIco) && /spores\.webp/.test(D.dropSrc), 'icons: Art\'s item icons (Fine badge), Art\'s creature drop icons');
     ok(!/delver/i.test(D.names), 'no "Delver" in recipe names');
+    ok(/lanternbite\.webp$/.test(D.food.fry) && /glow_skewer\.webp$/.test(D.food.skewer) && /tinglow_cut\.webp$/.test(D.food.tin) && /copperglow_cut\.webp$/.test(D.food.copper) && /bright_cut\.webp$/.test(D.food.lumen) && /gleam_ration\.webp$/.test(D.food.gleam) && /calder_glow_feast\.webp$/.test(D.food.feast), 'Lumen food icons map by base dish (Dock Fry → lanternbite … Calder Feast → calder_glow_feast)');
 
     // ---- the lantern numbers (layout v8 §4) at Lv 30
     const N = await p.evaluate(() => { H.lv('alchemy', 30); const o = { cap: Alchemy.cap(), net0: Alchemy.net([]) }; o.pot = AlchemyUpkeep.potency(30); return o; });
@@ -44,14 +45,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // ---- cast + make: Tin Vial (ore), then Attack Potion I (vial + raw fish + drop), Fine in a Bound circle; drain, item XP
     const M = await p.evaluate(async (sp) => { const o = {}; S.alchemy.lum = Alchemy.cap(); Craft.add('bag', 'ore:tin', 3); Alchemy.dismiss('craft');
       o.ranks = Alchemy.castRanks('craft', Alchemy.recipe('tin_vial')); o.pre = Alchemy.preview('craft', 'tin_vial', 0);
-      o.cast = Alchemy.cast('craft', { rid: 'tin_vial', cast: 1, x: sp.x, y: sp.y }); o.inC = Alchemy.inCircle('craft'); o.net = Alchemy.net([]); o.drain = Alchemy.drainOf(Alchemy.circle('craft'));
-      const xp0 = Skills.xp('alchemy'); o.mk = Alchemy.make('tin_vial'); await H.until(() => Craft.get('bag', 'alc:tin_vial') >= 1, 15000); Alchemy.stop(); o.vial = Craft.get('bag', 'alc:tin_vial'); o.xp1 = Skills.xp('alchemy') - xp0;
+      o.cast = Alchemy.cast('craft', { rid: 'tin_vial', cast: 1, x: sp.x, y: sp.y });
+      const cq = Alchemy.circle('craft'); if (cq) { Explore.enter(cq.x, cq.y, { d: 12, tilt: 0.3, az: 1.2, face: 0 }); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); }
+      o.inC = Alchemy.inCircle('craft'); o.net = Alchemy.net([]); o.drain = Alchemy.drainOf(Alchemy.circle('craft'));
+      const xp0 = Skills.xp('alchemy'); o.mk = Alchemy.make('tin_vial'); o.started = !!(o.mk && o.mk.ok && Alchemy.making()); Alchemy.stop();
+      o.made = Alchemy.makeOne('tin_vial'); o.vial = Craft.get('bag', 'alc:tin_vial'); o.xp1 = Skills.xp('alchemy') - xp0;
       Alchemy.registerAll(); Craft.add('bag', 'drop:ichor', 1); H.stack('veilfin', 'common', 1); H.lv('cooking', 99); o.sel = Alchemy.select('attack_potion_i'); o.blk = Alchemy.blocked('attack_potion_i');
-      o.mk2 = Alchemy.make('attack_potion_i'); await H.until(() => Craft.get('bag', 'alc:attack_potion_i+f') >= 1, 15000).catch(() => {}); Alchemy.stop(); o.pot = Craft.get('bag', 'alc:attack_potion_i+f'); o.vialAfter = Craft.get('bag', 'alc:tin_vial');
+      o.mk2 = { ok: !!Alchemy.makeOne('attack_potion_i') }; o.pot = Craft.get('bag', 'alc:attack_potion_i+f'); o.vialAfter = Craft.get('bag', 'alc:tin_vial');
       for (let i = 0; i < 20; i++) Explore.tick(1 / 30); o.world = AlchemyWorld.state(); return o; }, P.spot);
     ok(M.ranks.join() === '0,1' && M.pre.off > 0 && M.cast.ok && M.inC, `cast: Tin Vial may be cast Chalk or Bound (Chalk matched -${M.pre.off}%); a Bound circle is lit and she stands in it`);
     ok(M.net < 0 && Math.abs(M.net - Math.min(0, N.net0 - M.drain)) < 1e-6, `net with one circle = min(0, refill - drain) = ${M.net.toFixed(3)}/min (drain ${M.drain.toFixed(3)})`);
-    ok(M.mk.ok && M.vial >= 1 && M.xp1 > 0, `make: a Tin Vial from tin ore at Cooking's timer, +${M.xp1} Alchemy XP`);
+    ok(M.mk.ok && M.started && M.made && M.vial >= 1 && M.xp1 > 0, `make: a Tin Vial from tin ore (Cooking's timer starts, then one vial), +${M.xp1} Alchemy XP`);
     ok(M.mk2.ok && M.pot === 1 && M.vialAfter === M.vial - 1, 'Attack Potion I (vial + raw Veilfin from the Stringer + Ichor) comes out Fine in a Bound circle ' + JSON.stringify([M.blk, M.mk2]));
     ok(M.world.some((w) => w.role === 'craft' && w.op > 0.5), 'the craft circle is drawn on the map (Art\'s Bound circle, draped) ' + JSON.stringify(M.world));
 

@@ -131,12 +131,13 @@ const Alchemy = (() => {
   function registerAll() { if (typeof Craft === 'undefined' || !has()) return; for (const r of ALCHEMY_RECIPES) if (r.r !== 'super' && r.r !== 'teleport' && r.s !== 'food' && r.s !== 'fire') ensureItem(IP + r.id); for (const d in DROP) ensureItem(DP + d);
     const scan = (o) => { if (o && typeof o === 'object') for (const k of Object.keys(o)) if (k.indexOf(IP) === 0 || k.indexOf(DP) === 0) ensureItem(k); };
     scan(S.backpack); if (S.ledgeVault) scan(S.ledgeVault.gear); if (Array.isArray(S.bagOrder)) S.bagOrder.forEach((k) => k && ensureItem(k)); }
-  // icon: Art's approved icon; creature drops get a TEMP code-drawn tile until Art draws them
-  const iconSrc = (rid) => C.ART.ITEM.replace('{id}', String(ALCHEMY_ICON_FILES[rid] || rid).split('/').pop());
-  const initials = (n) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  // icon: Art's approved icon (items + creature drops); Fine / Masterwork get Art's 18 pt badge
+  const iconSrc = (rid) => { const k = String(rid || '').replace(/^(?:alc|drop):/, '').split(/[@+]/)[0]; return C.ART.ITEM.replace('{id}', String(ALCHEMY_ICON_FILES[k] || k).split('/').pop()); };
+  const badgeSrc = (q) => { const k = q === 2 ? 'masterwork' : 'fine', b = C.ART.BADGE; return { src: b.replace('{k}', k).replace('{d}', '2x'), srcset: [1, 2, 3].map((d) => b.replace('{k}', k).replace('{d}', d + 'x') + ' ' + d + 'x').join(', ') }; };
+  const badgeHTML = (q) => { if (!q) return ''; const b = badgeSrc(q); return `<img class="alcQ" src="${b.src}" srcset="${b.srcset}" alt="${T.QUALITY[q]}" width="18" height="18">`; };
   function iconOf(id) { const p = parse(String(id || '').replace(/@t\d+$/, '')); if (!p) return null;
-    if (p.drop) return `<i class="cxsv cxico cxs1 alcTmp" aria-hidden="true" style="background:repeating-linear-gradient(45deg,#6d6a60 0 4px,#5c594f 4px 8px);border:2px dashed #d8d2bc;border-radius:22%;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#f2ecd6;font:700 13px/1 system-ui">${initials(p.drop.name)}</i>`;
-    return `<i class="cxsv cxico cxs1" style="background-image:url(${iconSrc(p.r.id)})" aria-hidden="true">${p.q ? `<b class="alcQ" style="position:absolute;right:0;bottom:0;font:700 9px/1 system-ui;color:#fff;background:#2c7f74;border-radius:4px;padding:1px 2px">${p.q === 1 ? 'F' : 'M'}</b>` : ''}</i>`; }
+    return `<i class="cxsv cxico cxs1" style="background-image:url(${iconSrc(p.drop ? p.drop.id : p.r.id)})" aria-hidden="true">${badgeHTML(p.q)}</i>`; }
+  if (typeof document !== 'undefined' && !document.getElementById('alcIcoCss')) { const st = document.createElement('style'); st.id = 'alcIcoCss'; st.textContent = '.alcQ{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;padding:0;border:0;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}'; document.head.appendChild(st); }
 
   // ---- inputs (catalog v3: fish raw from the Stringer, cooked food from the backpack, everything else from the backpack)
   const bagN = (id) => (typeof Craft !== 'undefined' ? Craft.get('bag', id) : 0);
@@ -244,6 +245,6 @@ const Alchemy = (() => {
   if (typeof window !== 'undefined') { const tryBoot = () => { if (!boot()) setTimeout(tryBoot, 500); }; setTimeout(tryBoot, 0); }
 
   return { CFG: C, REC, DROP, st, migrate, level, lum, cap, net, clock, ports, circles, circle, csNow, drainOf, strained, castRanks, matchRankOf, preview, canCast, cast, dismiss, inCircle, check, castPoint, radiusM, radiusOf, superR, superInside, select,
-    tick, advance, eatLum, parse, ensureItem, registerAll, itemName, iconOf, iconSrc, plan, have, haveOf, blocked, make, makeOne, stop, making, use, applyCoat, coat, buffs, stats, swing, beastBoost,
+    tick, advance, eatLum, parse, ensureItem, registerAll, itemName, iconOf, iconSrc, badgeHTML, plan, have, haveOf, blocked, make, makeOne, stop, making, use, applyCoat, coat, buffs, stats, swing, beastBoost,
     anchorSlots, anchors, placeAnchor, recall, onKill, settle, recipes, recipe, drop, dropsOf, herPos, famOf, boot, fmtT };
 })();

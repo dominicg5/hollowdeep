@@ -30,6 +30,7 @@ const ALCHEMY_CFG = {
     SIGIL: { craft: 'ui_sigil_craft', coat: 'ui_sigil_coat', fire: 'ui_sigil_fire', super: 'ui_sigil_super', teleport: 'ui_sigil_teleport' },
     LANTERN: ['ui_lantern_empty', 'ui_lantern_partial', 'ui_lantern_full'],
     GLYPH: { cast: 'ui_glyph_cast', dismiss: 'ui_glyph_dismiss', drain: 'ui_glyph_drain', refill: 'ui_glyph_refill', menu: 'ui_glyph_menu' },
+    BADGE: 'assets/ui/alchemy/ui/badge_{k}_18pt@{d}.webp', // Art's Fine / Masterwork badges (alchemy_icons_v6), 18 pt
   },
   // ---- words (the design's own: lantern now / max, net per minute, a clock when negative; quality names; the one away line)
   TEXT: {
