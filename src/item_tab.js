@@ -124,6 +124,9 @@ ${Q}.cxdel .cxacts .btn.itb.drop{padding:3px 6px 3px 4px;font-size:14px;gap:4px}
 #modal .cxmenu.itc .cxacts .btn.itb[data-cx=equip]{flex:1 1 100%}
 ${Q} .cxnear .cxsv{width:28px;height:28px;flex:0 0 28px}${Q} .cxnear span{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}${Q} .cxnear b{font:700 13px Georgia,serif}${Q} .cxnear small{font:12px Georgia,serif;opacity:.8}
 #modal .cxmenu.itc{position:sticky;bottom:6px;z-index:5}
+/* (backpack-fix) the map backpack's item card floats over the bottom of the sheet (src/head.html: #bagSheet .cxmenu absolute); the position:relative above
+   out-ranks that, which put the card in the sheet's flex flow and squashed the slot grid. Put the overlay back for the sheet only; the modal card is unchanged. */
+#bagSheet .cxmenu.itc{position:absolute;left:4px;right:4px;bottom:4px;z-index:4}
 ${Q} .cxacts .btn.itb:disabled{filter:saturate(.55) brightness(.94);opacity:.82}
 ${Q} .cxacts .btn.itb:active{transform:translateY(1px)}
 ${Q} .itQ{display:flex;align-items:center;gap:5px;margin-top:9px}
