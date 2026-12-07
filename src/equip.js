@@ -39,8 +39,13 @@ const Equip = (() => {
   // It is cleared here when the rod is no longer in the backpack (sold, dropped). The pickaxe is two-handed: rod and pickaxe are never equipped together.
   const rod2H = () => typeof ROD_CFG === 'undefined' || ROD_CFG.TWO_HAND !== false;
   const rodNow = () => { if (!has() || !S.rod) return null; const c = Cr(); if (typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[S.rod] || (c && c.rodOwned && !c.rodOwned(S.rod))) { S.rod = null; return null; } return S.rod; };
-  // the Reel (src/fish_gear.js, FISH_GEAR): S.reel = it sits in Tool 2. Only ever with a rod in Tool 1, and only while she still owns it; anything else clears the flag.
-  const reelNow = () => { if (!has() || !S.reel) return false; const c = Cr(); if (!rodNow() || !c || !(c.have(FISH_GEAR.REEL.id) > 0)) { S.reel = false; return false; } return true; };
+  // the Reel (src/fish_gear.js, FISH_GEAR): S.reel = it sits in Tool 2. Only ever with a rod in Tool 1, and only while you still own it; anything else puts it back in the backpack.
+  const reelId = () => (typeof FISH_GEAR !== 'undefined' ? FISH_GEAR.REEL.id : 'tool:reel');
+  // take the equipped reel out of the backpack (or the vault) so it does not occupy a slot; no-op if it is already only in Tool 2
+  function stowReel() { if (!has()) return false; const c = Cr(), id = reelId(); if (!c) return false; if (c.get('bag', id) > 0) return c.add('bag', id, -1) ? 1 : false; if (c.get('vault', id) > 0) return c.add('vault', id, -1) ? 1 : false; return 0; } // 1 = moved out, 0 = already only in Tool 2, false = failed
+  // put a Tool 2 reel back in the backpack, or the vault when the backpack is full, then clear S.reel
+  function restoreReel() { if (!has() || !S.reel) return false; S.reel = false; const c = Cr(), id = reelId(); if (!c) return true; if (c.get('bag', id) > 0 || c.get('vault', id) > 0) return true; if (c.fits('bag', id, 1) && c.add('bag', id, 1)) return true; c.add('vault', id, 1); return true; }
+  const reelNow = () => { if (!has() || !S.reel) return false; if (!rodNow()) { restoreReel(); return false; } const c = Cr(); if (!c || !(c.have(reelId()) > 0)) { S.reel = false; return false; } return true; };
   // both the rod and the Reel must be on to fish (Fishing.rod / canCast use the same rule; IdleView.gearOk honours this when present)
   const fishReady = () => !!(rodNow() && (typeof FISH_GEAR === 'undefined' || reelNow()));
   function fresh(pick) { return { v: C.V, pick: !!pick, pets: Array.from({ length: C.PET_SLOTS }, () => null), tether: null, companion: C.DEFAULT_COMPANION || null }; }
@@ -83,7 +88,7 @@ const Equip = (() => {
       companion: compInfo(E.companion),
       pets: E.pets.map((id, i) => ({ id: lock(i) ? null : (typeof Beasts !== 'undefined' ? Beasts.activeUid(i) : null), locked: lock(i), lv: cb && cb.BEAST_SLOT_LEVELS ? cb.BEAST_SLOT_LEVELS[i] : null })) }; }
   const isEquipped = (id) => { if (!id || !has()) return false; if (typeof FISH_GEAR !== 'undefined' && id === FISH_GEAR.REEL.id) return reelNow(); if (id === W().pick) return pickOn(); if (/^tool:rod_/.test(id)) return rodNow() === id.slice(9); const m = /^tool:sword_(\w+)$/.exec(id); return !!m && (S.swordR === m[1] || S.swordL === m[1]); };
-  function clearRod() { if (!has() || !S.rod) return false; S.rod = null; S.reel = false; return true; } // (the Reel goes with the rod)
+  function clearRod() { if (!has() || !S.rod) return false; restoreReel(); S.rod = null; return true; } // (the Reel goes back to the backpack with the rod)
   function clearSwords() { if (!has() || !(S.swordR || S.swordL)) return false; S.swordR = S.swordL = null; S.swordTR = S.swordTL = null; return true; }
   // equip a pickaxe (an item id, or null / 'stick' for the Stickaxe): both tool slots; any swords come off (they stay in the backpack)
   function equipPick(id) { if (!has()) return false; const c = Cr(), E = eq(); let ok = true;
@@ -101,10 +106,10 @@ const Equip = (() => {
   function equipRod(g) { if (!has() || !g || typeof ROD_CFG === 'undefined' || !ROD_CFG.GRADES[g]) return false; const c = Cr(); if (pickOn()) { toast_(C.MSG.twoHand); return false; }
     if (c && c.rodOwned && !c.rodOwned(g)) return false; if (c && c.rodLocked && c.rodLocked(g)) { toast_('\ud83d\udd12 ' + FISHING_CFG.NAME + ' Lv ' + c.rodNeed(g) + ' to hold this rod'); return false; }
     const off = !!(S.swordR || (rod2H() && S.swordL)); S.swordR = null; S.swordTR = null; if (rod2H()) { S.swordL = null; S.swordTL = null; } S.rod = g; S.rodH = 'R'; eq().pick = false; save_(); if (off && rod2H()) toast_(C.MSG.rodOff); notify('rod'); return true; }
-  function unequipRod() { if (!has() || !rodNow()) return false; S.rod = null; S.reel = false; save_(); notify('unrod'); return true; }
-  // the Reel into Tool 2: needs a rod in Tool 1 and the Reel in the backpack / vault (it stays in the backpack, like the rod)
-  function equipReel() { if (!has()) return false; const c = Cr(); if (!rodNow()) { toast_(FISH_GEAR.TEXT.needRod); return false; } if (!c || !(c.have(FISH_GEAR.REEL.id) > 0)) return false; S.reel = true; save_(); notify('reel'); return true; }
-  function unequipReel() { if (!has() || !reelNow()) return false; S.reel = false; save_(); notify('unreel'); return true; }
+  function unequipRod() { if (!has() || !rodNow()) return false; restoreReel(); S.rod = null; save_(); notify('unrod'); return true; }
+  // the Reel into Tool 2: needs a rod in Tool 1 and the Reel you own; the item leaves the backpack (or the vault) and comes back when it is unequipped
+  function equipReel() { if (!has()) return false; const c = Cr(); if (!rodNow()) { toast_(FISH_GEAR.TEXT.needRod); return false; } if (!c || !(c.have(reelId()) > 0)) return false; if (stowReel() === false) return false; S.reel = true; save_(); notify('reel'); return true; }
+  function unequipReel() { if (!has() || !reelNow()) return false; restoreReel(); save_(); notify('unreel'); return true; }
   function unequipSword(k) { if (!has() || !S['sword' + k]) return false; S['sword' + k] = null; S['swordT' + k] = null; save_(); notify('unsword'); return true; }
   // (the dev Character view's Try gear: a sword needs both hands free of the pickaxe - a real one goes back to the backpack first)
   function freeHandsForSwords() { if (!pickOn()) return true; if (W().pick) { const c = Cr(); if (!(c && c.unequip(W().pick))) return false; } eq().pick = false; save_(); return true; }
@@ -186,5 +191,5 @@ const Equip = (() => {
   if (typeof window !== 'undefined') window.addEventListener('hd:beast', (e) => { const d = e.detail || {}; if (d.why !== 'assign' || !has() || !S.eq) return;
     if (d.mode === 'active' && d.slot === 0 && d.uid != null) { const E = S.eq; if (E.companion === 'mole' && typeof Mole !== 'undefined' && Mole.stop) Mole.stop(); E.companion = 'beast:' + d.uid; S.mole = Object.assign(S.mole || {}, { out: false }); render(); }
     else if (d.mode == null && d.uid != null && S.eq.companion === 'beast:' + d.uid) { S.eq.companion = null; render(); } });
-  return { CFG: C, state, pickOn, canMine, migrate, mergePetBeast, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, fishReady, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
+  return { CFG: C, state, pickOn, canMine, migrate, mergePetBeast, equipPick, unequipPick, equipSword, unequipSword, equipRod, unequipRod, rodNow, equipReel, unequipReel, reelNow, stowReel, restoreReel, fishReady, unequipSlot, unequipAll, equipItem, freeHandsForSwords, isEquipped, options, html, render, notify, chooser, chooserCompanion, companionOn, equipCompanion, unequipCompanion, applyCompanion, ownedCompanions, pickerList, compInfo, setCompanion };
 })();
