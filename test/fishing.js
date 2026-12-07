@@ -123,13 +123,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const heads = await Promise.all(C.FISH.flatMap((sp) => { const u = FishReveal.src(sp); return [u.intro, u.loop].map((x) => fetch(x, { method: 'HEAD' }).then((q) => q.ok && /mp4/.test(q.headers.get('content-type') || '')).catch(() => false)); }));
     const lay = Object.keys(C.POS), imgs = await Promise.all(lay.flatMap((n) => [2, 3].map((k) => fetch(C.LAYER.replace('{n}', n).replace('{k}', k)).then((q) => q.ok).catch(() => false))));
     const fonts = await Promise.all(C.FONTS.map(([, u]) => fetch(u).then((q) => q.ok).catch(() => false)));
+    const F = C.FRAME, frameUrls = ['common', 'rare', 'super'].flatMap((r) => [F.SRC.replace('{r}', r), F.SRC2.replace('{r}', r).replace('{k}', 2), F.SRC2.replace('{r}', r).replace('{k}', 3)]);
+    const frames = await Promise.all(frameUrls.map((u) => fetch(u).then((q) => q.ok).catch(() => false)));
     const H = { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 };
     const can = [FishReveal.canShow(H).ok, FishReveal.canShow(Object.assign({}, H, { w: 12.345, g: 'trophy', r: 'common' })).ok, FishReveal.canShow({ sp: 'nope' }).why];
     const cd = [FishReveal.card(H), FishReveal.card({ sp: 'pipwing', r: 'common', g: 'small', w: 1.2345, max: true })];
     window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: H, mode: 'idle' } })); const idleOpen = !!document.getElementById('fishReveal');
     S.skills.fishing = Skills.xpToReach(5); const real = Fishing.castOne('hollow_docks', { mode: 'active', noXp: true }), realOpen = FishReveal.open(), realSp = real.fish.sp; FishReveal.close('test');
-    return { rows, files: heads.filter(Boolean).length, imgs: imgs.filter(Boolean).length, nimg: lay.length * 2, fonts: fonts.every(Boolean), can, cd, idleOpen, realOk: !!realOpen && realOpen.sp === realSp }; });
+    return { rows, files: heads.filter(Boolean).length, imgs: imgs.filter(Boolean).length, nimg: lay.length * 2, fonts: fonts.every(Boolean), frames: frames.filter(Boolean).length, can, cd, idleOpen, realOk: !!realOpen && realOpen.sp === realSp }; });
   ok(Rv.rows && Rv.files === 48 && Rv.imgs === Rv.nimg && Rv.fonts, 'reveal data: 24 fish = FishFood.ids, all 48 clips served as video/mp4, every card layer @2x/@3x and both fonts served (' + Rv.files + ', ' + Rv.imgs + '/' + Rv.nimg + ')');
+  ok(Rv.frames === 9, "Art's catch frames: common / rare / super at 1x, @2x and @3x are served (" + Rv.frames + ')');
   const c0 = Rv.cd[0], c1 = Rv.cd[1];
   ok(Rv.can[0] === true && Rv.can[1] === true && Rv.can[2] === 'noclip' && !Rv.idleOpen && Rv.realOk && c0.name === 'Heartfin' && c0.weight === '89.2' && c0.dec === 1 && c0.layers.join() === 'colossal_rays,new_catch,badge_colossal,plate_super,pill_super,divider,tap_to_continue' && !c0.max
     && c1.weight === '1.23' && c1.dec === 2 && c1.layers.join() === 'new_catch,badge_small,plate_common,pill_common,divider,tap_to_continue,max_flag',
@@ -297,6 +300,27 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const size = q ? { w: q.width, h: q.height, cx: q.left + q.width / 2, cy: q.top + q.height / 2, vw, vh, areaFrac: (q.width * q.height) / (vw * vh), asp: q.width / q.height } : null; const cv = document.querySelector('#fishReveal canvas.frCard'), vids = [...document.querySelectorAll('#fishReveal video')].every((v) => v.style.transform === cv.style.transform || true);
     return { dflt, size, vids, open: !!FishReveal.open() }; });
   ok(Rw.open && Rw.size && Rw.dflt.SIZE === 0.75 && Rw.dflt.AUTO_S === 5 && Math.abs(Rw.size.cx - Rw.size.vw / 2) < 2 && Math.abs(Rw.size.cy - Rw.size.vh / 2) < 2 && Rw.size.h <= Rw.size.vh * 0.75 + 2 && Rw.size.h >= Rw.size.vh * 0.65 && Rw.size.w <= Rw.size.vw + 2 && Math.abs(Rw.size.asp - 540 / 1120) < 0.03 && Rw.size.areaFrac < 0.62 && Rw.size.areaFrac > 0.2, 'the catch reveal is 50% bigger than the first half-screen pass (FISHING_CFG.REVEAL.SIZE 0.75), centred and on-screen, with the clip aspect (540:1120) and auto closes after AUTO_S 5 ' + JSON.stringify(Rw.size) + JSON.stringify(Rw.dflt));
+  const Tf = await p.evaluate(async () => {
+    FISHING_CFG.REVEAL.AUTO_S = 300;
+    const measure = () => {
+      const trim = document.querySelector('#fishReveal .frTrim'), fr = document.querySelector('#fishReveal .frFrame');
+      const q = fr && fr.getBoundingClientRect(), tq = trim && trim.getBoundingClientRect();
+      const C = FISHING_CFG.REVEAL, Q = FISH_REVEAL_CFG.SCREEN, F = FISH_REVEAL_CFG.FRAME, vw = innerWidth, vh = innerHeight, k = Math.min(C.SIZE * vh / Q.h, vw / Q.w);
+      const want = { left: (q ? q.left : 0) - F.INSET * k, top: (q ? q.top : 0) - F.INSET * k, w: F.W * k, h: F.H * k };
+      const open = FishReveal.open();
+      return { r: open && open.r, src: (trim && (trim.getAttribute('src') || '')) || '', srcset: (trim && (trim.getAttribute('srcset') || '')) || '', nw: (trim && trim.naturalWidth) || 0, pe: trim && getComputedStyle(trim).pointerEvents,
+        dL: tq ? tq.left - want.left : 99, dT: tq ? tq.top - want.top : 99, dW: tq ? tq.width - want.w : 99, dH: tq ? tq.height - want.h : 99 };
+    };
+    const trim0 = document.querySelector('#fishReveal .frTrim');
+    if (trim0 && trim0.decode) { try { await trim0.decode(); } catch (e) {} }
+    const rows = [measure()]; // the super Heartfin already open from Rw; placement + loaded trim
+    for (const fish of [{ sp: 'glowlure', r: 'common', g: 'medium', w: 1.5 }, { sp: 'lumenkite', r: 'rare', g: 'large', w: 14 }]) {
+      FishReveal.close('test'); FishReveal.show(fish); rows.push(measure()); // src / layout are set in show()+fit() before the clip can fail
+    }
+    FishReveal.close('test'); FISHING_CFG.REVEAL.AUTO_S = 5; return rows;
+  });
+  ok(Tf.length === 3 && Tf[0].r === 'super' && Tf[0].nw > 0 && Tf.every((x, i) => x.src.includes('catch_frame_' + (i === 0 ? 'super' : i === 1 ? 'common' : 'rare')) && x.srcset.includes('catch_frame_' + (i === 0 ? 'super' : i === 1 ? 'common' : 'rare')) && x.pe === 'none' && Math.abs(x.dL) < 1 && Math.abs(x.dT) < 1 && Math.abs(x.dW) < 1 && Math.abs(x.dH) < 1),
+    "Art's catch frames: each rarity shows its trim, hole lined up with .frFrame (frame left/top minus 66k, size 636k x 1216k), pointer-events none " + JSON.stringify(Tf));
   const Ra = await p.evaluate(async () => { FISHING_CFG.REVEAL.AUTO_S = 1.5; FishReveal.close('test'); REV2.length = 0; const t0 = performance.now(), a0 = performance.now(); window.dispatchEvent(new CustomEvent('hd:fishcatch', { detail: { fish: { sp: 'heartfin', r: 'super', g: 'colossal', w: 89.2, t: 0.9906 }, mode: 'active' } }));
     let armed = 0; for (let i = 0; i < 400 && FishReveal.open(); i++) { if (!armed && FishReveal.autoAt() > a0) armed = performance.now(); await new Promise((r) => setTimeout(r, 100)); } const t1 = performance.now(); const closed = !FishReveal.open(); FISHING_CFG.REVEAL.AUTO_S = 5; return { closed, armedAfter: armed ? armed - t0 : -1, took: t1 - (armed || t0), ev: REV2.slice(-3) }; });
   ok(Ra.closed && Ra.took > 1300 && Ra.took < 7000 && Ra.ev.some((x) => /close:auto/.test(x)), 'with no tap the reveal closes itself AUTO_S after its clip shows (1.5 s here) ' + JSON.stringify(Ra));
