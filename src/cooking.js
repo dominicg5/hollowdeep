@@ -9,7 +9,7 @@ const Cooking = (() => {
   const C = COOKING_CFG, T = C.TIME, EV = C.EVENTS, RARS = ['common', 'rare', 'super'];
   const has = () => typeof S !== 'undefined' && !!S;
   const fire_ = (n, d) => { try { window.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) { /* a listener must not break cooking */ } };
-  const run = { fire: null, going: false, acc: 0, last: 0, timer: 0, why: null, q: [] };
+  const run = { fire: null, going: false, acc: 0, last: 0, timer: 0, why: null, q: [], poseT0: 0 };
 
   // ---- save: S.cooking = { v, total, made: { <species>: n }, queue: [<species>], iq: [<species>] } (the XP itself is S.skills.cooking, Skills.migrate). queue = the fire panel's picks, iq = Idle cooking's picks, both in the order picked
   const cleanQ = (a) => { const o = []; if (Array.isArray(a)) for (const k of a) if (typeof k === 'string' && FishFood.SP[k] && !o.includes(k)) o.push(k); return o; };
@@ -68,7 +68,7 @@ const Cooking = (() => {
   // ---- the run: a small timer that only exists while cooking
   const near = () => { try { return !!(run.fire && run.fire.near()); } catch (e) { return false; } };
   const panelOpen = () => typeof CookingPanel !== 'undefined' && CookingPanel.isOpen();
-  function stop(why) { const was = run.going; run.going = false; run.acc = 0; if (run.timer) { clearInterval(run.timer); run.timer = 0; } why = why || 'stop';
+  function stop(why) { const was = run.going; run.going = false; run.acc = 0; run.poseT0 = 0; if (run.timer) { clearInterval(run.timer); run.timer = 0; } why = why || 'stop';
     if (was) fire_(EV.STATE, { running: false, why, queue: run.q.slice(), fire: run.fire ? run.fire.id : null }); run.why = why; refresh(); return was; }
   const stopWhy = (w) => { if (w === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); return stop(w); };
   function step(now) { if (!run.going) return; const dt = Math.min(C.MAX_STEP_S, Math.max(0, (now - run.last) / 1000)); run.last = now;
@@ -82,7 +82,7 @@ const Cooking = (() => {
     const w = blocked(h.sp); if (w) { run.why = w; if (w === 'full' && typeof toast === 'function') toast(C.TEXT.FULL); refresh(); return { ok: false, why: w }; }
     if (run.going) return { ok: true, running: true, again: true };
     if (typeof IdleCook !== 'undefined' && IdleCook.on()) IdleCombat.stop('quiet'); // (her own cooking replaces the idle task: one cook at a time)
-    run.going = true; run.acc = 0; run.last = performance.now(); run.why = null;
+    run.going = true; run.acc = 0; run.last = performance.now(); run.why = null; run.poseT0 = run.last;
     run.timer = setInterval(() => step(performance.now()), C.TICK_MS); fire_(EV.STATE, { running: true, why: null, queue: run.q.slice(), fire: run.fire.id, secs: secs() }); refresh(); return { ok: true, running: true, secs: secs() }; }
 
   // ---- the panel: open at a fire, close; the plain view model the panel draws
@@ -111,8 +111,21 @@ const Cooking = (() => {
   // test / UI hook: open at world fire i without any walking (she must be near, else nothing opens)
   function openWorld(i) { const f = worldFire(i); return f && f.near() ? open(f) : false; }
   // the Ledge fireplace registers how to tell she is in reach of it (src/char3d.js); Idle cooking asks. setHearth(fn) returns the previous one.
-  let hearthFn = null; const setHearth = (fn) => { const was = hearthFn; hearthFn = typeof fn === 'function' ? fn : null; return was; }; const hearthNear = () => { try { return !!(hearthFn && hearthFn()); } catch (e) { return false; } };
+  let hearthFn = null, hearthAt = null; const setHearth = (fn, at) => { const was = hearthFn; hearthFn = typeof fn === 'function' ? fn : null; if (at && isFinite(at.x) && isFinite(at.z)) hearthAt = { x: at.x, z: at.z }; else if (!fn) hearthAt = null; return was; }; const hearthNear = () => { try { return !!(hearthFn && hearthFn()); } catch (e) { return false; } };
   const info = () => ({ running: run.going, queue: run.q.slice(), fire: run.fire ? run.fire.id : null, why: run.why, secs: secs(), level: level() });
 
-  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, setHearth, hearthNear, tooFar, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info };
+
+  // (6 Dec, t1192u) her cooking pose: the same furnace reach (sink at the knees, lean, put a hand in, draw it back) aimed at the fire, looping while she is actually cooking there.
+  // Active cooking (the fire panel) and Idle cooking both use this, but only while she is still within reach of that fire and standing. char3d wkJob asks herJob().
+  function atFire(f) { if (!f) return false; if (f.type === 'hearth' || f.id === 'hearth') return hearthNear(); const i = f.i != null ? f.i : (f.id && String(f.id).indexOf('camp:') === 0 ? +String(f.id).slice(5) : -1); const wf = i >= 0 ? worldFire(i) : null; return !!(wf && wf.near()); }
+  function fireAim(f) { if (!f) return null; const toLocal = (x, z) => { if (typeof Explore !== 'undefined' && Explore.on && Explore.EX && Explore.EX.O) { const O = Explore.EX.O, WS = Explore.WS || wsM(); return { x: (x - O.x) / WS, z: (z - O.y) / WS }; } return { x, z }; };
+    if (f.type === 'hearth' || f.id === 'hearth') return hearthAt; const i = f.i != null ? f.i : (f.id && String(f.id).indexOf('camp:') === 0 ? +String(f.id).slice(5) : -1); const q = i >= 0 ? FS()[i] : null;
+    if (q) return toLocal(q.x, q.z); if (f.x != null && f.z != null) return toLocal(f.x, f.z); if (f.x != null && f.y != null) return toLocal(f.x, f.y); return null; }
+  function herJob() { const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), loop = (C.POSE && C.POSE.LOOP_MS) || 1700, batch = (typeof Craft !== 'undefined' && Craft.BATCH_MS) || 1000;
+    const pack = (t0, done, fire) => { const lp = (((now - t0) % loop) + loop) % loop / loop; return { on: true, virtual: true, kind: 'cook', t0: now - lp * batch, done: done || 0, aim: fireAim(fire) }; };
+    if (run.going && near() && run.fire) { if (!run.poseT0) run.poseT0 = now; return pack(run.poseT0, (st() || {}).total || 0, run.fire); }
+    if (typeof IdleCook !== 'undefined' && IdleCook.on && IdleCook.on()) { const m = IdleCook.main && IdleCook.main(); if (m && atFire(m.fire)) { const t0 = m.poseT0 || (m.poseT0 = now); return pack(t0, m.cooked || 0, m.fire); } }
+    return null; }
+
+  return { CFG: C, RARS, migrate, st, level, secsAt, secs, gate, gateOk, xpFor, itemId, foodName, species, speciesOf, rawLeft, blocked, cookN, cookOnce, queue, toggle, setQueue, clear, head, open, openAt, openWorld, setHearth, hearthNear, tooFar, close, start, stop, view, refresh, tapWorld, hitCamp, worldFire, FS, wsM, info, herJob, atFire, fireAim };
 })();
