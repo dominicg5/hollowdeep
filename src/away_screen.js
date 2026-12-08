@@ -197,7 +197,7 @@ ${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD
     for (const t of tiles) t.dataset.delay = Math.round(RV.tile0 + i++ * step);
     for (const a of c.querySelectorAll('.awAct')) { const f = a.querySelector('.awTile'); a.querySelector('.awHd').dataset.delay = Math.max(0, f ? +f.dataset.delay - RV.headLead : RV.tile0); }
     c.querySelector('h3').dataset.delay = RV.title; c.querySelector('.awTotals').dataset.delay = RV.totals;
-    const fd = Math.round(RV.tile0 + k * step + RV.collectLag); c.querySelector('.awFoot').dataset.delay = fd; c.dataset.end = fd + RV.collectPop + 130; return +c.dataset.end; }
+    const fd = Math.round(RV.tile0 + k * step + RV.collectLag); c.querySelector('.awFoot').dataset.delay = fd; c.dataset.awEnd = fd + RV.collectPop + 130; return +c.dataset.awEnd; }
   function setTime(c, t) {
     const pop = (el, d, dur) => { const x = clamp01((t - d) / dur); el.style.setProperty('--o', String(clamp01(x * 2.2))); el.style.setProperty('--s', String(x <= 0 ? RV.from : easeOutBack(x))); };
     for (const el of [c.querySelector('h3'), c.querySelector('.awTotals'), c.querySelector('.awFoot'), ...c.querySelectorAll('.awHd')]) { el.classList.add('awPop'); pop(el, +el.dataset.delay, RV.headPop); }
