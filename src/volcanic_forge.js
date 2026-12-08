@@ -50,7 +50,7 @@ const FORGE = (() => {
      One broad flight that winds up the platform's west flank (the side away from Theus and his work strip) from the valley floor to the flat top where he is talked to.
      The path hugs the rock's own height line (so it needs almost no cut or fill), rises evenly (~15 deg) and is carved into the ground as a smooth walkable ramp (core ST.core,
      eased back to the rock over ST.bat); the stone treads drawn on it (buildStairs) are flat slabs set into the ramp, like the Lumen Tree's step stones. Design metres. */
-  const ST = { ph0: -80, ph1: 90, d0: 17.5, d1: -4, zTop: 26.3, core: 5.3, bat: 12.6, n: 120, run: 0.7 };
+  const ST = { ph0: -80, ph1: 90, d0: 17.5, d1: -4, zTop: 26.3, core: 5.3, bat: 12.6, n: 120, run: 0.7, half: 2.7 };
   let STP = null;
   function stairPath() { if (STP) return STP; const n = ST.n, P = [], dd = []; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, Z = ST.zTop * u, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), ex = PC[0] + PA * Math.cos(ph), ey = PB * Math.sin(ph);
       let lo = ST.d1, hi = ST.d0; if (Z > 0.05) { for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2, z = platZ(ex + m * nx / nl, ey + m * ny / nl, true); if (z > Z) lo = m; else hi = m; } dd.push((lo + hi) / 2); } else dd.push(ST.d0); }
@@ -199,8 +199,8 @@ const FORGE = (() => {
   function buildStairs(g, mob) { const P = stairPath().P, run = ST.run, sl = []; let s = 0, q = 0, nextS = run * 0.5;
     const at = (sv) => { while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, b[0] - a[0], b[1] - a[1]]; };
     for (let i = 0; nextS < P[P.length - 1][3] - run; i++, nextS += run) { const [X, Y, Z, dX, dY] = at(nextS), [wx, wz] = wld(X, Y), f = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1; sl.push({ wx, wz, y: HB + U * Z + 0.15, yaw: Math.atan2(-dX, dY), f }); }
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), sl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(), cl = new THREE.Color(), THK = 3.2, W2 = (ST.core - 0.4) * 2 * U;
-    sl.forEach((q2, i) => { E.set((q2.f - 0.5) * 0.04, q2.yaw, (q2.f - 0.5) * 0.05, 'YXZ'); Q.setFromEuler(E); Pv.set(q2.wx, q2.y - THK / 2, q2.wz); Sv.set(W2 * (0.97 + q2.f * 0.06), THK, ST.run * U * 1.1); M4.compose(Pv, Q, Sv); m.setMatrixAt(i, M4); const v = 0.5 + q2.f * 0.12; m.setColorAt(i, cl.setRGB(v * 1.02, v, v * 0.92)); });
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), sl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(), cl = new THREE.Color(), THK = 3.2, W2 = ST.half * 2 * U;
+    sl.forEach((q2, i) => { E.set((q2.f - 0.5) * 0.04, q2.yaw, (q2.f - 0.5) * 0.05, 'YXZ'); Q.setFromEuler(E); Pv.set(q2.wx, q2.y - THK / 2, q2.wz); Sv.set(W2 * (0.97 + q2.f * 0.06), THK, ST.run * U * 1.1); M4.compose(Pv, Q, Sv); m.setMatrixAt(i, M4); const v = 0.2 + q2.f * 0.07; m.setColorAt(i, cl.setRGB(v * 1.12, v * 0.96, v * 0.82)); /* (dark warm basalt, like the volcano's own rock) */ });
     m.castShadow = false; m.receiveShadow = !mob; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = sl.length; }
   function build(C) { if (M.built || typeof THREE === 'undefined' || !C || !C.scene) return; M.built = true; const mob = typeof QUALITY !== 'undefined' && QUALITY.name === 'mobile'; M.mob = mob;
     const g = new THREE.Group(); g.name = 'volcanicForge'; C.scene.add(g); M.grp = g;

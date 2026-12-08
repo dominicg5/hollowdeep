@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   try {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    const shot = async (n) => { if (!SHOT) return; require('fs').mkdirSync(SHOT, { recursive: true }); await p.waitForTimeout(500); await p.screenshot({ path: SHOT + '/' + n + '.png' }); console.log('shot ' + n); };
+    const shot = async (n) => { if (!SHOT) return; require('fs').mkdirSync(SHOT, { recursive: true }); await p.waitForFunction(() => { const l = document.getElementById('cityLoader'), bt = document.getElementById('hdBoot'); return (!l || l.classList.contains('hidden')) && (!bt || !bt.classList.contains('on') || bt.classList.contains('out')); }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800); await p.screenshot({ path: SHOT + '/' + n + '.png' }); console.log('shot ' + n); };
     await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'load' });
     await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof setTab === 'function', null, { timeout: 240000 });
     await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} try { FirstGoal.dismiss(); } catch (e) {} setTab('city'); });
@@ -47,14 +47,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const up = await p.evaluate(([bx, by, tx, ty]) => { Explore.enter(bx, by); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); const r = window.__walk(tx, ty, 20000), h = Explore.here(); r.onAnvil = Theus.onAnvil(h[0], h[1]); r.z = M3.meshH(h[0], h[1]); return r; }, [A.base[0], A.base[1], A.top[0], A.top[1]]);
     ok(up.ok && up.climb === 0 && up.d < 1.5 && up.onAnvil, `base -> Theus on foot: ${up.ticks} ticks, ended ${up.d && up.d.toFixed(1)} m from Theus's spot, on the anvil ${up.onAnvil}, climb ticks ${up.climb}, ${up.near} ticks on the stair`);
     ok(up.near > 150, 'the walk to the top uses the stair (' + up.near + ' ticks on it)');
-    await shot('theus_top');
+    await p.evaluate(() => { let th = null; M3.scene.traverse((n) => { if (n.name === 'theusGlb' && !th) th = n; }); const WS = Explore.WS, h = Explore.here(); if (!th) return; const v = new THREE.Vector3(); th.getWorldPosition(v); const dx = v.x - h[0], dz = v.z - h[1], dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl, px = h[0] - ux * 7 * WS, pz = h[1] - uz * 7 * WS;
+      window.__th = { d: dl / WS, y: v.y }; M3.st.camOv = { P: new THREE.Vector3(px, M3.meshH(px, pz) + 6 * WS, pz), L: new THREE.Vector3((h[0] + v.x) / 2, v.y + 2 * WS, (h[1] + v.z) / 2), D: 400, near: 1.2, far: 30000, fov: 60 }; try { M3.place(CityMap.cam, 'keep'); } catch (e) {} });
+    console.log('Theus from the top spot (m):', JSON.stringify(await p.evaluate(() => window.__th))); await shot('theus_top');
     const dn = await p.evaluate(([bx, by]) => { const r = window.__walk(bx, by, 20000); const h = Explore.here(); r.onAnvil = Theus.onAnvil(h[0], h[1]); return r; }, [A.base[0], A.base[1]]);
     ok(dn.ok && dn.climb === 0 && dn.d < 1.5 && !dn.onAnvil && dn.near > 150, `Theus -> base on foot: ${dn.ticks} ticks, ${dn.d && dn.d.toFixed(1)} m from the goal, climb ticks ${dn.climb}, ${dn.near} ticks on the stair`);
     // tap-to-walk: a finger on a tread half way up the flight (camera behind the base of the flight, looking up it)
     const tp = await p.evaluate(([bx, by]) => { Explore.enter(bx, by); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); const P = FORGE.stairPath().P, WS = Explore.WS, q = P[60], w = FORGE.wld(q[0], q[1]), a = P[10], wa = FORGE.wld(a[0], a[1]), z = M3.meshH(w[0], w[1]);
-      const cam = [wa[0] + (wa[0] - w[0]) * 0.8, wa[1] + (wa[1] - w[1]) * 0.8]; M3.st.camOv = { P: new THREE.Vector3(cam[0], M3.meshH(cam[0], cam[1]) + 20 * WS, cam[1]), L: new THREE.Vector3(w[0], z, w[1]), D: 400, near: 1.2, far: 30000, fov: 50 }; try { M3.place(CityMap.cam, 'keep'); } catch (e) {}
+      const cam = [wa[0] + (wa[0] - w[0]) * 0.8, wa[1] + (wa[1] - w[1]) * 0.8]; const setCam = () => { M3.st.camOv = { P: new THREE.Vector3(cam[0], M3.meshH(cam[0], cam[1]) + 22 * WS, cam[1]), L: new THREE.Vector3(w[0], z + 3 * WS, w[1]), D: 400, near: 1.2, far: 30000, fov: 55 }; try { M3.place(CityMap.cam, 'keep'); } catch (e) {} }; setCam(); window.__setCam = setCam;
       const s = M3.project(w[0], w[1], 0), pg = Explore.pickGround(s[0], s[1]), o = { screen: s.map(Math.round), pick: pg && pg.map(Math.round), want: w.map(Math.round), dM: pg ? Math.hypot(pg[0] - w[0], pg[1] - w[1]) / WS : null };
-      if (pg) { const r = window.__walk(pg[0], pg[1], 12000); o.walk = r; } return o; }, [A.base[0], A.base[1]]);
+      if (pg) { const r = window.__walk(pg[0], pg[1], 12000); o.walk = r; } setCam(); return o; }, [A.base[0], A.base[1]]);
     ok(tp.pick && tp.dM < 2.5, 'a tap on a stair tread picks that tread (' + (tp.dM && tp.dM.toFixed(1)) + ' m off)');
     ok(tp.walk && tp.walk.climb === 0 && tp.walk.d < 1.5 && tp.walk.near > 100, 'tap-to-walk up the stair: reached, climb ticks ' + (tp.walk && tp.walk.climb) + ', ' + (tp.walk && tp.walk.near) + ' ticks on the flight');
     await shot('theus_stairs');

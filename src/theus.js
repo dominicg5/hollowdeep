@@ -29,7 +29,7 @@ const Theus = (() => {
     const g = M3.unproject && M3.unproject(sx, sy); if (g && M3.meshH) { const gd = M3.camera.position.distanceTo(new THREE.Vector3(g[0], M3.meshH(g[0], g[1]), g[1])); if (hh.distance > gd + (typeof Explore !== 'undefined' ? Explore.WS : 1) * 0.5) return false; } // (behind the ground / platform: not on him)
     return true; }
   // a tap on him: on the anvil top -> talk; elsewhere -> a short hint (no marker, no walk)
-  function tapAt(pos) { const p = pos || (typeof Explore !== 'undefined' && Explore.here && Explore.here()); if (!p) return 'none'; if (!onAnvil(p[0], p[1])) { if (typeof toast === 'function') toast('Climb the anvil to speak with Theus'); return 'hint'; } open(); return 'open'; }
+  function tapAt(pos) { const p = pos || (typeof Explore !== 'undefined' && Explore.here && Explore.here()); if (!p) return 'none'; if (!onAnvil(p[0], p[1])) { if (typeof toast === 'function') toast('Take the stone stairs up the anvil to speak with Theus'); return 'hint'; } open(); return 'open'; }
   function wrapTap() { if (typeof Explore === 'undefined' || !Explore.tap || Explore.tap.__theus) return; const t0 = Explore.tap, f = function (sx, sy, ...r) { if (Explore.on && !(ST.el && !ST.el.classList.contains('hidden')) && hit(sx, sy)) { tapAt(); return true; } return t0.call(this, sx, sy, ...r); }; f.__theus = true; for (const k in t0) if (k.startsWith('__')) f[k] = t0[k]; Explore.tap = f; }
   if (typeof window !== 'undefined') setInterval(wrapTap, 1000);
   // ---- styles: Mosby's field-kit bar and card, Theus' own ids
