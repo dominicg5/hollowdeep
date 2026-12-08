@@ -27,7 +27,8 @@ const BeastParty = (() => {
   // ---- the swing: starts the Attack clip, the hit lands at the row's atkHitAt
   function swingStart(f) { const row = rowOf(f.id); f.swings++; f.seq++; f.atkT = C.ATTACK_S; const clip = row.clips && row.clips.attack; f.anim = clip && f.hasClip && f.hasClip(clip) ? 'attack' : null;
     f.once = f.anim ? Math.max(0.3, row.atkHitAt || C.HIT_AT_S) + 0.5 : 0; f.bite = row.atkHitAt || C.HIT_AT_S; if (!f.anim) { f.lunge = C.LUNGE_S; f.lungeT = 0; } }
-  function land(f, g) { f.hits++; const st = (f.uid != null && typeof f.uid !== 'string' ? Beasts.stats(f.uid) : null) || Beasts.stats(f.id) || {}; // a beast by its uid (its level, bond), the Mole by his species row const r = Combat.creatureAttack({ str: st.str || 0, acc: st.acc || 0 }, { def: g.C.def || 0 });
+  function land(f, g) { f.hits++; const st = (f.uid != null && typeof f.uid !== 'string' ? Beasts.stats(f.uid) : null) || Beasts.stats(f.id) || {}; // a beast by its uid (its level, bond), the Mole by his species row
+    const r = Combat.creatureAttack({ str: st.str || 0, acc: st.acc || 0 }, { def: g.C.def || 0 });
     const o = WorldGolems.hurt ? WorldGolems.hurt(g, r, 'beast') : null; if (o && o.dmg > 0) f.dmg += o.dmg; return o; }
   // one fighter frame. B = { x, y, face, bodyR, moveTo(x, y, dt) -> moved map units, setFace(v), setMode(m) }
   function run(f, B, g, dt) { const w = WS();

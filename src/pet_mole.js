@@ -48,7 +48,7 @@ const Mole = (() => {
   function park() { M.path = null; if (M.g) { M.g.visible = false; if (M.g.parent) M.g.parent.remove(M.g); } M.pos = null; }
   // ---- per frame (Explore or the Ledge): he follows her, nothing else
   function tick(dt) { M.t += dt; if (!M.on || !live()) return; ensure(); if (!M.pos && !spawnNear()) return; const g = M.g, w = WS(), h = her(); if (!h) return; g.visible = true; M.replan -= dt;
-    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); if (dH > w * 60) spawnNear(); // left far behind (a long run or a door): he pops up beside her
+    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); const partyOn = onMap() && typeof BeastParty !== 'undefined' && !!BeastParty.target(); if (dH > w * 60 && !partyOn) spawnNear(); // left far behind (a long run or a door): he pops up beside her (not while he is off fighting her target, t1290u)
     let spd = w * 3.4, moving = false;
     const party = onMap() && typeof BeastParty !== 'undefined' && (M.partyDt = dt, M.partyStep = (sp) => { const x0 = M.pos[0], y0 = M.pos[1]; step(dt, sp); return Math.hypot(M.pos[0] - x0, M.pos[1] - y0); }, BeastParty.steerMole()); // (t1290u) she is fighting: he joins her fight (src/beast_party.js)
     if (party) { moving = BeastParty.moleMoving(); if (moving) spd = w * 3.4 * BeastParty.CFG.SPEED_K; }

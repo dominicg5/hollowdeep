@@ -94,8 +94,9 @@ const Companion = (() => {
   function simOne(r, h, face, dt, hold, jumped) { const w = W(), T = C.TRAIL, S2 = C.SPEED, TP = C.TELEPORT, i = r.slot;
     if (r.x == null) { teleportNear(r, h, face); return; }
     const dx = h[0] - r.x, dy = h[1] - r.y, d = Math.hypot(dx, dy) / w;
-    if (jumped || d > TP.farM) { teleportNear(r, h, face); return; }
+    if (jumped) { teleportNear(r, h, face); return; }
     if (typeof BeastParty !== 'undefined' && BeastParty.steer(r, dt)) return; // (t1290u) she is fighting: it runs to her target and fights beside her (src/beast_party.js)
+    if (d > TP.farM) { teleportNear(r, h, face); return; }
     if (hold) { r.path = null; r.chase = false; r.mode = 'idle'; r.stuck = 0; r.spd = 0; return; }
     const sl = (T.slotDeg[i % T.slotDeg.length] || 0) * Math.PI / 180, extra = T.slotExtraM[i % T.slotExtraM.length] || 0, settle = T.gapM + extra, run = runSpeed();
     if (!r.chase && d > T.leashM + extra) { r.chase = true; r.replan = 0; } else if (r.chase && d <= settle + T.restM) { r.chase = false; r.path = null; }
