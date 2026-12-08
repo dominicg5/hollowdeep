@@ -89,7 +89,7 @@ const AwayScreen = (() => {
         for (const t of w.drops) chips.push({ t });
         chips.push(...capChips(w.cap));
         if (!chips.length) continue;
-        beastRows.push({ id: 'beasts', meds: [portOf(w.uid)], name: nameOf(w.uid), sub: w.smith && !w.fought ? X.smithing : w.subs.join(', '), chips, bad: [] });
+        beastRows.push({ id: 'beasts', meds: [portOf(w.uid)], name: nameOf(w.uid), sub: w.smith && !w.fought ? C.SMITHING : w.subs.join(', '), chips, bad: [] });
       }
       if (loose.length && beastRows.length) beastRows[beastRows.length - 1].chips.push(...capChips(loose));
       else if (loose.length) { const bxp0 = bs && bs.xp ? bs.xp.reduce((a, q) => a + (q.gained || 0), 0) : 0;
