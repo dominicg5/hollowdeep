@@ -29,7 +29,7 @@ const SPECIES_SPEED = {
     umbra_tarantula: 1.008,
     lodestone_horse: 1.603,
     goldgrain_griffin: 3.36,
-    sunarm_gibbon: 2.887,
+    sunarm_gibbon: 2.886,
     ringmaw_centipede: 0.376,
     stonegaze_basilisk: 0.81,
     firedamp_tick: 0.16,
