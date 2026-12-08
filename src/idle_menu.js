@@ -379,7 +379,8 @@ const IdleMenu = (() => {
     if (a === 'cset') return view('cset');
     if (a === 'waitHp' || a === 'hpTo') { if (typeof IdleCombatSettings !== 'undefined' && IdleCombatSettings.onAct(a, b)) { M.sig = ''; return render(); } return; }
     if (a === 'fpick') return view('fpick');
-    if (a === 'cgo') { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
+    // (7 Dec, t1252u) only the You / Beast fighter pick's Start carries data-who; the Idle cooking card's Start is also 'cgo' and falls through to IdleCookUI below
+    if (a === 'cgo' && b.dataset.who != null) { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
       if (IdleCombat.setFighter) IdleCombat.setFighter(w); return (IdleCombat.main() && (IdleCombat.main().mode === 'combat' || !IdleCombat.main().mode)) ? view('task') : view('list'); }
     if (a === 'sside') { if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
     if (a === 'sstop') { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
