@@ -199,8 +199,8 @@ ${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD
     c.querySelector('h3').dataset.delay = RV.title; c.querySelector('.awTotals').dataset.delay = RV.totals;
     const fd = Math.round(RV.tile0 + k * step + RV.collectLag); c.querySelector('.awFoot').dataset.delay = fd; c.dataset.awEnd = fd + RV.collectPop + 130; return +c.dataset.awEnd; }
   function setTime(c, t) {
-    const pop = (el, d, dur) => { const x = clamp01((t - d) / dur); el.style.setProperty('--o', String(clamp01(x * 2.2))); el.style.setProperty('--s', String(x <= 0 ? RV.from : easeOutBack(x))); };
-    for (const el of [c.querySelector('h3'), c.querySelector('.awTotals'), c.querySelector('.awFoot'), ...c.querySelectorAll('.awHd')]) { el.classList.add('awPop'); pop(el, +el.dataset.delay, RV.headPop); }
+    const pop = (el, d, dur, flat) => { const x = clamp01((t - d) / dur); el.style.setProperty('--o', String(clamp01(x * 2.2))); el.style.setProperty('--s', String(x <= 0 ? RV.from : flat ? Math.min(1, easeOutBack(x)) : easeOutBack(x))); };   // flat: a header row never grows past its width (the list clips its sides)
+    for (const el of [c.querySelector('h3'), c.querySelector('.awTotals'), c.querySelector('.awFoot'), ...c.querySelectorAll('.awHd')]) { el.classList.add('awPop'); pop(el, +el.dataset.delay, RV.headPop, el.classList.contains('awHd')); }
     for (const el of c.querySelectorAll('.awTile')) { el.classList.add('awPop'); const d = +el.dataset.delay; pop(el, d, RV.pop);
       const n = +el.dataset.n, cx = clamp01((t - d - RV.countLag) / RV.count), q = el.querySelector('.awQty'); q.textContent = '\u00D7' + fmtN(Math.round(n * easeOutCubic(cx)));
       const b = cx >= 1 ? 1 : 1 + 0.12 * Math.sin(Math.PI * cx) * (cx > 0.6 ? 1 : 0.4); q.style.transform = `translateX(-50%) scale(${cx <= 0 ? 0.8 : b})`;   // a gentle bounce as the count lands
