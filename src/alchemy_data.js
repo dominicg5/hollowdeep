@@ -1,6 +1,6 @@
 /* ---------- ALCHEMY skill: the numbers that are not upkeep maths (Art's design, approved by Dominic 7 Dec 2026: /workspace/mia/design/alchemy/alchemy_layout_v8.md, alchemy_catalog_v3.md, alchemy_levels_placement_v2.md).
    Upkeep (lantern, drains, ports, stacking, away, XP, quality, burn discount): ALCHEMY_UPKEEP_CFG / AlchemyUpkeep in src/alchemy_upkeep.js, a straight port of alchemy_lumen_config_v8.js.
-   Recipes and creature drops: ALCHEMY_RECIPES / ALCHEMY_DROPS in src/alchemy_recipes_data.js (generated from catalog v3). Logic: src/alchemy.js (Alchemy). World circles: src/alchemy_world.js. Sheet + HUD: src/alchemy_ui.js.
+   Recipes and creature drops: ALCHEMY_RECIPES / ALCHEMY_DROPS in src/alchemy_recipes_data.js (generated from catalog v3). Logic: src/alchemy.js (Alchemy). World circles: src/alchemy_world.js. The Alchemy Book (sheet + HUD): src/alchemy_book.js with its words in src/alchemy_book_data.js; placing a circle: src/alchemy_summon.js.
    Art designs every icon and screen (approved icons: /workspace/mia/concepts/alchemy_icons_v1/export, circles: alchemy_style_v1/export). Anything Art has not drawn yet is marked TEMP and listed in hd-notes/alchemy/ART_NEEDS.md.
    Words: only the ones the design uses (no explanatory text). Never 'she' / 'he' in game text. ---------- */
 const ALCHEMY_CFG = {
@@ -14,6 +14,14 @@ const ALCHEMY_CFG = {
   ANCHOR: { R_M: 1.2, BEACON_M: 3 },
   // Super circles (levels v2 §4.3, layout v8 §17): radius by rank, Super II grows past Lv 99 to 340 m at Lv 290, capped at the largest spawn zone
   SUPER: { R_M: [160, 240], GROW: { FROM: 99, TO: 290, R_TO: 340, CAP: 339 }, CURTAIN_M: [8, 16], LIFT_M: 1.5, SIGIL_M: 40, SIGIL_UP_M: 40, SEG: 192, GRACE_S: 2 },
+  // circle glow + brewing pulse (Art, alchemy_book_v2 / alchemy_world.js): opacity = base + amp x wave. Idle: a slow BREATH_S breath; brewing (standing in it while Alchemy.making()): a BEAT_S heartbeat, the glyph band lagging LAG rad
+  GLOW: { TEAL: '#3FF0E4', RED: '#FF5A44', BREATH_S: 4, BEAT_S: 1.1, BEAT_POW: 1.7, LAG: 2.1, BREW_SCALE: 0.03, BLOOM_R: 1.3, BLOOM_UP_M: 0.12, POOL_R: 1.9, POOL_UP_M: 0.22, BAND_SPIN: -1.6, GHOST_ART_OP: 0.8,
+    IDLE: { emis: [0.30, 0.10], band: [0.40, 0.12], bloom: [0.20, 0.08], pool: [0.36, 0.10], rim: [0.55, 0.1], rimband: [0.6, 0.15], sigil: [0.8, 0.1], halo: [0.4, 0.1] },
+    BREW: { emis: [0.30, 0.45], band: [0.40, 0.50], bloom: [0.18, 0.24], pool: [0.34, 0.50], rim: [0.5, 0.35], rimband: [0.6, 0.3], sigil: [0.7, 0.3], halo: [0.3, 0.55] },
+    RIM_LOD: 0.10, BAND_LOD: 0.006, BAND_MIN_M: 0.6 },
+  // the Super preview's marks (Art's 04c screens): creatures inside gold, outside red, the zone's wander ring dashed amber, you white; sizes are a share of the camera distance
+  // Dominic (t1239u, via Art's pick): creature markers are small teal dots with a dark outline, bright inside the ring, dimmed outside
+  MARKS: { DOT: 0x3ff0e4, OUTLINE: 0x0b2422, OUT_OP: 0.4, OUTLINE_K: 1.4, ZONE: 0xffb347, ME: 0xffffff, DOT_K: 0.006, ME_K: 0.012, RING_K: 0.0035, LIFT_U: [3, 6, 8] }, // lifts in scene units: dots, zone ring, you
   // creature drops follow catalog v3 §9 (rates in ALCHEMY_DROP_RATE)
   // ---- type colours (levels v2 §3.2)
   COL: { Lumen: '#3FF0E4', Ward: '#B8873A', Heart: '#B5532F', Venom: '#7FA33F', Ember: '#F08A2A' },
@@ -30,6 +38,7 @@ const ALCHEMY_CFG = {
     SIGIL: { craft: 'ui_sigil_craft', coat: 'ui_sigil_coat', fire: 'ui_sigil_fire', super: 'ui_sigil_super', teleport: 'ui_sigil_teleport' },
     LANTERN: ['ui_lantern_empty', 'ui_lantern_partial', 'ui_lantern_full'],
     GLYPH: { cast: 'ui_glyph_cast', dismiss: 'ui_glyph_dismiss', drain: 'ui_glyph_drain', refill: 'ui_glyph_refill', menu: 'ui_glyph_menu' },
+    GHOST: { ok: 'assets/ui/alchemy/book/ghost_valid_512.webp', no: 'assets/ui/alchemy/book/ghost_invalid_512.webp' }, // Art's placement ghosts (alchemy_book_v2)
     BADGE: 'assets/ui/alchemy/ui/badge_{k}_18pt@{d}.webp', // Art's Fine / Masterwork badges (alchemy_icons_v6), 18 pt
   },
   // ---- words (the design's own: lantern now / max, net per minute, a clock when negative; quality names; the one away line)
