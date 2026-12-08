@@ -19,6 +19,10 @@ const MoleSmith = (() => {
   const pref = () => { const m = S.mole = S.mole || {}; return C.WHO.indexOf(m[C.PREF]) >= 0 ? m[C.PREF] : C.WHO_DEFAULT; };
   const fire = (why) => { try { window.dispatchEvent(new CustomEvent('hd:molesmith', { detail: { why } })); } catch (e) {} try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: IC() ? IC().main() : null } })); } catch (e) {} };
   const persist = () => { if (typeof save === 'function') try { save(); } catch (e) {} };
+  // (Dominic 7 Dec) why a job ended on its own, kept in S.mole.smithHalt until the next Start so the Idle smithing row can show it (ore / bars: the vault ran out; full: the vault has no room; equipped: he was made her companion; port: the tether port locked; none: no recipe). A Stop, a swap or a start of another task clears it.
+  const HALTS = { ore: 1, bars: 1, full: 1, equipped: 1, port: 1, none: 1 };
+  function note(why, k) { const m = S.mole = S.mole || {}, h = why === 'short' ? (R.hwhy || (k === 'anvil' ? 'bars' : 'ore')) : why; if (HALTS[h]) m.smithHalt = h; else delete m.smithHalt; R.hwhy = null; persist(); }
+  const halted = () => { const h = S.mole && S.mole.smithHalt; return HALTS[h] ? h : null; };
   const recs = (k) => (k === 'furnace' ? Craft.SMELT : k === 'anvil' ? Craft.SMITH : []);
   const rec = (s) => (s ? recs(s.k)[s.i] || null : null);
   const cyc = (k) => (C.CYCLE[k] || []).reduce((a, p) => a + p.s, 0);
@@ -32,9 +36,9 @@ const MoleSmith = (() => {
     return Craft.moleDraw(() => { for (const k in r.in) Craft.add('vault', k, -r.in[k] * m); const got = Craft.add('vault', r.out, m); if (typeof Skills !== 'undefined' && Skills.awardCraft) Skills.awardCraft(r, got); return got; }); }
 
   // ---- the cycle clock: dt real seconds into record s (R.halt says why it cannot go on: 'none' = no recipe, 'short' = the vault ran out / is full)
-  function adv(dt, away, s) { R.halt = null; if (!s) return 0; const r = rec(s); if (!r) { R.halt = 'none'; return 0; }
+  function adv(dt, away, s) { R.halt = null; R.hwhy = null; if (!s) return 0; const r = rec(s); if (!r) { R.halt = 'none'; return 0; }
     s.acc = (+s.acc || 0) + dt * (away ? C.AWAY_EFF : 1); const L = cyc(s.k); let n = Math.floor(s.acc / L); if (n <= 0) return 0; s.acc -= n * L;
-    if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) R.halt = 'short'; return m; }
+    if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) { R.halt = 'short'; R.hwhy = vaultMax(r) > 0 ? 'full' : (s.k === 'anvil' ? 'bars' : 'ore'); } return m; }
   function pay(s, dt, away) { const m = adv(dt, away, s); if (R.halt) stop(R.halt); return m; }
   const advance = (dt, away) => pay(cur(), dt, away);
   // the Mole's side-slot job and the Mole-equipped check, once a second (the centre task is paid by the one idle timer)
@@ -50,7 +54,7 @@ const MoleSmith = (() => {
     const c = cur(); if (c) { if (c === main() && centre) { if (wh !== who(c)) setSmither(wh); return { ok: true, again: true, smither: who(c) }; }
       if (c === st() && !centre && wh === 'mole') { c.slot = slot; return { ok: true, again: true, smither: 'mole' }; } if (c === main() && !centre) return { ok: false, why: 'busy' }; stop('swap'); }
     const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(slot, 'mole'); if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
-    const now = Date.now();
+    const now = Date.now(); if (S.mole) delete S.mole.smithHalt;
     if (!centre) { Object.assign(st(), { on: true, smither: 'mole', slot, k: p.k, i: p.i, acc: 0, at: now, made: 0 }); persist(); fire('start'); return { ok: true, smither: 'mole', k: p.k, i: p.i, out: p.r.out }; }
     const I = IC(); if (!I) return { ok: false, why: 'nogame' };
     if (typeof Cooking !== 'undefined' && Cooking.stop) { try { Cooking.stop('swap'); } catch (e) {} } if (typeof Fishing !== 'undefined' && Fishing.stopActive) { try { Fishing.stopActive('quiet'); } catch (e) {} } if (I.main()) I.stop('quiet'); /* the other activity pays up to now, then she switches */
@@ -59,7 +63,7 @@ const MoleSmith = (() => {
     H.target = null; H.goalObj = null; H.repath = 0; persist(); fire('start'); return { ok: true, smither: wh, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const c = cur(); if (!c) return false;
     if (c === main()) { IC().stop(why || 'stop'); return true; } /* (IdleCombat pays up to now, clears the slot, then calls the mode's stop hook below) */
-    c.on = false; persist(); fire(why || 'stop'); return true; }
+    c.on = false; note(why, c.k); fire(why || 'stop'); return true; }
   // who smiths: 'her' or 'mole'. Saved as the choice (S.mole[PREF]); a running task changes hands at once (the Mole comes off her side; she takes over by walking up to the station)
   function setSmither(w) { if (!has() || C.WHO.indexOf(w) < 0) return { ok: false, why: 'who' }; const c = cur();
     if (c && c === st() && w !== 'mole') return { ok: false, why: 'slot' }; // (a side slot's job is the Mole's)
@@ -84,7 +88,7 @@ const MoleSmith = (() => {
     const b = { mode: C.MODE, kind: C.MODE, id: C.MODE, name: m.name, level: 0, kills: 0, ore: 0, mined: 0, xp: Math.max(0, x1 - x0), coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, at: Date.now(), reason: halt === 'short' ? 'short' : '', stop: halt || '', ext: { made: n, smither: who(m), k: m.k, out: (rec(m) || {}).out } };
     if (extra) Object.assign(b, extra); return b; }
   function tick(m) { if (!m) return; const s = who(m) === 'her' ? (H.job ? 'working' : H.walking ? 'walking' : 'working') : 'working'; if (m.state !== s) m.state = s; }
-  function stopHook(m, why) { fire(why || 'stop'); return true; }
+  function stopHook(m, why) { note(why, m && m.k); fire(why || 'stop'); return true; }
   if (IC()) IC().registerMode(C.MODE, { rate, credit, tick, stop: stopHook });
 
   // ---- the animation: a pure function of the cycle clock (s.acc), so a View, a reload and time away all agree
@@ -189,6 +193,6 @@ const MoleSmith = (() => {
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = cur(); if (!s) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.at = Date.now(); return true; } t += p.s; } return false; }
   const state = () => { const s = cur(), w = s ? who(s) : null, rc = rec(s), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; return { on: !!s, running: !!s, smither: w || pref(), mole: !!s && w === 'mole', slot: s ? s.slot || C.SLOT : null, k: s && s.k, i: s && s.i, acc: s && s.acc, made: s && s.made, phase: w === 'her' ? H.phase : A.ph, near: w === 'her' ? H.target : A.near, pos: w === 'her' && G ? [G.x, G.y || 0, G.z] : [A.pos.x, A.pos.y, A.pos.z], yaw: w === 'her' && G ? G.face : A.yaw, out: rc && rc.out, hammer: w === 'her' ? !!(H.job && H.job.kind === 'anvil') : !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on, her: { target: H.target, arrived: H.arrived, walking: H.walking, job: H.job ? H.job.kind : null, lp: H.job ? H.job.lp : null }, centre: !!main(), halo: (w === 'mole' && A.I && A.I.root && typeof LockInHalo !== 'undefined') ? LockInHalo.stats(A.I.root) : { built: false } }; };
-  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, frame, herJob, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
+  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, frame, herJob, dist, view, unview, at, state, station, stationName, pick, canMake: (k, i) => usable(recs(k)[i]), halted, cycle: cyc, get actor() { return A; } };
   return MS;
 })();

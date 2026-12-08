@@ -6,7 +6,9 @@ const MOLE_SMITH_CFG = {
   MODE: 'smithing', SLOT: 'c', TASK: 'idle:smith', NAME: 'Smithing',
   // Art's idle_smithing_row_v1 (approved 6 Dec 2026): the Idle Task row under Idle cooking, the You / Mole picker, and the two working rows. Short labels only.
   UI: { GLYPH: 'assets/ui/idle/g_smith.png', GLYPH2X: 'assets/ui/idle/g_smith_2x.png', YOU: 'assets/ui/idle/you.png', MOLE: 'assets/ui/creatures/mole_pet.webp' },
-  TEXT: { NAME: 'Idle smithing', YOU: 'You', MOLE: 'Mole', START: 'Start', BACK: 'Back', CHANGE: 'Change', STOP: 'Stop', VIEW: 'View', WORKING: 'Working', WORKING_AT: 'Working \u00B7 {n}' },
+  TEXT: { NAME: 'Idle smithing', YOU: 'You', MOLE: 'Mole', START: 'Start', BACK: 'Back', CHANGE: 'Change', STOP: 'Stop', VIEW: 'View', WORKING: 'Working', WORKING_AT: 'Working \u00B7 {n}',
+    // the item picker's first tab (the other four are the anvil's own category names), and why a job ended on its own (shown on the idle row until the next Start)
+    INGOT: 'Ingot', HALT: { ore: 'Out of ore', bars: 'Out of ingots', full: 'Vault full', equipped: 'Mole equipped', port: 'Port locked', none: 'Nothing to smith' } },
   WHO: ['her', 'mole'], WHO_DEFAULT: 'her', PREF: 'smithBy',   // who smiths: S.mole[PREF] is the saved choice (setSmither), the default is her
   // when SHE smiths: she runs the same cycle clock (CYCLE below) but on her own legs and her own work animations (char3d wkJob: the furnace reach, the anvil's forge strike with her hammer). Stations are the Ledge's tap spots (the vault, furnace and anvil interactables).
   // JOB: the phases in which she works once she has arrived at the station (a walk phase counts from her arrival); LOOP_S: one work loop (the same 1 s as a manual batch); REPATH_S: how soon she is sent on again if she was moved; ARRIVE_M: how close counts as at the spot; FACE_K: turn rate there
