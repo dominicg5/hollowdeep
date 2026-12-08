@@ -47,19 +47,19 @@ const IdleCook = (() => {
   function tick(m) { if (!here()) return setState(m, 'paused'); setState(m, rate(m).ok ? 'cooking' : 'waiting'); }
 
   // ---- THE TIMER'S PAYOUT (called by IdleCombat.accrue for a cooking main): cook the elapsed time off the queue, in order ----
-  function credit(m, ms, away, extra) { const q = queueOf(m), made = {}, lv0 = CK.level(); let n = 0, xp = 0, why = '', guard = 0; const eff = away ? I.AWAY_EFF : 1; let budget = (ms / 1000) * eff + (m.acc || 0);
+  function credit(m, ms, away, extra) { const q = queueOf(m), made = {}, lv0 = CK.level(); let n = 0, xp = 0, why = '', guard = 0, spentS = 0; const eff = away ? I.AWAY_EFF : 1; let budget = (ms / 1000) * eff + (m.acc || 0);
     while (guard++ < 400) { const live = q.filter((sp) => CK.speciesOf(sp)); q.length = 0; q.push(...live); // (a species whose fish are gone has left the queue; the rest move up)
       if (!q.length) { why = 'empty'; break; } const g = headOf(q); if (!g) { why = 'level'; break; }
       const lv = CK.level(), t = CK.secsAt(lv), room = Craft.room('bag', g.item); if (room < 1) { why = 'full'; break; }
       let k = Math.min(g.rars[0].n, room, Math.floor(budget / t + 1e-9)); if (k < 1) break;
       const per = g.rars[0].xp; if (per > 0) { const need = Skills.xpToReach(lv + 1) - Skills.xp(C.SKILL); k = Math.min(k, Math.max(1, Math.ceil(need / per - 1e-9))); } // (stop at the level-up so the next cooks use the faster time)
       const r = CK.cookN(g.sp, g.rars[0].r, k); if (!r.n) { why = 'full'; break; }
-      budget -= r.n * t; n += r.n; xp += r.xp; made[g.item] = (made[g.item] || 0) + r.n; }
+      budget -= r.n * t; spentS += r.n * t; n += r.n; xp += r.xp; made[g.item] = (made[g.item] || 0) + r.n; }
     const rest = q.filter((sp) => CK.speciesOf(sp)); if (!rest.length && !why) why = 'empty';
     m.queue = rest; m.acc = why ? 0 : Math.max(0, Math.min(budget, CK.secsAt(CK.level()))); m.frac = 0; m.cooked = (m.cooked || 0) + n; m.xp = (m.xp || 0) + xp;
     const lv1 = CK.level(), r = rateFor(rest.length ? rest : queueOf(m), away), stopNow = why === 'full' || why === 'empty';
     const b = { mode: I.MODE, kind: I.MODE, id: I.MODE, name: m.name, level: 0, kills: 0, ore: 0, mined: 0, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, at: Date.now(), reason: why === 'level' ? 'level' : why === 'full' ? 'full' : why === 'empty' ? '' : (r.ok ? '' : r.why), stop: stopNow ? why : null,
-      ext: { cooked: n, food: made, levelFrom: lv0, levelTo: lv1, left: rest.length } };
+      ext: { cooked: n, food: made, levelFrom: lv0, levelTo: lv1, left: rest.length, activeMs: Math.round(spentS / eff * 1000) } };  /* (away v2) activeMs: how long the fire really burned inside the gap: the Cooking row's time */
     if (extra) Object.assign(b, extra);
     if (n > 0 && typeof save === 'function' && !away) save(); try { window.dispatchEvent(new CustomEvent('hd:idlebatch', { detail: b })); } catch (e) {} return b; }
 

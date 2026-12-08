@@ -67,7 +67,7 @@ const AwayScreen = (() => {
       rows.fishing = r; }
     if (L && mode === 'cooking' && CCFG() && (((L.ext || {}).cooked > 0) || L.reason)) { const e = L.ext || {}, fd = e.food || {}; add('cooking', L.xp);
       const lvNeed = () => { try { const g = Cooking.species().filter((x) => !x.ok).sort((a, b) => a.need - b.need)[0]; return g ? g.need : ''; } catch (er) { return ''; } };
-      const r = row({ id: 'cooking', skill: 'cooking', name: X.cooking, sub: L.name, ms: L.ms, xp: L.xp, lv: e.levelTo > e.levelFrom ? { a: e.levelFrom, b: e.levelTo } : null, bad: L.reason === 'full' ? [CCFG().TEXT.FULL] : L.reason === 'level' ? [fill(CCFG().TEXT.COOK_LV, { n: lvNeed() })] : [] });
+      const r = row({ id: 'cooking', skill: 'cooking', name: X.cooking, sub: L.name, ms: e.activeMs > 0 ? Math.min(L.ms, e.activeMs) : L.ms, xp: L.xp, lv: e.levelTo > e.levelFrom ? { a: e.levelFrom, b: e.levelTo } : null, bad: L.reason === 'full' ? [CCFG().TEXT.FULL] : L.reason === 'level' ? [fill(CCFG().TEXT.COOK_LV, { n: lvNeed() })] : [] });
       for (const id of Object.keys(fd)) { const m = typeof FishFood !== 'undefined' && FishFood.foodOfId ? FishFood.foodOfId(id) : null; if (m) addTile(r.tiles, { key: id, ico: FishFood.iconOf(m.tier), n: fd[id], r: C.RARITY.fish[m.rarity] || 'common', name: FishFood.tierName ? FishFood.tierName(m.tier) : id }); }
       rows.cooking = r; }
     const dr = Object.keys(inp.drill || {}).filter((k) => inp.drill[k] > 0);
@@ -219,7 +219,7 @@ ${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD
   const css = () => { if (document.getElementById('awayScreenCss')) return; const s = document.createElement('style'); s.id = 'awayScreenCss'; s.textContent = CSS; document.head.appendChild(s); };
   const close = () => { cancelAnimationFrame(R.raf); R.raf = 0; const c = document.getElementById(C.ID); if (c) c.remove(); };
   // o.reveal === false draws the finished card at once (no animation)
-  function draw(m, o) { css(); let c = document.getElementById(C.ID); if (!c) { c = document.createElement('div'); c.id = C.ID; document.body.appendChild(c);
+  function draw(m, o) { R.model = m; css(); let c = document.getElementById(C.ID); if (!c) { c = document.createElement('div'); c.id = C.ID; document.body.appendChild(c);
       c.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) close(); else if (c.classList.contains('awRevealing')) settle(c); }); }   // Collect closes the card; a tap during the reveal lands it
     c.className = ''; c.innerHTML = html(m); const list = c.querySelector('.awList'), sync = () => { const over = list.scrollHeight > list.clientHeight + 1; c.classList.toggle('hasOverflow', over); c.classList.toggle('atEnd', !over || list.scrollTop + list.clientHeight >= list.scrollHeight - C.SCROLL_SLACK); };
     list.addEventListener('scroll', sync, { passive: true }); sync(); if (!(o && o.reveal === false) && !calm()) reveal(c); else { plan(c); c.classList.add('awDone'); } return c; }
@@ -249,5 +249,5 @@ ${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD
     let mole = null; try { if (typeof MoleSmith !== 'undefined' && MoleSmith.step && MoleSmith.takeAway) { MoleSmith.step(); mole = MoleSmith.takeAway(); } } catch (er) { console.error(er); }
     let bl = []; try { bl = bondGap().list; } catch (er) { console.error(er); }
     show({ L: e.detail, mole, bondL: bl }); });
-  return { CFG: C, model, html, show, close, draw, input, dur, fmt, fmtN, ready, plan, setTime, settle, get css() { return CSS; } };
+  return { CFG: C, model, html, show, close, draw, input, dur, fmt, fmtN, ready, plan, setTime, settle, get last() { return R.model; }, get css() { return CSS; } };
 })();
