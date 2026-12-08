@@ -778,9 +778,9 @@ const THEUS_POSE = {
   legs: { ankleLift: 0, stretch: 0, dropMax: 0.6, dropKnee: 0.6, dropIn: 0.15, dropOut: 0.22 }, // (keys v2: past dropKnee of dropMax the drop eases in; dropIn / dropOut (s) = how fast the hips follow a step down / back up - no 6 cm hip pop at 7.0 s and 25.2 s)
   // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
-  hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: -135, /* (the fist's turn about the handle with the least wrist bend over the loop) */ poleAdd: [0, 0, 0] },
+  hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
-  tongs: { reinL: 1.2, reinR: 12.7, /* (the reins run right through the lower left fist and out of its far side, the lower right fist 11.5 further up) */ L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  tongs: { reinL: 0.2, reinR: 11.7, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
   freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
