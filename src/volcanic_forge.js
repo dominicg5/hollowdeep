@@ -46,17 +46,12 @@ const FORGE = (() => {
     const v = 1.6 * Math.max(0, d + 0.35 * n2 * sm(0, 2, d)), P = 6, st = v - P / (2 * Math.PI) * 0.45 * Math.sin(2 * Math.PI * v / P); // broken steps (slope 0.9..2.3)
     return Math.max(bz, 0, top - 1.2 - st); }
 
-  /* ---------- the stone stair up the anvil mountain (Dominic t1264u: "there needs to be stone stairs leading up to the anvil mountain for Theus because climbing won't be possible") ----------
-     One broad flight that winds up the platform's west flank (the side away from Theus and his work strip) from the valley floor to the flat top where he is talked to.
-     The path hugs the rock's own height line (so it needs almost no cut or fill), rises evenly (~15 deg) and is carved into the ground as a smooth walkable ramp (core ST.core,
-     eased back to the rock over ST.bat); the stone treads drawn on it (buildStairs) are flat slabs set into the ramp, like the Lumen Tree's step stones. Design metres. */
-  const ST = { ph0: -80, ph1: 90, d0: 17.5, d1: -4, zTop: 26.3, core: 5.3, bat: 12.6, n: 120, run: 0.7, half: 2.7 };
+  /* ---------- the stone stair up the anvil mountain (Dominic t1264u: "there needs to be stone stairs leading up to the anvil mountain for Theus because climbing won't be possible")
+     v2 (Art's concept, approved 8 Dec): src/theus_stairs.js - four straight flights of 30 steps zigzagging up the west flank, joined by three rounded hairpin landings; benches cut into the flank (THEUS_STAIRS.cut,
+     called from carve), rock bases under the outer edges, walking height + nav corridor from the same layout (stairH, stairNav). stairPath() is the centre line of the walk (design metres) for the tests and the stair-near checks. */
+  const ST = { core: 3.6, n: 140 };
   let STP = null;
-  function stairPath() { if (STP) return STP; const n = ST.n, P = [], dd = []; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, Z = ST.zTop * u, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), ex = PC[0] + PA * Math.cos(ph), ey = PB * Math.sin(ph);
-      let lo = ST.d1, hi = ST.d0; if (Z > 0.05) { for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2, z = platZ(ex + m * nx / nl, ey + m * ny / nl, true); if (z > Z) lo = m; else hi = m; } dd.push((lo + hi) / 2); } else dd.push(ST.d0); }
-    for (let pass = 0; pass < 6; pass++) for (let i = 1; i < n; i++) dd[i] = (dd[i - 1] + dd[i] * 2 + dd[i + 1]) / 4; // (the rock's broken steps wobble the contour: ease the line)
-    let sA = 0; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), X = PC[0] + PA * Math.cos(ph) + dd[i] * nx / nl, Y = PB * Math.sin(ph) + dd[i] * ny / nl; if (i) sA += Math.hypot(X - P[i - 1][0], Y - P[i - 1][1]); P.push([X, Y, ST.zTop * u, sA]); }
-    return (STP = { P, L: sA }); }
+  function stairPath() { return STP || (STP = THEUS_STAIRS.path()); }
   // nearest point on the stair line to (X, Y): distance (design m), its height and its place along the flight (0..1)
   function stairNear(X, Y) { if (X < 48 || X > 160 || Y < -60 || Y > 60) return null; const P = stairPath().P; let best = 1e9, bz = 0, bu = 0; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = clamp(((X - a[0]) * dx + (Y - a[1]) * dy) / l2, 0, 1), d = (X - a[0] - dx * t) ** 2 + (Y - a[1] - dy * t) ** 2; if (d < best) { best = d; bz = a[2] + (b[2] - a[2]) * t; bu = (i + t) / (P.length - 1); } } return { d: Math.sqrt(best), z: bz, u: bu }; }
   // the switchback up the neighbouring hill to the talk ledge: from path 21 on the green side, legs across the hill's outer flank, hairpins rounded (no turn over 120 deg)
@@ -80,7 +75,7 @@ const FORGE = (() => {
     if (rL < 128 && !M.noBench) { const [d, z] = swbNear(X, Y); if (d < 9) { const w = 1 - sm(4, 8.5, d); h += (HB + U * z - h) * w; mh *= 1 - w; } }
     const c = cone(X, Y); if (c) { const zc = HB + U * c.z; if (c.inner) h = zc; else h = lerp(Math.max(h, zc), zc, sm(0.02, 0.18, c.u)); mh = Math.max(mh, 300 * sm(0, 8, c.z)); } // a clean cone: the rim-zone peaks under it no longer poke through
     const pz = platZ(X, Y); if (pz > 0) { h = Math.max(h, HB + U * pz); mh = Math.max(mh, 320 * sm(0, 3, pz)); }
-    const sq = stairNear(X, Y); if (sq && sq.d < ST.bat) { const w = (1 - sm(ST.core, ST.bat, sq.d)) * sm(0, 0.03, sq.u); if (w > 0) h += (HB + U * sq.z - h) * w; } // the stair: the ramp under its stone treads (cut into the flank above, banked up below)
+    h = THEUS_STAIRS.cut(x, y, h); // the stair's benches: the flank cut under the flights and landings (cut only)
     return [h, mh]; }
   // areas the homes / paths keep out of (m: margin in world units)
   function workIn(X, Y, md) { return X > -5 - md && X < L.plat[1] + L.skirt + 12 + md && Math.abs(Y) < 45 + md; }
@@ -198,31 +193,8 @@ const FORGE = (() => {
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
   function smokeTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; /* (pass 5: a billowed puff: lumpy edge, shaded underside) */ const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); /* billows: lumps round the core */ for (let k = 0; k < 11; k++) { const a = k * 2.4, bx = 32 + Math.cos(a) * (12 + 3 * Math.sin(k)), by = 30 + Math.sin(a) * 10, br = 8 + 4 * Math.abs(Math.sin(k * 1.7)), b2 = g.createRadialGradient(bx, by, 0, bx, by, br); b2.addColorStop(0, 'rgba(255,255,255,.75)'); b2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b2; g.fillRect(0, 0, 64, 64); } g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 18, 0, 60); sh.addColorStop(0, 'rgba(90,85,80,0)'); sh.addColorStop(1, 'rgba(90,85,80,.55)'); g.fillStyle = sh; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); }
   function dotTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); }
-  // the stone treads of the anvil mountain stair: flat slabs, one per ~0.9 m of run, laid along the flight on the carved ramp (same rough grey slabs as the Lumen Tree's step stones)
-  function buildStairs(g, mob) { const P = stairPath().P, run = ST.run * 1.6, total = P[P.length - 1][3], LIFT = 0.7, SKIRT = 9, HALF = ST.half * 0.8;
-    const at = (sv) => { let q = 0; while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); const X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, Z = a[2] + (b[2] - a[2]) * t; let dX = b[0] - a[0], dY = b[1] - a[1]; const l = Math.hypot(dX, dY) || 1; dX /= l; dY /= l;
-      // sideways (design) -> world: wld flips X, keeps Y
-      const nX = -dY, nY = dX; const [cx, cz] = wld(X, Y), [lx, lz] = wld(X + nX, Y + nY); let sx = lx - cx, sz = lz - cz; const sl = Math.hypot(sx, sz) || 1; return { cx, cz, sx: sx / sl, sz: sz / sl, top: HB + U * Z + LIFT }; };
-    const n = Math.max(2, Math.floor((total - run * 0.2) / run)), pos = [], col = [], idx = [];
-    const TOP = [0.105, 0.086, 0.066], RISER = [0.052, 0.041, 0.031], SIDE = [0.062, 0.049, 0.037]; // linear-ish dark basalt: tops a little lighter than the slope, risers / sides darker
-    const V = (x, y, z, c) => { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
-    const quad = (a, b, c, d) => { idx.push(a, b, c, a, c, d); };
-    const gh = (x, z) => (typeof M3 !== 'undefined' && M3.meshH ? M3.meshH(x, z) : 0);
-    const W = HALF * U, cuts = [];
-    for (let i = 0; i <= n; i++) cuts.push(at(Math.min(total, run * 0.1 + i * run)));
-    for (let i = 0; i < n; i++) { const a = cuts[i], b = cuts[i + 1], h = (a.top + b.top) / 2; // flat tread at the middle height of its run
-      const AL = V(a.cx + a.sx * W, h, a.cz + a.sz * W, TOP), AR = V(a.cx - a.sx * W, h, a.cz - a.sz * W, TOP), BL = V(b.cx + b.sx * W, h, b.cz + b.sz * W, TOP), BR = V(b.cx - b.sx * W, h, b.cz - b.sz * W, TOP);
-      quad(AL, AR, BR, BL);
-      // riser at the uphill end (b): from this tread up to the next tread's height
-      const hn = i + 1 < n ? (cuts[i + 1].top + cuts[i + 2].top) / 2 : h;
-      if (hn > h + 0.05) { const r1 = V(b.cx + b.sx * W, h, b.cz + b.sz * W, RISER), r2 = V(b.cx - b.sx * W, h, b.cz - b.sz * W, RISER), r3 = V(b.cx - b.sx * W, hn, b.cz - b.sz * W, RISER), r4 = V(b.cx + b.sx * W, hn, b.cz + b.sz * W, RISER); quad(r1, r2, r3, r4); }
-      // side skirts: from each side edge down to below the ground beside it, so the edge sits into the slope with no gap
-      for (const sgn of [1, -1]) { const ax = a.cx + a.sx * W * sgn, az = a.cz + a.sz * W * sgn, bx = b.cx + b.sx * W * sgn, bz = b.cz + b.sz * W * sgn;
-        const ga = Math.min(h - 0.5, gh(ax + a.sx * sgn * 3, az + a.sz * sgn * 3) - SKIRT), gb = Math.min(h - 0.5, gh(bx + b.sx * sgn * 3, bz + b.sz * sgn * 3) - SKIRT);
-        const t1 = V(ax, h, az, SIDE), t2 = V(bx, h, bz, SIDE), b2 = V(bx, gb, bz, SIDE), b1 = V(ax, ga, az, SIDE); quad(t1, t2, b2, b1); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4;
-    const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = n; }
+  // the stair's meshes (src/theus_stairs.js): the stone treads, kerbs and landings, and the rock bases; built once the terrain grid is there (retried a few times if the map is still loading)
+  function buildStairs(g, mob, tries) { const T = THEUS_STAIRS, info = on() ? T.build(g) : null; if (!info) { if ((tries || 0) < 60) setTimeout(() => { if (!M.stairs) buildStairs(g, mob, (tries || 0) + 1); }, 500); return; } M.stairs = info.meshes[0]; M.stairRock = info.meshes[1]; M.stairN = T.NS * T.LEGS.length; M.stairInfo = info; }
   function build(C) { if (M.built || typeof THREE === 'undefined' || !C || !C.scene) return; M.built = true; const mob = typeof QUALITY !== 'undefined' && QUALITY.name === 'mobile'; M.mob = mob;
     const g = new THREE.Group(); g.name = 'volcanicForge'; C.scene.add(g); M.grp = g;
     // lava lake: one unlit disc at z 28 (12 m under the lip), slowly turning (its hot core stays centred), not tone-mapped
@@ -705,5 +677,5 @@ const FORGE = (() => {
     for (const s of M.sp) { if (n >= M.spN) break; pos.setXYZ(n, s.p.x, s.p.y, s.p.z); const f = s.ground ? Math.max(0, 1 - (s.age - s.tg) / (s.ember ? 6 : 2.5)) * (s.ember ? 0.35 : 0.5) : (s.ember ? 0.55 + 0.25 * Math.sin(now * 11 + s.p.x) : 1) - 0.4 * sm(0, s.life, s.age); col.setXYZ(n, s.c[0] * f, s.c[1] * f * (s.ground ? 0.5 : 1), s.c[2] * f); n++; }
     M.pts.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true; }
   const shaderU = () => new THREE.Vector4(LIP[0], LIP[1], U, 1);
-  return { rigFix, keyMix, mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, stairPath, stairNear, ST, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
+  return { rigFix, keyMix, mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, stairPath, stairNear, ST, stairH: (x, y) => (on() ? THEUS_STAIRS.stairH(x, y) : null), stairNav: (cls, h, nx, ny, REG, C) => (on() ? THEUS_STAIRS.nav(cls, h, nx, ny, REG, C) : 0), build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
 })();
