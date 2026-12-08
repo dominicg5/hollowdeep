@@ -747,7 +747,7 @@ const THEUS_KEYS = {
   K6: { base: 7.5, UR: { el: [-19.5, 63, 1.2], wr: [-24, 55.5, 5], fist: [-23.4, 47, 3.9] }, UL: { el: [29.3, 61.9, -8.4], wr: [34, 50.5, -13.8], fist: [35.6, 49.5, -15.5] },
     LL: { el: [17.6, 44.7, 3.5], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-18.7, 47.4, -16.3], wr: [-22, 34.9, -26.7], fist: [-23, 36, -25.4] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 2, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
+  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 2, laneL: 6.2, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -770,7 +770,7 @@ const THEUS_POSE = {
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
   shoulder: { upL: 14, upR: 14, lowL: 10, lowR: 10, hammerRaise: -22 },
-  legs: { ankleLift: 0, stretch: 0, dropMax: 0.45 }, // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
+  legs: { ankleLift: 0, stretch: 0, dropMax: 0.6 }, // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
   hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
