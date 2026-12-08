@@ -64,24 +64,49 @@ const Mosby = (() => {
     MS.shell = sh.f; MS.neck = hd.f; MS.head = head; MS.neck0 = V3(0, 0, 0); MS.headC = hc; MS.feet = feet;
     // the small one: her house on his summit
     if (MS !== GM) { const hs = new THREE.Group(); hs.name = 'mosbyHouse'; hs.position.set(WT.sx, (WT.top(WT.sx, WT.sz) || WT.sy) + R.houseLift, WT.sz); sh.f.add(hs); MS.houseSlot = hs; MS.houseKey = null; }
-    // per toe: its step offset (MOSBY_RIG.gait) for dust / stomp plants; the followers already track the live bones, so Art's clips move the soles
-    const body = bones[bi(R.bones.shell)];
-    feet.forEach((F) => { Object.assign(F, { ph: R.gait.ph[F.name] || 0, front: /^lf/.test(F.name), down: true }); });
-    MS.rig = { I, sk, sh, hd, feet, fol: [sh, hd, ...feet], tris: shT.length, headTris: hdT.length, body }; MS.mats = null; MS.fadeOn = null;
+    // (t738u) the original walk on his bones: per leg its bind turn in his frame (the old hip pivot = the leg bone's root), its length to the sole, the long axis
+    // it telescopes along, its step offset (MOSBY_RIG.gait); his body's and head's bind turns (their sway / dip / nod are turned in his frame, as before)
+    const gq = (b) => { const q = new THREE.Quaternion(); rel(b).decompose(V3(), q, V3()); return q; }, body = bones[bi(R.bones.shell)], QB0 = gq(body), QB0i = QB0.clone().invert();
+    feet.forEach((F) => { const LB = bones[bi(R.bones.legs[F.name])], hp = V3().setFromMatrixPosition(rel(LB)), tip = LB.worldToLocal(F.sole.clone().applyMatrix4(g.matrixWorld)), a = tip.toArray().map(Math.abs);
+      Object.assign(F, { LB, Q0: gq(LB), hp, tipL: tip.clone(), Lg: hp.y - F.sole.y, ax: a.indexOf(Math.max(...a)), s0: LB.scale.clone(), ph: R.gait.ph[F.name] || 0, front: /^lf/.test(F.name), down: true, rx: 0 }); });
+    const head0 = gq(bones[bi(R.bones.head)]), rootM = rel(body.parent), bodyP0 = V3().setFromMatrixPosition(rel(body));
+    I.mixer.stopAllAction(); I.key = null; I.act = null;
+    MS.rig = { I, sk, sh, hd, feet, fol: [sh, hd, ...feet], tris: shT.length, headTris: hdT.length, body, QB0, QB0i, head0, rootM, rootMi: rootM.clone().invert(), rootQi: (() => { const q = new THREE.Quaternion(); rootM.decompose(V3(), q, V3()); return q.invert(); })(), bodyP0, bodyQ0: body.quaternion.clone(), bodyPos0: body.position.clone() }; MS.mats = null; MS.fadeOn = null;
     if (MS === GM && typeof MosbyRide !== 'undefined' && MosbyRide.R) { MosbyRide.R.reg = null; MosbyRide.R.hf = null; } /* (its walk region / heightfield are rebuilt on Art's shell) */
     return MS.rig; }
-  // one frame of him: Art's Idle / Walk / Talk on the 24-bone rig. Walk is timed so one clip covers one of his original gait cycles (B.cyc at his pace), so
-  // routing, trip clocks and planted-foot pace stay the same. Talk plays while his dialogue is open and he is standing. His head is held still while she is
-  // on it (MS.headHold, set by MosbyVeins). Dust / stomps still fire on the original lateral-sequence plant cycle (MOSBY_RIG.gait). No blink hook: the model
-  // has no Blink clip and no blink shape keys, and nothing here drives lids or morphs.
-  const _m = new THREE.Matrix4(), _gi = new THREE.Matrix4();
-  function anim(MS, dt, moving) { const G = MS.rig; if (!G) return; const I = G.I, A = MOSBY_RIG.gait, talk = MS === GM && typeof MosbyTalk !== 'undefined' && !!MosbyTalk.step && !moving;
-    const key = talk ? 'talk' : (moving ? 'walk' : 'idle'); NpcModels.play(I, key);
-    const pace = (MS.pace == null ? 1 : MS.pace); if (I.act) { if (key === 'walk') { const dur = (I.act.getClip() && I.act.getClip().duration) || 2.033; I.act.timeScale = (dur / B.cyc) * pace; } else I.act.timeScale = 1; }
-    I.mixer.update(dt);
-    MS.ph = ((MS.ph || 0) + (moving ? (dt * pace) / B.cyc : 0)) % 1; /* (t739u: at his pace, so a planted foot keeps pace with the ground) */ const D = A.duty;
-    for (const F of G.feet) { const p = (MS.ph + F.ph) % 1, sw = moving && p >= D, down = !sw;
-      if (moving && down && !F.down) { F.plants = (F.plants || 0) + 1; MS.steps = (MS.steps || 0) + 1; F.dustDue = true; if (MS === GM && typeof GameMusic !== 'undefined') { MS.stomps = (MS.stomps || 0) + 1; GameMusic.stomp(); } } /* (t362u) each foot's own stomp on the frame it plants */ F.down = down; }
+  // one frame of him (t738u): the original Mosby walk on Art's bones (MOSBY_RIG.gait: the old stepAnim) - a lateral-sequence walk (BL, FL, BR, FR a quarter cycle
+  // apart), long stance; a planted foot stays put on the ground (its leg sweeps exactly what the body covers and telescopes so the sole keeps touching), a short
+  // high swing; the body shifts over the planted side, dips at each footfall and breathes; the head nods and looks about. Art's Talk clip plays on his body and
+  // head while his dialogue is open (he stands then). His head is held still while she is on it (MS.headHold, set by MosbyVeins). Each plant puffs dust under
+  // its sole and (the giant) stomps
+  const _m = new THREE.Matrix4(), _gi = new THREE.Matrix4(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qr = new THREE.Quaternion(), _gi2 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _X = new THREE.Vector3(1, 0, 0);
+  function anim(MS, dt, moving) { const G = MS.rig; if (!G) return; const I = G.I, R = MOSBY_RIG, A = R.gait, talk = MS === GM && typeof MosbyTalk !== 'undefined' && !!MosbyTalk.step && !moving, T = MS.t || 0;
+    if (talk) { NpcModels.play(I, 'talk'); I.mixer.update(dt); } else if (I.key) { I.mixer.stopAllAction(); I.key = null; I.act = null; G.body.position.copy(G.bodyPos0); G.body.quaternion.copy(G.bodyQ0); G.hd.b.position.copy(G.hd.p0); G.hd.b.quaternion.copy(G.hd.q0); }
+    MS.ph = ((MS.ph || 0) + (moving ? (dt * (MS.pace == null ? 1 : MS.pace)) / B.cyc : 0)) % 1; /* (t739u: at his pace, so a planted foot keeps pace with the ground) */ const D = A.duty; let sway = 0, dip = 0;
+    for (const F of G.feet) { const p = (MS.ph + F.ph) % 1, sw = moving && p >= D, u = sw ? (p - D) / (1 - D) : p / D, Lg = F.Lg, H = Math.min(0.85 * Lg, (B.stride * D) / 2);
+      let rx, lift = 0; if (!moving) rx = F.rx * 0.9; else if (sw) { const e = sm(0, 1, u); rx = Math.atan((H - 2 * H * e) / Lg); lift = Math.pow(Math.sin(u * Math.PI), 0.8) * (F.front ? A.liftFront : A.liftBack); sway += (F.name.endsWith('.L') ? 1 : -1) * Math.sin(u * Math.PI); }
+      else { rx = Math.atan((-H + 2 * H * u) / Lg); if (u < 0.08) dip = Math.max(dip, 1 - u / 0.08); }
+      F.rx = rx; F.lift = lift;
+      const down = !sw; if (moving && down && !F.down) { F.plants = (F.plants || 0) + 1; MS.steps = (MS.steps || 0) + 1; F.dustDue = true; if (MS === GM && typeof GameMusic !== 'undefined') { MS.stomps = (MS.stomps || 0) + 1; GameMusic.stomp(); } } /* (t362u) each foot's own stomp on the frame it plants */ F.down = down; }
+    const br = Math.sin(T * 0.85); MS.dip = (MS.dip || 0) + (dip - (MS.dip || 0)) * Math.min(1, dt * 6); MS.sway = moving ? sway : (MS.sway || 0) * 0.95;
+    if (!talk) { // the body: shifted over the planted side, a dip at each footfall, breathing; the head: a slow nod and look about (all in his frame)
+      const bp = G.bodyP0.clone().add(V3(-A.sway[0] * MS.sway, -A.dip[0] * MS.dip + A.breath * br, 0)); G.body.position.copy(bp.applyMatrix4(G.rootMi));
+      G.body.quaternion.copy(G.rootQi).multiply(_qa.setFromEuler(_e.set(moving ? A.dip[1] * MS.dip : 0, 0, moving ? A.sway[1] * MS.sway : 0))).multiply(G.QB0);
+      const H = A.head; G.hd.b.quaternion.copy(G.QB0i).multiply(_qa.setFromEuler(_e.set(H.nod * Math.sin(T * 0.3) - (moving ? H.walkDown : 0) + (moving ? H.dipNod * MS.dip : 0), H.look * Math.sin(T * 0.17), H.roll * Math.sin(T * 0.23), 'YXZ'))).multiply(G.head0); }
+    // the legs last, in his frame from their hips (their hips stay where they are while the body sways over them, so a planted sole does not slide): turned
+    // about his x by rx, telescoped by the lift
+    G.body.updateMatrix(); _m.multiplyMatrices(G.rootM, G.body.matrix).decompose(_p, _qb, _s); _gi.copy(_m).invert(); _qb.invert();
+    // (t739u) a planted sole is pinned where it landed on the ground (its spot kept in the world): when he turns or the ground line bends under him the leg
+    // re-aims from its hip at that spot (and telescopes to reach it), at most lockM body units off its own stride before it lets go
+    MS.g.updateMatrixWorld(true); _gi2.copy(MS.g.matrixWorld).invert(); G.body.updateMatrixWorld(true);
+    for (const F of G.feet) { const k = clamp((F.Lg - F.lift) / (F.Lg * Math.cos(F.rx)), 1 - A.stretch, 1 + A.stretch), bv = _v1.copy(F.sole).sub(F.hp), dn = _v2.copy(bv).applyAxisAngle(_X, F.rx), nom = _v3.copy(dn).multiplyScalar(k).add(F.hp);
+      const R = _qr.setFromAxisAngle(_X, F.rx); let sc = k;
+      if (!moving || !F.down) F.lock = null; else if (!F.lock) F.lock = nom.clone().applyMatrix4(MS.g.matrixWorld); else { const t = _v4.copy(F.lock).applyMatrix4(_gi2);
+        if (t.distanceTo(nom) > A.lockM) { t.sub(nom).setLength(A.lockM).add(nom); F.lock.copy(t).applyMatrix4(MS.g.matrixWorld); } /* (too far off his stride: the foot is dragged along rather than the leg overreaching) */
+        const to = t.sub(F.hp); sc = clamp(to.length() / bv.length(), 1 - A.stretch, 1 + A.stretch); R.premultiply(_qc.setFromUnitVectors(dn.normalize(), to.normalize())); }
+      F.LB.position.copy(F.hp).applyMatrix4(_gi); F.LB.quaternion.copy(_qb).multiply(R).multiply(F.Q0); F.LB.scale.copy(F.s0); F.LB.scale.setComponent(F.ax, F.s0.getComponent(F.ax) * sc);
+      if (F.lock) for (let it = 0; it < 2; it++) { /* (the leg's sole is not quite on its long axis: two touch-ups put it on the spot) */ F.LB.updateMatrixWorld(true); const at = _v1.copy(F.tipL).applyMatrix4(F.LB.matrixWorld).applyMatrix4(_gi2).sub(F.hp), to = _v2.copy(F.lock).applyMatrix4(_gi2).sub(F.hp);
+        sc = clamp(sc * to.length() / at.length(), 1 - A.stretch, 1 + A.stretch); R.premultiply(_qc.setFromUnitVectors(at.normalize(), to.normalize())); F.LB.quaternion.copy(_qb).multiply(R).multiply(F.Q0); F.LB.scale.setComponent(F.ax, F.s0.getComponent(F.ax) * sc); } }
     const hh = MS.headHold || 0; if (hh > 0) { G.hd.b.quaternion.slerp(G.hd.q0, hh); G.hd.b.position.lerp(G.hd.p0, hh); }
     MS.g.updateMatrixWorld(true); _gi.copy(MS.g.matrixWorld).invert(); for (const F of G.fol) { _m.multiplyMatrices(_gi, F.b.matrixWorld).multiply(F.r0i); _m.decompose(F.f.position, F.f.quaternion, F.f.scale); F.f.updateMatrixWorld(true); }
     for (const F of G.feet) if (F.dustDue) { F.dustDue = false; dust(MS, F.f.localToWorld(F.sole.clone())); } }

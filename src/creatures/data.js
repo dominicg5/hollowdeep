@@ -655,7 +655,7 @@ const PLAYER_MODELS = {
 // bodyM giant metres each (B.K 1.15 x GK 10), so the numbers below / 11.5 are body units.
 const MOSBY_RIG = {
   model: 'mosby_giant', bodyM: 11.5, smallK: 0.1,
-  bones: { shell: 'body', head: 'head', feet: ['lf.toes.L', 'lf.toes.R', 'lb.toes.L', 'lb.toes.R'] }, // GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'; soles sit on the toe bones of the 24-bone leg chains
+  bones: { shell: 'body', head: 'head', feet: ['lf.toes.L', 'lf.toes.R', 'lb.toes.L', 'lb.toes.R'], legs: { 'lf.toes.L': 'lf.L', 'lf.toes.R': 'lf.R', 'lb.toes.L': 'lb.L', 'lb.toes.R': 'lb.R' } }, // (his walk turns each leg about its hip bone, as the original Mosby walk did: the Art-keyed Walk clip's thigh / shin hike is not played) GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'; soles sit on the toe bones of the 24-bone leg chains
   // B (body units) from the GLB bounds: shell half-width 38.1 m, shell length -52.8..31.4 m (centre -10.7 m), rim ~23 m up, belly 8.6 m up at his middle
   B: { rx: 3.32, rz: 3.66, ry: 3.64, by: 2.0, belly: 0.75 },
   // the walk top (MosbyRide's walkable region + heights): the top-most surface of the 'body' triangles rasterised in his shell frame (cellM grid), and a smoothed
