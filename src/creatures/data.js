@@ -747,7 +747,7 @@ const THEUS_KEYS = {
   K6: { base: 7.5, UR: { el: [-19.5, 63, 1.2], wr: [-24, 55.5, 5], fist: [-23.4, 47, 3.9] }, UL: { el: [29.3, 61.9, -8.4], wr: [34, 50.5, -13.8], fist: [35.6, 49.5, -15.5] },
     LL: { el: [17.6, 44.7, 3.5], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-18.7, 47.4, -16.3], wr: [-22, 34.9, -26.7], fist: [-23, 36, -25.4] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
+  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 2, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
