@@ -3,7 +3,8 @@ const Explore = (() => {
   const WS = 6.35; // map units per metre, set by the doors: every house door is 11.1 units tall (HOUSE_KIT.DOOR_H) and Wren (1.62 m) stands ~13 cm under its frame -> 11.1 / 1.75; her strides cover the map ~1.6x faster than at the old 4/m
   const SW = SHORT_WALK_CFG; // short tap-to-walk tunables (src/short_walk_data.js)
   const C = 16, REG = { X0: -11920, X1: 11920, Y0: -11920, Y1: 11920 }; // all the land: the summit (Grand Tree, Hollow rim, Colossus, the Silverseam cliff) and every lowland home out to the world's edge peaks
-  const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // walkable under ~32 deg; steeper rock up to ~72 deg is climbable if the face is under ~105 m tall
+  const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // (rock between SLOPE_WALK and SLOPE_CLIMB used to be a climb)
+  const SLOPE_STEEP = 0.9, NO_CLIMB = true; // (Dominic t1261u / t1262u: 'climbing should no longer be a thing and no area should require climbing anymore' / 'The slopes should be walkable') ground up to ~42 deg is walked, anything steeper is solid rock; no climb state ever starts (NO_CLIMB)
   // sturdy timber-truss bridges on stone abutments across the clefts that break the summit into three (ends on solid ground, both lips)
   const BASE = [
     { id: 'south', name: 'South Cleft Bridge', a: [496, 5726], b: [704, 5650] },
@@ -131,6 +132,8 @@ const Explore = (() => {
     for (const B of BRIDGES) { if (B.gen !== 'link' || !B.a0 || !/no gap|banks/.test(B.gone || '')) continue; const [ax, ay] = B.a0, [bx, by] = B.b0, L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, step = /no gap/.test(B.gone);
       for (let t = -16; t <= L + 16; t += C / 3) for (let s = -12; s <= 12; s += C / 3) { const x = ax + ux * t - uy * s, y = ay + uy * t + ux * s, i = Math.round((x - REG.X0) / C), j = Math.round((y - REG.Y0) / C); if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (cls[k] || root[k] || (wet && wet(x, y, 0))) continue; cls[k] = step && sl[k] < SLOPE_WALK ? 1 : 2; } }
     }
+    // (no climbing anywhere) the old climb class: a slope under SLOPE_STEEP is walked (NV.sl2 marks those cells: the walk planner allows its taller steps there), steeper rock is solid
+    NV.sl2 = new Uint8Array(N); NV.promoted = 0; NV.shut = 0; for (let k = 0; k < N; k++) if (cls[k] === 2) { if (sl[k] < SLOPE_STEEP) { cls[k] = 1; NV.sl2[k] = 1; NV.promoted++; } else { cls[k] = 0; NV.shut++; } }
     // (no climbing the Lumen Tree's roots) the summit the tree stands on was reached over its roots; now a short flight of stone steps is cut into the
     // gentlest stretch of its bank instead: the fewest steep cells between the door's ground and the main world (away from the tree, never over a root
     // or a cleft) are made walkable, and NV.steps keeps them for the step stones drawn there
@@ -185,7 +188,7 @@ const Explore = (() => {
     mark[s] = stamp; gs[s] = 0; par[s] = -1; push(H(s), s); const closed = NV.closed || (NV.closed = new Uint16Array(N)); let found = false, it = 0;
     while (hl) { const n = pop(); if (closed[n] === stamp) continue; closed[n] = stamp; it++; if (n === g) { found = true; break; } const i = n % nx, j = (n / nx) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue; if (DM && DM[n] && DM[m] && !dockStep(n, m)) continue; /* (t1133u) a step between two dock cells must stay on the planks: the diagonal from the stair into the deck cut the rail corner at the stair mouth */
-        const dh = Math.abs(h[m] - h[n]) * hs, cl = cls[m] === 2 || cls[n] === 2; if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
+        const dh = Math.abs(h[m] - h[n]) * hs, cl = !!(NV.sl2 && (NV.sl2[m] || NV.sl2[n])); if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 1.5 : 1) + dh * (cl ? 0.8 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
     if (!found) return null; const raw = []; for (let n = g; n !== -1; n = par[n]) raw.push(n); raw.reverse();
     // string pulling on running ground (never across a climb or off a deck); climbs keep every cell so she follows the rock
     // string pulling on running ground (never across a climb); climbs keep every cell so she follows the rock; a bridge is crossed on its
@@ -1296,7 +1299,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (P && G.goal && G.pi < P.length) { let px = G.x, pz = G.z, rem = 1.5; for (let i = G.pi; i < P.length; i++) { const q = P[i], d = Math.hypot(q.x - px, q.z - pz); if (d >= rem || i === P.length - 1) { const t = d > 1e-6 ? Math.min(1, rem / d) : 1; A = { x: px + (q.x - px) * t, z: pz + (q.z - pz) * t }; break; } rem -= d; px = q.x; pz = q.z; } }
     const e = 0.6, gx = (hy(G.x + e, G.z) - hy(G.x - e, G.z)) / (2 * e), gz = (hy(G.x, G.z + e) - hy(G.x, G.z - e)) / (2 * e), gm = Math.hypot(gx, gz), th = Math.atan(gm); // the rock's fall line and steepness here
     const hd = A ? Math.hypot(A.x - G.x, A.z - G.z) : 0, dh = A ? hy(A.x, A.z) - h0 : 0, gL = G.goal ? Math.hypot(G.goal.x - G.x, G.goal.z - G.z) : 0;
-    if (!G.exC) { if (A && c === 2 && th > 0.6 && hd > 0.3 && Math.abs(dh) > hd * 0.45 && gL > 1 && !(G.exTop > 0)) { G.exC = true; G.exNew = true; G.exOut = 0; G.exUp = dh > 0 ? 1 : -1; G.exTh = th; } }
+    if (!G.exC) { if (!NO_CLIMB && A && c === 2 && th > 0.6 && hd > 0.3 && Math.abs(dh) > hd * 0.45 && gL > 1 && !(G.exTop > 0)) { G.exC = true; G.exNew = true; G.exOut = 0; G.exUp = dh > 0 ? 1 : -1; G.exTh = th; } }
     else { const flat = th < 0.4 && (c !== 2 || Math.abs(dh) < hd * 0.25); G.exOut = c !== 2 || th < 0.4 ? (G.exOut || 0) + dt : 0; if (!A || G.exOut > (flat ? 0.12 : 0.25) || gL < 0.8) { G.exC = false; G.exTop = 0.6; G.mv = 1; } } /* top-out / step-off: she carries straight on at full pace */ if (G.exTop > 0) G.exTop -= dt; /* hysteresis: in at 0.6 rad, out below 0.4 - and out at once on clearly walkable ground (a crisp top-out, no hesitant pause) */
     if (G.exC && A && Math.abs(dh) > hd * 0.3) G.exUp = dh > 0 ? 1 : -1;
     const k = 1 - Math.exp(-dt * 6), kc = 1 - Math.exp(-dt * 1.5); G.exW = (G.exW || 0) + ((G.exC ? 1 : 0) - (G.exW || 0)) * k;
