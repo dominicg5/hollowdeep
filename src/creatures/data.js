@@ -307,6 +307,17 @@ const SOP28_OFF = ['saptide_serpent'];
 const swoopKeys = (P) => { const K = [], T = P.durS, w = (t) => { const u = (x) => Math.max(0, Math.min(1, x)), e = (x) => x * x * (3 - 2 * x); return e(u(t / P.inS)) * (1 - e(u((t - (T - P.outS)) / P.outS))); };
   for (let t = 0; t <= T + 1e-9; t += P.stepS) { const f = 2 * Math.PI * (t - P.hitAt) / T, ww = w(t), cx = P.R - P.R * Math.cos(f), cz = P.reachM + P.R * Math.sin(f);
     K.push([+t.toFixed(3), +(cz * ww).toFixed(3), +(P.climbM * Math.abs(Math.sin(f)) * ww).toFixed(3), +(-P.diveDeg * Math.sin(f) * ww).toFixed(1), 0, +(cx * ww).toFixed(3), +(-P.bankDeg * ww).toFixed(1), +(f * 180 / Math.PI * ww).toFixed(1)]); } return K; };
+// (Dominic 8 Dec 2026, t1346u: "I would have the galehare jump instead of walking") the Galehare BOUNDS: src/creatures/mob_fx.js R.hop builds the whole pose from this table (bones only - the body is untouched).
+// Units are the model's own (about 1 = 1 m at size 1; +y up, +z front). One hop = periodS seconds at its species speed (SPECIES_SPEED), D = speed x periodS of ground, so the feet never slide.
+// Phase s (0..1) per hop: front paws land s=0 and plant to s=0.30; the hind feet land at s=0.12 and push to s=0.58 (take-off); airborne s=0.58 -> 1 (air0 = take-off phase).
+// body: dy / dz = hip drop / shift, rot = degrees about the model's x per bone (+ = forward / down), all periodic splines [s, value]; hind / fore: land, lift (phases), z (land spot), gy (ankle height on the ground),
+// pole (knee / elbow direction), dy / dz (swing offsets over the swing's own 0..1), foot (paw angle by phase).
+const GALEHARE_HOP = { periodS: 0.9, startS: 0.12, air0: 0.58,
+  body: { dy: [[0, -0.06], [0.12, -0.13], [0.3, -0.07], [0.45, -0.02], [0.58, 0], [0.72, 0.08], [0.82, 0.095], [0.92, 0.05]], dz: [[0, 0]],
+    rot: { hips: [[0, 38], [0.12, 48], [0.3, 34], [0.45, 22], [0.58, 24], [0.78, 36], [0.92, 42]], chest: [[0, -8], [0.12, -12], [0.3, -4], [0.58, 6], [0.8, 0], [0.92, -6]],
+      'neck.01': [[0, -14], [0.12, -18], [0.3, -12], [0.58, -8], [0.8, -12], [0.92, -14]], 'neck.02': [[0, -10], [0.12, -12], [0.3, -8], [0.58, -6], [0.8, -8], [0.92, -10]], head: [[0, -10], [0.12, -12], [0.3, -8], [0.58, -6], [0.8, -8], [0.92, -10]] } },
+  hind: { land: 0.12, lift: 0.58, z: 0.05, gy: 0.038, pole: [0, 0.1, 1], dy: [[0, 0], [0.15, 0.04], [0.45, 0.13], [0.8, 0.07], [1, 0]], dz: [[0, 0], [0.3, -0.04], [0.6, 0.02], [1, 0]], foot: [[0, -6], [0.12, 0], [0.45, 0], [0.58, 30], [0.78, 25], [0.92, 0]] },
+  fore: { land: 0, lift: 0.3, z: 0.3, gy: 0.1, pole: [0, 0.5, -1], dy: [[0, 0], [0.4, 0.09], [1, 0]], dz: [[0, 0], [0.5, 0.03], [1, 0]] } };
 const SOP28_FX = {
   sunarm_gibbon: { atk: { bones: {
     chest: [[0, 0, 0, 0], [0.3, -8, 0, 0], [0.5, -14, 0, 0], [0.6, 22, 0, 0], [0.8, 12, 0, 0], [1.1, 0, 0, 0]],
@@ -355,7 +366,7 @@ const SOP28_FX = {
     'tail.05': [[0, 0, 0, 0], [0.5, -10, 0, 0], [0.6, 24, 0, 0], [1.1, 0, 0, 0]],
     chest: [[0, 0, 0, 0], [0.5, -4, 0, 0], [0.6, 6, 0, 0], [1.1, 0, 0, 0]] },
     root: [[0, 0, 0], [0.5, -0.04, 0], [0.6, 0.1, 0], [1.1, 0, 0]] } },
-  galehare: { atk: { bones: { // (t850u) crouches, springs at her and kicks both hind legs out at the top of the leap (the hit), then lands back at its spot
+  galehare: { hop: GALEHARE_HOP, atk: { bones: { // (t850u) crouches, springs at her and kicks both hind legs out at the top of the leap (the hit), then lands back at its spot
     chest: [[0, 0, 0, 0], [0.15, 10, 0, 0], [0.6, -12, 0, 0], [1.0, 4, 0, 0], [1.2, 0, 0, 0]],
     'leg.L.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
     'leg.R.01': [[0, 0, 0, 0], [0.15, -30, 0, 0], [0.4, -40, 0, 0], [0.6, -105, 0, 0], [0.9, -40, 0, 0], [1.2, 0, 0, 0]],
