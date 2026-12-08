@@ -2,7 +2,7 @@
 // Walk-grid connectivity with the game's own limits, shared by test/noclimb.js (run inside the page on Explore.NV) and the offline notes harness.
 // conn(NV, REG, C, WS, o): o.mode 'strict' (plain walking: nav class 1/3, never a steep-promoted cell NV.sl2) or 'game' (what the planner accepts: also the steep-promoted cells, whose
 // taller steps it allows); edges are the planner's own: 8 neighbours, no diagonal across a blocked corner, a rise between two cells <= WS*1.85 (not on steep-promoted cells in 'game').
-// o.groups = { name: { seeds: [[x, y], ...], r: free radius round the seeds } }, o.pairs = [[A, B], ...]; a route is a shortest walk A -> B; the next one must stay >= o.sep units from every
+// o.sepBelow: routes only have to stay apart below this height (the ways DOWN from the plateau are what must differ; on the plateau itself they may share ground). o.groups = { name: { seeds: [[x, y], ...], r: free radius round the seeds } }, o.pairs = [[A, B], ...]; a route is a shortest walk A -> B; the next one must stay >= o.sep units from every
 // earlier route except inside the free end zones (r round the seeds; for the valley: below o.valleyH + o.valleyBand). Returns { routes: {A>B: [{len, cells, minH, maxStep, steepCells}]}, ... }.
 const conn = function conn(NV, REG, C, WS, o) {
   const { nx, ny, cls, h, hs, sl2 } = NV, N = nx * ny, H0 = NV.h0 || 0, sep = o.sep || 220, STEP = WS * 1.85, sc = Math.ceil(sep / C);
@@ -19,13 +19,13 @@ const conn = function conn(NV, REG, C, WS, o) {
   const src = (g) => { const s = []; if (g.low != null) { for (let k = 0; k < N; k++) if (walk(k) && ht(k) <= g.low) s.push(k); return s; } for (const [x, y] of g.seeds) { const k = nearest(x, y); if (k >= 0) s.push(k); } return s; };
   const out = { routes: {}, mode: o.mode || 'strict' };
   const dist = new Float64Array(N), par = new Int32Array(N);
-  for (const [A, B] of o.pairs) { const GA = o.groups[A], GB = o.groups[B], zA = zone(GA), zB = zone(GB), tB = target(GB), sA = src(GA), blocked = new Uint8Array(N), list = [];
+  for (const [A, B] of o.pairs) { const GA = o.groups[A], GB = o.groups[B], zA = zone(GA), zB = zone(GB), tB = target(GB), sA = src(GA), blocked = new Uint8Array(N), list = []; for (const cs of (o.block || [])) for (const k of cs) { const i = k % nx, j = (k / nx) | 0; for (let dj = -sc; dj <= sc; dj++) for (let di = -sc; di <= sc; di++) { if (di * di + dj * dj > sc * sc) continue; const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < ny) blocked[b * nx + a] = 1; } }
     for (let rt = 0; rt < (o.max || 8); rt++) { dist.fill(Infinity); par.fill(-1); heap.l = 0; let any = 0; for (const s of sA) { if (blocked[s] && !zA[s]) continue; dist[s] = 0; push(0, s); any++; } if (!any) break; let goal = -1;
       while (heap.l) { const n = pop(), d = dist[n]; if (heap.f > d) continue; if (tB[n]) { goal = n; break; } const i = n % nx, j = (n / nx) | 0; for (const [di, dj] of nb) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (blocked[m] && !zA[m] && !zB[m]) continue; if (!edge(n, m, di, dj)) continue; const L = (di && dj ? Math.SQRT2 : 1) * C, nd = d + L + Math.abs(h[m] - h[n]) * hs * 0.5; if (nd < dist[m]) { dist[m] = nd; par[m] = n; push(nd, m); } } }
       if (goal < 0) break; const cells = []; for (let k = goal; k !== -1; k = par[k]) cells.push(k); cells.reverse();
       let len = 0, minH = 1e9, maxH = -1e9, maxStep = 0, steep = 0, maxGrade = 0; for (let q = 0; q < cells.length; q++) { const k = cells[q], z = ht(k); minH = Math.min(minH, z); maxH = Math.max(maxH, z); if (sl2 && sl2[k]) steep++; if (q) { const L = Math.hypot(...[0, 1].map((c) => xy(k)[c] - xy(cells[q - 1])[c])), dz = Math.abs(h[k] - h[cells[q - 1]]) * hs; len += L; maxStep = Math.max(maxStep, dz); maxGrade = Math.max(maxGrade, dz / L); } }
       list.push({ len: Math.round(len), minH: Math.round(minH), maxH: Math.round(maxH), maxStepM: +(maxStep / WS).toFixed(2), maxGrade: +maxGrade.toFixed(2), steepCells: steep, from: xy(cells[0]).map(Math.round), to: xy(goal).map(Math.round), via: [0.25, 0.5, 0.75].map((f) => xy(cells[Math.floor(cells.length * f)]).map(Math.round)), cells });
-      for (const k of cells) { const i = k % nx, j = (k / nx) | 0; for (let dj = -sc; dj <= sc; dj++) for (let di = -sc; di <= sc; di++) { if (di * di + dj * dj > sc * sc) continue; const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < ny) blocked[b * nx + a] = 1; } } }
+      for (const k of cells) { const i = k % nx, j = (k / nx) | 0; for (let dj = -sc; dj <= sc; dj++) for (let di = -sc; di <= sc; di++) { if (di * di + dj * dj > sc * sc) continue; const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < ny && (o.sepBelow == null || ht(b * nx + a) < o.sepBelow)) blocked[b * nx + a] = 1; } } }
     out.routes[A + '>' + B] = list; }
   return out; };
 
@@ -33,15 +33,16 @@ module.exports = conn;
 
 // ---- the in-page proof: BFS over Explore.NV between the hollow platform, the Lumen Tree and the valley floor, both directions, strict (slope < SLOPE_WALK, no steep-promoted cell) and game (the planner's own rule)
 // returns { strict: {A>B: [route...]}, game: {...}, ramps: [...], pts } with routes as sampled [x, y] lists (no cell arrays)
-conn.analyse = async (p) => p.evaluate((src) => {
-  const conn = eval('(' + src + ')'); Explore.build(); const NV = Explore.NV, WS = Explore.WS, pl = {}; for (const q of Explore.places()) pl[q.id] = q;
-  const groups = { hollow: { seeds: [[pl.rim.x, pl.rim.y], [pl.city.x, pl.city.y]], r: 500 }, tree: { seeds: [[pl.tree.x, pl.tree.y]], r: 500 }, valley: { low: 330, band: 250 } };
-  const ramps = GRAND.ramps.list.map((R) => ({ P: R.P, a: R.P[0], e: R.P[R.P.length - 1], L: R.L })); ramps.forEach((R, i) => { groups['rampEnd' + i] = { seeds: [R.e], r: 100 }; groups['rampMid' + i] = { seeds: [R.P[R.P.length >> 1]], r: 100 }; });
+conn.core = function core(conn, NV, REG, C, WS, pl, gramps) {
+  const groups = { hollow: { seeds: [[pl.rim.x, pl.rim.y], [pl.city.x, pl.city.y]], r: 500 }, tree: { seeds: [[pl.tree.x, pl.tree.y]], r: 2000 }, valley: { low: 330, band: 250 } }; // (the Lumen tree zone: the 2000 u of root-walled ground in front of its door, where every way out starts)
+  const ramps = gramps.map((R) => ({ P: R.P, a: R.P[0], e: R.P[R.P.length - 1], L: R.L })); ramps.forEach((R, i) => { groups['rampEnd' + i] = { seeds: [R.e], r: 100 }; groups['rampMid' + i] = { seeds: [R.P[R.P.length >> 1]], r: 100 }; });
   const pairs = [['tree', 'valley'], ['valley', 'tree'], ['hollow', 'valley'], ['valley', 'hollow'], ['hollow', 'tree'], ['tree', 'hollow']]; ramps.forEach((_, i) => { pairs.push(['rampEnd' + i, 'valley'], ['tree', 'rampMid' + i], ['tree', 'rampEnd' + i]); });
   const out = { ramps: ramps.map((R) => ({ m: R.P[R.P.length >> 1].map(Math.round), a: R.a.map(Math.round), e: R.e.map(Math.round), L: Math.round(R.L) })), pl: { rim: [pl.rim.x, pl.rim.y], city: [pl.city.x, pl.city.y], tree: [pl.tree.x, pl.tree.y] } };
-  for (const mode of ['strict', 'game']) { const R = conn(NV, Explore.REG, Explore.C, WS, { mode, groups, pairs, max: mode === 'strict' ? 8 : 5 }); out[mode] = {};
-    for (const k in R.routes) out[mode][k] = R.routes[k].map((r) => { const cs = r.cells, st = Math.max(1, Math.floor(cs.length / 400)), pts = []; for (let q = 0; q < cs.length; q += st) pts.push([Math.round(Explore.REG.X0 + (cs[q] % NV.nx) * Explore.C), Math.round(Explore.REG.Y0 + ((cs[q] / NV.nx) | 0) * Explore.C)]); const l = cs[cs.length - 1]; pts.push([Math.round(Explore.REG.X0 + (l % NV.nx) * Explore.C), Math.round(Explore.REG.Y0 + ((l / NV.nx) | 0) * Explore.C)]); delete r.cells; r.pts = pts; return r; }); }
-  return out; }, conn.toString());
+  const vp = pairs.filter((q) => q[1] === 'valley' || q[0] === 'valley'), op = pairs.filter((q) => !vp.includes(q)); // the ways DOWN must stay apart below 1500 u (the plateau is ~1800: routes may share the ground up there); every other pair stays apart all the way
+  for (const mode of ['strict', 'game']) { const R = conn(NV, REG, C, WS, { mode, groups, pairs: vp, max: mode === 'strict' ? 8 : 5, sepBelow: 1500 }), R2 = conn(NV, REG, C, WS, { mode, groups, pairs: op, max: mode === 'strict' ? 8 : 5 }); Object.assign(R.routes, R2.routes); out[mode] = {};
+    for (const k in R.routes) out[mode][k] = R.routes[k].map((r) => { const cs = r.cells, st = Math.max(1, Math.floor(cs.length / 400)), pts = [], xyq = (c) => [Math.round(REG.X0 + (c % NV.nx) * C), Math.round(REG.Y0 + ((c / NV.nx) | 0) * C)]; for (let q = 0; q < cs.length; q += st) pts.push(xyq(cs[q])); pts.push(xyq(cs[cs.length - 1])); delete r.cells; r.pts = pts; return r; }); }
+  return out; };
+conn.analyse = async (p) => p.evaluate(([src, csrc]) => { const conn = eval('(' + src + ')'), core = eval('(' + csrc + ')'); Explore.build(); const pl = {}; for (const q of Explore.places()) pl[q.id] = q; return core(conn, Explore.NV, Explore.REG, Explore.C, Explore.WS, pl, GRAND.ramps.list); }, [conn.toString(), conn.core.toString()]);
 
 // asserts on the analysis (ok(cond, msg)); returns the strict routes for the walks and the map
 conn.check = (A, ok) => {
