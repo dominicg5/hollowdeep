@@ -38,13 +38,27 @@ const FORGE = (() => {
   function platSD(X, Y) { return platE(X, Y)[1]; }
   function platD(X, Y) { return Math.max(0, platSD(X, Y)); } // distance from the top's edge (0 on the top)
   const BOULD = [[15, 4.2, 7], [55, 3.4, 6], [100, 4.6, 8], [-35, 3.8, 6.5], [-60, 2.8, 5]].map(([a, h, r]) => { const ph = a * DEG; let k = 1; for (let i = 0; i < 30; i++) { const X = PC[0] + Math.cos(ph) * PA * k, Y = Math.sin(ph) * PB * k; if (platSD(X, Y) > L.skirt - 3) break; k += 0.06; } return [PC[0] + Math.cos(ph) * PA * k, Math.sin(ph) * PB * k, h, r]; });
-  function platZ(X, Y) { const [e, d0] = platE(X, Y), n1 = Math.sin(X * 0.11 + Y * 0.07 + 1.3) * Math.sin(Y * 0.09 - X * 0.05), n2 = Math.sin(X * 0.23 - Y * 0.19 + 0.4), d = d0 + 0.5 * n1;
-    let bz = -1; for (const [bx, by, h, r] of BOULD) { const q = Math.hypot(X - bx, Y - by); if (q < r) bz = Math.max(bz, h * (0.5 + 0.5 * Math.cos(Math.PI * q / r)) * (0.85 + 0.15 * n2)); }
+  function platZ(X, Y, nb) { const [e, d0] = platE(X, Y), n1 = Math.sin(X * 0.11 + Y * 0.07 + 1.3) * Math.sin(Y * 0.09 - X * 0.05), n2 = Math.sin(X * 0.23 - Y * 0.19 + 0.4), d = d0 + 0.5 * n1;
+    let bz = -1; if (!nb) for (const [bx, by, h, r] of BOULD) { const q = Math.hypot(X - bx, Y - by); if (q < r) bz = Math.max(bz, h * (0.5 + 0.5 * Math.cos(Math.PI * q / r)) * (0.85 + 0.15 * n2)); }
     if (d > L.skirt + 1) return bz;
     const flat = 1 - sm(0.8, 1.2, Math.hypot((X - 102) / 25, Y / 11)), top = L.plat[3] + (1.4 * Math.max(0, 1 - e * e) + 0.25 * n1 * n2) * (1 - flat);
     if (d <= 0) return Math.max(bz, top - 1.2 * sm(-2.5, 0, d)); // a worn, rounded rim
     const v = 1.6 * Math.max(0, d + 0.35 * n2 * sm(0, 2, d)), P = 6, st = v - P / (2 * Math.PI) * 0.45 * Math.sin(2 * Math.PI * v / P); // broken steps (slope 0.9..2.3)
     return Math.max(bz, 0, top - 1.2 - st); }
+
+  /* ---------- the stone stair up the anvil mountain (Dominic t1264u: "there needs to be stone stairs leading up to the anvil mountain for Theus because climbing won't be possible") ----------
+     One broad flight that winds up the platform's west flank (the side away from Theus and his work strip) from the valley floor to the flat top where he is talked to.
+     The path hugs the rock's own height line (so it needs almost no cut or fill), rises evenly (~15 deg) and is carved into the ground as a smooth walkable ramp (core ST.core,
+     eased back to the rock over ST.bat); the stone treads drawn on it (buildStairs) are flat slabs set into the ramp, like the Lumen Tree's step stones. Design metres. */
+  const ST = { ph0: -80, ph1: 90, d0: 17.5, d1: -4, zTop: 26.3, core: 5.3, bat: 12.6, n: 120, run: 0.7 };
+  let STP = null;
+  function stairPath() { if (STP) return STP; const n = ST.n, P = [], dd = []; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, Z = ST.zTop * u, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), ex = PC[0] + PA * Math.cos(ph), ey = PB * Math.sin(ph);
+      let lo = ST.d1, hi = ST.d0; if (Z > 0.05) { for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2, z = platZ(ex + m * nx / nl, ey + m * ny / nl, true); if (z > Z) lo = m; else hi = m; } dd.push((lo + hi) / 2); } else dd.push(ST.d0); }
+    for (let pass = 0; pass < 6; pass++) for (let i = 1; i < n; i++) dd[i] = (dd[i - 1] + dd[i] * 2 + dd[i + 1]) / 4; // (the rock's broken steps wobble the contour: ease the line)
+    let sA = 0; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), X = PC[0] + PA * Math.cos(ph) + dd[i] * nx / nl, Y = PB * Math.sin(ph) + dd[i] * ny / nl; if (i) sA += Math.hypot(X - P[i - 1][0], Y - P[i - 1][1]); P.push([X, Y, ST.zTop * u, sA]); }
+    return (STP = { P, L: sA }); }
+  // nearest point on the stair line to (X, Y): distance (design m), its height and its place along the flight (0..1)
+  function stairNear(X, Y) { if (X < 48 || X > 160 || Y < -60 || Y > 60) return null; const P = stairPath().P; let best = 1e9, bz = 0, bu = 0; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = clamp(((X - a[0]) * dx + (Y - a[1]) * dy) / l2, 0, 1), d = (X - a[0] - dx * t) ** 2 + (Y - a[1] - dy * t) ** 2; if (d < best) { best = d; bz = a[2] + (b[2] - a[2]) * t; bu = (i + t) / (P.length - 1); } } return { d: Math.sqrt(best), z: bz, u: bu }; }
   // the switchback up the neighbouring hill to the talk ledge: from path 21 on the green side, legs across the hill's outer flank, hairpins rounded (no turn over 120 deg)
   const SWB = (() => { const [lx, ly, lz] = L.ledge, pol = (r, a) => [lx + r * Math.cos(a * DEG), ly + r * Math.sin(a * DEG)];
     const key = [[175, 255], pol(80, 125), pol(60, 55), pol(40, 125), pol(L.ledgeR + 4, 70)], P = [key[0]]; // the foot south of the hill (clear of the crevice that runs north-south east of it), four legs up its south flank
@@ -66,6 +80,7 @@ const FORGE = (() => {
     if (rL < 128 && !M.noBench) { const [d, z] = swbNear(X, Y); if (d < 9) { const w = 1 - sm(4, 8.5, d); h += (HB + U * z - h) * w; mh *= 1 - w; } }
     const c = cone(X, Y); if (c) { const zc = HB + U * c.z; if (c.inner) h = zc; else h = lerp(Math.max(h, zc), zc, sm(0.02, 0.18, c.u)); mh = Math.max(mh, 300 * sm(0, 8, c.z)); } // a clean cone: the rim-zone peaks under it no longer poke through
     const pz = platZ(X, Y); if (pz > 0) { h = Math.max(h, HB + U * pz); mh = Math.max(mh, 320 * sm(0, 3, pz)); }
+    const sq = stairNear(X, Y); if (sq && sq.d < ST.bat) { const w = (1 - sm(ST.core, ST.bat, sq.d)) * sm(0, 0.03, sq.u); if (w > 0) h += (HB + U * sq.z - h) * w; } // the stair: the ramp under its stone treads (cut into the flank above, banked up below)
     return [h, mh]; }
   // areas the homes / paths keep out of (m: margin in world units)
   function workIn(X, Y, md) { return X > -5 - md && X < L.plat[1] + L.skirt + 12 + md && Math.abs(Y) < 45 + md; }
@@ -180,6 +195,13 @@ const FORGE = (() => {
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
   function smokeTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; /* (pass 5: a billowed puff: lumpy edge, shaded underside) */ const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); /* billows: lumps round the core */ for (let k = 0; k < 11; k++) { const a = k * 2.4, bx = 32 + Math.cos(a) * (12 + 3 * Math.sin(k)), by = 30 + Math.sin(a) * 10, br = 8 + 4 * Math.abs(Math.sin(k * 1.7)), b2 = g.createRadialGradient(bx, by, 0, bx, by, br); b2.addColorStop(0, 'rgba(255,255,255,.75)'); b2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b2; g.fillRect(0, 0, 64, 64); } g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 18, 0, 60); sh.addColorStop(0, 'rgba(90,85,80,0)'); sh.addColorStop(1, 'rgba(90,85,80,.55)'); g.fillStyle = sh; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); }
   function dotTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); }
+  // the stone treads of the anvil mountain stair: flat slabs, one per ~0.9 m of run, laid along the flight on the carved ramp (same rough grey slabs as the Lumen Tree's step stones)
+  function buildStairs(g, mob) { const P = stairPath().P, run = ST.run, sl = []; let s = 0, q = 0, nextS = run * 0.5;
+    const at = (sv) => { while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, b[0] - a[0], b[1] - a[1]]; };
+    for (let i = 0; nextS < P[P.length - 1][3] - run; i++, nextS += run) { const [X, Y, Z, dX, dY] = at(nextS), [wx, wz] = wld(X, Y), f = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1; sl.push({ wx, wz, y: HB + U * Z + 0.15, yaw: Math.atan2(-dX, dY), f }); }
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), sl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(), cl = new THREE.Color(), THK = 3.2, W2 = (ST.core - 0.4) * 2 * U;
+    sl.forEach((q2, i) => { E.set((q2.f - 0.5) * 0.04, q2.yaw, (q2.f - 0.5) * 0.05, 'YXZ'); Q.setFromEuler(E); Pv.set(q2.wx, q2.y - THK / 2, q2.wz); Sv.set(W2 * (0.97 + q2.f * 0.06), THK, ST.run * U * 1.1); M4.compose(Pv, Q, Sv); m.setMatrixAt(i, M4); const v = 0.5 + q2.f * 0.12; m.setColorAt(i, cl.setRGB(v * 1.02, v, v * 0.92)); });
+    m.castShadow = false; m.receiveShadow = !mob; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = sl.length; }
   function build(C) { if (M.built || typeof THREE === 'undefined' || !C || !C.scene) return; M.built = true; const mob = typeof QUALITY !== 'undefined' && QUALITY.name === 'mobile'; M.mob = mob;
     const g = new THREE.Group(); g.name = 'volcanicForge'; C.scene.add(g); M.grp = g;
     // lava lake: one unlit disc at z 28 (12 m under the lip), slowly turning (its hot core stays centred), not tone-mapped
@@ -200,7 +222,7 @@ const FORGE = (() => {
     // sparks: one Points cloud (additive), bursts on each hit sized by the bar's glow, settling as embers
     { const n = mob ? 420 : 700; M.spN = n; M.sp = []; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); pg.setDrawRange(0, 0);
       const pm = new THREE.PointsMaterial({ size: 1.5 * U, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }); const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.name = 'forgeSparks'; g.add(pts); M.pts = pts; }
-    buildStumps(g, mob); buildFire(g, mob);
+    buildStumps(g, mob); buildFire(g, mob); buildStairs(g, mob);
     M.t0 = performance.now() / 1000; M.lastT = null; M.barRest = null; anim(0, 0); }
   /* ---------- Theus: Art's v3 model IS his body (NPC_MODELS.theus, THEUS_RIG in src/creatures/data.js) ----------
      The 27 s loop still places him (M.ape follows the unseen motion rig M.gh: dip, walk, lay, 7 blows, return). His skeleton is driven by the v3 clips
@@ -474,5 +496,5 @@ const FORGE = (() => {
     for (const s of M.sp) { if (n >= M.spN) break; pos.setXYZ(n, s.p.x, s.p.y, s.p.z); const f = s.ground ? Math.max(0, 1 - (s.age - s.tg) / (s.ember ? 6 : 2.5)) * (s.ember ? 0.35 : 0.5) : (s.ember ? 0.55 + 0.25 * Math.sin(now * 11 + s.p.x) : 1) - 0.4 * sm(0, s.life, s.age); col.setXYZ(n, s.c[0] * f, s.c[1] * f * (s.ground ? 0.5 : 1), s.c[2] * f); n++; }
     M.pts.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true; }
   const shaderU = () => new THREE.Vector4(LIP[0], LIP[1], U, 1);
-  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
+  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, stairPath, stairNear, ST, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
 })();
