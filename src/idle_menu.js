@@ -271,10 +271,9 @@ const IdleMenu = (() => {
       change: 'list', changeLab: T.change }; }
   function fighterMed(who) { const F = IdleCombat.CFG.FIGHTER; if (who === 'her' || who == null) return `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`;
     const q = typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+who) : null; return q ? `<span class="whoMed">${creatureImg(q.id, '')}</span>` : `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`; }
-  function fighterPicked() { try { const f = IdleCombat.st && IdleCombat.st().fighter; return f === 'her' || +f > 0; } catch (e) { return false; } } // a saved You / Beast pick (not the implicit default)
   function combatRow() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, m = IdleCombat.main(), on = !!(m && (m.mode === 'combat' || !m.mode)), who = IdleCombat.fighter(), lab = IdleCombat.fighterName(), her = IdleCombat.fighterIsHer(), warn = her ? '' : `<div class="dl">${esc(X.warn)}</div>`;
-    if (!on) { const whoLine = fighterPicked() ? `<div class="dl who">${fighterMed(who)}${esc(lab)}</div>` : '';
-      return `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div>${whoLine}</div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`; }
+    if (!on) { // (Dominic 7 Dec) the You / Beast choice belongs to the pick screen after Start, not to this row
+      return `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`; }
     return `<div class="imRow on" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
       + `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button>${her ? '' : bfViewBtn()}<button class="imB ghost" data-act="stop" style="flex:1">${esc(X.stop)}</button></div>`; }
   // (7 Dec, t1211u) a beast on idle combat: View moves the map camera to its fight (src/beast_fight.js). The Idle Menu's own ghost button, the smithing View's word
@@ -295,6 +294,7 @@ const IdleMenu = (() => {
     if (M.view === 'flist' && FU()) return fishSpotsHTML();
     if (M.view === 'clist' && CK()) return CK().setupHTML();
     if (M.view === 'slist' && SM()) return SM().pickerHTML();
+    if (M.view === 'sitem' && SM()) return SM().itemsHTML();
     return `<div class="imTR"><div class="imT">${T.idleTask}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>`
       + `<div class="imList" data-idle-tasks>` + idleTasks().map(taskRow).join('') + `</div>`; }
   function tethersHTML(id) { return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.tethers))}</div><button type="button" class="navBtn navBack" data-act="back" aria-label="${T.back}"></button></div>` + (thRows(id) || `<div class="imEmpty"><span>${T.empty}</span></div>`); }
@@ -337,7 +337,7 @@ const IdleMenu = (() => {
       return `<div class="imRow"><span class="med ore">${oreImg(d.type, '')}</span><div class="txt"><div class="nm">${esc(d.name || x.ore + ' drill')}</div><div class="dl">${esc(x.bit)} · ${esc(x.st)} · ${fmtOreH(x.rate)} ore/h${o ? ' · in ' + esc(slotName(o.id)) : ''}</div></div>${on ? '' : `<button class="imB row${o ? '' : ' teal'}" data-act="link" data-id="${esc(d.id)}">${o ? T.move : T.link}</button>`}</div>`; }).join(''); }
   function sideOfferHTML(id) { const L = LC(), cur = L ? drillById(L.linkOf(id)) : null, X = IdleCombat.CFG.FIGHTER.TEXT, Sx = slotTxt(), name = slotName(id);
     const combat = `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(Sx.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`;
-    const smith = (moleOwned() && SM()) ? `<div class="imRow" data-task="smithing"><span class="med smith">${SM().glyph('')}</span><div class="txt"><div class="nm">${esc(Sx.smithing)}</div></div><button class="imB teal row" data-act="sside">${esc(X.start)}</button></div>` : '';
+    const smith = (moleOwned() && SM()) ? `<div class="imRow" data-task="smithing"><span class="med smith">${SM().glyph('')}</span><div class="txt"><div class="nm">${esc(Sx.smithing)}</div>${SM().haltHTML ? SM().haltHTML() : ''}</div><button class="imB teal row" data-act="sside">${esc(X.start)}</button></div>` : '';
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.empty))}</div></div><div class="imList" data-side-offer="${esc(id)}">` + drillRows(id, cur) + combat + smith + `</div>` + homeBtns(); }
   function sideCombatHTML(id) { const j = IdleCombat.slotJob(id), X = IdleCombat.CFG.FIGHTER.TEXT, name = slotName(id); if (!j) return sideOfferHTML(id);
     const lab = j.fighterName || IdleCombat.fighterName(j.fighter), warn = `<div class="dl">${esc(X.warn)}</div>`, wk = j.kind ? `<span class="wk">${esc(X.working)}</span>` : '';
@@ -359,6 +359,7 @@ const IdleMenu = (() => {
     if (M.view === 'teth') return tethersHTML(M.sel);
     if (M.view === 'cset') { const m = IdleCombat.main(); if (!m || (m.mode && m.mode !== 'combat') || typeof IdleCombatSettings === 'undefined') return taskHTML(); return IdleCombatSettings.sheetHTML(); }
     if (M.sel !== 'c' && (M.view === 'fpick' || M.view === 'list')) return M.view === 'fpick' ? fighterPickHTML() : listHTML();
+    if (M.view === 'sitem' && SM()) return taskHTML();
     if (M.sel !== 'c' && M.view === 'task') return slotHTML(M.sel);
     if (M.view === 'task' || M.view === 'list' || M.view === 'fpick' || M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist') return taskHTML();
     return M.sel === 'c' && M.view !== 'link' ? centreHomeHTML() : slotHTML(M.sel); }
@@ -371,7 +372,7 @@ const IdleMenu = (() => {
     const sc = d.querySelector('.imScroll'), y = sc ? sc.scrollTop : 0; /* (Dominic 4 Dec) a running drill rewrites the panel every tick; keep where you scrolled */
     d.innerHTML = html; M.sig = html; const sc2 = d.querySelector('.imScroll'); if (sc2) sc2.scrollTop = y;
     if (M.titem && sc2) { const row = sc2.querySelector('.imRow.sel'); if (row) row.scrollIntoView({ block: 'start', inline: 'nearest' }); } }
-  function backView() { if (M.view === 'list') return view('fpick'); if (M.view === 'fpick') return M.sel === 'c' ? view('task') : view(''); if (M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'thr') return view('teth'); return view(''); }
+  function backView() { if (M.view === 'list') return view('fpick'); if (M.view === 'fpick') return M.sel === 'c' ? view('task') : view(''); if (M.view === 'mlist' || M.view === 'flist' || M.view === 'clist' || M.view === 'slist' || M.view === 'beast' || M.view === 'cset') return view('task'); if (M.view === 'sitem') return M.sel === 'c' ? view('slist') : view(''); if (M.view === 'thr') return view('teth'); return view(''); }
   function onClick(e) { if (e.target === M.el || e.target.classList.contains('imStage')) return close(); const sl = e.target.closest('[data-slot]'); if (sl && sl.classList.contains('imSlot')) return select(sl.dataset.slot);
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, L = LC();
     if (a === 'close') return close();
@@ -382,12 +383,12 @@ const IdleMenu = (() => {
     // (7 Dec, t1252u) only the You / Beast fighter pick's Start carries data-who; the Idle cooking card's Start is also 'cgo' and falls through to IdleCookUI below
     if (a === 'cgo' && b.dataset.who != null) { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
       if (IdleCombat.setFighter) IdleCombat.setFighter(w); return (IdleCombat.main() && (IdleCombat.main().mode === 'combat' || !IdleCombat.main().mode)) ? view('task') : view('list'); }
-    if (a === 'sside') { if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
+    if (a === 'sside') { if (SM()) { SM().open('mole', M.sel); return view('sitem'); } if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
     // (7 Dec, t1263u) only a ring slot's combat-job Stop carries data-slot-job; Idle smithing's Stop is also 'sstop' and falls through to IdleSmithUI below
     if (a === 'sstop' && b.dataset.slotJob) { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
-    if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop')) { const r = SM().onAct(a, b); if (r === 'view') return view('slist'); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
+    if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop' || a === 'scat' || a === 'srec')) { const r = SM().onAct(a, b, M.sel, M.view === 'sitem'); if (r === 'view') return view('slist'); if (r === 'items') return view('sitem'); if (r === 'pick') return view('slist'); if (r === 'slot') return view(''); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (a === 'fgo') { if (FU() && Fishing.startIdle(b.dataset.kind).ok) close(); else { M.sig = ''; render(); } return; }
     if (a === 'flure') { if (typeof FishingUI !== 'undefined') FishingUI.picker(); return; } if (a === 'back') return backView();
     // (thread_equip_v1) Equip / Swap -> the in-panel picker; a pick equips into that socket; Remove puts it back in the bag

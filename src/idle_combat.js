@@ -270,6 +270,7 @@ const IdleCombat = (() => {
   // the map frame + a player tap overrides idle combat
   if (typeof Explore !== 'undefined' && !Explore.tick._idle) { const t0 = Explore.tick, tp0 = Explore.tap;
     Explore.tick = function (dt) { const r = t0.apply(this, arguments); try { tick(Math.min(0.1, dt || 0)); } catch (e) { console.error(e); } return r; }; Explore.tick._idle = true;
-    Explore.tap = function () { const m0 = main(); if (m0 && Explore.on && !((m0.mode === 'combat' || !m0.mode) && !fighterIsHer(m0.fighter))) stop('tap'); /* (a beast fighting for her keeps fighting when she walks off) */ return tp0.apply(this, arguments); }; }
+    // (Dominic 7 Dec) a tap on the map - her walking off, leaving the house - never ends an idle job (combat, mining, fishing, cooking, the Mole's smithing): only an explicit Stop, or a real reason, does
+    Explore.tap = function () { return tp0.apply(this, arguments); }; }
   return { CFG: C, registerMode, hasSword, main, lockedIn, start, stop, nearby, rate, mainRate, onBatch, visualOnly, accrue, pulse, flush, hold, settle, tick, st, fighter, fighterIsHer, fighterName, setFighter, fighterStats, packBeasts, settleParty, slotJob, slotJobs, slotFighter, setSlotFighter, startSlot, stopSlot, vacate, findBeastSlot, get R() { return R; } };
 })();

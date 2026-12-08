@@ -19,6 +19,10 @@ const MoleSmith = (() => {
   const pref = () => { const m = S.mole = S.mole || {}; return C.WHO.indexOf(m[C.PREF]) >= 0 ? m[C.PREF] : C.WHO_DEFAULT; };
   const fire = (why) => { try { window.dispatchEvent(new CustomEvent('hd:molesmith', { detail: { why } })); } catch (e) {} try { window.dispatchEvent(new CustomEvent('hd:idle', { detail: { main: IC() ? IC().main() : null } })); } catch (e) {} };
   const persist = () => { if (typeof save === 'function') try { save(); } catch (e) {} };
+  // (Dominic 7 Dec) why a job ended on its own, kept in S.mole.smithHalt until the next Start so the Idle smithing row can show it (ore / bars: the vault ran out; full: the vault has no room; equipped: he was made her companion; port: the tether port locked; none: no recipe). A Stop, a swap or a start of another task clears it.
+  const HALTS = { ore: 1, bars: 1, full: 1, equipped: 1, port: 1, none: 1 };
+  function note(why, k) { const m = S.mole = S.mole || {}, h = why === 'short' ? (R.hwhy || (k === 'anvil' ? 'bars' : 'ore')) : why; if (HALTS[h]) m.smithHalt = h; else delete m.smithHalt; R.hwhy = null; persist(); }
+  const halted = () => { const h = S.mole && S.mole.smithHalt; return HALTS[h] ? h : null; };
   const recs = (k) => (k === 'furnace' ? Craft.SMELT : k === 'anvil' ? Craft.SMITH : []);
   const rec = (s) => (s ? recs(s.k)[s.i] || null : null);
   const cyc = (k) => (C.CYCLE[k] || []).reduce((a, p) => a + p.s, 0);
@@ -32,9 +36,9 @@ const MoleSmith = (() => {
     return Craft.moleDraw(() => { for (const k in r.in) Craft.add('vault', k, -r.in[k] * m); const got = Craft.add('vault', r.out, m); if (typeof Skills !== 'undefined' && Skills.awardCraft) Skills.awardCraft(r, got); return got; }); }
 
   // ---- the cycle clock: dt real seconds into record s (R.halt says why it cannot go on: 'none' = no recipe, 'short' = the vault ran out / is full)
-  function adv(dt, away, s) { R.halt = null; if (!s) return 0; const r = rec(s); if (!r) { R.halt = 'none'; return 0; }
+  function adv(dt, away, s) { R.halt = null; R.hwhy = null; if (!s) return 0; const r = rec(s); if (!r) { R.halt = 'none'; return 0; }
     s.acc = (+s.acc || 0) + dt * (away ? C.AWAY_EFF : 1); const L = cyc(s.k); let n = Math.floor(s.acc / L); if (n <= 0) return 0; s.acc -= n * L;
-    if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) R.halt = 'short'; return m; }
+    if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) { R.halt = 'short'; R.hwhy = vaultMax(r) > 0 ? 'full' : (s.k === 'anvil' ? 'bars' : 'ore'); } return m; }
   function pay(s, dt, away) { const x0 = xpNow(), m = adv(dt, away, s), r = rec(s);
     if (s === st() && dt > awayS()) { const L = R.away = R.away || { made: {}, xp: 0, slots: [] }; if (m > 0 && r) L.made[r.out] = (L.made[r.out] || 0) + m; L.xp += Math.max(0, xpNow() - x0); if (s.slot && !L.slots.includes(s.slot)) L.slots.push(s.slot); } /* (t1293u) the Mole's side-slot job paid for an away gap: kept for the While you were away card (AwayScreen.takeMole) */
     if (R.halt) stop(R.halt); return m; }
@@ -54,7 +58,7 @@ const MoleSmith = (() => {
     const c = cur(); if (c) { if (c === main() && centre) { if (wh !== who(c)) setSmither(wh); return { ok: true, again: true, smither: who(c) }; }
       if (c === st() && !centre && wh === 'mole') { c.slot = slot; return { ok: true, again: true, smither: 'mole' }; } if (c === main() && !centre) return { ok: false, why: 'busy' }; stop('swap'); }
     const p = pick(opts.k, opts.i); if (!p) return { ok: false, why: 'none' }; if (typeof IdleCombat !== 'undefined' && IdleCombat.vacate) IdleCombat.vacate(slot, 'mole'); if (wh === 'mole' && S.eq && S.eq.companion === 'mole' && typeof Equip !== 'undefined') Equip.unequipCompanion();
-    const now = Date.now();
+    const now = Date.now(); if (S.mole) delete S.mole.smithHalt;
     if (!centre) { Object.assign(st(), { on: true, smither: 'mole', slot, k: p.k, i: p.i, acc: 0, at: now, made: 0 }); persist(); fire('start'); return { ok: true, smither: 'mole', k: p.k, i: p.i, out: p.r.out }; }
     const I = IC(); if (!I) return { ok: false, why: 'nogame' };
     if (typeof Cooking !== 'undefined' && Cooking.stop) { try { Cooking.stop('swap'); } catch (e) {} } if (typeof Fishing !== 'undefined' && Fishing.stopActive) { try { Fishing.stopActive('quiet'); } catch (e) {} } if (I.main()) I.stop('quiet'); /* the other activity pays up to now, then she switches */
@@ -63,7 +67,7 @@ const MoleSmith = (() => {
     H.target = null; H.goalObj = null; H.repath = 0; persist(); fire('start'); return { ok: true, smither: wh, k: p.k, i: p.i, out: p.r.out }; }
   function stop(why) { if (!has()) return false; const c = cur(); if (!c) return false;
     if (c === main()) { IC().stop(why || 'stop'); return true; } /* (IdleCombat pays up to now, clears the slot, then calls the mode's stop hook below) */
-    c.on = false; persist(); fire(why || 'stop'); return true; }
+    c.on = false; note(why, c.k); fire(why || 'stop'); return true; }
   // who smiths: 'her' or 'mole'. Saved as the choice (S.mole[PREF]); a running task changes hands at once (the Mole comes off her side; she takes over by walking up to the station)
   function setSmither(w) { if (!has() || C.WHO.indexOf(w) < 0) return { ok: false, why: 'who' }; const c = cur();
     if (c && c === st() && w !== 'mole') return { ok: false, why: 'slot' }; // (a side slot's job is the Mole's)
@@ -88,12 +92,12 @@ const MoleSmith = (() => {
     const b = { mode: C.MODE, kind: C.MODE, id: C.MODE, name: m.name, level: 0, kills: 0, ore: 0, mined: 0, xp: Math.max(0, x1 - x0), coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, at: Date.now(), reason: halt === 'short' ? 'short' : '', stop: halt || '', ext: { made: n, smither: who(m), k: m.k, out: (rec(m) || {}).out } };
     if (extra) Object.assign(b, extra); return b; }
   function tick(m) { if (!m) return; const s = who(m) === 'her' ? (H.job ? 'working' : H.walking ? 'walking' : 'working') : 'working'; if (m.state !== s) m.state = s; }
-  function stopHook(m, why) { fire(why || 'stop'); return true; }
+  function stopHook(m, why) { note(why, m && m.k); fire(why || 'stop'); return true; }
   if (IC()) IC().registerMode(C.MODE, { rate, credit, tick, stop: stopHook });
 
   // ---- the animation: a pure function of the cycle clock (s.acc), so a View, a reload and time away all agree
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), _q = new THREE.Quaternion(), _a = new THREE.Quaternion(), _ax = new THREE.Vector3();
-  const A = { g: null, I: null, HMg: null, item: { ore: null, ingot: null }, ham: null, arm: { L: [0, 15], R: [0, 15] }, yaw: 0, pos: V3(-3, 0, -0.85), clip: null, walkD: 0, near: 'vault', ph: null, busy: false };
+  const A = { g: null, I: null, HMg: null, item: { ore: null, ingot: null }, ham: null, arm: { L: [0, 15, 0, 0], R: [0, 15, 0, 0] }, yaw: 0, pos: V3(-3, 0, -0.85), clip: null, walkD: 0, near: 'vault', ph: null, busy: false };
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function build(HM) { if (A.g && A.HMg === HM.g) return true; if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined') return false; NpcModels.make(C.ID); if (!Creatures.ready(C.ID)) return false;
     const I = Creatures.make(C.ID, { screenEnc: true }); if (!I) return false; I.key = null; I.root.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; n.frustumCulled = false; } });
@@ -113,8 +117,14 @@ const MoleSmith = (() => {
   const toRoom = (x, y, z, p, yaw, out) => { const c = Math.cos(yaw), s = Math.sin(yaw); return out.set(p.x + x * c + z * s, p.y + y, p.z - x * s + z * c); };
   const _w = V3(0, 0, 0), _m = V3(0, 0, 0), _dir = V3(0, 0, 0), _up = V3(0, 0, 0), _pL = V3(0, 0, 0), _pR = V3(0, 0, 0), _sh = V3(0, 0, 0);
   // each arm: lower (about his forward axis) then swing forward (about the vertical), on top of the clip's own pose. t = [fwd deg, down deg]
+  // t[3] (optional, 0..1; t[2] is the hammer's wrist in HAMMER poses): how far the arm is brought round to point along C.CARRY.aim (his own frame: x his left, y up, z forward; the right arm mirrors x) - the walking carry
+  const _aA = V3(0, 0, 0), _aB = V3(0, 0, 0), _aD = V3(0, 0, 0), _aq = new THREE.Quaternion(), _ap = new THREE.Quaternion(), _ag = new THREE.Quaternion(), _a0 = new THREE.Quaternion();
+  function aimArm(a, aim, w) { const b = a.b; if (!A.tip || !A.tip[a.k] || !A.g) return; b.updateWorldMatrix(true, false); b.getWorldPosition(_aA); _aB.copy(A.tip[a.k]); b.localToWorld(_aB); _aB.sub(_aA); if (_aB.lengthSq() < 1e-10) return; _aB.normalize();
+    A.g.getWorldQuaternion(_ag); _aD.set(a.k === 'L' ? aim[0] : -aim[0], aim[1], aim[2]).normalize().applyQuaternion(_ag); _aq.setFromUnitVectors(_aB, _aD); b.parent.getWorldQuaternion(_ap);
+    _aq.premultiply(_a0.copy(_ap).invert()).multiply(_ap); _a0.copy(b.quaternion); b.quaternion.premultiply(_aq); _a0.slerp(b.quaternion, Math.min(1, w)); b.quaternion.copy(_a0); }
   function armsTo(I, L, R) { for (const a of I.armB) { const t = a.k === 'L' ? L : R, s = a.k === 'L' ? -1 : 1; a.b.quaternion.copy(a.q0);
-      _ax.set(0, 0, 1); _q.setFromAxisAngle(_ax, s * t[1] * Math.PI / 180); a.b.quaternion.premultiply(_q); _ax.set(0, 1, 0); _q.setFromAxisAngle(_ax, s * t[0] * Math.PI / 180); a.b.quaternion.premultiply(_q); } }
+      _ax.set(0, 0, 1); _q.setFromAxisAngle(_ax, s * t[1] * Math.PI / 180); a.b.quaternion.premultiply(_q); _ax.set(0, 1, 0); _q.setFromAxisAngle(_ax, s * t[0] * Math.PI / 180); a.b.quaternion.premultiply(_q);
+      if (t[3] > 0.001 && C.CARRY) aimArm(a, C.CARRY.aim, t[3]); } }
   // the paw's tip in its arm bone's own space, read once from the skin (the vertices that arm moves the most): his held things and the hammer follow the real paws
   function pawTips(I) { let sm = null; I.root.traverse((o) => { if (o.isSkinnedMesh && !sm) sm = o; }); const out = {}; if (!sm) return out; const sk = sm.skeleton, pos = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, sw = sm.geometry.attributes.skinWeight, v = V3(0, 0, 0);
     for (const side of ['L', 'R']) { const bi = sk.bones.findIndex((o) => o.name === 'arm.' + side); if (bi < 0) continue; const inv = sk.boneInverses[bi]; let best = null, bd = -1;
@@ -159,11 +169,11 @@ const MoleSmith = (() => {
     const want = walking || hop ? 'walk' : 'idle'; if (A.clip !== want) { NpcModels.play(I, want); A.clip = want; } if (I.act) I.act.timeScale = want === 'walk' ? C.WALK.rate : 1;
     for (const q of I.armB) q.b.quaternion.copy(q.q0); I.mixer.update(Math.max(0, dt || 0)); for (const q of I.armB) q.q0.copy(q.b.quaternion);
     if (typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(I.root, true, dt || 0, false); /* (t1214u: the same lock-in halo, sized to the Mole) */
-    const H = C.HAMMER; let aL = p.arms ? p.arms[0].slice() : [0, 15], aR = p.arms ? p.arms[1].slice() : [0, 15], wrist = p.wrist == null ? H.hold[2] : p.wrist;
+    const H = C.HAMMER; let aL = p.arms ? p.arms[0].slice() : [0, 15], aR = p.arms ? p.arms[1].slice() : [0, 15]; /* (Dominic 7 Dec) walking: the cycle's station pose [130, 25] folded his arms into his belly over the walk clip; he walks on the clip's own arms, and with an item in his paws they come up forward in front of him (C.CARRY) */ if (p.walk && C.CARRY) { const c = p.item ? C.CARRY.arms.concat([0, 1]) : [0, 0, 0, 0]; aL = c.slice(); aR = c.slice(); } let wrist = p.wrist == null ? H.hold[2] : p.wrist;
     if (p.n === 'swing') { const w = (f * p.swings) % 1, k = ss(H.hit[0], H.hit[1], w) * (1 - ss(H.back[0], H.back[1], w)), L = (i) => H.cock[i] + (H.strike[i] - H.cock[i]) * k; aR = [L(0), L(1)]; wrist = L(2); aL = H.steady; }
     else if (p.stir) { aL[0] += 12 * Math.sin(f * TAU * 2); aR[0] += 12 * Math.sin(f * TAU * 2 + 1.6); }
     else if (p.push) { const b = Math.sin(Math.PI * Math.min(1, f / p.push)); aL[0] -= 30 * b; aR[0] -= 30 * b; aL[1] -= 14 * b; aR[1] -= 14 * b; }
-    const k2 = 1 - Math.exp(-(dt || 0.033) * 14); for (const side of ['L', 'R']) { const t = side === 'L' ? aL : aR, c = A.arm[side]; if (!(dt > 0)) { c[0] = t[0]; c[1] = t[1]; } else { c[0] += (t[0] - c[0]) * k2; c[1] += (t[1] - c[1]) * k2; } }
+    const k2 = 1 - Math.exp(-(dt || 0.033) * 14); for (const side of ['L', 'R']) { const t = side === 'L' ? aL : aR, c = A.arm[side]; if (!(dt > 0)) { c[0] = t[0]; c[1] = t[1]; c[3] = t[3] || 0; } else { c[0] += (t[0] - c[0]) * k2; c[1] += (t[1] - c[1]) * k2; c[3] = (c[3] || 0) + ((t[3] || 0) - (c[3] || 0)) * k2; } }
     armsTo(I, A.arm.L, A.arm.R); g.updateMatrixWorld(true);
     if (A.ham) { A.ham.visible = !!p.hammer; if (p.hammer) headAt(wrist, A.ham.position, A.ham.quaternion); }
     const it = A.item; it.ore.visible = it.ingot.visible = false; let show2 = null, wp = null;
@@ -184,15 +194,17 @@ const MoleSmith = (() => {
   function dist() { if (!on() || typeof CharView === 'undefined' || !CharView.st || !CharView.st.gnd || !A.g || !A.g.visible) return null; const G = CharView.st.gnd; return Math.hypot(G.x - A.pos.x, G.z - A.pos.z); }
 
   // ---- View: the Ledge room's camera on him while he works; a tap on the scene (or the end of the job) releases it
-  const VW = { on: false, p: null, look: V3(0, 0.4, 0) };
+  const VW = { on: false, p: null, from: null, look: V3(0, 0.4, 0) };
   function camHook(cam) { if (!VW.on || !on() || !A.g || !A.g.visible) { if (VW.on && !on()) unview(); return; } const D = C.VIEW[A.near] || C.VIEW.furnace, ang = A.yaw + D.az * 0, t = V3(A.pos.x, A.pos.y + 0.42, A.pos.z), k = 1 - Math.exp(-0.05 * 14);
     if (!VW.p) { VW.p = t.clone(); VW.look.copy(t); } VW.look.lerp(t, k); const want = V3(VW.look.x + Math.sin(D.az) * D.d, D.h, VW.look.z + Math.cos(D.az) * D.d); VW.p.lerp(want, k); cam.position.copy(VW.p); cam.lookAt(VW.look); }
-  function view() { if (!on() || typeof CharView === 'undefined' || !CharView.st) return false; const tab = document.querySelector('nav#tabs [data-tab=home]'); if (tab && !(CharView.st.home)) tab.click();
+  // (Dominic 7 Dec) he only exists in the Ledge room, so a View has to show that room; where she came from is kept and she is put back there when the View ends (a tap on the scene, or his job ending), so a View never leaves her stuck inside the house
+  function view() { if (!on() || typeof CharView === 'undefined' || !CharView.st) return false; const tab = document.querySelector('nav#tabs [data-tab=home]'), t0 = typeof ui !== 'undefined' && ui ? ui.tab : null; if (tab && !(CharView.st.home)) { if (!VW.on) VW.from = t0 && t0 !== 'home' ? t0 : null; tab.click(); }
     if (CharView.HM && CharView.HM.area === 'basement' && CharView.bsTo) CharView.bsTo('ledge'); VW.on = true; VW.p = null; CharView.st.homeCam = camHook; if (!VW.tapAway) { VW.tapAway = true; document.addEventListener('pointerdown', (e) => { if (VW.on && e.target && e.target.closest && e.target.closest('#charWrap canvas')) unview(); }, true); } return true; }
-  function unview() { if (CharView.st.homeCam === camHook) CharView.st.homeCam = null; VW.on = false; VW.p = null; return true; }
+  function unview() { if (CharView.st.homeCam === camHook) CharView.st.homeCam = null; const was = VW.on, from = VW.from; VW.on = false; VW.p = null; VW.from = null;
+    if (was && from) setTimeout(() => { try { if (typeof ui !== 'undefined' && ui && ui.tab === 'home') { const t = document.querySelector('nav#tabs [data-tab=' + from + ']'); if (t) t.click(); } } catch (e) {} }, 250); return true; }
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = cur(); if (!s) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.at = Date.now(); return true; } t += p.s; } return false; }
   const state = () => { const s = cur(), w = s ? who(s) : null, rc = rec(s), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; return { on: !!s, running: !!s, smither: w || pref(), mole: !!s && w === 'mole', slot: s ? s.slot || C.SLOT : null, k: s && s.k, i: s && s.i, acc: s && s.acc, made: s && s.made, phase: w === 'her' ? H.phase : A.ph, near: w === 'her' ? H.target : A.near, pos: w === 'her' && G ? [G.x, G.y || 0, G.z] : [A.pos.x, A.pos.y, A.pos.z], yaw: w === 'her' && G ? G.face : A.yaw, out: rc && rc.out, hammer: w === 'her' ? !!(H.job && H.job.kind === 'anvil') : !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on, her: { target: H.target, arrived: H.arrived, walking: H.walking, job: H.job ? H.job.kind : null, lp: H.job ? H.job.lp : null }, centre: !!main(), halo: (w === 'mole' && A.I && A.I.root && typeof LockInHalo !== 'undefined') ? LockInHalo.stats(A.I.root) : { built: false } }; };
-  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, takeAway, frame, herJob, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
+  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, takeAway, frame, herJob, dist, view, unview, at, state, station, stationName, pick, canMake: (k, i) => usable(recs(k)[i]), halted, cycle: cyc, get actor() { return A; } };
   return MS;
 })();
