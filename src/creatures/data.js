@@ -775,6 +775,7 @@ const THEUS_POSE = {
   // Art's arms reach 25 design m to the fist (the first Theus's ape: 36): the tongs are held that much nearer his body (every TG key's forward z), and the blows fall nearer the jaws
   layout: { tongsZ: -20, strikeAlong: 8 },
   layLean: 12, // the chest's forward lean (deg) while he works at the bar (10-12 s, the blows, 23 s): the first Theus's 22, held still through every blow (see swing for the share of the old fold)
+  origLean: 9, origNeck: 16, origBodyK: 0.75, // (THEUS_RIG.motion 'orig': his torso leans origLean deg further about his hips and his neck origNeck deg, so his shoulders and head sit where the first Theus's did (his spine is straighter than the old ape's hunch); body takes origBodyK of the old chest's turn)
   neckK: 0.5, // the neck takes this share of the head's turn
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
