@@ -755,7 +755,7 @@ const THEUS_KEYS = {
   K6: { base: 7.5, UR: { el: [-35, 61, -3], wr: [-34, 51, 4], fist: [-34, 47, 4] }, UL: { el: [33, 54, -6], wr: [37, 43, -3], fist: [38.3, 39.4, -2] },
     LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, foreRoll: 0.35, twistRoll: 0.5, /* (Art's plan: forearm 35% + its twist bone a further 50% of the hand's roll) */ natPole: { 'U.R': 0, 'L.L': 0, 'L.R': 0 }, wristMaxOrig: 60, freeOut: { UL: 3 }, clavReach: 16, /* (deg: how far a clavicle may turn so a tool fist reaches its grip) */ /* (natural wrists: the lower left elbow goes where a straight wrist puts it - see arm(); the others keep Art's elbows, which keep the arms >= 3 cm apart; the free upper left hand eases 3 cm out, clear of that elbow) */ poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
+  wristMax: 35, foreRoll: 0.35, twistRoll: 0.5, /* (Art's plan: forearm 35% + its twist bone a further 50% of the hand's roll) */ natPole: { 'U.R': 0, 'L.L': 0, 'L.R': 0 }, wristMaxOrig: 60, autoRoll: true, freeOut: { UL: 3 }, clavReach: 16, /* (deg: how far a clavicle may turn so a tool fist reaches its grip) */ /* (natural wrists: the lower left elbow goes where a straight wrist puts it - see arm(); the others keep Art's elbows, which keep the arms >= 3 cm apart; the free upper left hand eases 3 cm out, clear of that elbow) */ poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
   // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
@@ -775,7 +775,7 @@ const THEUS_POSE = {
   // Art's arms reach 25 design m to the fist (the first Theus's ape: 36): the tongs are held that much nearer his body (every TG key's forward z), and the blows fall nearer the jaws
   layout: { tongsZ: -20, strikeAlong: 8 },
   layLean: 12, // the chest's forward lean (deg) while he works at the bar (10-12 s, the blows, 23 s): the first Theus's 22, held still through every blow (see swing for the share of the old fold)
-  origLean: 9, origNeck: 16, origBodyK: 0.75, // (THEUS_RIG.motion 'orig': his torso leans origLean deg further about his hips and his neck origNeck deg, so his shoulders and head sit where the first Theus's did (his spine is straighter than the old ape's hunch); body takes origBodyK of the old chest's turn)
+  origLean: 16, origNeck: 12, origBodyK: 0.75, origDrop: 2.5, // (THEUS_RIG.motion 'orig': his torso leans origLean deg further about his hips and his neck origNeck deg, so his shoulders and head sit where the first Theus's did (his spine is straighter than the old ape's hunch); body takes origBodyK of the old chest's turn)
   neckK: 0.5, // the neck takes this share of the head's turn
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
