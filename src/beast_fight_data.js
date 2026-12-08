@@ -9,6 +9,14 @@ const BEAST_FIGHT_CFG = {
   SIDE_M: 2.2,            // the fight stands this far off the job's spawn point (so it is not on top of the field's own creature)
   SLOT_M: 2.5,            // ...plus this per ring slot, each slot round the spawn at its own angle
   RESPAWN_S: 2.6,         // after a kill the next foe of the kind is up after this (the timer pays the real kills; this is only the picture)
+  // (Dominic 7 Dec 2026, t1295u) after a kill the idle-combat beast WALKS to the next live creature of its kind at its own species walk speed (its CREATURE_DATA row's walkSpd,
+  // GD-179 8 Dec 2026: the RAW species move speed from the SPECIES_SPEED table, src/species_speed_data.js, not scaled to the size it is drawn) instead of the next foe being spawned in front of it. Its kill rate uses the same walk (IDLE_CFG.BEAST_WALK).
+  WALK_NEXT: true,
+  NEXT_SEARCH_M: 300,     // it looks this far for the next live creature of its kind (IDLE_CFG.SEARCH_M)
+  ARRIVE_M: 0.3,          // it has arrived at its stand spot beside the next creature within this
+  WALK_CLIP_MIN: 0.05,    // m/s: below this it stands (Idle) while walking
+  NO_NEXT_RETRY_S: 1.0,   // none live: look again this often (it waits where it is)
+  WALK_SPEED_K: 1,        // x the species walk speed (a tuning knob for Dominic's review of the walk-speed table)
   FIRST_S: 0.6,           // the first swing comes this long after they square up
   BEAST_FLOOR: 0.25,      // the beast never drops below this share of its HP in the picture (it is the timer, not the animation, that decides the fight)
   NUM_S: 1.2,

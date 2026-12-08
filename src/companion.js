@@ -94,7 +94,9 @@ const Companion = (() => {
   function simOne(r, h, face, dt, hold, jumped) { const w = W(), T = C.TRAIL, S2 = C.SPEED, TP = C.TELEPORT, i = r.slot;
     if (r.x == null) { teleportNear(r, h, face); return; }
     const dx = h[0] - r.x, dy = h[1] - r.y, d = Math.hypot(dx, dy) / w;
-    if (jumped || d > TP.farM) { teleportNear(r, h, face); return; }
+    if (jumped) { teleportNear(r, h, face); return; }
+    if (typeof BeastParty !== 'undefined' && BeastParty.steer(r, dt)) return; // (t1290u) she is fighting: it runs to her target and fights beside her (src/beast_party.js)
+    if (d > TP.farM) { teleportNear(r, h, face); return; }
     if (hold) { r.path = null; r.chase = false; r.mode = 'idle'; r.stuck = 0; r.spd = 0; return; }
     const sl = (T.slotDeg[i % T.slotDeg.length] || 0) * Math.PI / 180, extra = T.slotExtraM[i % T.slotExtraM.length] || 0, settle = T.gapM + extra, run = runSpeed();
     if (!r.chase && d > T.leashM + extra) { r.chase = true; r.replan = 0; } else if (r.chase && d <= settle + T.restM) { r.chase = false; r.path = null; }
@@ -113,8 +115,9 @@ const Companion = (() => {
   function pose(r, dt, cam) { const I = r.I; if (!I) return; const w = W(), u = U() * r.sc, gy = hAt(r.x, r.y);
     I.root.position.set(r.x, gy, r.y); I.root.rotation.y = r.face; I.root.scale.setScalar(u);
     let vis = true; if (cam && _F) { _S.center.set(r.x, gy + r.h * U() / 2, r.y); _S.radius = Math.max(r.h * U() * 0.8, 1) + C.CULL.padM * w; vis = _F.intersectsSphere(_S); } I.root.visible = vis; r.shown = vis;
-    const walk = r.mode === 'walk', run = walk && r.hasRun && r.spd / Math.max(1e-3, runSpeed()) > C.SPEED.runClipAt, nm = walk && r.hasWalk ? (run ? r.cl.run : r.cl.walk) : r.cl.idle;
-    if (nm && I.clips[nm] && r.clip !== nm) { I.play(nm); r.clip = nm; }
+    const walk = r.mode === 'walk', run = walk && r.hasRun && r.spd / Math.max(1e-3, runSpeed()) > C.SPEED.runClipAt, pc = typeof BeastParty !== 'undefined' && BeastParty.clip ? BeastParty.clip(r) : null, nm = pc || (walk && r.hasWalk ? (run ? r.cl.run : r.cl.walk) : r.cl.idle);
+    const sw = pc ? BeastParty.swingSeq(r) : 0, again = !!pc && sw !== r.swingSeq;
+    if (nm && I.clips[nm] && (r.clip !== nm || again)) { I.play(nm, !!pc); r.clip = nm; r.clipOnce = !!pc; r.swingSeq = sw; } else if (nm && I.clips[nm] && r.clipOnce && !pc) { I.play(nm); r.clipOnce = false; }
     if (I.act) I.act.timeScale = walk ? clamp(r.spd * w / u / (r.walkSpd * (run ? 2 : 1)), C.SPEED.rateMin, C.SPEED.rateMax) : 1;
     r.acc += dt; r.cn++; const every = vis ? 1 : C.CULL.hiddenEvery; if (r.cn % every) return; const md = r.acc; r.acc = 0; ST.stepped++; if (md > 0) I.mixer.update(md); }
   function tick(dt) { if (!have() || !live()) return; dt = Math.min(dt || 0, 0.1); frame++;
@@ -141,5 +144,6 @@ const Companion = (() => {
     Explore.tick = (dt) => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } };
     const tp0 = Explore.tap; Explore.tap = (sx, sy, ...a) => { const uid = hit(sx, sy); if (uid != null && typeof PetView !== 'undefined') { PetView.open({ kind: 'beast', uid }); return 'pet'; } return tp0(sx, sy, ...a); };
     Explore.exit = (...a) => { const r = x0(...a); park(); return r; }; }
-  return { CFG: C, tick, sync, list, ids, follows, want, state, hit, stats, teleport, park, rec: (k) => R[k], get keys() { return Object.keys(R); } };
+  const planTo = (r, x, y) => goTo(r, x, y), stepAlong = (r, dt, spd) => step(r, dt, spd); // (t1290u) BeastParty steers a follower to her target with its own pathing
+  return { CFG: C, tick, sync, list, ids, follows, want, state, hit, stats, teleport, park, planTo, stepAlong, rec: (k) => R[k], get keys() { return Object.keys(R); } };
 })();

@@ -46,10 +46,71 @@ const AwayScreen = (() => {
         chips: Object.keys(fd).map((id) => { const m = /^food:lv(\d+)_(\w+)$/.exec(id); return m ? { ico: CCFG().UI.FOOD.replace('{n}', m[1]).replace('{r}', m[2]).replace('{k}', C.FOOD_SCALE), icoCls: 'fi', t: '&times;' + fmt(fd[id]), raw: true } : null; }).filter(Boolean) }; }
     const dr = Object.keys(inp.drill || {}).filter((k) => inp.drill[k] > 0);
     if (dr.length) { add('mining', inp.drillXp); rows.drill = { id: 'drill', icon: C.ART.drill, name: X.drill, sub: '', chips: dr.map((k) => ({ ico: oreSrc(k), t: fill(X.ore, { n: fmt(inp.drill[k]), name: oreName(k) }) })), bad: [] }; }
-    const sent = inp.sent || [], bs = L && L.beasts, bxp = bs && bs.xp ? bs.xp.reduce((a, q) => a + (q.gained || 0), 0) : 0, cap = bs && bs.captured ? bs.captured.length : 0, bond = inp.bond || 0;
-    if ((sent.length && (bond > 0 || bxp > 0)) || cap > 0) rows.beasts = { id: 'beasts', meds: sent.map((id) => C.ART.creature.replace('{id}', id)), name: X.beasts, sub: sent.map((id) => (typeof Beasts !== 'undefined' ? Beasts.name(id) : id)).join(', '), bad: [],
-      chips: (bond > 0 ? [{ ico: C.ART.star, icoCls: 'star', t: fill(X.bond, { n: fmt(bond) }) }] : []).concat(bxp > 0 ? [{ t: fill(X.beastXp, { n: fmt(bxp) }) }] : [], cap > 0 ? [{ t: fill(X.captured, { n: fmt(cap) }) }] : []) };
-    return { ms, capped, xp, rows: C.ORDER.map((k) => rows[k]).filter(Boolean) }; }
+    // (t1293u) BEASTS AND PETS: one row per beast / pet that did something while away, in the same row style (round portrait, name, sub = what it worked on, chips).
+    // L.jobs = one entry per idle job the away gap paid (IdleCombat.accrue: centre + side slots). inp.bondL = Bond XP per uid paid on this return. inp.mole = the Mole's side-slot smithing paid for the gap.
+    const jobs = Array.isArray(inp.jobs) ? inp.jobs : (L && Array.isArray(L.jobs) ? L.jobs : null), bondL = inp.bondL || [], moleSide = inp.mole || null;
+    const sent = inp.sent || [], bs = L && L.beasts, bond = inp.bond || 0;
+    const BX = typeof Beasts !== 'undefined' ? Beasts : null, isMole = (u) => String(u) === 'mole';
+    const rowOf = (u) => { if (isMole(u)) { try { return typeof PetView !== 'undefined' && PetView.moleRow ? PetView.moleRow() : null; } catch (e) { return null; } } return BX && BX.get ? BX.get(+u) : null; };
+    const beastRows = [];
+    if (jobs || moleSide || bondL.length) {
+      const who = {}, W = (u) => who[String(u)] || (who[String(u)] = { uid: u, kills: 0, coins: 0, bxp: 0, bond: 0, cap: [], drops: [], subs: [], made: {}, smithXp: 0, smith: false, fought: false });
+      const loose = [];   // captures from You's idle combat when no following beast earned XP from it
+      for (const j of jobs || []) {
+        const drops = []; for (const k in (j.ext || {})) for (const t of ((j.ext[k] && j.ext[k].chips) || [])) drops.push(t);
+        if (j.mode === 'smithing') { if (j.fighter === 'mole') { const w = W('mole'); w.smith = true; const e = j.ext || {}; if (e.out && e.made > 0) w.made[e.out] = (w.made[e.out] || 0) + e.made; w.smithXp += j.xp || 0; } continue; }
+        if (j.mode !== 'combat') continue;
+        const bx = (j.beasts && j.beasts.xp) || [], cap = (j.beasts && j.beasts.captured) || [];
+        if (j.fighter === 'her') {   // You fought: the following beasts (the equipped party) earn beast XP from it
+          const got = bx.filter((q) => q && q.gained > 0); for (const q of got) W(q.uid).bxp += q.gained;
+          if (got.length) for (const id of cap) W(got[0].uid).cap.push(id); else loose.push(...cap);
+          continue; }
+        const w = W(j.fighter); w.fought = true; w.kills += j.kills || 0; w.coins += j.coins || 0; if (j.name && !w.subs.includes(j.name)) w.subs.push(j.name);
+        for (const q of bx) if (q && q.gained > 0) W(q.uid).bxp += q.gained;
+        for (const id of cap) w.cap.push(id);
+        for (const t of drops) if (!w.drops.includes(t)) w.drops.push(t);
+      }
+      if (moleSide) { const w = W('mole'); w.smith = true; for (const k in (moleSide.made || {})) if (moleSide.made[k] > 0) w.made[k] = (w.made[k] || 0) + moleSide.made[k]; w.smithXp += moleSide.xp || 0; }
+      for (const q of bondL) if (q && q.gained > 0 && q.uid != null) W(q.uid).bond += q.gained;
+      const lvOf = (u, gained) => { const q = rowOf(u); if (!q || !(gained > 0) || !BX) return null; const now = +(q.xp || 0), a = BX.level(Object.assign({}, q, { xp: Math.max(0, now - gained) })), b = BX.level(q); return b > a ? { a, b } : null; };
+      const nameOf = (u) => { const q = rowOf(u); if (q && typeof BeastBond !== 'undefined' && BeastBond.nameOf) { const n = BeastBond.nameOf(q); if (n) return n; } if (isMole(u)) return C.MOLE_NAME; return q && BX ? BX.name(q.id) : ''; };
+      const portOf = (u) => { const q = rowOf(u); return C.ART.creature.replace('{id}', (q && q.id) || (isMole(u) ? 'mole_pet' : 'tin_golem')); };
+      const itemName = (id) => { const it = typeof Craft !== 'undefined' && Craft.ITEMS && Craft.ITEMS[id]; return (it && it.name) || id; };
+      const capChips = (list) => { const caps = {}; for (const id of list) caps[id] = (caps[id] || 0) + 1; return Object.keys(caps).map((id) => ({ ico: C.ART.creature.replace('{id}', id), t: fill(X.capturedN, { n: fmt(caps[id]), name: BX ? BX.name(id) : id }) })); };
+      for (const k of Object.keys(who)) { const w = who[k];
+        const made = Object.keys(w.made).filter((id) => w.made[id] > 0), lv = lvOf(w.uid, w.bxp), chips = [];
+        if (w.kills > 0) chips.push({ ico: C.ART.swords, t: fill(X.kills, { n: fmt(w.kills) }) });
+        if (w.coins > 0) chips.push({ ico: C.ART.coin, t: fill(X.coins, { n: fmt(w.coins) }) });
+        for (const id of made) chips.push({ ico: itemSrc(id), t: fill(X.made, { n: fmt(w.made[id]), name: itemName(id) }) });
+        if (w.bxp > 0) chips.push({ t: fill(X.beastXp, { n: fmt(w.bxp) }) });
+        if (lv) chips.push({ cls: 'lvup', t: fill(X.lv, { a: lv.a, b: lv.b }) });
+        if (w.smithXp > 0) chips.push({ t: fill(X.smithXp, { n: fmt(w.smithXp) }) });
+        if (w.bond > 0) chips.push({ ico: C.ART.star, icoCls: 'star', t: fill(X.bond, { n: fmt(w.bond) }) });
+        for (const t of w.drops) chips.push({ t });
+        chips.push(...capChips(w.cap));
+        if (!chips.length) continue;
+        beastRows.push({ id: 'beasts', meds: [portOf(w.uid)], name: nameOf(w.uid), sub: w.smith && !w.fought ? C.SMITHING : w.subs.join(', '), chips, bad: [] });
+      }
+      if (loose.length && beastRows.length) beastRows[beastRows.length - 1].chips.push(...capChips(loose));
+      else if (loose.length) { const bxp0 = bs && bs.xp ? bs.xp.reduce((a, q) => a + (q.gained || 0), 0) : 0;
+        beastRows.push({ id: 'beasts', meds: sent.map((id) => C.ART.creature.replace('{id}', id)), name: X.beasts, sub: sent.map((id) => (BX ? BX.name(id) : id)).join(', '), bad: [], chips: capChips(loose) }); void bxp0; }
+      // the centre Combat row is You's own fight: when only beasts fought in the centre (L built from a beast's side slot), that row is the beast's, drawn above
+      if (rows.combat && jobs && jobs.length && !jobs.some((j) => j.mode === 'combat' && j.slot === 'c')) delete rows.combat;
+      else if (rows.combat && jobs) { const cj = jobs.find((j) => j.mode === 'combat' && j.slot === 'c');
+        if (cj && cj.fighter !== 'her') delete rows.combat;
+        else if (cj) { const hc = []; for (const k in (cj.ext || {})) for (const t of ((cj.ext[k] && cj.ext[k].chips) || [])) hc.push(t);
+          rows.combat.chips = (cj.kills > 0 ? [{ ico: C.ART.swords, t: fill(X.kills, { n: fmt(cj.kills) }) }] : []).concat(cj.coins > 0 ? [{ ico: C.ART.coin, t: fill(X.coins, { n: fmt(cj.coins) }) }] : [], hc.map((t) => ({ t })));
+          if (!rows.combat.chips.length && !rows.combat.bad.length) delete rows.combat; } }
+    } else {
+      const bxp = bs && bs.xp ? bs.xp.reduce((a, q) => a + (q.gained || 0), 0) : 0, cap = bs && bs.captured ? bs.captured.length : 0;
+      if ((sent.length && (bond > 0 || bxp > 0)) || cap > 0) rows.beasts = { id: 'beasts', meds: sent.map((id) => C.ART.creature.replace('{id}', id)), name: X.beasts, sub: sent.map((id) => (typeof Beasts !== 'undefined' ? Beasts.name(id) : id)).join(', '), bad: [],
+        chips: (bond > 0 ? [{ ico: C.ART.star, icoCls: 'star', t: fill(X.bond, { n: fmt(bond) }) }] : []).concat(bxp > 0 ? [{ t: fill(X.beastXp, { n: fmt(bxp) }) }] : [], cap > 0 ? [{ t: fill(X.captured, { n: fmt(cap) }) }] : []) };
+    }
+    const ordered = C.ORDER.map((k) => rows[k]).filter(Boolean), bi = C.ORDER.indexOf('beasts');
+    const before = C.ORDER.slice(0, bi).flatMap((k) => (rows[k] ? [rows[k]] : [])), after = C.ORDER.slice(bi + 1).flatMap((k) => (rows[k] ? [rows[k]] : []));
+    void ordered;
+    return { ms, capped, xp, rows: before.concat(beastRows.length || rows.beasts ? (beastRows.length ? beastRows : [rows.beasts]) : [], after) }; }
+
 
   // ---- the markup (Art's classes: awTime / awXp / awList / awRow) ----
   const chipHTML = (c) => { const inner = (c.ico ? img(c.ico, c.icoCls || '') : '') + (c.rar ? '<i></i>' : '') + (c.raw ? c.t : esc(c.t)); return c.rar ? `<span class="chip rar ${c.rar}">${inner}</span>` : chip(inner, c.cls); };
@@ -95,18 +156,25 @@ ${A} .awFade{pointer-events:none;position:absolute;left:${FD.inset}px;right:${FD
   // ---- what a return produced: the main task's summary + the drills' ore + the beasts' Bond XP ----
   const drillsNow = () => (typeof Explore !== 'undefined' && Explore.fieldDrills ? Explore.fieldDrills() : []);
   const snap = () => ({ drills: new Map(drillsNow().map((d) => [d.id, d.mined || 0])), mining: xpOf('mining') });
-  function bondGap() { const out = { bond: 0, sent: [] }; if (typeof BeastBond === 'undefined' || typeof Beasts === 'undefined' || !Beasts.idleBeasts) return out;
-    const on = (e) => { if (e.detail && e.detail.src === 'idle') out.bond += e.detail.gained || 0; }; window.addEventListener('hd:bond', on);
+  function bondGap() { const out = { bond: 0, sent: [], list: [] }; if (typeof BeastBond === 'undefined' || typeof Beasts === 'undefined' || !Beasts.idleBeasts) return out;
+    const on = (e) => { const d = e.detail || {}; if (!(d.gained > 0)) return; if (d.src === 'idle') out.bond += d.gained || 0;
+      const k = out.list.find((q) => String(q.uid) === String(d.uid)); if (k) k.gained += d.gained; else out.list.push({ uid: d.uid, id: d.id, gained: d.gained, src: d.src }); }; window.addEventListener('hd:bond', on); /* (t1293u) per beast / pet, idle and combat Bond alike */
     try { BeastBond.accrue(Date.now()); } catch (e) { console.error(e); } finally { window.removeEventListener('hd:bond', on); } /* the same pay the Bond clock makes, a moment earlier: bondAt moves on, nothing is paid twice */
     try { out.sent = Beasts.idleBeasts().map((q) => q.id); } catch (e) { console.error(e); } return out; }
   function input(s0, L, sum) { const drill = {}; for (const d of drillsNow()) { const n = (d.mined || 0) - (s0.drills.get(d.id) || 0); if (n > 0 && d.type) drill[d.type] = (drill[d.type] || 0) + n; }
-    const b = bondGap(), sp = typeof speed === 'function' ? speed() : 1; return { L, drill, drillXp: s0.drillXp, bond: b.bond, sent: b.sent, ms: sum && sum.gameMs ? sum.gameMs / sp : 0, capped: !!(sum && sum.cappedFrom > sum.gameMs) }; }
+    const b = bondGap(), sp = typeof speed === 'function' ? speed() : 1; let mole = null; try { if (typeof MoleSmith !== 'undefined' && MoleSmith.step && MoleSmith.takeAway) { MoleSmith.step(); mole = MoleSmith.takeAway(); } } catch (e) { console.error(e); } /* (t1293u) the Mole's side-slot job pays from its own 1 s clock: pay it now (same clock, nothing twice) and read what the gap gave */
+    return { L, drill, drillXp: s0.drillXp, bond: b.bond, sent: b.sent, bondL: b.list, mole, ms: sum && sum.gameMs ? sum.gameMs / sp : 0, capped: !!(sum && sum.cappedFrom > sum.gameMs) }; }
 
   // simulateAway() starts a return (the drills mine in it): note where they were. awayReturn(sum) ends it: IdleCombat's wrapper pays the main task there ('hd:idleaway'), then the card is drawn
   if (typeof simulateAway === 'function' && !simulateAway._away) { const s0 = simulateAway; simulateAway = function () { try { R.snap = snap(); } catch (e) { R.snap = null; } return s0.apply(this, arguments); }; simulateAway._away = true; }
   if (typeof awayReturn === 'function' && !awayReturn._away) { const a0 = awayReturn; awayReturn = function (sum) { const s0 = R.snap; R.snap = null; R.L = null; R.collect = true; if (s0) s0.drillXp = Math.max(0, xpOf('mining') - s0.mining);
       let r; try { r = a0.apply(this, arguments); } finally { R.collect = false; } const L = R.L; R.L = null; try { show(input(s0 || { drills: new Map(), mining: 0, drillXp: 0 }, L, sum)); } catch (e) { console.error(e); } return r; }; awayReturn._away = true; }
   // a summary that arrives on its own (a long hidden tab: the timer pays from its clock): its card alone
-  window.addEventListener('hd:idleaway', (e) => { if (R.collect) { R.L = e.detail; return; } show({ L: e.detail }); });
+  // ... and when it does not (the timer's own clock pays first on a return), that card takes the drills, the Bond XP and the Mole's side-slot smithing noted for this return, once
+  window.addEventListener('hd:idleaway', (e) => { if (R.collect) { R.L = e.detail; return; } const s0 = R.snap; R.snap = null;
+    if (s0) { s0.drillXp = Math.max(0, xpOf('mining') - s0.mining); try { show(input(s0, e.detail, null)); } catch (er) { console.error(er); } return; }
+    let mole = null; try { if (typeof MoleSmith !== 'undefined' && MoleSmith.step && MoleSmith.takeAway) { MoleSmith.step(); mole = MoleSmith.takeAway(); } } catch (er) { console.error(er); }
+    let bl = []; try { bl = bondGap().list; } catch (er) { console.error(er); }
+    show({ L: e.detail, mole, bondL: bl }); });
   return { CFG: C, model, html, show, close, draw, input, dur, fmt, ready, get css() { return CSS; } };
 })();

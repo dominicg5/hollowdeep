@@ -35,7 +35,11 @@ const MoleSmith = (() => {
   function adv(dt, away, s) { R.halt = null; if (!s) return 0; const r = rec(s); if (!r) { R.halt = 'none'; return 0; }
     s.acc = (+s.acc || 0) + dt * (away ? C.AWAY_EFF : 1); const L = cyc(s.k); let n = Math.floor(s.acc / L); if (n <= 0) return 0; s.acc -= n * L;
     if (away) n = Math.min(n, Math.floor(C.AWAY_H * 3600 / L)); const m = produce(r, n); s.made = (s.made || 0) + m; if (m > 0) persist(); if (m < n) R.halt = 'short'; return m; }
-  function pay(s, dt, away) { const m = adv(dt, away, s); if (R.halt) stop(R.halt); return m; }
+  function pay(s, dt, away) { const x0 = xpNow(), m = adv(dt, away, s), r = rec(s);
+    if (s === st() && dt > awayS()) { const L = R.away = R.away || { made: {}, xp: 0, slots: [] }; if (m > 0 && r) L.made[r.out] = (L.made[r.out] || 0) + m; L.xp += Math.max(0, xpNow() - x0); if (s.slot && !L.slots.includes(s.slot)) L.slots.push(s.slot); } /* (t1293u) the Mole's side-slot job paid for an away gap: kept for the While you were away card (AwayScreen.takeMole) */
+    if (R.halt) stop(R.halt); return m; }
+  const awayS = () => ((typeof CONFIG !== 'undefined' && CONFIG.awayThresholdRealSec) || C.AWAY_S);   // the gap that shows the While you were away card
+  const takeAway = () => { const L = R.away || null; R.away = null; return L; };
   const advance = (dt, away) => pay(cur(), dt, away);
   // the Mole's side-slot job and the Mole-equipped check, once a second (the centre task is paid by the one idle timer)
   function step() { if (!has()) return; const s = cur(); if (!s) return; if (who(s) === 'mole' && S.eq && S.eq.companion === 'mole') return void stop('equipped');
@@ -189,6 +193,6 @@ const MoleSmith = (() => {
   // dev / tests: put the cycle clock at a phase (and a fraction of it)
   function at(name, f) { const s = cur(); if (!s) return false; let t = 0; for (const p of C.CYCLE[s.k]) { if (p.n === name) { s.acc = t + p.s * (f == null ? 0 : f); s.at = Date.now(); return true; } t += p.s; } return false; }
   const state = () => { const s = cur(), w = s ? who(s) : null, rc = rec(s), G = typeof CharView !== 'undefined' && CharView.st && CharView.st.gnd; return { on: !!s, running: !!s, smither: w || pref(), mole: !!s && w === 'mole', slot: s ? s.slot || C.SLOT : null, k: s && s.k, i: s && s.i, acc: s && s.acc, made: s && s.made, phase: w === 'her' ? H.phase : A.ph, near: w === 'her' ? H.target : A.near, pos: w === 'her' && G ? [G.x, G.y || 0, G.z] : [A.pos.x, A.pos.y, A.pos.z], yaw: w === 'her' && G ? G.face : A.yaw, out: rc && rc.out, hammer: w === 'her' ? !!(H.job && H.job.kind === 'anvil') : !!(A.ham && A.ham.visible), strike: A.strike ? A.strike.toArray() : null, item: A.item.ore && A.item.ore.visible ? 'ore' : A.item.ingot && A.item.ingot.visible ? 'ingot' : null, viewing: VW.on, her: { target: H.target, arrived: H.arrived, walking: H.walking, job: H.job ? H.job.kind : null, lp: H.job ? H.job.lp : null }, centre: !!main(), halo: (w === 'mole' && A.I && A.I.root && typeof LockInHalo !== 'undefined') ? LockInHalo.stats(A.I.root) : { built: false } }; };
-  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, frame, herJob, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
+  const MS = { cfg: C, manual: false, hold: false, on, running, smither, setSmither, slotOf, start, send: (o) => start(Object.assign({ smither: 'mole' }, o || {})), recall: () => stop('recall'), stop, step, advance, takeAway, frame, herJob, dist, view, unview, at, state, station, stationName, pick, cycle: cyc, get actor() { return A; } };
   return MS;
 })();

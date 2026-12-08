@@ -48,15 +48,17 @@ const Mole = (() => {
   function park() { M.path = null; if (M.g) { M.g.visible = false; if (M.g.parent) M.g.parent.remove(M.g); } M.pos = null; }
   // ---- per frame (Explore or the Ledge): he follows her, nothing else
   function tick(dt) { M.t += dt; if (!M.on || !live()) return; ensure(); if (!M.pos && !spawnNear()) return; const g = M.g, w = WS(), h = her(); if (!h) return; g.visible = true; M.replan -= dt;
-    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); if (dH > w * 60) spawnNear(); // left far behind (a long run or a door): he pops up beside her
+    const dH = Math.hypot(h[0] - M.pos[0], h[1] - M.pos[1]); const partyOn = onMap() && typeof BeastParty !== 'undefined' && !!BeastParty.target(); if (dH > w * 60 && !partyOn) spawnNear(); // left far behind (a long run or a door): he pops up beside her (not while he is off fighting her target, t1290u)
     let spd = w * 3.4, moving = false;
-    if (dH > w * 3.2) { if (M.replan <= 0 || !M.path) { const a = Math.atan2(M.pos[1] - h[1], M.pos[0] - h[0]); goTo(h[0] + Math.cos(a) * w * 2.2, h[1] + Math.sin(a) * w * 2.2); M.replan = 0.6; } spd = w * (3.4 + Math.min(9, (dH / w - 3) * 0.9)); moving = !step(dt, spd); } else { M.path = null; const fa = Math.atan2(h[0] - M.pos[0], h[1] - M.pos[1]); let df = fa - M.face; df = Math.atan2(Math.sin(df), Math.cos(df)); M.face += df * Math.min(1, dt * 4); }
+    const party = onMap() && typeof BeastParty !== 'undefined' && (M.partyDt = dt, M.partyStep = (sp) => { const x0 = M.pos[0], y0 = M.pos[1]; step(dt, sp); return Math.hypot(M.pos[0] - x0, M.pos[1] - y0); }, BeastParty.steerMole()); // (t1290u) she is fighting: he joins her fight (src/beast_party.js)
+    if (party) { moving = BeastParty.moleMoving(); if (moving) spd = w * 3.4 * BeastParty.CFG.SPEED_K; }
+    else if (dH > w * 3.2) { if (M.replan <= 0 || !M.path) { const a = Math.atan2(M.pos[1] - h[1], M.pos[0] - h[0]); goTo(h[0] + Math.cos(a) * w * 2.2, h[1] + Math.sin(a) * w * 2.2); M.replan = 0.6; } spd = w * (3.4 + Math.min(9, (dH / w - 3) * 0.9)); moving = !step(dt, spd); } else { M.path = null; const fa = Math.atan2(h[0] - M.pos[0], h[1] - M.pos[1]); let df = fa - M.face; df = Math.atan2(Math.sin(df), Math.cos(df)); M.face += df * Math.min(1, dt * 4); }
     // pose (t740u): Art's clips. Walk while he moves (played at his speed: metres per cycle MR().walkStride, up to walkTsMax x), Idle at rest
     // (t741u) Art's Walk only carries him walkStride per cycle (a short waddle), far below his trot: past hop.v0 he bounds instead - hops of hop.len
     // (longer once the rate reaches hop.hzMax), paws off the ground but for the hop.contact share of each, so they never skate along the ground
     const R0 = MR(), HP = R0.hop, gy = hAt(M.pos[0], M.pos[1]), v = moving ? spd / w : 0, hk = v > HP.v0 ? 1 : 0; M.hk = (M.hk || 0) + (hk - (M.hk || 0)) * Math.min(1, dt * 10);
     let hy = 0; if (M.hk > 0.01) { const hz = Math.min(HP.hzMax, Math.max(v, HP.v0) / HP.len), L = Math.max(v, HP.v0) / hz; M.hop = ((M.hop || 0) + dt * hz) % 1; const u = M.hop / (1 - HP.contact * Math.min(1, HP.vRef / Math.max(v, 1e-3))); /* (the faster, the briefer each touch-down: the slide on it stays about the same) */ hy = u < 1 ? HP.h * Math.min(HP.hMaxK, L / HP.len) * Math.sin(Math.PI * u) * M.hk : 0; } else M.hop = 0;
-    g.scale.setScalar(w); g.position.set(M.pos[0], gy + hy * w, M.pos[1]); g.rotation.set(HP.lean * M.hk, M.face, 0);
+    const PL = party && M.partyLunge ? M.partyLunge : [0, 0]; g.scale.setScalar(w); g.position.set(M.pos[0] + PL[0], gy + hy * w, M.pos[1] + PL[1]); g.rotation.set(HP.lean * M.hk, M.face, 0);
     const I = attach(g); if (I) { if (v > R0.walkMin) { NpcModels.play(I, 'walk'); if (I.act) I.act.timeScale = Math.min(R0.walkTsMax, v * I.clips[R0.clips.walk].duration / R0.walkStride); }
       else { NpcModels.play(I, 'idle'); if (I.act) I.act.timeScale = 1; }
       mix(I, dt); } }
@@ -80,5 +82,6 @@ const Mole = (() => {
     Explore.enter = (...a) => { const r = e0(...a); if (r !== false) { S.mole = Object.assign(S.mole || {}, { on: false, haul: false });
       const want = (typeof Equip !== 'undefined' && Equip.companionOn) ? Equip.companionOn('mole') : S.mole.out !== false;
       S.mole.out = !!want; if (want) { if (!M.on) { M.on = true; M.st = 'follow'; M.cool = 0.5; } } else if (M.on) stop(); } return r; }; }
-  return { M, mix, start, stop, park, tick, build, moleHit, dist, preview, stopPreview, get on() { return M.on; } };
+  const planTo = (x, y) => goTo(x, y); // (t1290u) BeastParty paths him to her target
+  return { M, mix, start, stop, park, tick, build, moleHit, dist, preview, stopPreview, planTo, get on() { return M.on; } };
 })();

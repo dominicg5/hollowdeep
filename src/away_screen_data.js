@@ -25,5 +25,6 @@ const AWAY_SCREEN_CFG = {
   FOOD_SCALE: 2,                                         // COOKING_CFG.UI.FOOD @2x
   // text the game does not already have (the rest is read from IDLE_MENU.TEXT, FISHING_UI.TEXT, FISHING_CFG.TEXT and COOKING_CFG.TEXT, so a chip reads the same everywhere)
   TEXT: { title: 'While you were away', ok: 'OK', max: 'max', combat: 'Combat', mining: 'Mining', drill: 'Drill', beasts: 'Beasts sent out', cooking: 'Cooking',
-    kills: '{n} kills', coins: '+{n} coins', ore: '{n} {name}', bond: '+{n} Bond XP', beastXp: '\uD83D\uDC3E +{n} beast XP', captured: '\uD83D\uDC3E {n} captured', xp: '+{n}' },
+    kills: '{n} kills', coins: '+{n} coins', ore: '{n} {name}', bond: '+{n} Bond XP', beastXp: '\uD83D\uDC3E +{n} beast XP', captured: '\uD83D\uDC3E {n} captured', xp: '+{n}', made: '\u00D7{n} {name}', smithXp: '+{n} Smithing XP', lv: 'Lv {a} \u2192 {b}', capturedN: '\uD83D\uDC3E {n} {name} captured' },
+  MOLE_NAME: 'Mole', SMITHING: 'Smithing',         // (t1293u) the Mole's row: his name, and the sub = his idle job
 };
