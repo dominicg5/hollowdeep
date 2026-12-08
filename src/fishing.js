@@ -68,10 +68,12 @@ const Fishing = (() => {
   // ---- where she stands: a Hollow dock deck, or a site's lip (or just past it)
   function where(x, y) { if (x == null) { const h = typeof Explore !== 'undefined' && Explore.on ? Explore.here() : null; if (!h) return null; x = h[0]; y = h[1]; }
     if (typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(x, y) != null) { const D = FishDocks.list() || []; let bi = -1, bd = Infinity; D.forEach((d, i) => { const q = Math.hypot(x - d.cx, y - d.cy); if (q < bd) { bd = q; bi = i; } }); return { site: C.DOCKS.site, dock: bi }; }
+    if (typeof ValleyDocks !== 'undefined' && ValleyDocks.dockOf) { const vd = ValleyDocks.dockOf(x, y); if (vd) return { site: vd.site, dock: null, zone: 'dock', vdock: true }; } /* on a small valley fishing dock (src/valley_docks.js) */
     if (typeof FishSites === 'undefined') return null; const a = FishSites.at(x, y, C.LIP_PAD_M * FishSites.WS); return a ? { site: a.site.id, dock: null, zone: a.zone } : null; }
 
   // ---- standing spots for idle walks: a crevice site's lip spots, or the end of each Hollow dock's main deck; and her distance (m) to a site
   function stand(site, k) { if (site === C.DOCKS.site) { if (typeof FishDocks === 'undefined') return []; return (FishDocks.list() || []).map((d) => { const p = FishDocks.world(d, C.DOCKS.STAND_U, 0, 0); return { x: p[0], y: p[2] }; }); }
+    if (typeof ValleyDocks !== 'undefined' && ValleyDocks.stand) { const vs = ValleyDocks.stand(site); if (vs) return [vs]; } /* the stand is on the end of the site's small dock */
     return typeof FishSites !== 'undefined' ? (FishSites.stand(site, k) || []) : []; }
   function dist(site, x, y) { const WS = typeof FishSites !== 'undefined' ? FishSites.WS : 6.35; if (site === C.DOCKS.site) { const P = stand(site); return P.length ? Math.min(...P.map((p) => Math.hypot(p.x - x, p.y - y))) / WS : null; }
     const s = typeof FishSites !== 'undefined' ? FishSites.get(site) : null; return s ? Math.max(0, FishSites.sd(s, x, y) / WS) : null; }
