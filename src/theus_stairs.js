@@ -34,10 +34,10 @@ const THEUS_STAIRS = (() => {
       lim(HB + (P.h - (P.k === 'foot' ? 0.12 : 0.35)) * WS, ea, eb, P.k === 'foot' ? 0.6 : (a < P.ai || eb > 0 ? 10 : 3)); }
     return out; }
   // ---- the walking surface (metres above HB) at plan point (a, b), or -1: smooth ramp blended 50/50 with the steps (the feet stay within ~7 cm of the stone)
-  function surf(a, b) { let best = -1;
-    for (const g of LEGS) { if (b < g.b0 || b > g.b1) continue; const lat = a - aOut(g, b); if (lat > 1.2 || lat < -W - 0.1) continue; /* (1.2 m past the outer edge too: the walker's straight lines may cut across the 0.2-1.5 m gap between two flights, and the height must not drop there) */ const s = Math.abs(b - g.bs) / PB, i = Math.min(NS - 1, Math.floor(s)), f = s - i; const ramp = g.hs + R * (s + 0.5), st = g.hs + R * (i + sm(0, 0.4, f)); best = Math.max(best, 0.5 * (ramp + st)); }
+  function surf(a, b) { let best = -1, ext = -1;
+    for (const g of LEGS) { if (b < g.b0 || b > g.b1) continue; const lat = a - aOut(g, b); if (lat > 1.2 || lat < -W - 0.1) continue; const s = Math.abs(b - g.bs) / PB, i = Math.min(NS - 1, Math.floor(s)), f = s - i; const ramp = g.hs + R * (s + 0.5), st = g.hs + R * (i + sm(0, 0.4, f)), v = 0.5 * (ramp + st); if (lat > 0.35) ext = Math.max(ext, v); else best = Math.max(best, v); }
     for (const P of PLAT) if (onPlat(P, a, b, 0.2)) best = Math.max(best, P.h);
-    return best; }
+    return best >= 0 ? best : ext; } // (ext: up to 1.2 m past a flight's outer edge, only where nothing is under the walker: the walker's straight lines may cut across the 0.2-1.5 m gap between two flights, and the height must not drop there)
   function stairH(x, z) { const a = (C0[0] - x) / WS, b = (z - C0[1]) / WS; if (!inBox(a, b)) return null; const s = surf(a, b); return s < 0 ? null : HB + s * WS; }
   // the nav cells a walker may use: inside the treads (clear of the outer kerb) and the landings (clear of their kerb ring)
   function walkable(x, z) { const a = (C0[0] - x) / WS, b = (z - C0[1]) / WS; if (!inBox(a, b)) return false;
