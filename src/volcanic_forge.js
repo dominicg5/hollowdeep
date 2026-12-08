@@ -441,9 +441,21 @@ const FORGE = (() => {
       // above the hip band the vertex keeps the body's own weights. Weights only: no vertex moves, his shape is Art's.
       const leg = new Set(), chainOf = new Map(); RL.chains.forEach((C, c) => C.slice(1).forEach((n) => { leg.add(ix(n)); chainOf.set(ix(n), c); }));
       const G = RL.chains.map((C) => { const k = C.map(ix), S = jp(k[1]), E = jp(k[2]), A = jp(k[3]), u = E.clone().sub(S).normalize(), f = A.clone().sub(E).normalize(); return { k, S, E, A, u, f, nE: u.clone().add(f).normalize() }; });
-      const st = { n: 0, one: 0 }, v = new THREE.Vector3(), d = (a, n) => v.clone().sub(a).dot(n);
+      const st = { n: 0, one: 0, grown: 0 }, v = new THREE.Vector3(), d = (a, n) => v.clone().sub(a).dot(n);
+      // which leg each vertex is: by its weights first; then Fal's body-only skin inside the legs (seams, inner calves - it stayed behind as flaps when a knee bent) joins the leg it is
+      // joined to (an edge or the same spot as a leg vertex) while it lies below that hip's band top, grown out until nothing more joins
+      const lg = new Int8Array(N).fill(-1); for (let i = 0; i < N; i++) { const acc = RL.chains.map(() => 0); for (let q = 0; q < 4; q++) { const j = gj(i, q), w = gw(i, q); if (w <= 0) continue; const c = chainOf.get(j); if (c != null) acc[c] += w; } let best = RL.minLeg; acc.forEach((a, k) => { if (a > best) { best = a; lg[i] = k; } }); }
+      if (RL.grow !== false) { const nb = Array.from({ length: N }, () => []), I = geo.index ? geo.index.array : null, nT = I ? I.length / 3 : N / 3, link = (a, b) => { nb[a].push(b); nb[b].push(a); };
+        for (let t = 0; t < nT; t++) { const a = I ? I[t * 3] : t * 3, b = I ? I[t * 3 + 1] : t * 3 + 1, c = I ? I[t * 3 + 2] : t * 3 + 2; link(a, b); link(b, c); link(c, a); }
+        const hs = new Map(), hk = (i) => Math.round(P.getX(i) / 0.004) + ',' + Math.round(P.getY(i) / 0.004) + ',' + Math.round(P.getZ(i) / 0.004); for (let i = 0; i < N; i++) { const k = hk(i); const l = hs.get(k); if (l) { for (const o of l) link(i, o); l.push(i); } else hs.set(k, [i]); }
+        // (only skin inside the leg: within the leg's own radius of its thigh / shin line - the 98th percentile of its weighted vertices' distance - and nearer this leg's line than the other's,
+        // so the apron and the belly above the knees never join)
+        const segD = (c, k) => { const g = G[c], a = k ? g.E : g.S, b = k ? g.A : g.E, ab = b.clone().sub(a), t = clamp(v.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1); return v.distanceTo(a.clone().addScaledVector(ab, t)); }, near = (c) => Math.min(segD(c, 0), segD(c, 1));
+        const Rr = G.map((g, c) => [0, 1].map((k) => { const ds = []; for (let i = 0; i < N; i++) if (lg[i] === c) { v.set(P.getX(i), P.getY(i), P.getZ(i)); if (segD(c, k) <= segD(c, 1 - k)) ds.push(segD(c, k)); } ds.sort((a, b) => a - b); (st.pct = st.pct || []).push([0.5, 0.8, 0.9, 0.95].map((q) => +(ds[Math.floor(ds.length * q)] || 0).toFixed(2))); return ds.length ? ds[Math.floor(ds.length * (RL.rPct || 0.9))] * (RL.rK || 1.1) : 0; })); st.R = Rr.map((r) => r.map((x) => +x.toFixed(2)));
+        const ok = (i, c) => { v.set(P.getX(i), P.getY(i), P.getZ(i)); if (d(G[c].S, G[c].u) <= -RL.hip / 2 || (RL.mid && Math.abs(v.x) < RL.mid[0] && v.z > RL.midZ - 0.1)) return false; const k = segD(c, 0) <= segD(c, 1) ? 0 : 1; return segD(c, k) <= Rr[c][k] && G.every((g, o) => o === c || near(o) > near(c)); }; let fr = []; for (let i = 0; i < N; i++) if (lg[i] >= 0) fr.push(i);
+        for (let it = 0; it < 400 && fr.length; it++) { const nx = []; for (const i of fr) for (const o of nb[i]) if (lg[o] < 0 && ok(o, lg[i])) { lg[o] = lg[i]; nx.push(o); st.grown++; } fr = nx; } }
       for (let i = 0; i < N; i++) { const acc = RL.chains.map(() => 0); for (let q = 0; q < 4; q++) { const j = gj(i, q), w = gw(i, q); if (w <= 0) continue; const c = chainOf.get(j); if (c != null) acc[c] += w; }
-        let c = -1, best = RL.minLeg; acc.forEach((a, k) => { if (a > best) { best = a; c = k; } });
+        let c = lg[i];
         if (c < 0) { // a body vertex with a little leg weight: whatever it has on the shin / foot goes onto that leg's thigh (Fal's auto weights hung hip skin off the shins - flaps behind the knees)
           for (let q = 0; q < 4; q++) { const j = gj(i, q), cc = chainOf.get(j); if (cc == null || gw(i, q) <= 0 || j === G[cc].k[1]) continue; let tq = -1; for (let r = 0; r < 4; r++) if (gj(i, r) === G[cc].k[1] && gw(i, r) > 0) tq = r; if (tq >= 0) { sw2(i, tq, gw(i, tq) + gw(i, q)); sw2(i, q, 0); } else sj(i, q, G[cc].k[1]); } continue; }
         const g = G[c]; v.set(P.getX(i), P.getY(i), P.getZ(i));
@@ -451,8 +463,13 @@ const FORGE = (() => {
         const out = new Map(), add = (j, x) => { if (x > 1e-4) out.set(j, (out.get(j) || 0) + x); };
         if (s < 1) { let bs = 0; const base = []; for (let q = 0; q < 4; q++) { const j = gj(i, q), x = gw(i, q); if (x > 0 && !leg.has(j)) { base.push([j, x]); bs += x; } } if (bs > 0) for (const [j, x] of base) add(j, (1 - s) * x / bs); else add(g.k[0], 1 - s); }
         add(g.k[1], s * (1 - e)); add(g.k[2], s * e * (1 - w)); add(g.k[3], s * e * w);
+        { const m = RL.mid ? 1 - sm(RL.midZ - 0.1, RL.midZ + 0.1, v.z) * (1 - sm(RL.mid[0], RL.mid[1], Math.abs(v.x))) : 1; if (m < 1) { const tot = [...out].reduce((a, b) => a + b[1], 0); for (const [j, x] of out) out.set(j, x / tot * m); for (let q = 0; q < 4; q++) { const j = gj(i, q), x = gw(i, q); if (x > 0) out.set(j, (out.get(j) || 0) + x * (1 - m)); } } } // (the middle - his apron's lower edge and the groin, where Fal hung skin off both legs at once - eases back to its own weights so nothing tears between the knees)
         const L = [...out].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = L.reduce((a, b) => a + b[1], 0); for (let q = 0; q < 4; q++) { sj(i, q, q < L.length ? L[q][0] : 0); sw2(i, q, q < L.length ? L[q][1] / sum : 0); }
         st.n++; if (L[0][1] / sum > 0.999) st.one++; }
+      { // seams: vertices on the same spot (UV seams) take one shared weighting, so no crack opens along a seam
+        const hs = new Map(), hk = (i) => Math.round(P.getX(i) / 0.004) + ',' + Math.round(P.getY(i) / 0.004) + ',' + Math.round(P.getZ(i) / 0.004); for (let i = 0; i < N; i++) { const k = hk(i), l = hs.get(k); if (l) l.push(i); else hs.set(k, [i]); }
+        for (const l of hs.values()) { if (l.length < 2) continue; let any = false; const acc = new Map(); for (const i of l) for (let q = 0; q < 4; q++) { const j = gj(i, q), x = gw(i, q); if (x <= 0) continue; if (leg.has(j)) any = true; acc.set(j, (acc.get(j) || 0) + x / l.length); } if (!any) continue;
+          const L = [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = L.reduce((a, b) => a + b[1], 0); for (const i of l) for (let q = 0; q < 4; q++) { sj(i, q, q < L.length ? L[q][0] : 0); sw2(i, q, q < L.length ? L[q][1] / sum : 0); } st.weld = (st.weld || 0) + 1; } }
       geo.userData.rigidLegs = st; }
     const Cn = RF.chin; if (Cn) { const to = ix(Cn.to), from = new Set(Cn.from.map(ix));
       for (let i = 0; i < N; i++) { const x = Math.abs(P.getX(i)), y = P.getY(i), z = P.getZ(i); if (x > Cn.x || y < Cn.y[0] || y > Cn.y[1]) continue; const s = clamp((x - 0.2) / 0.6, 0, 1), zt = lerp(Cn.zc, Cn.zs, s) + Math.max(0, Cn.y0 - y) * Cn.slope, k = sm(zt + Cn.ramp[0], zt + Cn.ramp[1], z); if (k <= 0) continue;
