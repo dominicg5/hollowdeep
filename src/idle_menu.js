@@ -179,7 +179,7 @@ const IdleMenu = (() => {
       return { cls: job.kind ? 'on' : '', st: job.kind ? 'running' : 'empty', inner: img((job.kind ? 'sock_running' : 'sock_empty') + sel, 'art') + (q ? creatureImg(q.id, 'ore') : ''), lab: nm ? `${nm} · ${wk}` : wk }; }
     if (typeof MoleSmith !== 'undefined' && MoleSmith.on && MoleSmith.on() && MoleSmith.slotOf && MoleSmith.slotOf() === s.id) { const moleSrc = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.UI) ? MOLE_SMITH_CFG.UI.MOLE : '', moleNm = (typeof MOLE_SMITH_CFG !== 'undefined' && MOLE_SMITH_CFG.TEXT) ? MOLE_SMITH_CFG.TEXT.MOLE : 'Mole';
       return { cls: 'on', st: 'running', inner: img('sock_running' + sel, 'art') + (moleSrc ? `<img class="ore" src="${moleSrc}" alt="" draggable="false">` : (SM() ? SM().glyph('ore') : '')), lab: `${moleNm} · ${wk}` }; }
-    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: T.slotHint };
+    const L = LC(), d = L ? drillById(L.linkOf(s.id)) : null; if (!d) return { cls: '', st: 'empty', inner: img('sock_empty' + sel, 'art'), lab: '' };
     const k = d.off ? 'paused' : d.on ? 'running' : 'stalled';
     return { cls: k === 'running' ? 'on' : k === 'paused' ? 'on paused' : 'stall', st: k, inner: img('sock_' + k + sel, 'art') + oreImg(d.type, 'ore') + (k === 'stalled' ? img('badge_stall', 'bdg') : k === 'paused' ? img('badge_pause', 'bdg') : ''), lab: `${oreName(d.type)} · ${T.drill[k]}` }; }
   // one shared centre + radius for the plate, the 8 ring slots, the centre port, runes, glow, and Thread rings (no per-slot nudges). 0° is north, clockwise, 45° steps.

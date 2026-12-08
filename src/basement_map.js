@@ -100,7 +100,7 @@ const BasementMap = (() => {
     return true;
   }
   function overlayOn(id) { const e = document.getElementById(id); return !!(e && e.classList.contains('on')); }
-  function buttonOn() { return inMeadow() && !bootOn() && !overlayOn('skillTree') && !overlayOn('idleMenu'); }
+  function buttonOn() { return inMeadow() && (typeof HudColumn === 'undefined' || HudColumn.mapFor() === 'bsMapBtn') && !bootOn() && !overlayOn('skillTree') && !overlayOn('idleMenu'); }
 
   function markImg(src) { if (!src) return null; let im = st.marks[src]; if (im) return im.complete && im.naturalWidth ? im : null; im = new Image(); im.src = src; im.onload = () => { if (st.open) draw(); }; st.marks[src] = im; return null; }
   function blit(g, src, x, y, s) { const im = markImg(src); if (!im) return false; g.drawImage(im, x - s / 2, y - s / 2, s, s); return true; }
