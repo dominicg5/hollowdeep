@@ -1,6 +1,6 @@
 // Alchemy (design: /workspace/mia/design/alchemy/alchemy_layout_v8.md, catalog v3, placement v2). Part 1 (node): Art's v8 upkeep sim run against the ported game module (src/alchemy_upkeep.js, ALCHEMY_UPKEEP_CFG).
 // Part 2 (browser): data + Skills row + icons, the lantern (cap, net, strained), placement + casting on the map, making (inputs, timer, quality, XP), drinking a buff into playerStats, coating a sword (charges spent on a swing),
-// creature drops (kill + idle batch, Art's drop icons), anchors, the sheet + HUD button (no She / He text), time away dropping the circles. One run; no stills.
+// creature drops (kill + idle batch, Art's drop icons), anchors, the Alchemy Book + summon flow (no She / He text), time away dropping the circles. One run; no stills.
 const { chromium } = require('playwright-core'), { execFileSync } = require('child_process'), path = require('path');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -76,11 +76,25 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(K.kill.includes('spores') && Object.keys(K.bat).length > 0, 'creature drops: a kill rolls each drop it carries; idle batches pay at the idle rate ' + JSON.stringify(K.bat));
     ok(K.slots === 1 && K.anchors === 1 && K.paid > 0, `anchor: 1 slot at Lv 30, placed for ${K.paid.toFixed(1)} u`);
 
-    // ---- the sheet and the HUD button
-    const V = await p.evaluate(() => { AlchemyUI.hud(true); const o = { hud: !!document.querySelector('#alcHud.on button') }; AlchemyUI.hud(false); AlchemyUI.open('craft'); AlchemyUI.render(); const e = document.getElementById('alcUI'); o.on = e.classList.contains('on'); o.rows = e.querySelectorAll('.rw').length; o.bar = !!e.querySelector('.lan .bar');
-      o.tabs = e.querySelectorAll('.tb').length; o.circ = e.querySelectorAll('.cr').length; o.text = e.innerText; AlchemyUI.close(); o.off = !e.classList.contains('on'); return o; });
-    ok(V.hud && V.on && V.off && V.bar && V.tabs === 5 && V.circ === 2 && V.rows > 3, `sheet: lantern meter, 2 circles with drains, 5 role tabs, ${V.rows} rows; opens / closes; HUD button present`);
-    ok(!/\b(She|He|she|he|Delver)\b/.test(V.text), 'no She / He / Delver in the sheet');
+    // ---- the Alchemy Book (Art's v1/v2 mockups): HUD button + chips, lantern card from the real ports, Recipes / Circles tabs; then the summon flow: Pick -> ghost + bar -> Cast -> chip
+    const V = await p.evaluate(() => { const o = {}; AlchemyBook.hud(true); o.btn = !!document.querySelector('#abBtn.on button'); o.chips = document.querySelectorAll('.abChips.on .abChip').length; o.nc = Alchemy.circles().length;
+      AlchemyBook.open({ tab: 'recipes' }); const e = document.getElementById('abk'); o.on = e.classList.contains('on'); o.lc = !!e.querySelector('.lc .bar') && /gained from idle/i.test(e.querySelector(".lc").innerText); o.tabs = e.querySelectorAll('.tb').length;
+      o.secs = e.querySelectorAll('.sec').length; o.rows = e.querySelectorAll('.rw').length; o.text = e.innerText; e.querySelector('.fc[data-f="coat"]').click(); o.coatSecs = e.querySelectorAll('.sec').length;
+      e.querySelector('.fc[data-f=""]').click(); e.querySelector('.rw[data-r="tin_vial"]').click(); o.opt = e.querySelectorAll('.opt .o').length; e.querySelector('.cta').click(); o.tab = AlchemyBook.M.tab; o.cards = e.querySelectorAll('.cc').length; o.text += e.innerText;
+      o.active = e.querySelectorAll('.cc.on').length; AlchemyBook.close(); o.off = !e.classList.contains('on'); o.btnBack = !!document.querySelector('#abBtn.on'); return o; });
+    ok(V.btn && V.chips === V.nc && V.on && V.off && V.btnBack && V.lc && V.tabs === 2 && V.secs === 7 && V.rows > 6 && V.coatSecs === 1, `book: HUD button + ${V.chips} circle chips; lantern card with the idle refill; Recipes (7 sections, ${V.rows} rows, filter chips) / Circles tabs; opens / closes`);
+    ok(V.opt >= 2 && V.tab === 'circles' && V.cards >= 12 && V.active === 2, `book: a recipe opens its circle choices (${V.opt}); "Choose circle" goes to the Circles tab (${V.cards} cards, ${V.active} active)`);
+    ok(!/\b(She|He|she|he|Her|her|Delver)\b/.test(V.text), 'no She / He / Her / Delver in the book');
+    const Z = await p.evaluate(async (sp) => { const o = {}; Alchemy.dismiss('craft'); S.alchemy.lum = Alchemy.cap(); Explore.enter(sp.x, sp.y, { d: 12, tilt: 0.3, az: 1.2, face: 0 }); for (let i = 0; i < 8; i++) Explore.tick(1 / 30);
+      o.start = AlchemySummon.start({ role: 'craft', rid: 'tin_vial', cast: 0 }); for (let i = 0; i < 12; i++) Explore.tick(1 / 30); const st = AlchemySummon.state(); o.ok = st.ok; o.why = st.why; o.bar = !!document.querySelector('.abBar .go button'); o.barTx = (document.querySelector('.abBar') || {}).innerText || '';
+      o.ghost = AlchemyWorld.state().some((w) => w.ghost); o.cast = AlchemySummon.cast(); o.lit = !!Alchemy.circle('craft'); o.barGone = !document.querySelector('.abBar'); o.ghostGone = !AlchemyWorld.state().some((w) => w.ghost);
+      AlchemyBook.hud(true); o.chip = /Craft \u00b7 Chalk/.test((document.querySelector('.abChips') || {}).innerText || '');
+      H.lv('alchemy', 72); const d0 = Explore.EX.d; o.sup = AlchemySummon.start({ role: 'super', rid: 'fury_circle' }); for (let i = 0; i < 4; i++) Explore.tick(1 / 30); o.dOut = Explore.EX.d; o.supTx = (document.querySelector('.abBar') || {}).innerText || ''; o.cover = AlchemySummon.state().cover;
+      AlchemySummon.cancel(); o.dBack = Explore.EX.d === d0; o.marksGone = !M3.scene.getObjectByName('alchemyMarks'); H.lv('alchemy', 30); return o; }, P.spot);
+    ok(Z.start && Z.bar && Z.ghost && Z.ok && /Craft \u00b7 Chalk circle/.test(Z.barTx) && /Good spot/.test(Z.barTx), `summon: Pick -> the ghost on open ground + the placement bar ("Craft \u00b7 Chalk circle", Good spot) ${Z.why}`);
+    ok(Z.cast && Z.cast.ok && Z.lit && Z.barGone && Z.ghostGone && Z.chip, 'summon: Cast lights the circle, the bar and ghost go, the HUD chip shows "Craft \u00b7 Chalk"');
+    ok(Z.sup && Math.abs(Z.dOut - 6.875 * 160) < 1 && /Super I \u00b7 Fury Circle/.test(Z.supTx) && /160 m/.test(Z.supTx) && Z.dBack && Z.marksGone, `Super I preview: 160 m centred on you, the camera pulls out over the ring and comes back on Cancel; zone card ${JSON.stringify(Z.cover)}`);
+    ok(!/\b(She|He|she|he|Her|her)\b/.test(Z.barTx + Z.supTx), 'no She / He / Her in the placement bar');
 
     // ---- time away: 72 h cap; the circles drain and go out, anchors stay
     const A = await p.evaluate(() => { const c = S.alchemy; c.lum = 5; c.at = Date.now() - 3 * 3600 * 1000; c.ports = []; Alchemy.tick(); return { circles: Alchemy.circles().length, anchors: Alchemy.anchors().length, toast: H.toasts.find((t) => /^Circles went out after/.test(t)) || '' }; });
