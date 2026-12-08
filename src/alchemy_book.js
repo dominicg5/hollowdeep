@@ -34,6 +34,25 @@ const AlchemyBook = (() => {
       <div class="st nt"><small>${T.NET}</small><b class="${nt >= 0 ? 'pos' : 'neg'}">${nt >= 0 ? '+' : '\u2212'}${f1(Math.abs(nt))}<em>/min</em></b><span>${nsub}</span></div></div>
       <div class="lc3">${chips}</div></div>`; }
 
+  // ---- lumen_labels_v1: option A, the stacked flow (Dominic picked A)
+  const sgn = (v) => (v >= 0 ? '+' : '\u2212') + f1(Math.abs(v));
+  const tsub = (k, nt) => (nt < -1e-9 ? fill(T.EMPTIES, { t: Alchemy.fmtT(k.lum / -nt) }) : k.lum >= k.cap - 0.5 ? T.FULL : fill(T.FILLS, { t: Alchemy.fmtT((k.cap - k.lum) / Math.max(1e-6, nt)) }));
+  function portChips() { const k = nums(), PN = B.PORT_NAMES, ids = ['c'].concat(B.RING), run = {}; k.P.forEach((p) => (run[p.port] = p));
+    const open = ids.filter(slotOpen), locked = ids.filter((id) => !slotOpen(id));
+    return { open, html: k.P.map((p) => `<span class="pc"><i>${PN[p.port]}</i><div><u>${B.KIND_SHORT[p.kind] || B.KIND[p.kind] || p.kind}</u><b>${fill(T.PER_MIN, { v: f1(portRate(p)) })}</b></div></span>`).join('')
+      + open.filter((id) => !run[id] && paused(id)).map((id) => `<span class="pc off"><i>${PN[id]}</i><div><u>${T.RESTING}</u><b>${T.PAUSED}</b></div></span>`).join('')
+      + open.filter((id) => !run[id] && !paused(id)).map((id) => `<span class="pc off"><i>${PN[id]}</i><div><u>${T.NO_TASK}</u><b>${T.ZERO}</b></div></span>`).join('')
+      + (locked.length ? `<span class="pc lkd"><div><u>${fill(T.MORE, { n: locked.length, lv: locked.map(slotNeed).join(' / ') })}</u></div></span>` : '') }; }
+  function lanternV() { const k = nums(), f = Math.max(0, Math.min(1, k.lum / Math.max(1, k.cap))), nt = k.net, pc = portChips(), nsub = tsub(k, nt);
+    const meter = `<div class="lc1"><img src="${ui(f < 0.98 ? 'ui_lantern_partial' : 'ui_lantern_full')}" alt=""><div class="lm"><div class="lname"><span>${T.LUMEN_NAME}</span></div>
+      <div class="bar"><i style="width:${(f * 100).toFixed(1)}%"></i><b>${Math.floor(k.lum)} / ${k.cap}</b></div></div></div>`;
+    const dval = k.n ? '\u2212' + f1(k.drain) : '0', dsub = k.n ? (k.n > 1 ? fill(T.USED_MANY, { n: k.n }) : T.USED_ONE) : T.USED_NONE, rsub = fill(T.RUNNING, { a: k.P.length, b: pc.open.length });
+    const up = nt > 1e-9, dn = nt < -1e-9, tri = up ? '\u25B2' : dn ? '\u25BC' : '';
+    const net = `<div class="nw ${dn ? 'n' : 'p'}"><small>${tri ? `<em class="tri ${up ? 'u' : 'd'}">${tri}</em>` : ''}${T.NET}</small><b class="${up ? 'pos' : dn ? 'neg' : ''}">${sgn(nt)}<em>/min</em></b><span>${nsub}</span></div>`;
+    const gain = `<div class="gw"><div class="gh"><img src="${ui('ui_glyph_refill')}" alt=""><small>${T.GAIN}</small><b class="gt">+${f1(k.refill)}<em>/min</em></b><span>${fill(T.RUNNING_A, { a: k.P.length, b: pc.open.length })}</span></div><div class="lc3">${pc.html}</div></div>`;
+    const used = `<div class="uw"><img src="${ui('ui_glyph_drain')}" alt=""><div class="ul"><small>${T.USED}</small><span>${dsub}</span></div><b>${dval}<em>/min</em></b></div>`;
+    return `<div class="lc lvA">${meter}<div class="flow">${gain}${used}${net}</div></div>`; }
+
   // ---- ingredients (real counts)
   function img(k) { if (k.indexOf('alc:') === 0) { const p = Alchemy.parse(k); return p ? `<img src="${Alchemy.iconSrc(p.r.id)}" alt="">` : ''; }
     if (k.indexOf('drop:') === 0) return `<img src="${Alchemy.iconSrc(k)}" alt="">`;
@@ -98,11 +117,11 @@ const AlchemyBook = (() => {
   function el() { if (!root) { root = document.createElement('div'); root.id = 'abk'; guard(root); root.addEventListener('click', onClick); document.body.appendChild(root); } return root; }
   function shell() { const lv = L(), act = Alchemy.circles().length, cs = A.TIER_TEX[0];
     return `<div class="dim" data-a="close"></div><div class="sh"><div class="lea"><span class="riv" style="left:5px;top:5px"></span><span class="riv" style="right:5px;top:5px"></span><span class="riv" style="left:5px;bottom:5px"></span><span class="riv" style="right:5px;bottom:5px"></span>
-      <div class="hd"><img class="bk" src="${book('idle')}" alt=""><h2>${T.TITLE}</h2><span class="lv">${fill(T.LV, { n: lv })}</span><button class="x" aria-label="${T.CLOSE}" data-a="close"></button></div><div id="abLc">${lantern()}</div>
+      <div class="hd"><img class="bk" src="${book('idle')}" alt=""><h2>${T.TITLE}</h2><span class="lv">${fill(T.LV, { n: lv })}</span><button class="x" aria-label="${T.CLOSE}" data-a="close"></button></div><div id="abLc">${lanternV()}</div>
       <div class="tabs"><div class="tb${M.tab === 'recipes' ? ' on' : ''}" data-t="recipes"><img src="${Alchemy.iconSrc('attack_potion_i')}" alt="">${T.TAB_REC}<small>${all().filter((r) => r.l <= lv).length}/${B.TOTAL}</small></div><div class="tb${M.tab === 'circles' ? ' on' : ''}" data-t="circles"><img src="${cic(cs)}" alt="">${T.TAB_CIR}<small>${act ? fill(T.ACTIVE_N, { n: act }) : T.NONE_ACTIVE}</small></div></div>
       <div class="pg"><span class="cap a"></span><span class="cap b"></span><span class="cap c"></span><span class="cap d"></span><div class="sc" id="abSc"><div class="in" id="abIn">${M.tab === 'recipes' ? recipesPage() : circlesPage()}</div></div></div></div></div>`; }
   function render(keep) { if (!M.on) return; const r = el(), sc = document.getElementById('abSc'), top = keep !== false && sc ? sc.scrollTop : 0; r.innerHTML = shell(); const n = document.getElementById('abSc'); if (n) n.scrollTop = top; }
-  function lanternOnly() { const n = document.getElementById('abLc'); if (n) n.innerHTML = lantern(); }
+  function lanternOnly() { const n = document.getElementById('abLc'); if (n) n.innerHTML = lanternV(); }
   function scrollTo(role) { const sc = document.getElementById('abSc'), t = sc && sc.querySelector(`.sec[data-s="${role}"]`); if (sc && role === 'craft') { sc.scrollTop = 0; return; } /* the craft section sits under "Tapped in Recipes" */ if (t) sc.scrollTop = t.getBoundingClientRect().top - document.getElementById('abIn').getBoundingClientRect().top - 6; }
   function open(o) { css(); o = o || {}; if (o.tab) M.tab = o.tab; M.on = true; el().classList.add('on'); render(false); if (o.scrollTo) scrollTo(o.scrollTo); hudSync(); return true; }
   function close() { M.on = false; if (root) { root.classList.remove('on'); root.innerHTML = ''; } hudSync(); }
@@ -129,16 +148,18 @@ const AlchemyBook = (() => {
   let hb = null, hc = null;
   function hudRoot() { const bag = document.getElementById('exBagBtn'); return (bag && bag.parentNode) || document.getElementById('cityWrap') || document.body; }
   function hudSync() { const show = M.hudOn && !M.on; if (hb) hb.classList.toggle('on', show); if (hc) hc.classList.toggle('on', show && Alchemy.circles().length > 0); }
-  // beside the backpack, same height (the HUD stack can move, so this is re-run from the summon tick)
-  function place() { const bag = document.getElementById('exBagBtn'); if (!hb || !hb.parentNode || !bag || !bag.offsetParent) return; const r = bag.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect(), l = (r.left - pr.left - B.HUD.GAP_PX) + 'px', t = (r.top - pr.top) + 'px'; if (hb.style.left !== l) hb.style.left = l; if (hb.style.top !== t) hb.style.top = t; }
+  // lumen_labels_v1: the far right end of the right-hand HUD column (Dominic t1239u): same right edge as the column's buttons, one 64 px step above the topmost one shown (Dev's placement)
+  function place() { if (!hb || !hb.parentNode) return; const par = hb.parentNode, pr = par.getBoundingClientRect(); let top = null, right = null;
+    for (const id of B.HUD.COLUMN) { const e = document.getElementById(id); if (!e || !par.contains(e) || getComputedStyle(e).display === 'none' || !e.getBoundingClientRect().width) continue; const r = e.getBoundingClientRect(); if (top == null || r.top < top) { top = r.top; right = r.right; } }
+    if (top == null) return; const l = (right - pr.left - hb.offsetWidth) + 'px', t = (top - pr.top - B.HUD.STEP_PX) + 'px'; if (hb.style.left !== l) hb.style.left = l; if (hb.style.top !== t) hb.style.top = t; hb.style.right = 'auto'; }
   function hud(show) { css(); M.hudOn = !!show; if (!show) { hudSync(); return; }
     const par = hudRoot(), bag = document.getElementById('exBagBtn');
     if (!hb) { hb = document.createElement('div'); hb.id = 'abBtn'; guard(hb); hb.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('button')) open(); }); }
     if (!hc) { hc = document.createElement('div'); hc.className = 'abChips'; guard(hc); hc.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-role]'); if (b) { Alchemy.dismiss(b.dataset.role); hud(true); } }); }
     if (hb.parentNode !== par) par.appendChild(hb); if (hc.parentNode !== par) par.appendChild(hc);
     place();
-    const k = nums(), f = Math.max(0, Math.min(1, k.lum / Math.max(1, k.cap))), cs = Alchemy.circles(), s1 = `${Math.round(f * 100)}|${f1(k.refill)}`;
-    if (hb.dataset.sig !== s1) { hb.dataset.sig = s1; hb.innerHTML = `<button aria-label="${T.TITLE}"></button><span class="lv"><i style="width:${(f * 100).toFixed(0)}%"></i></span><span class="pl">+${f1(k.refill)}/min</span>`; }
+    const k = nums(), f = Math.max(0, Math.min(1, k.lum / Math.max(1, k.cap))), cs = Alchemy.circles(), s1 = `${Math.round(f * 100)}|${f1(k.net)}`;
+    if (hb.dataset.sig !== s1) { hb.dataset.sig = s1; hb.innerHTML = `<button aria-label="${T.TITLE}"></button><span class="lv"><i style="width:${(f * 100).toFixed(0)}%"></i></span><span class="pl ${k.net < -1e-9 ? 'neg' : 'pos'}">${k.net < -1e-9 ? '\u25BC' : '\u25B2'} ${sgn(k.net)}/min</span>`; }
     const s2 = cs.map((q) => q.role + q.cast + q.rank + f1(Alchemy.drainOf(q))).join('|');
     if (hc.dataset.sig !== s2) { hc.dataset.sig = s2; hc.innerHTML = cs.map((q) => { const tex = q.role === 'super' ? A.TIER_TEX[3 + (q.rank || 0)] : A.TIER_TEX[q.cast];
       return `<div class="abChip"><img class="s" src="${ui(A.SIGIL[q.role])}" alt=""><img class="t" src="${cic(tex)}" alt=""><div>${fill(T.CHIP, { role: C.TEXT.ROLE[q.role], tier: q.role === 'super' ? T.SUPER[q.rank || 0] : TN[q.cast] })}<small><b>\u2212${f1(Alchemy.drainOf(q))}/min</b></small></div><button aria-label="${T.DISMISS}" data-role="${q.role}"></button><span class="dl" data-role="${q.role}">${T.DISMISS}</span></div>`; }).join(''); }

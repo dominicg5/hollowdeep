@@ -20,7 +20,8 @@ const ALCHEMY_CFG = {
     BREW: { emis: [0.30, 0.45], band: [0.40, 0.50], bloom: [0.18, 0.24], pool: [0.34, 0.50], rim: [0.5, 0.35], rimband: [0.6, 0.3], sigil: [0.7, 0.3], halo: [0.3, 0.55] },
     RIM_LOD: 0.10, BAND_LOD: 0.006, BAND_MIN_M: 0.6 },
   // the Super preview's marks (Art's 04c screens): creatures inside gold, outside red, the zone's wander ring dashed amber, you white; sizes are a share of the camera distance
-  MARKS: { IN: 0xffe27a, OUT: 0xff4a3a, ZONE: 0xffb347, ME: 0xffffff, DOT_K: 0.0075, ME_K: 0.012, RING_K: 0.0035, LIFT_U: [3, 6, 8] }, // lifts in scene units: dots, zone ring, you
+  // Dominic (t1239u, via Art's pick): creature markers are small teal dots with a dark outline, bright inside the ring, dimmed outside
+  MARKS: { DOT: 0x3ff0e4, OUTLINE: 0x0b2422, OUT_OP: 0.4, OUTLINE_K: 1.4, ZONE: 0xffb347, ME: 0xffffff, DOT_K: 0.006, ME_K: 0.012, RING_K: 0.0035, LIFT_U: [3, 6, 8] }, // lifts in scene units: dots, zone ring, you
   // creature drops follow catalog v3 §9 (rates in ALCHEMY_DROP_RATE)
   // ---- type colours (levels v2 §3.2)
   COL: { Lumen: '#3FF0E4', Ward: '#B8873A', Heart: '#B5532F', Venom: '#7FA33F', Ember: '#F08A2A' },

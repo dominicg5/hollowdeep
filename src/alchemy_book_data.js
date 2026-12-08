@@ -5,14 +5,16 @@ const ALCHEMY_BOOK_CFG = {
     BOOK: 'assets/ui/alchemy/book/btn_alchemy_book_{s}.webp',  // idle / pressed (the HUD button and the sheet's header)
     CANCEL: 'assets/ui/icons/btn_cancel_idle.webp',
   },
-  HUD: { GAP_PX: 72 },      // the book button sits this far left of the backpack button, same height
+  HUD: { COLUMN: ['idleHud', 'exSkillsBtn', 'exBagBtn', 'exMapBtn'], STEP_PX: 64 }, // lumen_labels_v1: the book button goes to the top of the right-hand HUD column, same right edge, one step (64 px) above the topmost button shown (Dev's placement, Dominic t1239u)
   TOTAL: 116,               // the "83/116" on the Recipes tab: every recipe in the catalog
   PORT_NAMES: { c: 'C', n: 'N', ne: 'NE', e: 'E', se: 'SE', s: 'S', sw: 'SW', w: 'W', nw: 'NW' },
   RING: ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'],
+  KIND_SHORT: { idleCombat: 'Idle', drill: 'Drill', beastCombat: 'Beast', moleSmithing: 'Mole', idleMining: 'Mining', idleFishing: 'Fishing', idleCooking: 'Cooking' },
   KIND: { idleCombat: 'Idle combat', drill: 'Drill', beastCombat: 'Beast combat', moleSmithing: 'Mole smith', idleMining: 'Idle mining', idleFishing: 'Idle fishing', idleCooking: 'Idle cooking' },
   // Recipes tab sections: [role, title, subtitle, sigil, recipe groups (ALCHEMY_RECIPES .s)], filter chip. Each lists every known recipe plus the next locked one.
   FAM: [
-    { role: 'craft', h: 'Craft circle', sub: 'Potions', s: ['int', 'pot'], f: 'craft' },
+    { role: 'craft', h: 'Craft circle', sub: 'Potions', s: ['pot'], f: 'craft' },
+    { role: 'craft', h: 'Craft circle', sub: 'Ingredients', s: ['int'], f: 'craft' },
     { role: 'craft', h: 'Craft circle', sub: 'Beast tonics', s: ['beast'], f: 'craft' },
     { role: 'coat', h: 'Coat circle', sub: 'Sword coatings', s: ['coat'], f: 'coat' },
     { role: 'fire', h: 'Fire circle', sub: 'Flame meals and Lumen food', s: ['fire', 'food'], f: 'fire' },
@@ -29,9 +31,12 @@ const ALCHEMY_BOOK_CFG = {
   TEXT: {
     TITLE: 'Alchemy Book', LV: 'Alchemy Lv {n}', CLOSE: 'Close',
     REFILL: 'Idle refill', RUNNING: '{a} of {b} ports running', DRAIN: 'Drain', NO_CIRCLE: 'no circle', ONE: '1 circle', MANY: '{n} circles (strained)', NET: 'Net',
+    // lumen_labels_v1 (proposed, not approved): the Lumenescence name on the lantern card, and plain "from idle / by circles" labels
+    LUMEN_NAME: ALCHEMY_UPKEEP_CFG.NAME, GAIN: 'Gained from idle', USED: 'Used by Alchemist Circles', RUNNING_A: '{a}/{b} ports',
+    USED_ONE: '1 Alchemist Circle', USED_MANY: '{n} Alchemist Circles (strained)', USED_NONE: 'no Alchemist Circle',
     EMPTIES: 'empties in {t}', FULL: 'lantern full', FILLS: 'full in {t}',
     PAUSED: '+0 (paused)', RESTING: 'Beast resting', NO_TASK: 'No task', ZERO: '+0/min', MORE: '{n} more ports at Combat {lv}', PER_MIN: '+{v}/min',
-    TAB_REC: 'Recipes', TAB_CIR: 'Circles', ACTIVE_N: '{n} active', NONE_ACTIVE: 'none active',
+    TAB_REC: 'Recipes', TAB_CIR: 'Alchemist Circles', ACTIVE_N: '{n} active', NONE_ACTIVE: 'none active',
     LEGEND: ['\u25C6 creature drop in this level\'s band', '\u2020 stand-in for now'], KNOWN: '{n} known',
     UNLOCKS: 'Unlocks at Alchemy {n}', OPEN_GROUND: 'Place on open ground', ANY_FISH: 'Any fish', NO_DRAIN: 'no drain', SUPER: ['Super I', 'Super II'],
     WHICH: 'Which circle do you brew in?', WHICH_SUB: 'Matching circle: burns less. A higher circle: full burn, but a longer drink.', CIRCLE: '{t} circle', MATCHES: ' \u00b7 matches',
