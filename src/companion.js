@@ -26,7 +26,8 @@ const COMPANION_CFG = {
   LOAD: { fetches: 1, builds: 1 },
   CULL: { hiddenEvery: 4, padM: 0.8 },
   SYNC_S: 0.25,
-  TAP_MIN_PX: 30, // smallest tap circle (px) round a follower's projected body
+  TAP_MIN_PX: 38, // smallest tap radius (px) round a follower's projected body
+  TAP_PAD: 0.6, // tap radius as a share of her projected height (round the feet-to-head line)
   SHADOW: true,
 };
 const Companion = (() => {
@@ -131,10 +132,11 @@ const Companion = (() => {
   const list = () => LIST.slice();
   function teleport(key) { const h = here(), G = CharView.st && CharView.st.gnd; if (!h) return false; for (const r of Object.values(R)) if (!key || r.key === key) teleportNear(r, h, G ? G.face : 0); return true; }
   const stats = () => ({ n: Object.keys(R).length, built: Object.values(R).filter((r) => r.I).length, fetching, species: Object.keys(TPL).length, stepped: ST.stepped });
-  // tap a follower in the world: the pet view opens (src/pet_view.js). A screen-space test on its projected body, as the Mole's: the nearest one wins
+  // a tap on a follower: a fitted screen capsule from her feet to the top of her head, padded (TAP_PAD) and never thinner than TAP_MIN_PX, so small or moving beasts are easy to hit
   function hit(sx, sy) { if (!have() || !Explore.on || typeof M3 === 'undefined' || !M3.project) return null; let best = null, bd = 1e9;
-    for (const r of Object.values(R)) { if (!r.I || !r.shown || r.x == null) continue; const a = M3.project(r.x, r.y, 0), b = M3.project(r.x, r.y, r.h * U()); if (a[0] < -999) continue;
-      const rad = Math.max(C.TAP_MIN_PX, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.75), d = Math.hypot((a[0] + b[0]) / 2 - sx, (a[1] + b[1]) / 2 - sy); if (d < rad && d < bd) { bd = d; best = r; } }
+    for (const r of Object.values(R)) { if (!r.I || !r.shown || r.x == null) continue; const a = M3.project(r.x, r.y, 0), b = M3.project(r.x, r.y, r.h * U()); if (a[0] < -999 || b[0] < -999) continue;
+      const vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy), l2 = L * L || 1, u = Math.max(0, Math.min(1, ((sx - a[0]) * vx + (sy - a[1]) * vy) / l2)),
+        rad = Math.max(C.TAP_MIN_PX, L * C.TAP_PAD), d = Math.hypot(a[0] + vx * u - sx, a[1] + vy * u - sy); if (d < rad && d < bd) { bd = d; best = r; } }
     return best ? best.uid : null; }
   // hook into Explore: the per-frame tick, and leaving it
   if (typeof Explore !== 'undefined') { const t0 = Explore.tick, x0 = Explore.exit;

@@ -22,6 +22,7 @@ const BASEMENT_PETS = {
     mole: { creature: 'mole_pet', name: 'Mole', at: { dx: 0.95, dz: 2.1 }, scale: 1, clip: 'idle', lookAtHer: true, roam: false },
   },
   // the tamed Tether Beasts (Beasts.owned()); ceiling = a safety stop, not a game limit
+  TAP: { minPx: 38, pad: 0.6 }, // tap a resident: screen capsule radius = max(minPx, pad x her projected height)
   BEASTS: { on: true, ceiling: 60, hideEquipped: true, hideFollowers: true, hideAssigned: false, order: ['boss', 'level', 'uid'] },
   // metres tall in the meadow: a species is clamped to [minH, maxH] (bosses to bossMaxH); the creature rows' own heights are the map's sizes
   SIZE: { minH: 0.5, maxH: 1.5, bossMaxH: 1.9 },
@@ -136,9 +137,18 @@ const BasementPets = (() => {
       el.style.left = x.toFixed(1)+'px'; el.style.top = y.toFixed(1)+'px'; }
     for (const el of [...L.children]) if (!seen.has(el.dataset.tag)) el.remove(); }
   if (typeof BasementMap !== 'undefined' && BasementMap.setReader) BasementMap.setReader(pins);
+  // a tap in the meadow: the resident under the finger, by a fitted screen capsule (feet to head, padded, never thinner than TAP.minPx), so it wins over the floor, the walls and tap-to-walk
+  const _v = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+  function pick(cx, cy, cam, canvas) { if (!cam || !canvas || !_v || !(typeof Basement !== 'undefined' && Basement.area && Basement.area() === 'basement')) return null; const T = C.TAP || { minPx: 38, pad: 0.6 }, cr = canvas.getBoundingClientRect(); let best = null, bd = 1e9;
+    const scr = (y, g) => { _v.set(0, 0, 0); g.localToWorld(_v); _v.y += y; _v.project(cam); return _v.z > 1 || _v.z < -1 ? null : [cr.left + (_v.x + 1) / 2 * cr.width, cr.top + (1 - _v.y) / 2 * cr.height]; };
+    for (const k of Object.keys(R)) { const r = R[k]; if (!r.g || !r.shown || !r.g.parent || !r.g.parent.visible) continue; r.g.updateMatrixWorld(true); const a = scr(0, r.g), b = scr(r.h || 1, r.g); if (!a || !b) continue;
+      const vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy), u = Math.max(0, Math.min(1, ((cx - a[0]) * vx + (cy - a[1]) * vy) / (L * L || 1))), rad = Math.max(T.minPx, L * T.pad), d = Math.hypot(a[0] + vx * u - cx, a[1] + vy * u - cy);
+      if (d < rad && d < bd) { bd = d; best = k; } }
+    return best; }
+  function tapAt(cx, cy, cam, canvas) { const k = pick(cx, cy, cam, canvas), r = k && R[k]; if (!r || !r.g.userData.tap) return false; r.g.userData.tap(); return true; }
   const tick0 = tick; // wrap: draw tags after the models have been posed this frame
   let seenG = null; // her last walker + when the meadow last ticked (dist)
   const dist = (key) => { const r = R[key]; return r && seenG && seenG.g && typeof performance !== 'undefined' && performance.now() - seenG.t < 1500 && isFinite(seenG.g.x) ? Math.hypot(r.x - seenG.g.x, r.z - seenG.g.z) : null; }; // metres from her to a resident (null when she is not in the meadow)
   function tickAll(Mo, dt, gnd, cam) { seenG = { g: gnd, t: typeof performance !== 'undefined' ? performance.now() : 0 }; tick0(Mo, dt, gnd, cam); try { tags(list().map((e) => R[e.key]).filter(Boolean), cam); } catch (e) { console.error(e); } }
-  return { CFG: C, tick: tickAll, pins, list, state, dist, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
+  return { CFG: C, tick: tickAll, pick, tapAt, pins, list, state, dist, stats, want, get built() { return Object.keys(R).filter((k) => R[k].g); }, get keys() { return Object.keys(R); }, rec: (k) => R[k] };
 })();
