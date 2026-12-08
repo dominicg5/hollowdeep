@@ -962,7 +962,7 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
 #hdBoot .hbBar i{display:block;height:100%;width:0;background:#ffd46b;transition:width .15s linear}
 </style>
 <div id="hdBoot" class="on" data-p="0" aria-live="polite"><div class="hbCard"><div class="hbTitle">Loading Colossus</div><div class="hbBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-<script>window.HD_BUILD='715ae237';
+<script>window.HD_BUILD='8e6c5ca7';
 /* Version check (t421u): runs BEFORE the game boots. The page can come from a stale cache (GitHub Pages sends max-age=600); the old check fetched the whole
    2.3 MB index.html in the background and called location.replace() once the game had already booted, so phones booted twice back to back and iOS Safari
    killed the tab on the second boot. Now: fetch the tiny version.json first, hold the game's init (HD_GATE) until it answers or 2.5 s pass, and only
@@ -984,8 +984,8 @@ html:has(#skillTree.on) :is(#exBagBtn,#exMapBtn,#exSkillsBtn,#idleHud){display:n
     u.onclick = function () { mark(b); window.hdReloadTo(url(b)); }; document.body.appendChild(u); }); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); }); window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
 })();</script>
-<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 715ae237</div>
-<script src="assets/vendor/three.min.js?v=715ae237"></script>
+<div id="hdBuild" style="position:fixed;left:4px;bottom:2px;font:10px system-ui,sans-serif;color:rgba(255,255,255,.45);pointer-events:none;z-index:99999">build 8e6c5ca7</div>
+<script src="assets/vendor/three.min.js?v=8e6c5ca7"></script>
 <script>
 /* ===== Boot (t790u, Dominic: "make a loading bar but also make sure that everything is loaded properly before showing the game ... the playing field doesn't
    load all the way and it seems borderline frozen when the game first starts up").
@@ -7968,27 +7968,13 @@ const FORGE = (() => {
   function platSD(X, Y) { return platE(X, Y)[1]; }
   function platD(X, Y) { return Math.max(0, platSD(X, Y)); } // distance from the top's edge (0 on the top)
   const BOULD = [[15, 4.2, 7], [55, 3.4, 6], [100, 4.6, 8], [-35, 3.8, 6.5], [-60, 2.8, 5]].map(([a, h, r]) => { const ph = a * DEG; let k = 1; for (let i = 0; i < 30; i++) { const X = PC[0] + Math.cos(ph) * PA * k, Y = Math.sin(ph) * PB * k; if (platSD(X, Y) > L.skirt - 3) break; k += 0.06; } return [PC[0] + Math.cos(ph) * PA * k, Math.sin(ph) * PB * k, h, r]; });
-  function platZ(X, Y, nb) { const [e, d0] = platE(X, Y), n1 = Math.sin(X * 0.11 + Y * 0.07 + 1.3) * Math.sin(Y * 0.09 - X * 0.05), n2 = Math.sin(X * 0.23 - Y * 0.19 + 0.4), d = d0 + 0.5 * n1;
-    let bz = -1; if (!nb) for (const [bx, by, h, r] of BOULD) { const q = Math.hypot(X - bx, Y - by); if (q < r) bz = Math.max(bz, h * (0.5 + 0.5 * Math.cos(Math.PI * q / r)) * (0.85 + 0.15 * n2)); }
+  function platZ(X, Y) { const [e, d0] = platE(X, Y), n1 = Math.sin(X * 0.11 + Y * 0.07 + 1.3) * Math.sin(Y * 0.09 - X * 0.05), n2 = Math.sin(X * 0.23 - Y * 0.19 + 0.4), d = d0 + 0.5 * n1;
+    let bz = -1; for (const [bx, by, h, r] of BOULD) { const q = Math.hypot(X - bx, Y - by); if (q < r) bz = Math.max(bz, h * (0.5 + 0.5 * Math.cos(Math.PI * q / r)) * (0.85 + 0.15 * n2)); }
     if (d > L.skirt + 1) return bz;
     const flat = 1 - sm(0.8, 1.2, Math.hypot((X - 102) / 25, Y / 11)), top = L.plat[3] + (1.4 * Math.max(0, 1 - e * e) + 0.25 * n1 * n2) * (1 - flat);
     if (d <= 0) return Math.max(bz, top - 1.2 * sm(-2.5, 0, d)); // a worn, rounded rim
     const v = 1.6 * Math.max(0, d + 0.35 * n2 * sm(0, 2, d)), P = 6, st = v - P / (2 * Math.PI) * 0.45 * Math.sin(2 * Math.PI * v / P); // broken steps (slope 0.9..2.3)
     return Math.max(bz, 0, top - 1.2 - st); }
-
-  /* ---------- the stone stair up the anvil mountain (Dominic t1264u: "there needs to be stone stairs leading up to the anvil mountain for Theus because climbing won't be possible") ----------
-     One broad flight that winds up the platform's west flank (the side away from Theus and his work strip) from the valley floor to the flat top where he is talked to.
-     The path hugs the rock's own height line (so it needs almost no cut or fill), rises evenly (~15 deg) and is carved into the ground as a smooth walkable ramp (core ST.core,
-     eased back to the rock over ST.bat); the stone treads drawn on it (buildStairs) are flat slabs set into the ramp, like the Lumen Tree's step stones. Design metres. */
-  const ST = { ph0: -80, ph1: 90, d0: 17.5, d1: -4, zTop: 26.3, core: 5.3, bat: 12.6, n: 120, run: 0.7, half: 2.7 };
-  let STP = null;
-  function stairPath() { if (STP) return STP; const n = ST.n, P = [], dd = []; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, Z = ST.zTop * u, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), ex = PC[0] + PA * Math.cos(ph), ey = PB * Math.sin(ph);
-      let lo = ST.d1, hi = ST.d0; if (Z > 0.05) { for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2, z = platZ(ex + m * nx / nl, ey + m * ny / nl, true); if (z > Z) lo = m; else hi = m; } dd.push((lo + hi) / 2); } else dd.push(ST.d0); }
-    for (let pass = 0; pass < 6; pass++) for (let i = 1; i < n; i++) dd[i] = (dd[i - 1] + dd[i] * 2 + dd[i + 1]) / 4; // (the rock's broken steps wobble the contour: ease the line)
-    let sA = 0; for (let i = 0; i <= n; i++) { const u = i / n, ph = (ST.ph0 + (ST.ph1 - ST.ph0) * u) * DEG, nx = Math.cos(ph) / PA, ny = Math.sin(ph) / PB, nl = Math.hypot(nx, ny), X = PC[0] + PA * Math.cos(ph) + dd[i] * nx / nl, Y = PB * Math.sin(ph) + dd[i] * ny / nl; if (i) sA += Math.hypot(X - P[i - 1][0], Y - P[i - 1][1]); P.push([X, Y, ST.zTop * u, sA]); }
-    return (STP = { P, L: sA }); }
-  // nearest point on the stair line to (X, Y): distance (design m), its height and its place along the flight (0..1)
-  function stairNear(X, Y) { if (X < 48 || X > 160 || Y < -60 || Y > 60) return null; const P = stairPath().P; let best = 1e9, bz = 0, bu = 0; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = clamp(((X - a[0]) * dx + (Y - a[1]) * dy) / l2, 0, 1), d = (X - a[0] - dx * t) ** 2 + (Y - a[1] - dy * t) ** 2; if (d < best) { best = d; bz = a[2] + (b[2] - a[2]) * t; bu = (i + t) / (P.length - 1); } } return { d: Math.sqrt(best), z: bz, u: bu }; }
   // the switchback up the neighbouring hill to the talk ledge: from path 21 on the green side, legs across the hill's outer flank, hairpins rounded (no turn over 120 deg)
   const SWB = (() => { const [lx, ly, lz] = L.ledge, pol = (r, a) => [lx + r * Math.cos(a * DEG), ly + r * Math.sin(a * DEG)];
     const key = [[175, 255], pol(80, 125), pol(60, 55), pol(40, 125), pol(L.ledgeR + 4, 70)], P = [key[0]]; // the foot south of the hill (clear of the crevice that runs north-south east of it), four legs up its south flank
@@ -8010,7 +7996,6 @@ const FORGE = (() => {
     if (rL < 128 && !M.noBench) { const [d, z] = swbNear(X, Y); if (d < 9) { const w = 1 - sm(4, 8.5, d); h += (HB + U * z - h) * w; mh *= 1 - w; } }
     const c = cone(X, Y); if (c) { const zc = HB + U * c.z; if (c.inner) h = zc; else h = lerp(Math.max(h, zc), zc, sm(0.02, 0.18, c.u)); mh = Math.max(mh, 300 * sm(0, 8, c.z)); } // a clean cone: the rim-zone peaks under it no longer poke through
     const pz = platZ(X, Y); if (pz > 0) { h = Math.max(h, HB + U * pz); mh = Math.max(mh, 320 * sm(0, 3, pz)); }
-    const sq = stairNear(X, Y); if (sq && sq.d < ST.bat) { const w = (1 - sm(ST.core, ST.bat, sq.d)) * sm(0, 0.03, sq.u); if (w > 0) h += (HB + U * sq.z - h) * w; } // the stair: the ramp under its stone treads (cut into the flank above, banked up below)
     return [h, mh]; }
   // areas the homes / paths keep out of (m: margin in world units)
   function workIn(X, Y, md) { return X > -5 - md && X < L.plat[1] + L.skirt + 12 + md && Math.abs(Y) < 45 + md; }
@@ -8125,31 +8110,6 @@ const FORGE = (() => {
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
   function smokeTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; /* (pass 5: a billowed puff: lumpy edge, shaded underside) */ const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); /* billows: lumps round the core */ for (let k = 0; k < 11; k++) { const a = k * 2.4, bx = 32 + Math.cos(a) * (12 + 3 * Math.sin(k)), by = 30 + Math.sin(a) * 10, br = 8 + 4 * Math.abs(Math.sin(k * 1.7)), b2 = g.createRadialGradient(bx, by, 0, bx, by, br); b2.addColorStop(0, 'rgba(255,255,255,.75)'); b2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b2; g.fillRect(0, 0, 64, 64); } g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 18, 0, 60); sh.addColorStop(0, 'rgba(90,85,80,0)'); sh.addColorStop(1, 'rgba(90,85,80,.55)'); g.fillStyle = sh; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); }
   function dotTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); }
-  // the stone treads of the anvil mountain stair: flat slabs, one per ~0.9 m of run, laid along the flight on the carved ramp (same rough grey slabs as the Lumen Tree's step stones)
-  function buildStairs(g, mob) { const P = stairPath().P, run = ST.run * 1.6, total = P[P.length - 1][3], LIFT = 0.7, SKIRT = 9, HALF = ST.half * 0.8;
-    const at = (sv) => { let q = 0; while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); const X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, Z = a[2] + (b[2] - a[2]) * t; let dX = b[0] - a[0], dY = b[1] - a[1]; const l = Math.hypot(dX, dY) || 1; dX /= l; dY /= l;
-      // sideways (design) -> world: wld flips X, keeps Y
-      const nX = -dY, nY = dX; const [cx, cz] = wld(X, Y), [lx, lz] = wld(X + nX, Y + nY); let sx = lx - cx, sz = lz - cz; const sl = Math.hypot(sx, sz) || 1; return { cx, cz, sx: sx / sl, sz: sz / sl, top: HB + U * Z + LIFT }; };
-    const n = Math.max(2, Math.floor((total - run * 0.2) / run)), pos = [], col = [], idx = [];
-    const TOP = [0.105, 0.086, 0.066], RISER = [0.052, 0.041, 0.031], SIDE = [0.062, 0.049, 0.037]; // linear-ish dark basalt: tops a little lighter than the slope, risers / sides darker
-    const V = (x, y, z, c) => { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
-    const quad = (a, b, c, d) => { idx.push(a, b, c, a, c, d); };
-    const gh = (x, z) => (typeof M3 !== 'undefined' && M3.meshH ? M3.meshH(x, z) : 0);
-    const W = HALF * U, cuts = [];
-    for (let i = 0; i <= n; i++) cuts.push(at(Math.min(total, run * 0.1 + i * run)));
-    for (let i = 0; i < n; i++) { const a = cuts[i], b = cuts[i + 1], h = (a.top + b.top) / 2; // flat tread at the middle height of its run
-      const AL = V(a.cx + a.sx * W, h, a.cz + a.sz * W, TOP), AR = V(a.cx - a.sx * W, h, a.cz - a.sz * W, TOP), BL = V(b.cx + b.sx * W, h, b.cz + b.sz * W, TOP), BR = V(b.cx - b.sx * W, h, b.cz - b.sz * W, TOP);
-      quad(AL, AR, BR, BL);
-      // riser at the uphill end (b): from this tread up to the next tread's height
-      const hn = i + 1 < n ? (cuts[i + 1].top + cuts[i + 2].top) / 2 : h;
-      if (hn > h + 0.05) { const r1 = V(b.cx + b.sx * W, h, b.cz + b.sz * W, RISER), r2 = V(b.cx - b.sx * W, h, b.cz - b.sz * W, RISER), r3 = V(b.cx - b.sx * W, hn, b.cz - b.sz * W, RISER), r4 = V(b.cx + b.sx * W, hn, b.cz + b.sz * W, RISER); quad(r1, r2, r3, r4); }
-      // side skirts: from each side edge down to below the ground beside it, so the edge sits into the slope with no gap
-      for (const sgn of [1, -1]) { const ax = a.cx + a.sx * W * sgn, az = a.cz + a.sz * W * sgn, bx = b.cx + b.sx * W * sgn, bz = b.cz + b.sz * W * sgn;
-        const ga = Math.min(h - 0.5, gh(ax + a.sx * sgn * 3, az + a.sz * sgn * 3) - SKIRT), gb = Math.min(h - 0.5, gh(bx + b.sx * sgn * 3, bz + b.sz * sgn * 3) - SKIRT);
-        const t1 = V(ax, h, az, SIDE), t2 = V(bx, h, bz, SIDE), b2 = V(bx, gb, bz, SIDE), b1 = V(ax, ga, az, SIDE); quad(t1, t2, b2, b1); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4;
-    const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = n; }
   function build(C) { if (M.built || typeof THREE === 'undefined' || !C || !C.scene) return; M.built = true; const mob = typeof QUALITY !== 'undefined' && QUALITY.name === 'mobile'; M.mob = mob;
     const g = new THREE.Group(); g.name = 'volcanicForge'; C.scene.add(g); M.grp = g;
     // lava lake: one unlit disc at z 28 (12 m under the lip), slowly turning (its hot core stays centred), not tone-mapped
@@ -8170,7 +8130,7 @@ const FORGE = (() => {
     // sparks: one Points cloud (additive), bursts on each hit sized by the bar's glow, settling as embers
     { const n = mob ? 420 : 700; M.spN = n; M.sp = []; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)); pg.setDrawRange(0, 0);
       const pm = new THREE.PointsMaterial({ size: 1.5 * U, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }); const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.name = 'forgeSparks'; g.add(pts); M.pts = pts; }
-    buildStumps(g, mob); buildFire(g, mob); buildStairs(g, mob);
+    buildStumps(g, mob); buildFire(g, mob);
     M.t0 = performance.now() / 1000; M.lastT = null; M.barRest = null; anim(0, 0); }
   /* ---------- Theus: Art's v3 model IS his body (NPC_MODELS.theus, THEUS_RIG in src/creatures/data.js) ----------
      The 27 s loop still places him (M.ape follows the unseen motion rig M.gh: dip, walk, lay, 7 blows, return). His skeleton is driven by the v3 clips
@@ -8444,7 +8404,7 @@ const FORGE = (() => {
     for (const s of M.sp) { if (n >= M.spN) break; pos.setXYZ(n, s.p.x, s.p.y, s.p.z); const f = s.ground ? Math.max(0, 1 - (s.age - s.tg) / (s.ember ? 6 : 2.5)) * (s.ember ? 0.35 : 0.5) : (s.ember ? 0.55 + 0.25 * Math.sin(now * 11 + s.p.x) : 1) - 0.4 * sm(0, s.life, s.age); col.setXYZ(n, s.c[0] * f, s.c[1] * f * (s.ground ? 0.5 : 1), s.c[2] * f); n++; }
     M.pts.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true; }
   const shaderU = () => new THREE.Vector4(LIP[0], LIP[1], U, 1);
-  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, stairPath, stairNear, ST, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
+  return { mapTint, WS, F, U, LIP, HB, LOOP, HITS, L, M, wld, loc, carve, keepOut, scorched, clear, afterGen, orePrune, anchors, build, anim, barAt, hitTimes, phase, pose, platZ, platD, cone, Hr, Rb, Rr, shaderU, homeU, pathKeepW: (x, y) => { const [X, Y] = loc(x, y); return inBox(X, Y) && pathKeep(X, Y); }, SWB, swbNear, place, restBar, jawWorld, headWorld, glbReady, fist, on };
 })();
 /* ---- NPC kit: the keepers on a ready-made rigged base (Quaternius CC0 Universal Base Characters + Modular Outfits, animated with the
    CC0 Universal Animation Library; see CREDITS.md). tools/npc_kit bakes each keeper (proportions, painted 1024 atlas, generated hair,
@@ -9648,7 +9608,7 @@ const M3 = (() => {
   // the shortest straight line with no crevice, water, ore field, bridge or forge feature in it: the E basin (5994,3108), the W shelf (-5501,4760), the S shelf (3736,-6408),
   // the mill-side pocket (-8380,2965; a narrow strip beside its stream, clear of the water). Last two (t483u): the volcano-ridge choke west of the cone (both
   // outside the cone / platform / stride / ledge / scorch footprints), levelled to an even walk the giant Mosby now takes too.
-  const RG = { z2: null, list: [[-6752, 1696, -6560, 1888], [5088, 3712, 5008, 5264, null, null, 80, 170, 1], [-5888, 5184, -7120, 5904, null, null, 80, 170, 1], [3168, -5920, 2672, -5008, null, null, 80, 170, 1], [-7840, 3500, -7296, 3968, null, null, 50, 110, 1], [7720, 3500, 7740, 4250, null, null, 150, 300, 1], [8400, 2450, 7720, 3500, null, 418, 150, 300, 1], /* t1273u (Dominic: "As Mosby approaches the Theus volcano he has to levitate to get through the area. I would just flatten that area more for him to walk on the ground"): the giant Mosby's route over the volcano ridge (his route points 20..90, west of the cone, clear of the platform / strike strip / ledge): the ridge crest is cut and the way graded into one even rise (4.5 deg) and fall (5.7 deg), level across 320 u each side (his shell is +-242) and eased back to the hills over 720 u, so he walks it on the ground with no lift */ [8264, 1295, 8185, 1381, 140, 122, 320, 720, 1], [8185, 1381, 8121, 1478, 122, 112, 320, 720, 1], [8121, 1478, 8073, 1585, 112, 110, 320, 720, 1], [8073, 1585, 8035, 1695, 110, 110, 320, 720, 1], [8035, 1695, 8005, 1808, 110, 110, 320, 720, 1], [8005, 1808, 8003, 1924, 110, 128, 320, 720, 1], [8003, 1924, 8043, 2033, 128, 146, 320, 720, 1], [8043, 2033, 8121, 2119, 146, 165, 320, 720, 1], [8121, 2119, 8214, 2190, 165, 183, 320, 720, 1], [8214, 2190, 8289, 2279, 183, 201, 320, 720, 1], [8289, 2279, 8321, 2390, 201, 219, 320, 720, 1], [8321, 2390, 8311, 2506, 219, 237, 320, 720, 1], [8311, 2506, 8275, 2617, 237, 256, 320, 720, 1], [8275, 2617, 8226, 2723, 256, 274, 320, 720, 1], [8226, 2723, 8174, 2828, 274, 292, 320, 720, 1], [8174, 2828, 8121, 2932, 292, 280, 320, 720, 1], [8121, 2932, 8067, 3035, 280, 269, 320, 720, 1], [8067, 3035, 8008, 3136, 269, 258, 320, 720, 1], [8008, 3136, 7947, 3236, 258, 246, 320, 720, 1], [7947, 3236, 7881, 3332, 246, 234, 320, 720, 1], [7881, 3332, 7811, 3426, 234, 223, 320, 720, 1], [7811, 3426, 7747, 3523, 223, 212, 320, 720, 1], [7747, 3523, 7703, 3631, 212, 200, 320, 720, 1], [7703, 3631, 7681, 3746, 200, 188, 320, 720, 1], [7681, 3746, 7675, 3862, 188, 177, 320, 720, 1], [7675, 3862, 7673, 3979, 177, 166, 320, 720, 1], [7673, 3979, 7673, 4096, 166, 154, 320, 720, 1], [7673, 4096, 7673, 4213, 154, 142, 320, 720, 1], [7673, 4213, 7670, 4330, 142, 131, 320, 720, 1], [7670, 4330, 7657, 4446, 131, 120, 320, 720, 1], [7657, 4446, 7623, 4557, 120, 108, 320, 720, 1], [7623, 4557, 7567, 4659, 108, 96, 320, 720, 1], [7567, 4659, 7490, 4747, 96, 85, 320, 720, 1], [7490, 4747, 7402, 4824, 85, 74, 320, 720, 1], [7402, 4824, 7314, 4900, 74, 62, 320, 720, 1]/*RGLIST*/], core: 30, bat: 110, z: null, off: false };
+  const RG = { z2: null, list: [[-6752, 1696, -6560, 1888], [5088, 3712, 5008, 5264, null, null, 80, 170, 1], [-5888, 5184, -7120, 5904, null, null, 80, 170, 1], [3168, -5920, 2672, -5008, null, null, 80, 170, 1], [-7840, 3500, -7296, 3968, null, null, 50, 110, 1], [7720, 3500, 7740, 4250, null, null, 150, 300, 1], [8400, 2450, 7720, 3500, null, 418, 150, 300, 1]/*RGLIST*/], core: 30, bat: 110, z: null, off: false };
   function rgCarve(x, y, hm) { if (RG.off) return hm; for (let i = 0; i < RG.list.length; i++) { const q = RG.list[i], [ax, ay, bx, by] = q, core = q[6] || RG.core, bat = q[7] || RG.bat; if (q[8] && !(typeof W !== 'undefined' && W.ready === true)) continue; /* (the newer ones switch on only after world generation, like the forge's, so they never feed it) */ if (x < Math.min(ax, bx) - bat || x > Math.max(ax, bx) + bat || y < Math.min(ay, by) - bat || y > Math.max(ay, by) + bat) continue;
       if (!RG.z) { RG.off = true; RG.z = RG.list.map((e) => [e[4] != null ? e[4] : heightAt(e[0], e[1])[0], e[5] != null ? e[5] : heightAt(e[2], e[3])[0]]); RG.off = false; }
       if (q[8] && !RG.z2) { RG.off = true; RG.z2 = RG.list.map((e) => [e[4] != null ? e[4] : heightAt(e[0], e[1])[0], e[5] != null ? e[5] : heightAt(e[2], e[3])[0]]); RG.off = false; } // (the newer ones' end heights are read once the world is complete)
@@ -21154,8 +21114,7 @@ const Explore = (() => {
   const WS = 6.35; // map units per metre, set by the doors: every house door is 11.1 units tall (HOUSE_KIT.DOOR_H) and Wren (1.62 m) stands ~13 cm under its frame -> 11.1 / 1.75; her strides cover the map ~1.6x faster than at the old 4/m
   const SW = SHORT_WALK_CFG; // short tap-to-walk tunables (src/short_walk_data.js)
   const C = 16, REG = { X0: -11920, X1: 11920, Y0: -11920, Y1: 11920 }; // all the land: the summit (Grand Tree, Hollow rim, Colossus, the Silverseam cliff) and every lowland home out to the world's edge peaks
-  const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // (rock between SLOPE_WALK and SLOPE_CLIMB used to be a climb)
-  const SLOPE_STEEP = 0.9, NO_CLIMB = true; // (Dominic t1261u / t1262u: 'climbing should no longer be a thing and no area should require climbing anymore' / 'The slopes should be walkable') ground up to ~42 deg is walked, anything steeper is solid rock; no climb state ever starts (NO_CLIMB)
+  const SLOPE_WALK = 0.62, SLOPE_CLIMB = 3.0, FACE_MAX = 420; // walkable under ~32 deg; steeper rock up to ~72 deg is climbable if the face is under ~105 m tall
   // sturdy timber-truss bridges on stone abutments across the clefts that break the summit into three (ends on solid ground, both lips)
   const BASE = [
     { id: 'south', name: 'South Cleft Bridge', a: [496, 5726], b: [704, 5650] },
@@ -21283,8 +21242,6 @@ const Explore = (() => {
     for (const B of BRIDGES) { if (B.gen !== 'link' || !B.a0 || !/no gap|banks/.test(B.gone || '')) continue; const [ax, ay] = B.a0, [bx, by] = B.b0, L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, step = /no gap/.test(B.gone);
       for (let t = -16; t <= L + 16; t += C / 3) for (let s = -12; s <= 12; s += C / 3) { const x = ax + ux * t - uy * s, y = ay + uy * t + ux * s, i = Math.round((x - REG.X0) / C), j = Math.round((y - REG.Y0) / C); if (i < 0 || j < 0 || i >= nx || j >= ny) continue; const k = j * nx + i; if (cls[k] || root[k] || (wet && wet(x, y, 0))) continue; cls[k] = step && sl[k] < SLOPE_WALK ? 1 : 2; } }
     }
-    // (no climbing anywhere) the old climb class: a slope under SLOPE_STEEP is walked (NV.sl2 marks those cells: the walk planner allows its taller steps there), steeper rock is solid
-    NV.sl2 = new Uint8Array(N); NV.promoted = 0; NV.shut = 0; for (let k = 0; k < N; k++) if (cls[k] === 2) { if (sl[k] < SLOPE_STEEP) { cls[k] = 1; NV.sl2[k] = 1; NV.promoted++; } else { cls[k] = 0; NV.shut++; } }
     // (no climbing the Lumen Tree's roots) the summit the tree stands on was reached over its roots; now a short flight of stone steps is cut into the
     // gentlest stretch of its bank instead: the fewest steep cells between the door's ground and the main world (away from the tree, never over a root
     // or a cleft) are made walkable, and NV.steps keeps them for the step stones drawn there
@@ -21339,7 +21296,7 @@ const Explore = (() => {
     mark[s] = stamp; gs[s] = 0; par[s] = -1; push(H(s), s); const closed = NV.closed || (NV.closed = new Uint16Array(N)); let found = false, it = 0;
     while (hl) { const n = pop(); if (closed[n] === stamp) continue; closed[n] = stamp; it++; if (n === g) { found = true; break; } const i = n % nx, j = (n / nx) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (!cls[m] || closed[m] === stamp) continue; if (di && dj && (!cls[j * nx + a] || !cls[b * nx + i])) continue; if (DM && DM[n] && DM[m] && !dockStep(n, m)) continue; /* (t1133u) a step between two dock cells must stay on the planks: the diagonal from the stair into the deck cut the rail corner at the stair mouth */
-        const dh = Math.abs(h[m] - h[n]) * hs, cl = !!(NV.sl2 && (NV.sl2[m] || NV.sl2[n])); if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 1.5 : 1) + dh * (cl ? 0.8 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
+        const dh = Math.abs(h[m] - h[n]) * hs, cl = cls[m] === 2 || cls[n] === 2; if (!cl && dh > WS * 1.85) continue; /* no step over a tall lip (the dock's raised deck vs the ground beside it); stairs rise less than this per cell, and the low deck (~0.3 m) is a legal step */ const L = (di && dj ? Math.SQRT2 : 1) * C, c = L * (cl ? 3.5 : 1) + dh * (cl ? 1.2 : 0.5), ng = gs[n] + c; if (mark[m] !== stamp || ng < gs[m]) { mark[m] = stamp; gs[m] = ng; par[m] = n; push(ng + H(m), m); } } }
     if (!found) return null; const raw = []; for (let n = g; n !== -1; n = par[n]) raw.push(n); raw.reverse();
     // string pulling on running ground (never across a climb or off a deck); climbs keep every cell so she follows the rock
     // string pulling on running ground (never across a climb); climbs keep every cell so she follows the rock; a bridge is crossed on its
@@ -22450,7 +22407,7 @@ else if (vSeam.a > 1.5) { vec3 p = vSeam.a > 3.5 ? vOP * vec3(1.1, 0.28, 1.1) : 
     if (P && G.goal && G.pi < P.length) { let px = G.x, pz = G.z, rem = 1.5; for (let i = G.pi; i < P.length; i++) { const q = P[i], d = Math.hypot(q.x - px, q.z - pz); if (d >= rem || i === P.length - 1) { const t = d > 1e-6 ? Math.min(1, rem / d) : 1; A = { x: px + (q.x - px) * t, z: pz + (q.z - pz) * t }; break; } rem -= d; px = q.x; pz = q.z; } }
     const e = 0.6, gx = (hy(G.x + e, G.z) - hy(G.x - e, G.z)) / (2 * e), gz = (hy(G.x, G.z + e) - hy(G.x, G.z - e)) / (2 * e), gm = Math.hypot(gx, gz), th = Math.atan(gm); // the rock's fall line and steepness here
     const hd = A ? Math.hypot(A.x - G.x, A.z - G.z) : 0, dh = A ? hy(A.x, A.z) - h0 : 0, gL = G.goal ? Math.hypot(G.goal.x - G.x, G.goal.z - G.z) : 0;
-    if (!G.exC) { if (!NO_CLIMB && A && c === 2 && th > 0.6 && hd > 0.3 && Math.abs(dh) > hd * 0.45 && gL > 1 && !(G.exTop > 0)) { G.exC = true; G.exNew = true; G.exOut = 0; G.exUp = dh > 0 ? 1 : -1; G.exTh = th; } }
+    if (!G.exC) { if (A && c === 2 && th > 0.6 && hd > 0.3 && Math.abs(dh) > hd * 0.45 && gL > 1 && !(G.exTop > 0)) { G.exC = true; G.exNew = true; G.exOut = 0; G.exUp = dh > 0 ? 1 : -1; G.exTh = th; } }
     else { const flat = th < 0.4 && (c !== 2 || Math.abs(dh) < hd * 0.25); G.exOut = c !== 2 || th < 0.4 ? (G.exOut || 0) + dt : 0; if (!A || G.exOut > (flat ? 0.12 : 0.25) || gL < 0.8) { G.exC = false; G.exTop = 0.6; G.mv = 1; } } /* top-out / step-off: she carries straight on at full pace */ if (G.exTop > 0) G.exTop -= dt; /* hysteresis: in at 0.6 rad, out below 0.4 - and out at once on clearly walkable ground (a crisp top-out, no hesitant pause) */
     if (G.exC && A && Math.abs(dh) > hd * 0.3) G.exUp = dh > 0 ? 1 : -1;
     const k = 1 - Math.exp(-dt * 6), kc = 1 - Math.exp(-dt * 1.5); G.exW = (G.exW || 0) + ((G.exC ? 1 : 0) - (G.exW || 0)) * k;
@@ -23632,7 +23589,7 @@ const Theus = (() => {
     const g = M3.unproject && M3.unproject(sx, sy); if (g && M3.meshH) { const gd = M3.camera.position.distanceTo(new THREE.Vector3(g[0], M3.meshH(g[0], g[1]), g[1])); if (hh.distance > gd + (typeof Explore !== 'undefined' ? Explore.WS : 1) * 0.5) return false; } // (behind the ground / platform: not on him)
     return true; }
   // a tap on him: on the anvil top -> talk; elsewhere -> a short hint (no marker, no walk)
-  function tapAt(pos) { const p = pos || (typeof Explore !== 'undefined' && Explore.here && Explore.here()); if (!p) return 'none'; if (!onAnvil(p[0], p[1])) { if (typeof toast === 'function') toast('Take the stone stairs up the anvil to speak with Theus'); return 'hint'; } open(); return 'open'; }
+  function tapAt(pos) { const p = pos || (typeof Explore !== 'undefined' && Explore.here && Explore.here()); if (!p) return 'none'; if (!onAnvil(p[0], p[1])) { if (typeof toast === 'function') toast('Climb the anvil to speak with Theus'); return 'hint'; } open(); return 'open'; }
   function wrapTap() { if (typeof Explore === 'undefined' || !Explore.tap || Explore.tap.__theus) return; const t0 = Explore.tap, f = function (sx, sy, ...r) { if (Explore.on && !(ST.el && !ST.el.classList.contains('hidden')) && hit(sx, sy)) { tapAt(); return true; } return t0.call(this, sx, sy, ...r); }; f.__theus = true; for (const k in t0) if (k.startsWith('__')) f[k] = t0[k]; Explore.tap = f; }
   if (typeof window !== 'undefined') setInterval(wrapTap, 1000);
   // ---- styles: Mosby's field-kit bar and card, Theus' own ids
