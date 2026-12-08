@@ -457,11 +457,14 @@ const Explore = (() => {
   const TAP_NEAR = WS * 14, TAP_DETOUR = 3.2, TAP_DETOUR_MIN = WS * 25;
   function pickGround(sx, sy) { if (typeof M3 === 'undefined' || !M3.unproject) return null; let tx, ty, skipSnap = false;
     // a screen tap beside a dock campfire walks to that ground: the fire sits just off the bank end, and from the far deck a tap near the fire often hits a plank in front of it, or snapWalk pulls it onto the apron
-    if (typeof Cooking !== 'undefined' && Cooking.nearCamp) { const fc = Cooking.nearCamp(sx, sy); if (fc) { tx = fc[0]; ty = fc[1]; skipSnap = true; } }
+    // (t1245u) a tap beside the fire used to be sent to the fire's stand (campStand) instead of the tapped ground: now it uses the ground under the finger (terrain ray, so a plank in front does not catch it)
+    if (typeof Cooking !== 'undefined' && Cooking.nearCamp && Cooking.nearCamp(sx, sy)) { const gq = M3.unproject(sx, sy, true); if (gq) { tx = gq[0]; ty = gq[1]; skipSnap = true; } }
     if (!skipSnap) { const q = M3.unproject(sx, sy); if (!q) return null; tx = q[0]; ty = q[1]; }
     const onDeck = typeof FishDocks !== 'undefined' && FishDocks.deckAt && FishDocks.deckAt(tx, ty) != null;
     const nearFire = !onDeck && typeof FireProps !== 'undefined' && FireProps.hit && FireProps.hit(tx, ty, WS * 4);
-    if (!skipSnap && !nearFire && typeof FishDocks !== 'undefined' && FishDocks.snapWalk) { const sw = FishDocks.snapWalk(tx, ty, TAP_NEAR); if (sw) { tx = sw[0]; ty = sw[1]; } }
+    // (t1245u) snapWalk reaches 14 m: it pulled taps on the walkable dirt track in front of the dock (u -31..-26) onto the apron. A tap on ground she can stand on keeps its own spot.
+    build(); const groundWalk = !onDeck && clsAt(tx, ty) === 1;
+    if (!skipSnap && !nearFire && !groundWalk && typeof FishDocks !== 'undefined' && FishDocks.snapWalk) { const sw = FishDocks.snapWalk(tx, ty, TAP_NEAR); if (sw) { tx = sw[0]; ty = sw[1]; } }
     build(); const h = here(); if (!h) return [tx, ty]; const s = nearest(h[0], h[1]); if (s < 0) return null; const g = nearest(tx, ty, NV.comp[s]); if (g < 0) return null;
     const [gx, gy] = cxy(g), snap = Math.hypot(gx - tx, gy - ty); if (snap > TAP_NEAR) return null; // void / crevice: no walkable cell near the tap, do not route her around the pit
     const P = plan(h[0], h[1], tx, ty); if (!P) return null; const straight = Math.hypot(gx - h[0], gy - h[1]); if (P.len > TAP_DETOUR * Math.max(straight, C * 2) && P.len > TAP_DETOUR_MIN) return null;
