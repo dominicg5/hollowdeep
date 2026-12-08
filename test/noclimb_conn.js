@@ -107,7 +107,7 @@ if (require.main === module) (async () => {
     if (SHOT) {
       // the tail slope: the Character part way down ramp 0's tail (the front ramp), looking down it from the ramp end
       const ti = +(process.env.TAIL || 0), tl = rampWay[ti].tail, E = A.ramps[ti].e, tm = tl[Math.min(tl.length - 1, Math.round(tl.length * 0.35))], T2 = tl[Math.min(tl.length - 1, Math.round(tl.length * 0.55))];
-      await p.evaluate(([tm, E, T2]) => { Explore.enter(tm[0], tm[1]); for (let q = 0; q < 8; q++) Explore.tick(1 / 30); const az = Math.atan2(E[0] - T2[0], E[1] - T2[1]); window.__direct(T2[0], T2[1], 20, 1500, 0.52, az); }, [tm, E, T2]);
+      await p.evaluate(([tm, E, U]) => { Explore.enter(tm[0], tm[1]); for (let q = 0; q < 8; q++) Explore.tick(1 / 30); const az = Math.atan2(U[0] - tm[0], U[1] - tm[1]); window.__direct(tm[0], tm[1], 14, 520, 0.30, az); }, [tm, E, tl[Math.round(tl.length * 0.1)]]);
       await shot('lumen_tail_slope'); await p.evaluate(() => { window.__forceCam = null; M3.st.camOv = null; });
       // the overview map: nav classes with the routes and the walked tracks drawn on it
       const png = await p.evaluate(([A, walked]) => { const NV = Explore.NV, REG = Explore.REG, C = Explore.C, X0 = -6600, X1 = 9800, Y0 = -7800, Y1 = 9800, PX = 14, W = Math.round((X1 - X0) / (C * 1) / 1 * 1 / 1), Hh = Math.round((Y1 - Y0) / C);
