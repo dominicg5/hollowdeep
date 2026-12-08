@@ -733,21 +733,22 @@ const THEUS_RIG = {
 // axis tz (level forward), held in the fist with THEUS_POSE's grips. Timing (SPEC 6): forge K5 held 0-6 s, K5 -> K6 (8 s) -> K1 (11 s) over the turn to the anvil, every blow
 // K1 -> K2 (wind-up, ease-out 0.6 s) -> K3 (swing, ease-in 0.25 s) -> hold 2 frames -> K1 (recovery, eased 0.68 s), K1 -> K4 (24.5 s) -> K5 (26.5 s) over the return.
 const THEUS_KEYS = {
-  source: '/workspace/mia/concepts/theus_smith_keys_v1 (Art, keys v1; one-handed tongs approved by Dominic 8 Dec)',
-  K1: { base: 16.0, UR: { el: [-20.8, 58.5, 4.5], wr: [-23.2, 53, 11.9], fist: [-22.9, 44.5, 11.6] }, UL: { el: [28, 55.7, -5.8], wr: [32.6, 44.3, -11.2], fist: [35, 43.3, -10.9] },
-    LL: { el: [18.6, 38.6, 2.9], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 41.1, -15.2], wr: [-24.1, 28.6, -25.5], fist: [-25.2, 29.6, -24.3] }, hz: [-0.1, -0.9, 0.4], tz: [0, 0, 1] },
-  K2: { base: 12.5, UR: { el: [-25.8, 76.3, -1.1], wr: [-28, 84, 4], fist: [-30, 91, 8.6] }, UL: { el: [27.8, 61.5, -7.1], wr: [32.5, 50.1, -12.5], fist: [34.8, 49, -12] },
-    LL: { el: [16.8, 43.4, 1.1], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 47, -15.5], wr: [-24.1, 34.4, -25.9], fist: [-25.5, 35.3, -24.9] }, hz: [-0.3, 1, 0.1], tz: [0, 0, 1] },
-  K3: { base: 16.0, UR: { el: [-12.2, 61.7, 7.4], wr: [-7.9, 58.9, 15.3], fist: [-7.7, 53.6, 22.1] }, UL: { el: [28, 55.7, -5.8], wr: [32.6, 44.3, -11.2], fist: [35, 43.3, -10.9] },
-    LL: { el: [18.6, 38.6, 2.9], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 41.1, -15.2], wr: [-24.1, 28.6, -25.5], fist: [-25.2, 29.6, -24.3] }, hz: [0, -0.2, 1], tz: [0, 0, 1] },
-  K4: { base: 24.5, UR: { el: [-21.1, 63.2, 1.2], wr: [-24.5, 55.3, 5.1], fist: [-24, 46.8, 4] }, UL: { el: [26.7, 62.4, -8.1], wr: [31.4, 51, -13.5], fist: [33, 50, -15.1] },
-    LL: { el: [17, 45.4, 3.2], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-21.6, 48, -16], wr: [-24.9, 35.5, -26.4], fist: [-25.6, 35.9, -24.6] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
-  K5: { base: 2.0, UR: { el: [-22.8, 60.3, 1.5], wr: [-25.6, 52.6, 6.4], fist: [-25.1, 44.2, 5.3] }, UL: { el: [28, 58.3, -2], wr: [32.7, 46.9, -7.4], fist: [34.6, 45.8, -8.8] },
-    LL: { el: [18.6, 42.2, 4.2], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-20.8, 43.7, -15.5], wr: [-24.1, 31.2, -25.9], fist: [-25.5, 31.9, -24.7] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
-  K6: { base: 7.5, UR: { el: [-19.5, 63, 1.2], wr: [-24, 55.5, 5], fist: [-23.4, 47, 3.9] }, UL: { el: [29.3, 61.9, -8.4], wr: [34, 50.5, -13.8], fist: [35.6, 49.5, -15.5] },
-    LL: { el: [17.6, 44.7, 3.5], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-18.7, 47.4, -16.3], wr: [-22, 34.9, -26.7], fist: [-23, 36, -25.4] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
+  source: '/workspace/mia/concepts/theus_smith_keys_v2 (Art, keys v2: BOTH lower hands on the tongs - Dominic 8 Dec; strike 5.0 cm from the jaw tip, arms >= 3.1 cm apart over the whole loop)',
+  K1: { base: 16.0, UR: { el: [-25, 60, 4], wr: [-17, 58, 15], fist: [-15, 57, 18] }, UL: { el: [33, 54, -6], wr: [37, 43, -3], fist: [38.3, 39.4, -2] },
+    LL: { el: [21, 41, -7], wr: [-1.3, 36.4, 0.1], fist: [-1.8, 36.4, 2.1] }, LR: { el: [-21, 35, -12], wr: [-4.9, 36.4, 14.6], fist: [-5.4, 36.4, 16.6] }, hz: [0.05, -0.05, 1], tz: [-0.24, 0, 0.97] },
+  K2: { base: 12.5, UR: { el: [-27, 74, -2], wr: [-24, 84, 4], fist: [-23, 88, 6] }, UL: { el: [33, 54, -7], wr: [37, 43, -5], fist: [38.3, 39.3, -4.3] },
+    LL: { el: [21, 41, -7], wr: [-1.3, 36.4, 0.1], fist: [-1.8, 36.4, 2.1] }, LR: { el: [-21, 35, -12], wr: [-4.9, 36.4, 14.6], fist: [-5.4, 36.4, 16.6] }, hz: [0.04, 0.71, 0.71], tz: [-0.24, 0, 0.97] },
+  K3: { base: 16.0, UR: { el: [-26, 58, 6], wr: [-13.5, 52, 16], fist: [-13.3, 51.4, 18.4] }, UL: { el: [33, 54, -5], wr: [37, 43, -1], fist: [38.3, 39.4, 0.3] },
+    LL: { el: [21, 41, -7], wr: [-1.3, 36.4, 0.1], fist: [-1.8, 36.4, 2.1] }, LR: { el: [-21, 35, -12], wr: [-4.9, 36.4, 14.6], fist: [-5.4, 36.4, 16.6] }, hz: [0.05, -0.25, 0.97], tz: [-0.24, 0, 0.97] },
+  K4: { base: 24.5, UR: { el: [-35, 60, -3], wr: [-34, 50, 4], fist: [-34, 46, 4] }, UL: { el: [33, 54, -8], wr: [37, 43, -7], fist: [38.4, 39.3, -6.7] },
+    LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
+  K5: { base: 2.0, UR: { el: [-35, 59, 0], wr: [-34, 49, 6], fist: [-34, 45, 6] }, UL: { el: [33, 54, -4.5], wr: [37, 43, 0], fist: [38.3, 39.5, 1.4] },
+    LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
+  K6: { base: 7.5, UR: { el: [-35, 61, -3], wr: [-34, 51, 4], fist: [-34, 47, 4] }, UL: { el: [33, 54, -6], wr: [37, 43, -3], fist: [38.3, 39.4, -2] },
+    LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 2, laneL: 6.2, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
+  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
+  // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -770,11 +771,12 @@ const THEUS_POSE = {
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
   shoulder: { upL: 14, upR: 14, lowL: 10, lowR: 10, hammerRaise: -22 },
-  legs: { ankleLift: 0, stretch: 0, dropMax: 0.6 }, // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
+  legs: { ankleLift: 0, stretch: 0, dropMax: 0.6, dropKnee: 0.6, dropIn: 0.15, dropOut: 0.22 }, // (keys v2: past dropKnee of dropMax the drop eases in; dropIn / dropOut (s) = how fast the hips follow a step down / back up - no 6 cm hip pop at 7.0 s and 25.2 s)
+  // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
   hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
-  tongs: { reinL: 2.5, reinR: 8.5, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  tongs: { reinL: 0.2, reinR: 11.7, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
   freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
