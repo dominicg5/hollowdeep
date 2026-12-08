@@ -36,7 +36,8 @@ const BeastFight = (() => {
   function make(j) { const st = Beasts.stats(j.uid) || {}, b = Beasts.get(j.uid), brow = Creatures.get(j.id), frow = Creatures.get(j.kind);
     const B = side(j.id, sizeK(brow), Math.max(1, st.hp || brow.hp || 10), IdleCombat.fighterName(j.uid), Beasts.level(b) || 1); B.stats = { str: st.str || 0, acc: st.acc || 0, def: st.def || 0 };
     const F = side(j.kind, 1, Math.max(1, frow.hp || 10), frow.name, frow.level || 1); F.stats = { str: frow.str || 0, acc: frow.acc || 0, def: frow.def || 0 };
-    const f = { key: j.key, sig: sigOf(j), j, B, F, kills: 0, swings: 0, hits: 0 }; place0(f); return f; }
+    const f = { key: j.key, sig: sigOf(j), j, B, F, kills: 0, swings: 0, hits: 0, phase: 'fight', foeG: null }; place0(f);
+    if (typeof WorldGolems !== 'undefined' && WorldGolems.list) { let bd = 3 * WS(); for (const g of WorldGolems.list) { if (g.kind !== j.kind) continue; const d = Math.hypot(g.x - j.anchor.x, g.y - j.anchor.y); if (d < bd) { bd = d; f.foeG = g; } } } return f; }
   const reachM = (s) => ((s.row.atkReach || 1) + (s.row.bodyR || 0)) * s.k, bodyM = (s) => (s.row.bodyR || 0) * s.k;
   const SLOTS = ['c', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
   function place0(f) { const a = f.j.anchor, w = WS(), h = Explore.here(), ix = Math.max(0, SLOTS.indexOf(f.key)); let dx = h ? h[0] - a.x : 1, dy = h ? h[1] - a.y : 0; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
@@ -61,16 +62,46 @@ const BeastFight = (() => {
     hurt(f, t, r); }
   function kill(f) { const s = f.F; f.kills++; s.dead = C.RESPAWN_S + (s.row.deathHitAt || 1); s.sink = 0; s.bite = 0; s.atkT = C.FIRST_S;
     if (s.I) { if (!(typeof MobFx !== 'undefined' && MobFx.death(s.I))) once(s, 'death'); s.anim = 'death'; } f.B.bite = 0; f.B.atkT = Math.max(f.B.atkT, C.FIRST_S); }
+  // ---- (t1295u) after a kill: the beast walks to the next live creature of its kind at its own species walk speed, and the next foe is there (not spawned in front of it)
+  const walkSpdOf = (f) => Math.max(0.05, ((f.B.row && f.B.row.walkSpd) || 0.45) * (f.B.k || 1) * (C.WALK_SPEED_K || 1)); // m/s
+  function nextFoe(f) { if (typeof WorldGolems === 'undefined' || !WorldGolems.list) return null; const w = WS(), bx = f.B.x, by = f.B.y; let best = null, bd = Infinity;
+    for (const g of WorldGolems.list) { if (!g || g.kind !== f.j.kind || g.dead > 0 || g === f.foeG || g.beast || g.ally || g.friendly) continue; const d = Math.hypot(g.x - bx, g.y - by) / w; if (d > C.NEXT_SEARCH_M) continue; if (d < bd) { bd = d; best = g; } }
+    return best; }
+  // stand spots for the beast and its foe beside creature g: across the line the beast walks in on, GAP apart (as place0)
+  function standAt(f, g) { const w = WS(); let dx = f.B.x - g.x, dy = f.B.y - g.y; const L = Math.hypot(dx, dy); if (L < 1e-6) { dx = 1; dy = 0; } else { dx /= L; dy /= L; }
+    const gap = (Math.max(reachM(f.B), reachM(f.F)) * C.GAP_K + bodyM(f.B) + bodyM(f.F)) * U(), px = -dy, py = dx, c = [g.x, g.y];
+    const bs = [c[0] + dx * gap / 2, c[1] + dy * gap / 2]; if (Explore.reach) { const k = Explore.reach(bs[0], bs[1]); if (k && Math.hypot(k[0] - bs[0], k[1] - bs[1]) > 0.5 * w) { bs[0] = k[0]; bs[1] = k[1]; } }
+    return { beast: bs, foe: [c[0] - dx * gap / 2, c[1] - dy * gap / 2], c }; }
+  function beginWalk(f) { const g = nextFoe(f); f.walkRetry = C.NO_NEXT_RETRY_S; f.F.gone = true; if (f.F.I) f.F.I.root.visible = false; if (!g) { f.phase = 'wait'; return; }
+    const S = standAt(f, g); f.nextG = g; f.nextStand = S; f.phase = 'walk'; f.walkM = 0;
+    const P = Explore.plan ? Explore.plan(f.B.x, f.B.y, S.beast[0], S.beast[1]) : null; f.path = P && P.pts && P.pts.length ? P.pts.map((p) => [p[0], p[1]]) : [[S.beast[0], S.beast[1]]]; f.pi = 0;
+    if (f.F.I) f.F.I.root.visible = false; }
+  function walkStep(f, dt) { const w = WS(), B = f.B, spd = walkSpdOf(f) * w; let left = spd * dt, moved = 0;
+    while (left > 0 && f.pi < f.path.length) { const [tx, ty] = f.path[f.pi], dx = tx - B.x, dy = ty - B.y, d = Math.hypot(dx, dy); if (d < 1e-3) { f.pi++; continue; } const k = Math.min(1, left / d); B.x += dx * k; B.y += dy * k; left -= d * k; moved += d * k;
+      const fa = Math.atan2(dx, dy), df = Math.atan2(Math.sin(fa - B.face), Math.cos(fa - B.face)); B.face += df * Math.min(1, dt * 8); if (k >= 1) f.pi++; else break; }
+    f.walkM = (f.walkM || 0) + moved / w; f.cx = B.x; f.cy = B.y;
+    const S = f.nextStand, gone = f.nextG && f.nextG.dead > 0;
+    if (gone) { beginWalk(f); return; } /* (its next creature died meanwhile: pick another) */
+    if (f.pi >= f.path.length || Math.hypot(S.beast[0] - B.x, S.beast[1] - B.y) <= C.ARRIVE_M * w) { arrive(f); return; }
+    loop(B, moved / w / Math.max(dt, 1e-4) > C.WALK_CLIP_MIN ? 'walk' : 'idle'); }
+  function arrive(f) { const S = f.nextStand; f.F.gone = false; f.B.x = S.beast[0]; f.B.y = S.beast[1]; f.F.x = S.foe[0]; f.F.y = S.foe[1]; f.cx = S.c[0]; f.cy = S.c[1];
+    f.B.face = Math.atan2(f.F.x - f.B.x, f.F.y - f.B.y); f.F.face = Math.atan2(f.B.x - f.F.x, f.B.y - f.F.y); f.foeG = f.nextG; f.nextG = null; f.path = null; f.phase = 'fight';
+    revive(f); f.B.atkT = C.FIRST_S; f.F.atkT = C.FIRST_S; loop(f.B, 'idle'); }
+  function afterKill(f) { if (!C.WALK_NEXT) return revive(f); f.walks = (f.walks || 0); beginWalk(f); }
+
   function revive(f) { const s = f.F; s.dead = 0; s.sink = 0; s.hp = s.max; s.once = 0; s.anim = null; if (s.I && typeof MobFx !== 'undefined') MobFx.reset(s.I); f.B.hp = f.B.max; loop(s, 'idle'); }
   function side1(f, s, dt) { const t = s === f.B ? f.F : f.B;
-    if (s.dead > 0) { s.dead -= dt; const t0 = C.RESPAWN_S + (s.row.deathHitAt || 1) - s.dead, dh = (s.row.deathHitAt || 1) + 0.6; if (s.I && s.I.fx && s.I.fx.dead >= 0) { if (t0 >= MobFx.popS()) s.sink = 0.6; } else if (t0 > dh) s.sink = Math.min(1, (t0 - dh) / 1.0) * 0.6; if (s.dead <= 0) revive(f); return; }
+    if (s === f.B && (f.phase === 'walk' || f.phase === 'wait')) { if (f.phase === 'walk') return walkStep(f, dt);
+      f.walkRetry = (f.walkRetry || 0) - dt; if (f.walkRetry <= 0) beginWalk(f); if (f.phase === 'wait') loop(f.B, 'idle'); return; }
+    if (s === f.F && (f.phase === 'walk' || f.phase === 'wait')) return; /* (the last foe has sunk: no foe until the beast reaches the next) */
+    if (s.dead > 0) { s.dead -= dt; const t0 = C.RESPAWN_S + (s.row.deathHitAt || 1) - s.dead, dh = (s.row.deathHitAt || 1) + 0.6; if (s.I && s.I.fx && s.I.fx.dead >= 0) { if (t0 >= MobFx.popS()) s.sink = 0.6; } else if (t0 > dh) s.sink = Math.min(1, (t0 - dh) / 1.0) * 0.6; if (s.dead <= 0) { if (s === f.F) afterKill(f); else revive(f); } return; }
     if (s.once > 0) { s.once -= dt; if (s.bite > 0 && (s.bite -= dt) <= 0) { s.bite = 0; strike(f, s); } if (s.once > 0) return; s.anim = null; }
     const fa = Math.atan2(t.x - s.x, t.y - s.y), df = Math.atan2(Math.sin(fa - s.face), Math.cos(fa - s.face)); s.face += df * (1 - Math.exp(-dt * 8));
     if (t.dead > 0) return loop(s, 'idle');
     if ((s.atkT -= dt) <= 0) { s.atkT = s.row.atkS || 2; if (once(s, 'attack') > 0) { s.bite = s.row.atkHitAt || 0.4; return; } strike(f, s); return; }
     loop(s, 'idle'); }
   function pose(s, dt) { const I = s.I; if (!I) return; let y = Explore.hAt(s.x, s.y); if (s.dead > 0 && s.sink > 0) y -= s.sink * (s.row.height || 1) * s.k * U();
-    I.root.position.set(s.x, y, s.y); I.root.rotation.y = s.face; I.root.scale.setScalar(U() * s.k); I.root.visible = !(s.dead > 0 && s.sink >= 0.6 - 1e-6); I.mixer.update(dt); }
+    I.root.position.set(s.x, y, s.y); I.root.rotation.y = s.face; I.root.scale.setScalar(U() * s.k); I.root.visible = !s.gone && !(s.dead > 0 && s.sink >= 0.6 - 1e-6); I.mixer.update(dt); }
 
   // ---- damage numbers: the map's own golemNum look
   function num(s, txt, cls) { if (typeof document === 'undefined') return; const el = document.createElement('div'); el.className = 'golemNum bfNum ' + (cls || '');
@@ -124,7 +155,7 @@ const BeastFight = (() => {
   const viewing = () => (VW.on ? VW.key : null);
   function state(key) { const f = R[key || 'c']; if (!f) return null; const st = (s) => ({ id: s.id, hp: s.hp, max: s.max, built: !!s.I, visible: !!(s.I && s.I.root.visible && s.I.root.parent), anim: s.anim, x: s.x, y: s.y, dead: s.dead > 0, scale: s.I ? s.I.root.scale.x : null });
     const halo = (typeof LockInHalo !== 'undefined' && f.B.I) ? LockInHalo.stats(f.B.I.root) : { built: false };
-    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key, halo }; }
+    return { key: f.key, kind: f.j.kind, uid: f.j.uid, beast: st(f.B), foe: st(f.F), phase: f.phase || 'fight', walkSpd: +walkSpdOf(f).toFixed(3), walkedM: +(f.walkM || 0).toFixed(2), nextFoe: f.nextG ? f.nextG.id : null, kills: f.kills, swings: f.swings, hits: f.hits, shown: near(f), viewing: VW.on && VW.key === f.key, halo }; }
 
   // hooks: the map frame (after everything else has moved, so the view camera wins), drag / pinch while viewing turn / zoom the view, a tap on the map ends the view (and is not a walk), leaving the map ends it
   if (typeof Explore !== 'undefined' && !Explore.tick._beastFight) { const t0 = Explore.tick, o0 = Explore.orbit, z0 = Explore.zoom, tp0 = Explore.tap, x0 = Explore.exit;
@@ -133,5 +164,5 @@ const BeastFight = (() => {
     Explore.zoom = function (f) { if (VW.on) { VW.d = clamp(VW.d / f, C.VIEW.MIN_M / VW.size, C.VIEW.MAX_M / VW.size); return; } return z0.apply(this, arguments); };
     Explore.tap = function () { if (VW.on && Explore.on) { unview(); return 'view'; } return tp0.apply(this, arguments); };
     Explore.exit = function () { unview(); for (const k of Object.keys(R)) free(R[k]); clearNums(); if (typeof HealthBars !== 'undefined') HealthBars.clear('beastfight'); return x0.apply(this, arguments); }; }
-  return { CFG: C, jobs, view, unview, viewing, state, tick, sync, get R() { return R; } };
+  return { CFG: C, jobs, view, unview, viewing, state, tick, sync, sizeK, get R() { return R; } };
 })();

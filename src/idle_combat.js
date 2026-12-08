@@ -22,6 +22,9 @@ const IDLE_CFG = {
   WALK_M: 20,             // offline: default metres walked between kills (replaced by the measured spawn spacing at selection)
   WALK_MIN_M: 6,          // ... measured spacing clamped to [WALK_MIN_M, CHAIN_M]
   SETTLE_S: 1,            // offline: seconds per kill spent turning / squaring up besides the walk
+  // (Dominic 7 Dec 2026, t1295u) a beast on idle combat (centre or a side slot) walks to its next creature at ITS OWN species walk speed (its CREATURE_DATA row walkSpd, scaled to the
+  // size it is drawn on the map as in src/beast_fight.js), not her run speed; its kill rate = 3600 / (fight + walk + rest) from its own stats and its own walk.
+  BEAST_WALK: { ON: true, SPEED_K: 1, FALLBACK_MPS: 0.45 },
   SAFE_K: 0.8,            // offline: a fight that costs her this share of her max HP or more counts as a loss (0 / h)
   OFFLINE_EFF: 1,         // time-away kills/h multiplier (1 = the same as playing)
   DEATH_STOP: 0,          // (3 Dec: was 2) 0 = a death in the visible fight never switches idle combat off (the timer, not the animation, decides rewards)
@@ -131,7 +134,10 @@ const IdleCombat = (() => {
   function statsOf(w) { w = validFighter(w); if (w === 'her') return null; const s = typeof Beasts !== 'undefined' && Beasts.stats ? Beasts.stats(w) : null; if (!s) return null;
     return { hp: s.hp, str: s.str, def: s.def, acc: s.acc, regen: (typeof Combat !== 'undefined' && Combat.REGEN) || 0, parry: 0, heavyBlow: 0 }; }
   function fighterStats() { return statsOf(fighter()); }
-  function rateOpt(base, w) { const opt = Object.assign({}, base || {}), P = statsOf(w === undefined ? fighter() : w); if (P) opt.stats = P; return opt; }
+  function rateOpt(base, w) { const opt = Object.assign({}, base || {}), who = w === undefined ? fighter() : w, P = statsOf(who); if (P) { opt.stats = P; const bw = beastWalkSpeed(who); if (bw) opt.run = bw; } return opt; }
+  // (t1295u) the beast fighter's own walk speed in m/s (null for her)
+  function beastWalkSpeed(w) { const BW = C.BEAST_WALK || {}; if (BW.ON === false || fighterIsHer(w)) return null; const q = beastOf(w); if (!q) return null; const row = typeof Creatures !== 'undefined' && Creatures.get ? Creatures.get(q.id) : null;
+    const k = typeof BeastFight !== 'undefined' && BeastFight.sizeK ? BeastFight.sizeK(row || {}) : 1; return Math.max(0.05, ((row && row.walkSpd) || BW.FALLBACK_MPS || 0.45) * k * (BW.SPEED_K || 1)); }
   function setFighter(w) { w = validFighter(w); st().fighter = w; const m = main(); if (m && (m.mode === 'combat' || !m.mode)) { m.fighter = w; m.fighterName = fighterName(w); } if (typeof save === 'function') save(); fire(); return { ok: true, fighter: w }; }
   function packBeasts(m) { const w = m && m.fighter != null ? validFighter(m.fighter) : fighter(); if (w === 'her') return (typeof Beasts !== 'undefined' && Beasts.activeBeasts) ? Beasts.activeBeasts() : []; const q = beastOf(w); return q ? [q] : []; }
   function settleParty(m) { return packBeasts(m); }
