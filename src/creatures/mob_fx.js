@@ -64,7 +64,7 @@ const MobFx = (() => {
     const Hs = { ok: true, ix, par, q0, p0, bp, bq, k: bs.x, q: bones.map(() => new THREE.Quaternion()), p: bones.map(() => new THREE.Vector3()), MQ: bones.map(() => new THREE.Quaternion()), MP: bones.map(() => new THREE.Vector3()), RQ: [], RP: [], s: 0, on: false, w: 0, lx: null, lz: 0, limbs: [] };
     hopFk(Hs, q0, p0, Hs.RQ, Hs.RP); Hs.RQ = Hs.RQ.map((q) => q.clone()); Hs.RP = Hs.RP.map((v) => v.clone());
     for (const [nm, kind] of [['leg.L', 'hind'], ['leg.R', 'hind'], ['arm.L', 'fore'], ['arm.R', 'fore']]) { const i1 = ix[nm + '.01'], i2 = ix[nm + '.02'], i3 = ix[nm + '.03']; if (i1 == null || i2 == null || i3 == null) continue;
-      Hs.limbs.push({ nm, kind, i1, i2, i3, l1: Hs.RP[i2].distanceTo(Hs.RP[i1]), l2: Hs.RP[i3].distanceTo(Hs.RP[i2]), d1: Hs.RP[i2].clone().sub(Hs.RP[i1]).normalize(), d2: Hs.RP[i3].clone().sub(Hs.RP[i2]).normalize(), x: Hs.RP[i3].x, L: H[kind], side: nm.endsWith('.L') ? 0 : 1 }); }
+      const r1 = Hs.RP[i2].clone().sub(Hs.RP[i1]), r2 = Hs.RP[i3].clone().sub(Hs.RP[i2]); Hs.limbs.push({ nm, kind, i1, i2, i3, r1, r2, l1: Math.hypot(r1.y, r1.z), l2: Math.hypot(r2.y, r2.z), f1: Math.atan2(r1.z, r1.y), f2: Math.atan2(r2.z, r2.y) }); }
     return Hs; }
   // model-frame orientation / position of every bone from local quats qs / positions ps (bones are listed parents first)
   function hopFk(Hs, qs, ps, MQ, MP) { const n = qs.length; for (let i = 0; i < n; i++) { const pi = Hs.par[i]; if (!MQ[i]) { MQ[i] = new THREE.Quaternion(); MP[i] = new THREE.Vector3(); }
@@ -79,17 +79,17 @@ const MobFx = (() => {
         if (nm === 'hips') { _hv[0].set(0, crp(B.dy, fr), crp(B.dz, fr)).applyQuaternion(_hq[0].copy(Qp).invert()).multiplyScalar(1 / Hs.k); p[i].add(_hv[0]); }
         MQ[i].copy(Qp).multiply(q[i]); if (deg) { _hq[1].setFromAxisAngle(_hX, deg * D2R); MQ[i].premultiply(_hq[1]); q[i].copy(_hq[0].copy(Qp).invert()).multiply(MQ[i]); }
         MP[i].copy(p[i]).multiplyScalar(Hs.k).applyQuaternion(Qp).add(Pp); continue; }
-      // ---- a limb: ankle target in the model frame, then two-bone IK (knee toward the pole)
-      const L = lb.L, J = MP[i] .copy(p[i]).multiplyScalar(Hs.k).applyQuaternion(Qp).add(Pp);
+      // ---- a limb: ankle target (y, z in the model frame), two-bone IK in the model's y-z plane; each bone only turns about the model's x (no twist drift: the lateral lean of the rest pose is kept)
+      const L = H[lb.kind], J = MP[i].copy(p[i]).multiplyScalar(Hs.k).applyQuaternion(Qp).add(Pp);
       let u = fr - L.land; u -= Math.floor(u); const ul = L.lift - L.land + (L.lift < L.land ? 1 : 0); let ty, tz;
       if (u <= ul) { tz = L.z - D * u; ty = L.gy; } else { const w = (u - ul) / (1 - ul), z0 = L.z - D * ul, mm = -D * (1 - ul), w2 = w * w, w3 = w2 * w;
         tz = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * mm + (-2 * w3 + 3 * w2) * L.z + (w3 - w2) * mm; ty = L.gy; if (L.dy) ty += crp(L.dy, w); if (L.dz) tz += crp(L.dz, w); }
-      const T = _hv[1].set(lb.x, ty, tz), dv = _hv[2].copy(T).sub(J), d0 = dv.length() || 1e-6, d = Math.max(Math.abs(lb.l1 - lb.l2) * 1.002 + 1e-4, Math.min((lb.l1 + lb.l2) * 0.998, d0)); dv.multiplyScalar(1 / d0);
-      const a = (lb.l1 * lb.l1 - lb.l2 * lb.l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, lb.l1 * lb.l1 - a * a)), pl = _hv[3].fromArray(L.pole); pl.addScaledVector(dv, -pl.dot(dv)).normalize();
-      const K = _hv[4].copy(J).addScaledVector(dv, a).addScaledVector(pl, h), kn = MP[lb.i2].copy(K), A = _hv[1].copy(J).addScaledVector(dv, d);
-      // bone 01: its rest direction -> J to K
-      _hq[1].setFromUnitVectors(lb.d1, _hv[2].copy(K).sub(J).normalize()); MQ[lb.i1].copy(_hq[1]).multiply(Hs.RQ[lb.i1]); q[lb.i1].copy(_hq[0].copy(Qp).invert()).multiply(MQ[lb.i1]);
-      _hq[1].setFromUnitVectors(lb.d2, _hv[2].copy(A).sub(kn).normalize()); MQ[lb.i2].copy(_hq[1]).multiply(Hs.RQ[lb.i2]); q[lb.i2].copy(_hq[0].copy(MQ[lb.i1]).invert()).multiply(MQ[lb.i2]); MP[lb.i3].copy(A);
+      const vy = ty - J.y, vz = tz - J.z, d0 = Math.hypot(vy, vz) || 1e-6, d = Math.max(Math.abs(lb.l1 - lb.l2) * 1.002 + 1e-4, Math.min((lb.l1 + lb.l2) * 0.998, d0)), uy = vy / d0, uz = vz / d0, ny = -uz, nz = uy;
+      const a = (lb.l1 * lb.l1 - lb.l2 * lb.l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, lb.l1 * lb.l1 - a * a)), sg = (L.pole[1] * ny + L.pole[2] * nz) >= 0 ? 1 : -1;
+      const ky = J.y + uy * a + sg * ny * h, kz = J.z + uz * a + sg * nz * h, ay = J.y + uy * d, az = J.z + uz * d;
+      const wr = (x) => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x), t1 = wr(Math.atan2(kz - J.z, ky - J.y) - lb.f1), t2 = wr(Math.atan2(az - kz, ay - ky) - lb.f2);
+      MQ[lb.i1].setFromAxisAngle(_hX, t1).multiply(Hs.RQ[lb.i1]); q[lb.i1].copy(_hq[0].copy(Qp).invert()).multiply(MQ[lb.i1]); MP[lb.i2].set(J.x + lb.r1.x, ky, kz);
+      MQ[lb.i2].setFromAxisAngle(_hX, t2).multiply(Hs.RQ[lb.i2]); q[lb.i2].copy(_hq[0].copy(MQ[lb.i1]).invert()).multiply(MQ[lb.i2]); MP[lb.i3].set(MP[lb.i2].x + lb.r2.x, ay, az);
       const fd = L.foot ? crp(L.foot, fr) : 0; MQ[lb.i3].setFromAxisAngle(_hX, fd * D2R).multiply(Hs.RQ[lb.i3]); q[lb.i3].copy(_hq[0].copy(MQ[lb.i2]).invert()).multiply(MQ[lb.i3]);
       done.add(lb.i2); done.add(lb.i3); } }
   function hopPost(I, S, R, dt) { const H = R.hop; let Hs = S.hopS; if (!Hs) { Hs = S.hopS = hopInit(I, R); if (Hs.ok) { Hs.bones = I.bones; Hs.D = 0; } } if (!Hs.ok) return;
