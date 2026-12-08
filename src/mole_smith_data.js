@@ -52,6 +52,7 @@ const MOLE_SMITH_CFG = {
   HOP: { h: 0.32 },                                           // the leap onto / off the anvil: apex above the straight line (m)
   // Theus' forge hammer scaled by k. Right paw poses are [fwd, down, wrist] degrees (wrist = the haft's lift off the arm): held, cocked, struck; the strike falls between hit[0] and hit[1] of each swing and eases back over back[0..1]
   HAMMER: { k: 0.8, hold: [130, 20, 75], cock: [75, -50, 80], strike: [118, 28, 20], steady: [130, 25], hit: [0.55, 0.65], back: [0.78, 1.0] },
+  CARRY: { arms: [0, 0], aim: [0.2, -0.2, 0.95] },          // while he walks with an item in his paws his arms come round to point this way (his own frame: x left, y up, z forward; right arm mirrored); no item: the walk clip's own arms
   ITEM: { ore: 0.075, ingot: [0.2, 0.09, 0.12], col: 0x9aa3ab },
   VIEW: { furnace: { d: 3.5, h: 1.55, az: 0.95 }, anvil: { d: 3.0, h: 1.2, az: 0.2 }, vault: { d: 3.4, h: 1.3, az: 0.05 } }, // the camera: metres off him, eye height, azimuth
 };
