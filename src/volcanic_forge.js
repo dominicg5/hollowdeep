@@ -196,12 +196,30 @@ const FORGE = (() => {
   function smokeTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 64; /* (pass 5: a billowed puff: lumpy edge, shaded underside) */ const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); /* billows: lumps round the core */ for (let k = 0; k < 11; k++) { const a = k * 2.4, bx = 32 + Math.cos(a) * (12 + 3 * Math.sin(k)), by = 30 + Math.sin(a) * 10, br = 8 + 4 * Math.abs(Math.sin(k * 1.7)), b2 = g.createRadialGradient(bx, by, 0, bx, by, br); b2.addColorStop(0, 'rgba(255,255,255,.75)'); b2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b2; g.fillRect(0, 0, 64, 64); } g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, 18, 0, 60); sh.addColorStop(0, 'rgba(90,85,80,0)'); sh.addColorStop(1, 'rgba(90,85,80,.55)'); g.fillStyle = sh; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); }
   function dotTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); }
   // the stone treads of the anvil mountain stair: flat slabs, one per ~0.9 m of run, laid along the flight on the carved ramp (same rough grey slabs as the Lumen Tree's step stones)
-  function buildStairs(g, mob) { const P = stairPath().P, run = ST.run, sl = []; let s = 0, q = 0, nextS = run * 0.5;
-    const at = (sv) => { while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, b[0] - a[0], b[1] - a[1]]; };
-    for (let i = 0; nextS < P[P.length - 1][3] - run; i++, nextS += run) { const [X, Y, Z, dX, dY] = at(nextS), [wx, wz] = wld(X, Y), f = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1; sl.push({ wx, wz, y: HB + U * Z + 0.15, yaw: Math.atan2(-dX, dY), f }); }
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x4a4038 }), sl.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(), cl = new THREE.Color(), THK = 3.2, W2 = ST.half * 2 * U;
-    sl.forEach((q2, i) => { E.set((q2.f - 0.5) * 0.04, q2.yaw, (q2.f - 0.5) * 0.05, 'YXZ'); Q.setFromEuler(E); Pv.set(q2.wx, q2.y - THK / 2, q2.wz); Sv.set(W2 * (0.97 + q2.f * 0.06), THK, ST.run * U * 1.1); M4.compose(Pv, Q, Sv); m.setMatrixAt(i, M4); /* (dark warm basalt, like the volcano's own rock: one material colour) */ });
-    m.castShadow = false; m.receiveShadow = !mob; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = sl.length; }
+  function buildStairs(g, mob) { const P = stairPath().P, run = ST.run * 1.6, total = P[P.length - 1][3], LIFT = 0.7, SKIRT = 9, HALF = ST.half * 0.8;
+    const at = (sv) => { let q = 0; while (q + 2 < P.length && P[q + 1][3] < sv) q++; const a = P[q], b = P[q + 1], t = clamp((sv - a[3]) / ((b[3] - a[3]) || 1), 0, 1); const X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, Z = a[2] + (b[2] - a[2]) * t; let dX = b[0] - a[0], dY = b[1] - a[1]; const l = Math.hypot(dX, dY) || 1; dX /= l; dY /= l;
+      // sideways (design) -> world: wld flips X, keeps Y
+      const nX = -dY, nY = dX; const [cx, cz] = wld(X, Y), [lx, lz] = wld(X + nX, Y + nY); let sx = lx - cx, sz = lz - cz; const sl = Math.hypot(sx, sz) || 1; return { cx, cz, sx: sx / sl, sz: sz / sl, top: HB + U * Z + LIFT }; };
+    const n = Math.max(2, Math.floor((total - run * 0.2) / run)), pos = [], col = [], idx = [];
+    const TOP = [0.105, 0.086, 0.066], RISER = [0.052, 0.041, 0.031], SIDE = [0.062, 0.049, 0.037]; // linear-ish dark basalt: tops a little lighter than the slope, risers / sides darker
+    const V = (x, y, z, c) => { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
+    const quad = (a, b, c, d) => { idx.push(a, b, c, a, c, d); };
+    const gh = (x, z) => (typeof M3 !== 'undefined' && M3.meshH ? M3.meshH(x, z) : 0);
+    const W = HALF * U, cuts = [];
+    for (let i = 0; i <= n; i++) cuts.push(at(Math.min(total, run * 0.1 + i * run)));
+    for (let i = 0; i < n; i++) { const a = cuts[i], b = cuts[i + 1], h = (a.top + b.top) / 2; // flat tread at the middle height of its run
+      const AL = V(a.cx + a.sx * W, h, a.cz + a.sz * W, TOP), AR = V(a.cx - a.sx * W, h, a.cz - a.sz * W, TOP), BL = V(b.cx + b.sx * W, h, b.cz + b.sz * W, TOP), BR = V(b.cx - b.sx * W, h, b.cz - b.sz * W, TOP);
+      quad(AL, AR, BR, BL);
+      // riser at the uphill end (b): from this tread up to the next tread's height
+      const hn = i + 1 < n ? (cuts[i + 1].top + cuts[i + 2].top) / 2 : h;
+      if (hn > h + 0.05) { const r1 = V(b.cx + b.sx * W, h, b.cz + b.sz * W, RISER), r2 = V(b.cx - b.sx * W, h, b.cz - b.sz * W, RISER), r3 = V(b.cx - b.sx * W, hn, b.cz - b.sz * W, RISER), r4 = V(b.cx + b.sx * W, hn, b.cz + b.sz * W, RISER); quad(r1, r2, r3, r4); }
+      // side skirts: from each side edge down to below the ground beside it, so the edge sits into the slope with no gap
+      for (const sgn of [1, -1]) { const ax = a.cx + a.sx * W * sgn, az = a.cz + a.sz * W * sgn, bx = b.cx + b.sx * W * sgn, bz = b.cz + b.sz * W * sgn;
+        const ga = Math.min(h - 0.5, gh(ax + a.sx * sgn * 3, az + a.sz * sgn * 3) - SKIRT), gb = Math.min(h - 0.5, gh(bx + b.sx * sgn * 3, bz + b.sz * sgn * 3) - SKIRT);
+        const t1 = V(ax, h, az, SIDE), t2 = V(bx, h, bz, SIDE), b2 = V(bx, gb, bz, SIDE), b1 = V(ax, ga, az, SIDE); quad(t1, t2, b2, b1); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -4;
+    const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.name = 'forgeStairs'; m.frustumCulled = false; g.add(m); M.stairs = m; M.stairN = n; }
   function build(C) { if (M.built || typeof THREE === 'undefined' || !C || !C.scene) return; M.built = true; const mob = typeof QUALITY !== 'undefined' && QUALITY.name === 'mobile'; M.mob = mob;
     const g = new THREE.Group(); g.name = 'volcanicForge'; C.scene.add(g); M.grp = g;
     // lava lake: one unlit disc at z 28 (12 m under the lip), slowly turning (its hot core stays centred), not tone-mapped
