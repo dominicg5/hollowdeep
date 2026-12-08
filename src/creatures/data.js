@@ -728,7 +728,7 @@ const THEUS_RIG = {
       sh: 0.6, el: 0.4, wr: 0.3, twistAt: 0.45, minArm: 0.5, wristAt: { 'armL.L.hand': 12.7, 'armL.R.hand': 12.7 } }, // (wristAt: the lower hands' joints onto the real wrist - their bones sat at the fist's far end, 16.6 cm out)
     // (Dominic 8 Dec: 'do the legs too') the same rigid treatment for both legs: every leg vertex 100% on its segment's bone (thigh, shin, foot - his feet and toes are one bone in Art's rig),
     // narrow bands centred on the joints (hip, knee, ankle, GLB m = 10 cm); above the hip band the body's own weights; minLeg = how much leg weight makes a vertex a leg vertex
-    rigidLegs: { chains: [['body', 'thigh.L', 'shin.L', 'foot.L'], ['body', 'thigh.R', 'shin.R', 'foot.R']], hip: 0.8, knee: 0.5, ankle: 0.4, minLeg: 0.5 },
+    rigidLegs: { chains: [['body', 'thigh.L', 'shin.L', 'foot.L'], ['body', 'thigh.R', 'shin.R', 'foot.R']], hip: 0.8, knee: 0.5, ankle: 0.4, minLeg: 0.3 },
     chin: { x: 1.05, y: [7.25, 8.5], zc: 0.68, zs: 0.45, y0: 7.6, slope: 0.65, ramp: [0.1, 0.25], from: ['neck', 'chest'], to: 'head' } },
 };
 
