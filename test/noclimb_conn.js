@@ -88,6 +88,10 @@ if (require.main === module) (async () => {
     for (const k of ['tree>valley', 'valley>tree', 'hollow>valley', 'valley>hollow', 'hollow>tree', 'tree>hollow']) console.log('  strict ' + k + ': ' + (A.strict[k] || []).map((r) => r.len + '[' + r.from + '>' + r.to + ']').join('  '));
     for (const k of ['tree>valley', 'hollow>valley']) console.log('  game   ' + k + ': ' + (A.game[k] || []).length + ' routes');
     fs.writeFileSync((process.env.NOTES || '/tmp') + '/conn_analysis.json', JSON.stringify(A));
+    if (process.env.DUMPNV) { const dir = process.env.DUMPNV; fs.mkdirSync(dir, { recursive: true }); const D = await p.evaluate(() => { const NV = Explore.NV, b64 = (a) => { let s = ''; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < u.length; i += 30000) s += String.fromCharCode.apply(null, u.subarray(i, i + 30000)); return btoa(s); }; const T = W.heartwood;
+        return { meta: { nx: NV.nx, ny: NV.ny, h0: NV.h0, hs: NV.hs, REG: Explore.REG, C: Explore.C, places: Explore.places().map((q) => ({ id: q.id, x: q.x, y: q.y })) }, cls: b64(NV.cls), sl2: b64(NV.sl2), h: b64(NV.h), tree: { x: T.x, y: T.y, in: T.in, ramps: GRAND.ramps.list.map((R) => ({ P: R.P.map((q) => q.map(Math.round)), ha: R.ha, hb: R.hb })) } }; });
+      fs.writeFileSync(dir + '/nv.json', JSON.stringify(D.meta)); fs.writeFileSync(dir + '/nv_tree.json', JSON.stringify(D.tree)); for (const k of ['cls', 'sl2', 'h']) fs.writeFileSync(dir + '/nv_' + k + '.bin', Buffer.from(D[k], 'base64')); console.log('dumped nav grid to ' + dir); }
+    if (process.env.BFSONLY) { ok(errs.length === 0, 'no page errors'); await b.close(); console.log(fails ? `${fails} FAILED (BFS only)` : 'ALL PASS'); process.exit(fails ? 1 : 0); }
     // ---- 2. really walking: down each Lumen front ramp to the valley floor, and back up
     const walked = {};
     const rampWay = A.ramps.map((R, i) => { const tail = A.strict['rampEnd' + i + '>valley'][0]; return { i, tail: tail.pts }; });
