@@ -695,6 +695,7 @@ const MOSBY_RIG = {
 // Theus is Art's v3 GLB. The 27 s forge loop still places him (dip / walk / platform / return) on the original path; his body is the v3 clips (Idle / Walk / Talk / Strike),
 // with Strike timed so its 0.60 s hit lands on each loop blow. The hammer and tongs sit in his v3 hand bones (THEUS_RIG.hammer / tongs).
 const THEUS_RIG = {
+  motion: 'orig', // (Dominic 8 Dec: 'mimic the exact movements and where the bar was originally') the motion rig is the FIRST Theus's exactly (65d9810), not refit to Art's proportions; his arms take its angles
   // (t738u) his motion is the original forge loop's (src/volcanic_forge.js setPose on the old rig's bones), retargeted onto Art's skeleton. Per Art bone: turn = the
   // old bone whose turn (from its bind) it takes (move: and its shift, bindAt = that bone's bind spot, design m); aim = the old hand / foot it points at (rel: from
   // his own shoulder along the old arm from this old shoulder bone; without rel: straight at the old foot, so a planted foot stays planted)
@@ -725,6 +726,9 @@ const THEUS_RIG = {
     // shoulder 6 cm, elbow 4 cm, wrist 3 cm; a fore.twist bone at twistAt of the forearm takes the wrist roll over the forearm's far part (no candy-wrapper pinch); minArm = how much arm weight makes a vertex an arm vertex
     rigid: { chains: [['clav.U.L', 'armU.L', 'armU.L.fore', 'armU.L.hand'], ['clav.U.R', 'armU.R', 'armU.R.fore', 'armU.R.hand'], ['clav.L.L', 'armL.L', 'armL.L.fore', 'armL.L.hand'], ['clav.L.R', 'armL.R', 'armL.R.fore', 'armL.R.hand']],
       sh: 0.6, el: 0.4, wr: 0.3, twistAt: 0.45, minArm: 0.5, wristAt: { 'armL.L.hand': 12.7, 'armL.R.hand': 12.7 } }, // (wristAt: the lower hands' joints onto the real wrist - their bones sat at the fist's far end, 16.6 cm out)
+    // (Dominic 8 Dec: 'do the legs too') the same rigid treatment for both legs: every leg vertex 100% on its segment's bone (thigh, shin, foot - his feet and toes are one bone in Art's rig),
+    // narrow bands centred on the joints (hip, knee, ankle, GLB m = 10 cm); above the hip band the body's own weights; minLeg = how much leg weight makes a vertex a leg vertex
+    rigidLegs: { chains: [['body', 'thigh.L', 'shin.L', 'foot.L'], ['body', 'thigh.R', 'shin.R', 'foot.R']], hip: 0.8, knee: 0.5, ankle: 0.4, minLeg: 0.5 },
     chin: { x: 1.05, y: [7.25, 8.5], zc: 0.68, zs: 0.45, y0: 7.6, slope: 0.65, ramp: [0.1, 0.25], from: ['neck', 'chest'], to: 'head' } },
 };
 
@@ -751,7 +755,7 @@ const THEUS_KEYS = {
   K6: { base: 7.5, UR: { el: [-35, 61, -3], wr: [-34, 51, 4], fist: [-34, 47, 4] }, UL: { el: [33, 54, -6], wr: [37, 43, -3], fist: [38.3, 39.4, -2] },
     LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, foreRoll: 0.35, twistRoll: 0.5, /* (Art's plan: forearm 35% + its twist bone a further 50% of the hand's roll) */ natPole: { 'U.R': 0, 'L.L': 1, 'L.R': 0 }, freeOut: { UL: 3 }, clavReach: 16, /* (deg: how far a clavicle may turn so a tool fist reaches its grip) */ /* (natural wrists: the lower left elbow goes where a straight wrist puts it - see arm(); the others keep Art's elbows, which keep the arms >= 3 cm apart; the free upper left hand eases 3 cm out, clear of that elbow) */ poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
+  wristMax: 35, foreRoll: 0.35, twistRoll: 0.5, /* (Art's plan: forearm 35% + its twist bone a further 50% of the hand's roll) */ natPole: { 'U.R': 0, 'L.L': 0, 'L.R': 0 }, wristMaxOrig: 60, freeOut: { UL: 3 }, clavReach: 16, /* (deg: how far a clavicle may turn so a tool fist reaches its grip) */ /* (natural wrists: the lower left elbow goes where a straight wrist puts it - see arm(); the others keep Art's elbows, which keep the arms >= 3 cm apart; the free upper left hand eases 3 cm out, clear of that elbow) */ poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
   // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
@@ -780,7 +784,7 @@ const THEUS_POSE = {
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
   hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
-  tongs: { reinL: 0.2, reinR: 11.7, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  tongs: { reinL: 2.5, reinR: 8.5, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
   freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
