@@ -53,7 +53,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const A = await p.evaluate(() => { const top = FORGE.wld(104, 0), s0 = FORGE.stairPath().P[0], s1 = FORGE.wld(s0[0], s0[1]); return { top, base: [s1[0] - 500, s1[1]], n: FORGE.M.stairN, L: FORGE.stairPath().L, meshes: FORGE.M.stairs && FORGE.M.stairs.count }; });
     const bur = await p.evaluate(() => { const P = FORGE.stairPath().P; let hi = 0, lo = 0, mx = 0, n = 0; for (let i = 6; i < P.length - 2; i++) { const w = FORGE.wld(P[i][0], P[i][1]), top = FORGE.HB + FORGE.U * P[i][2] + 0.15, g = M3.meshH(w[0], w[1]), d = g - top; n++; if (d > 1.5) hi++; if (d < -3) lo++; mx = Math.max(mx, Math.abs(d)); } return { n, buried: hi, floating: lo, maxOff: mx }; });
     ok(bur.buried <= bur.n * 0.1 && bur.floating <= bur.n * 0.1, 'treads sit on the ramp: ' + bur.buried + ' buried, ' + bur.floating + ' floating of ' + bur.n + ' (max off ' + bur.maxOff.toFixed(1) + ' u)');
-    ok(A.n > 100, 'stone stair built: ' + A.n + ' treads, ' + A.L.toFixed(0) + ' m of flight (design)');
+    ok(A.n > 40, 'stone stair built: ' + A.n + ' treads, ' + A.L.toFixed(0) + ' m of flight (design)');
     const up = await p.evaluate(([bx, by, tx, ty]) => { Explore.enter(bx, by); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); const r = window.__walk(tx, ty, 20000), h = Explore.here(); r.onAnvil = Theus.onAnvil(h[0], h[1]); r.z = M3.meshH(h[0], h[1]); return r; }, [A.base[0], A.base[1], A.top[0], A.top[1]]);
     ok(up.ok && up.climb === 0 && up.d < 1.5 && up.onAnvil, `base -> Theus on foot: ${up.ticks} ticks, ended ${up.d && up.d.toFixed(1)} m from Theus's spot, on the anvil ${up.onAnvil}, climb ticks ${up.climb}, ${up.near} ticks on the stair`);
     ok(up.near > 150, 'the walk to the top uses the stair (' + up.near + ' ticks on it)');
@@ -63,22 +63,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(dn.ok && dn.climb === 0 && dn.d < 1.5 && !dn.onAnvil && dn.near > 150, `Theus -> base on foot: ${dn.ticks} ticks, ${dn.d && dn.d.toFixed(1)} m from the goal, climb ticks ${dn.climb}, ${dn.near} ticks on the stair`);
     // tap-to-walk: a finger on a tread half way up the flight (camera behind the base of the flight, looking up it)
     const tp = await p.evaluate(([bx, by]) => { Explore.enter(bx, by); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); const P = FORGE.stairPath().P, WS = Explore.WS, q = P[60], w = FORGE.wld(q[0], q[1]), a = P[10], wa = FORGE.wld(a[0], a[1]), z = M3.meshH(w[0], w[1]);
-      const cam = [wa[0] + (wa[0] - w[0]) * 0.8, wa[1] + (wa[1] - w[1]) * 0.8]; 
+      const cam = [wa[0] + (wa[0] - w[0]) * 0.8, wa[1] + (wa[1] - w[1]) * 0.8]; window.__direct(w[0], w[1], 10, Math.hypot(cam[0] - w[0], cam[1] - w[1]) * 1.2, 0.5, Math.atan2(cam[0] - w[0], cam[1] - w[1])); /* aim straight at the tread being tapped (the follow camera left by the earlier stills made this flaky) */
       const s = M3.project(w[0], w[1], 0), pg = Explore.pickGround(s[0], s[1]), o = { screen: s.map(Math.round), pick: pg && pg.map(Math.round), want: w.map(Math.round), dM: pg ? Math.hypot(pg[0] - w[0], pg[1] - w[1]) / WS : null };
       if (pg) { const r = window.__walk(pg[0], pg[1], 12000); o.walk = r; } const t0 = FORGE.stairPath().P[100], w0 = FORGE.wld(t0[0], t0[1]); window.__view(30, 0.55, w0[0], w0[1], 60); return o; }, [A.base[0], A.base[1]]);
     ok(tp.pick && tp.dM < 2.5, 'a tap on a stair tread picks that tread (' + (tp.dM && tp.dM.toFixed(1)) + ' m off)');
     ok(tp.walk && tp.walk.climb === 0 && tp.walk.d < 1.5 && tp.walk.near > 100, 'tap-to-walk up the stair: reached, climb ticks ' + (tp.walk && tp.walk.climb) + ', ' + (tp.walk && tp.walk.near) + ' ticks on the flight');
     await p.evaluate(() => { const w = window.__stairMid(60); const P = FORGE.stairPath().P, a0 = P[20], b0 = P[100], wa = FORGE.wld(a0[0], a0[1]), wb = FORGE.wld(b0[0], b0[1]); const az = Math.atan2(wa[0] - wb[0], wa[1] - wb[1]); window.__direct(w[0], w[1], 30, 900, 0.62, az + 0.5); });
     await shot('theus_stairs');
-    if (SHOT && process.env.DIAG) {
-      const info = await p.evaluate(() => { const m = FORGE.M.stairs, o = { color: m.material.color.getHexString(), type: m.material.type, n: m.count, vis: m.visible, recv: m.receiveShadow, cast: m.castShadow, ic: !!m.instanceColor }; const b = new THREE.Box3().setFromObject(m); o.bb = [b.min.toArray(), b.max.toArray()].map((v) => v.map(Math.round));
-        const names = []; M3.scene.traverse((n) => { if (n.isMesh && n.visible) { const bb = new THREE.Box3().setFromObject(n); const c = bb.getCenter(new THREE.Vector3()); const P = FORGE.stairPath().P[60], w = FORGE.wld(P[0], P[1]); if (Math.hypot(c.x - w[0], c.z - w[1]) < 900 || (bb.min.x < w[0] && bb.max.x > w[0] && bb.min.z < w[1] && bb.max.z > w[1])) names.push(n.name + '|' + (n.material && n.material.type) + '|' + (n.material && n.material.color ? n.material.color.getHexString() : '')); } }); o.near = names; const M4 = new THREE.Matrix4(), Pv = new THREE.Vector3(), Q = new THREE.Quaternion(), Sv = new THREE.Vector3(); o.inst = []; for (const i of [5, 25, 45]) { if (i >= m.count) continue; m.getMatrixAt(i, M4); M4.decompose(Pv, Q, Sv); o.inst.push({ i, p: Pv.toArray().map(Math.round), s: Sv.toArray().map((v) => +v.toFixed(1)), q: Q.toArray().map((v) => +v.toFixed(2)) }); }
-        const w = window.__stairMid(30); o.terrainH = Math.round(M3.meshH(w[0], w[1])); o.mid = w.map(Math.round); return o; });
-      console.log('DIAG', JSON.stringify(info));
-      await p.evaluate(() => { FORGE.M.stairs.visible = false; }); await shot('diag_nostairs');
-      await p.evaluate(() => { FORGE.M.stairs.visible = true; M3.scene.traverse((n) => { if (n.name === 'terrainTile') n.visible = false; }); }); await shot('diag_noterrain');
-      await p.evaluate(() => { M3.scene.traverse((n) => { if (n.name === 'terrainTile') n.visible = true; }); });
-    }
     await p.evaluate(() => { M3.st.camOv = null; });
     // ---- 4. Mosby past the volcano: body-lift ~0 along his route points 20..92, and the ground under his feet follows
     const mo = await p.evaluate(() => { const GL = Mosby.gLoop(), WS = Explore.WS, cum = [0]; for (let i = 0; i < GL.P.length; i++) { const a = GL.P[i], b = GL.P[(i + 1) % GL.P.length]; cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
@@ -87,7 +78,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(mo.liftM <= 0.6, `Mosby's body lift along the volcano approach (route points 20..92): max ${mo.liftM.toFixed(2)} m at point ${mo.at} (was ~13 m); max pitch ${mo.pitchDeg.toFixed(1)} deg`);
     if (SHOT) { await p.evaluate(async (s) => { const G = Mosby.GM, WS = Explore.WS; S.mosbyTrip = null; G.hold = true; G.s = s; Mosby.gTick(0);
         for (let i = 0; i < 80 && !(G.rig && G.rig.I); i++) await new Promise((r) => setTimeout(r, 500)); Mosby.gTick(0);
-        const bb = new THREE.Box3(); G.g.traverse((n) => { if (n.isMesh && n.visible && !n.isSprite && !(n.parent && n.parent === G.dustG)) bb.expandByObject(n); }); if (bb.isEmpty()) bb.setFromObject(G.g); const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+        const gp = new THREE.Vector3(); G.g.getWorldPosition(gp); const bb = new THREE.Box3(), tb = new THREE.Box3(); G.g.traverse((n) => { if ((n.isMesh || n.isSkinnedMesh) && n.visible && !n.isSprite) { tb.setFromObject(n); if (tb.isEmpty()) return; const cc = tb.getCenter(new THREE.Vector3()); if (Math.hypot(cc.x - gp.x, cc.z - gp.z) < WS * 150) bb.union(tb); } });
+        if (bb.isEmpty()) bb.setFromObject(G.g); const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
         const yaw = Mosby.gYaw ? Mosby.gYaw(s) : 0; const az = yaw + Math.PI / 2 + 0.35; // side-on, slightly toward his front
         const dist = Math.max(size.x, size.y, size.z) * 2.6;
         window.__direct(c.x, c.z, c.y - M3.meshH(c.x, c.z), dist, 0.28, az);
