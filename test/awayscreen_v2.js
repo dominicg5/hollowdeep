@@ -31,7 +31,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // seed one away session of `hours` real hours through the game's own accrual, return the merged card model
     const seed = (hours) => p.evaluate(async (hours) => { const H = 3600e3, out = { info: {} }, parts = []; const cap = (L) => L;
       const closeCard = () => { AwayScreen.close(); };
-      { const F = Explore.ledgeFront(); Explore.enter(F.x, F.y); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'), WS = Explore.WS, k = Explore.reach(g.sx + WS * 30, g.sy); Explore.enter(k[0], k[1]); for (let i = 0; i < 10; i++) Explore.tick(1 / 30); Equip.unequipAll(); Equip.equipSword('iron', 'R'); }
+      { const F = Explore.ledgeFront(); Explore.enter(F.x, F.y); for (let i = 0; i < 8; i++) Explore.tick(1 / 30); const g = WorldGolems.list.find((q) => q.id === 'golem_tin_f01_00'), WS = Explore.WS, k = Explore.reach(g.sx + WS * 30, g.sy); Explore.enter(k[0], k[1]); for (let i = 0; i < 10; i++) Explore.tick(1 / 30); Equip.unequipAll(); if (!Craft.have('tool:sword_iron')) Craft.add('bag', 'tool:sword_iron', 1); Equip.equipSword('iron', 'R'); }
       // 1. a real return: Combat on the Tin Golems + a drill that mined while away + a beast sent out (the game's simulateAway -> awayReturn path)
       S.idle = { v: 1, main: null, last: null }; window.FD = [{ id: 'fd1', type: 'copper', mined: 0 }, { id: 'fd2', type: 'coal', mined: 0 }]; Explore.fieldDrills = () => FD;
       IdleCombat.start('tin_golem'); const m = IdleCombat.main(), now = Date.now(); const u = Beasts.dev.grant('popbug').uid; Beasts.assignIdle(u, 'c'); S.beasts.bondAt = now - hours * H; m.at = now - hours * H; m.frac = 0;
