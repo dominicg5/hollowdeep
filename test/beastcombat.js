@@ -87,6 +87,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // table
     const TB = await E((fn) => eval('(' + fn + ')')(25), RATES_FN);
     console.log('TABLE ' + JSON.stringify(TB));
+
+    // 7. (GD-179) species speeds: raw, no drawn-size scaling; flyers well above the ground species; one table for beasts and wild map creatures; the Mole has one
+    const SS = await E(() => { const ids = Object.keys(SPECIES_SPEED.MPS), T = ids.map((id) => { const row = Creatures.get(id); return { id, flyer: speciesIsFlyer(id), spd: speciesMoveSpeed(id), rowSpd: row ? row.walkSpd : null, row0: row ? row.walkSpd0 : null }; });
+      const ground = T.filter((r) => !r.flyer && r.id !== 'mole_pet').map((r) => r.spd).sort((a, b) => a - b), fly = T.filter((r) => r.flyer).map((r) => r.spd);
+      const missing = Object.keys(CREATURE_DATA).filter((id) => SPECIES_SPEED.MPS[id] == null);
+      const wild = WorldGolems.list.filter((g) => g.C).map((g) => ({ kind: g.kind, c: g.C.walkSpd, t: SPECIES_SPEED.MPS[g.kind] }));
+      const wildBad = wild.filter((w) => w.t != null && Math.abs(w.c - w.t) > 1e-6).length;
+      return { T, groundMax: ground[ground.length - 1], groundMedian: ground[Math.floor(ground.length / 2)], flyMin: Math.min(...fly), missing, wildN: wild.length, wildBad, wildKinds: [...new Set(wild.map((w) => w.kind))].length }; });
+    const leo = SS.T.find((r) => r.id === 'sunspot_leopard'), gri = SS.T.find((r) => r.id === 'goldgrain_griffin'), mole = SS.T.find((r) => r.id === 'mole_pet');
+    ok(leo && Math.abs(leo.spd - 2.359) < 1e-6 && gri && Math.abs(gri.spd - 3.36) < 1e-6, 'big beasts use their raw species speed: Leopard ' + (leo && leo.spd) + ', Griffin ' + (gri && gri.spd) + ' m/s');
+    ok(SS.flyMin > SS.groundMax, 'every flyer is faster than every ground species: slowest flyer ' + SS.flyMin + ' vs fastest ground ' + SS.groundMax + ' m/s (ground median ' + SS.groundMedian + ')');
+    ok(mole && mole.spd > 0, 'the Mole has a species speed: ' + (mole && mole.spd) + ' m/s');
+    ok(!SS.missing.length, 'every creature row is in the table' + (SS.missing.length ? ': missing ' + SS.missing.join() : ''));
+    ok(SS.wildN > 0 && SS.wildBad === 0, 'the wild creatures on the map move at the table speed (' + SS.wildN + ' spawned, ' + SS.wildKinds + ' kinds, ' + SS.wildBad + ' off)');
     ok(!errs.length, 'no page / console errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   } catch (e) { ok(false, 'exception ' + (e && e.stack || e)); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);

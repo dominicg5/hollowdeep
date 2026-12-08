@@ -10,7 +10,7 @@ const BEAST_FIGHT_CFG = {
   SLOT_M: 2.5,            // ...plus this per ring slot, each slot round the spawn at its own angle
   RESPAWN_S: 2.6,         // after a kill the next foe of the kind is up after this (the timer pays the real kills; this is only the picture)
   // (Dominic 7 Dec 2026, t1295u) after a kill the idle-combat beast WALKS to the next live creature of its kind at its own species walk speed (its CREATURE_DATA row's walkSpd,
-  // scaled to the size it is drawn, as the followers are) instead of the next foe being spawned in front of it. Its kill rate uses the same walk (IDLE_CFG.BEAST_WALK).
+  // GD-179 8 Dec 2026: the RAW species move speed from the SPECIES_SPEED table, src/species_speed_data.js, not scaled to the size it is drawn) instead of the next foe being spawned in front of it. Its kill rate uses the same walk (IDLE_CFG.BEAST_WALK).
   WALK_NEXT: true,
   NEXT_SEARCH_M: 300,     // it looks this far for the next live creature of its kind (IDLE_CFG.SEARCH_M)
   ARRIVE_M: 0.3,          // it has arrived at its stand spot beside the next creature within this
