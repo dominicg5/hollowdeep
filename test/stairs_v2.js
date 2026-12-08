@@ -29,7 +29,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       const seen = new Uint8Array(NV.nx * NV.ny), q = [[si, sj]]; seen[at(si, sj)] = 1; let reached = 0, hi = 0, stairCells = 0, climbCells = 0; const lim = WS * 1.85;
       for (let qi = 0; qi < q.length; qi++) { const [i, j] = q[qi]; reached++; const k = at(i, j); hi = Math.max(hi, NV.h0 !== undefined ? 0 : 0);
         for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= NV.nx || nj >= NV.ny) continue; const nk = at(ni, nj); if (seen[nk] || NV.cls[nk] !== 1) continue;
-          if (di && dj && (NV.cls[at(i + di, j)] !== 1 || NV.cls[at(i, j + dj)] !== 1)) continue; if (Math.abs(NV.h[nk] - NV.h[k]) > lim) continue; seen[nk] = 1; q.push([ni, nj]); } }
+          if (di && dj && (NV.cls[at(i + di, j)] !== 1 || NV.cls[at(i, j + dj)] !== 1)) continue; if (Math.abs(NV.h[nk] - NV.h[k]) * NV.hs > lim) continue; seen[nk] = 1; q.push([ni, nj]); } }
       for (let j = 0; j < NV.ny; j++) for (let i = 0; i < NV.nx; i++) { const x = REG.X0 + i * C, y = REG.Y0 + j * C; if (T.walkable(x, y)) { stairCells++; if (NV.cls[at(i, j)] === 2) climbCells++; } }
       let stairReached = 0, flightsReached = [0, 0, 0, 0], landReached = 0; for (let j = 0; j < NV.ny; j++) for (let i = 0; i < NV.nx; i++) { if (!seen[at(i, j)]) continue; const x = REG.X0 + i * C, y = REG.Y0 + j * C; if (T.walkable(x, y)) { stairReached++; const [a, b] = T.toAB(x, y); T.LEGS.forEach((g, n) => { if (b >= g.b0 && b <= g.b1 && Math.abs(a - T.aOut(g, b) + 2.8) < 1.6) flightsReached[n]++; }); } }
       return { reachedTop: !!seen[at(ti, tj)], reached, stairCells, stairReached, climbCells, flightsReached, startCls: NV.cls[at(si, sj)], topCls: NV.cls[at(ti, tj)] }; });
@@ -44,13 +44,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(H.bad === 0 && H.maxD < 0.15, `meshH is within ${H.maxD.toFixed(2)} m of the tread tops on ${H.n} samples (${H.bad} off by more than 15 cm)`);
     // ---- 4. the Character walks base -> Theus on the stair, never a climb state; every flight is used
     const W = await p.evaluate(() => { const WS = Explore.WS, T = THEUS_STAIRS, f = FORGE.wld(144.7, -14), top = FORGE.wld(104, 0); Explore.enter(f[0] - 300, f[1]); for (let i = 0; i < 3; i++) Explore.tick(1 / 30);
-      const P = Explore.goTo(top[0], top[1]); if (!P) return { ok: false }; const gx = P.pts[P.pts.length - 1][0], gy = P.pts[P.pts.length - 1][1]; let n = 0, climb = 0, minH = 1e9, maxH = -1e9, maxStep = 0, py = null; const used = [0, 0, 0, 0], seenLand = new Set(); let slid = 0;
-      while (n++ < 20000) { Explore.tick(1 / 30); const G = CharView.st.gnd; if (G.exC || (CharView.an && CharView.an.act === 'climb')) climb++; const h = Explore.here(), [a, bb] = T.toAB(h[0], h[1]); const gh = M3.meshH(h[0], h[1]); if (py !== null) maxStep = Math.max(maxStep, Math.abs(gh - py)); py = gh;
+      const P = Explore.goTo(top[0], top[1]); if (!P) return { ok: false }; const gx = P.pts[P.pts.length - 1][0], gy = P.pts[P.pts.length - 1][1]; let n = 0, climb = 0, minH = 1e9, maxH = -1e9, maxStep = 0, py = null; const used = [0, 0, 0, 0], seenLand = new Set(); let slid = 0, at = null;
+      while (n++ < 20000) { Explore.tick(1 / 30); const G = CharView.st.gnd; if (G.exC || (CharView.an && CharView.an.act === 'climb')) climb++; const h = Explore.here(), [a, bb] = T.toAB(h[0], h[1]); const gh = M3.meshH(h[0], h[1]); if (py !== null && Math.abs(gh - py) > maxStep) { maxStep = Math.abs(gh - py); at = [+a.toFixed(1), +bb.toFixed(1), n]; } py = gh;
         T.LEGS.forEach((g, i) => { if (bb >= g.b0 && bb <= g.b1 && Math.abs(a - T.aOut(g, bb)) < T.W + 0.2) used[i]++; }); T.PLAT.forEach((q, i) => { if (T.onPlat(q, a, bb, 0)) seenLand.add(q.k); }); if (Math.hypot(h[0] - gx, h[1] - gy) < WS * 1.2) break; }
-      const h = Explore.here(); return { ok: true, climb, ticks: n, d: Math.hypot(h[0] - gx, h[1] - gy) / WS, used, lands: [...seenLand], onAnvil: Theus.onAnvil(h[0], h[1]), maxStepU: maxStep, routeM: P.len / WS }; });
+      const h = Explore.here(); return { ok: true, climb, ticks: n, d: Math.hypot(h[0] - gx, h[1] - gy) / WS, used, lands: [...seenLand], onAnvil: Theus.onAnvil(h[0], h[1]), maxStepU: maxStep, at, routeM: P.len / WS }; });
     ok(W.ok && W.climb === 0 && W.d < 1.5 && W.onAnvil, `base -> Theus on foot: ${W.ticks} ticks, ${W.routeM && W.routeM.toFixed(0)} m, ended ${W.d && W.d.toFixed(1)} m from his spot, on the anvil ${W.onAnvil}, climb ticks ${W.climb}`);
     ok(W.used && W.used.every((n) => n > 60), `the walk uses all four flights (${W.used && W.used.join('/')} ticks) and the landings ${W.lands && W.lands.join(',')}`);
-    ok(W.maxStepU < 4.5, `no jump in the walking height between ticks (max ${W.maxStepU && (W.maxStepU / 6.35).toFixed(2)} m)`);
+    ok(W.maxStepU < 4.5, `no jump in the walking height between ticks (max ${W.maxStepU && (W.maxStepU / 6.35).toFixed(2)} m at ${JSON.stringify(W.at)})`);
     ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   } finally { await b.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
