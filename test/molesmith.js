@@ -170,7 +170,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(!HV.on && Math.hypot(HV.g.x - sv.x, HV.g.z - sv.z) < 0.35 && HV.ch === 'Vault', 'back at the vault she stands, hands free ' + JSON.stringify(HV));
     await E(() => { MoleSmith.stop('x'); MoleSmith.manual = false; MoleSmith.hold = false; IdleCombat.hold(false); });
     // ---- Art's Idle smithing row stills: idle You, the picker, You working; the centre running card says Idle smithing, not Idle combat
-    await E(() => { Combat.setLevel(80, S); MoleSmith.setSmither('her'); MoleSmith.stop('stop'); IdleMenu.open(); IdleMenu.select('e'); IdleMenu.view('task'); });
+    await E(() => { Combat.setLevel(80, S); MoleSmith.setSmither('her'); MoleSmith.stop('stop'); IdleMenu.open(); IdleMenu.select('c'); IdleMenu.view('task'); });
     await showRow(); await shot('idle_smithing_idle_you');
     await E(() => (document.querySelector('#idleMenu [data-task=smithing] [data-act=slist]') || document.querySelector('#idleMenu [data-act=sside]') || { click() {} }).click());
     await showRow(); await shot('idle_smithing_picker');
