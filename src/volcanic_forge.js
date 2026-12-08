@@ -502,16 +502,23 @@ const FORGE = (() => {
     const fistAt = (pre, W, qh) => W.clone().add(M.hands['arm' + pre + '.hand'].tip.clone().multiplyScalar(R['arm' + pre + '.hand'].b.matrixWorld.getMaxScaleOnAxis()).applyQuaternion(qh));
     // the blow's contact weight: in on the drive, held through the impact, out over the rebound / recovery
     const tt = ((t % LOOP) + LOOP) % LOOP; let w3 = 0; for (const th of hitTimes()) { const x = tt - th; if (x >= -0.25 && x < 0) w3 = Math.max(w3, sm(-0.25, 0, x)); else if (x >= 0 && x < 0.6) w3 = Math.max(w3, 1 - sm(0.067, 0.6, x)); }
+    if (M.dbgNoContact) w3 = 0;
     // upper right: the hammer
     { const f = fk('U.R', 9), qT = gQ(17), qh = qT.clone().multiply(M.hqG.clone().invert()), F0 = fistAt('U.R', f.W, qh);
       if (R0 && w3 > 0) F0.add(R0.strike.clone().sub(F0.clone().add(new THREE.Vector3(0, -L.head[1] / 2 * U, (L.handle - M.gripG) * U).applyQuaternion(qT))).multiplyScalar(w3));
       arm('U.R', 'UR', F0, qh, f.dU, M.hqG); M.origW3 = w3; }
-    // lower left: the tongs (the old tongs' turn), its fist where the old arm's angles put it; on the anvil the jaws hold the bar's end
-    { const f = fk('L.L', 11), qT = gQ(15), qh = qT.clone().multiply(M.tqG[0].clone().invert()), F0 = fistAt('L.L', f.W, qh);
+    // the tongs: the old tongs' turn, placed so their reins run through where the old arms' angles put both lower fists (each fist closes on its rein: the left reinL, the right reinR
+    // up the tongs); on the anvil the jaws hold the bar's end
+    const qT = gQ(15), tz = new THREE.Vector3(0, 0, 1).applyQuaternion(qT), fL = fk('L.L', 11), fR = fk('L.R', 13), qhL = qT.clone().multiply(M.tqG[0].clone().invert()), qhR = qT.clone().multiply(M.tqG[1].clone().invert());
+    const O = fistAt('L.L', fL.W, qhL).addScaledVector(tz, -P.tongs.reinL * U).add(fistAt('L.R', fR.W, qhR).addScaledVector(tz, -P.tongs.reinR * U)).multiplyScalar(0.5); M.tgO = O.clone();
+    { const f = fL, qh = qhL, F0 = O.clone().addScaledVector(tz, P.tongs.reinL * U);
       if (R0 && M.lay > 0) F0.lerp(R0.jaw.clone().sub(new THREE.Vector3(0, 0, (L.tongs - 1.2 - P.tongs.reinL) * U).applyQuaternion(qT)), M.lay);
       arm('L.L', 'LL', F0, qh, f.dU, M.tqG[0]); R['armL.L.hand'].b.updateMatrixWorld(true); M.tg2 = { f: fist('armL.L.hand'), q: R['armL.L.hand'].b.getWorldQuaternion(new THREE.Quaternion()).multiply(M.adj['L.L']).multiply(M.tqG[0]) }; }
     // lower right: closes on the tongs' far rein, its elbow on the old elbow's side
-    { const qh = M.tg2.q.clone().multiply(M.tqG[1].clone().invert()), F0 = M.tg2.f.clone().add(new THREE.Vector3(0, 0, (P.tongs.reinR - P.tongs.reinL) * U).applyQuaternion(M.tg2.q)); arm('L.R', 'LR', F0, qh, dn(13), M.tqG[1]); }
+    { const qh = M.tg2.q.clone().multiply(M.tqG[1].clone().invert()), S = R['armL.R'].b.getWorldPosition(new THREE.Vector3()), reach = (M.len['L.R'][0] + M.len['L.R'][1]) * 0.98, tip = M.hands['armL.R.hand'].tip.clone().multiply(new THREE.Vector3(1, 1, 1)).multiplyScalar(R['armL.R.hand'].b.matrixWorld.getMaxScaleOnAxis()).applyQuaternion(qh), tz = new THREE.Vector3(0, 0, 1).applyQuaternion(M.tg2.q);
+      // (orig: the first Theus's right fist sat reinR up the tongs; his shorter arm closes on the reins as far up as it reaches, at least reinGap past the left fist)
+      let r = P.tongs.reinR; const r0 = P.tongs.reinL + (P.tongs.reinGap || 4); for (; r > r0; r -= 0.25) { const F = M.tg2.f.clone().addScaledVector(tz, (r - P.tongs.reinL) * U); if (S.distanceTo(F.sub(tip)) <= reach) break; } M.reinR = Math.max(r, r0);
+      const F0 = M.tg2.f.clone().addScaledVector(tz, (M.reinR - P.tongs.reinL) * U); arm('L.R', 'LR', F0, qh, dn(13), M.tqG[1]); }
     // upper left: free - braced, swinging, flat on the platform's edge - the old arm's angles, the hand along the old palm's line (bent at most wristMaxOrig off the forearm)
     { const f = fk('U.L', 7), up = R['armU.L'], fo = R['armU.L.fore'], hd = R['armU.L.hand']; limb(up, fo, hd, f.W, f.dU, M.len['U.L'], 0);
       const want = new THREE.Vector3(0, 0, 1).applyQuaternion(gQ(16)), qh = fo.b.getWorldQuaternion(new THREE.Quaternion()).multiply(hd.q0), cur = new THREE.Vector3(0, 1, 0).applyQuaternion(qh), ang = Math.acos(clamp(cur.dot(want), -1, 1)), mx = (K.wristMaxOrig || 60) * DEG, w2 = ang > mx ? cur.clone().lerp(want, mx / ang).normalize() : want;
@@ -538,7 +545,11 @@ const FORGE = (() => {
   // (keys v1) the bar on the anvil: where the tongs' jaws hold it at the ready (K1, 12 s), flat, running from the jaws through the spot the hammer face strikes (the first blow)
   function barRest() { const old = restBar(); place(hitTimes()[0]); const j = jawWorld(), hf = headWorld(), d = hf.clone().sub(j.p).setY(0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d), cy = HB + (L.plat[3] + L.bar[1] / 2) * U;
     const jaw = new THREE.Vector3(j.p.x, cy, j.p.z), along = hf.clone().sub(j.p).setY(0).length(), p = jaw.clone().addScaledVector(d, (L.grip - THEUS_KEYS.barGrip) * U) /* (the bar's origin is its held end, L.grip inside the jaws; on the anvil it lies barGrip inside them) */, strike = jaw.clone().addScaledVector(d, along).setY(cy + L.bar[1] / 2 * U);
-    M.barJawY = +((j.p.y - cy) / U).toFixed(2); return { p, q, local: old.local, jaw, strike, rel: j.q.clone().invert().multiply(q), along: +(along / U).toFixed(2) }; }
+    M.barJawY = +((j.p.y - cy) / U).toFixed(2); const R = { p, q, local: old.local, jaw, strike, rel: j.q.clone().invert().multiply(q), along: +(along / U).toFixed(2) };
+    if (ORIGM()) { // (orig: his arm is shorter than the first Theus's) the blow falls where his hammer face reaches the bar's top along the bar's line, found by letting the blow meet the bar and moving the spot there
+      const tryA = (a) => { R.strike = jaw.clone().addScaledVector(d, a * U).setY(cy + L.bar[1] / 2 * U); R.along = a; M.barRest = R; place(hitTimes()[0]); return headWorld().distanceTo(R.strike); };
+      let ba = 4, be = 1e9; for (let a = 4; a <= 24; a += 2) { const e = tryA(a); if (e < be) { be = e; ba = a; } } for (let st = 1; st >= 0.25; st /= 2) for (const a of [ba - st, ba + st]) { if (a < 4 || a > 26) continue; const e = tryA(a); if (e < be) { be = e; ba = a; } } tryA(ba); M.blowMiss = +(be / U).toFixed(2); }
+    return R; }
   // the hammer in his upper right fist and the tongs in his lower LEFT fist alone (keys v1: one hand on the tongs), each at its grip (THEUS_POSE)
   function holdTools() { const P = THEUS_POSE, h = M.hands['armU.R.hand'], q = h.b.getWorldQuaternion(new THREE.Quaternion()).multiply((M.adj && M.adj['U.R']) || new THREE.Quaternion()).multiply(M.hqG), f = fist('armU.R.hand');
     M.hammer.quaternion.copy(q); M.hammer.position.copy(f).sub(new THREE.Vector3(0, 0, M.gripG * U).applyQuaternion(q)); M.hammer.updateMatrixWorld(true);
