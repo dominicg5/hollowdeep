@@ -18,6 +18,8 @@ const THEUS_STAIRS = (() => {
   PLAT[4].dy = -1; PLAT[4].ho = 0;
   const aOut = (g, b) => g.as + (g.ae - g.as) * (b - g.bs) / (g.be - g.bs);
   const toAB = (x, z) => [(C0[0] - x) / WS, (z - C0[1]) / WS], toW = (a, b, h) => [C0[0] - a * WS, HB + h * WS, C0[1] + b * WS];
+  // the world rectangle (x0, x1, y0, y1) the fine terrain patch covers (src/map3d.js stairPatch): the whole stair plus a margin
+  const box = () => { const p = [toW(66, -26, 0), toW(16, 26, 0)]; return [Math.min(p[0][0], p[1][0]), Math.max(p[0][0], p[1][0]), Math.min(p[0][2], p[1][2]), Math.max(p[0][2], p[1][2])]; };
   const inBox = (a, b) => a > 12 && a < 72 && b > -36 && b < 36;
   // is (a, b) on the plan of a landing (rounded far corners)? grow = metres beyond the edge
   function onPlat(P, a, b, grow) { const D = Math.abs(P.bf - P.bn), d = (b - P.bn) * P.dy, ao = P.ao + grow, ai = P.ai - grow; if (a < ai || a > ao || d < -grow - 0.01 || d > D + grow) return false;
@@ -53,7 +55,7 @@ const THEUS_STAIRS = (() => {
     const A = PLAT[3], e = pts[pts.length - 1]; pts.push([e[0] - 1.2, -15], [e[0] - 2.4, (e[1] + A.bf) / 2]);
     const out = []; let s = 0; for (let i = 0; i < pts.length; i++) { const [a, b] = pts[i]; if (i) s += Math.hypot((a - pts[i - 1][0]) / F, (b - pts[i - 1][1]) / F); const w = toW(a, b, 0), hz = surf(a, b); out.push([104 + a / F, b / F, (Math.max(hz, 0) * WS) / U, s]); }
     return { P: out, L: s }; }
-  return { WS, F, U, HB, C0, W, NS, R, PB, LEGS, PLAT, cut, stairH, surf, walkable, nav, path, toAB, toW, aOut, onPlat, inBox };
+  return { WS, F, U, HB, C0, W, NS, R, PB, LEGS, PLAT, cut, stairH, surf, walkable, nav, path, toAB, toW, aOut, onPlat, inBox, box };
 })();
 /* ---- the look: clean cut stone treads and kerbs, rounded hairpin landings, battered rock bases that grow out of the flank (no gap under a flight, no tower). Two meshes (stone, rock); flat-shaded, one draw call each. */
 THEUS_STAIRS.build = function (grp, opt) {
@@ -62,10 +64,10 @@ THEUS_STAIRS.build = function (grp, opt) {
   const hm = (a, b) => { const w = toW(a, b, 0); return (M3.meshGridH(w[0], w[2]) - HB) / WS; };
   const rnd = (x) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const K = [{ p: [], c: [], u: [] }, { p: [], c: [], u: [] }]; let cur = K[0], seed = 1, TINT = [1, 1, 1];
-  const BASE = [[0.40, 0.27, 0.16], [0.12, 0.085, 0.06]], USC = [WS * 2.4, WS * 4.5];
+  const BASE = [[0.34, 0.22, 0.125], [0.085, 0.06, 0.042]], USC = [WS * 2.4, WS * 4.5];
   const tri = (A, B, C, t) => { const w = [A, B, C].map((q) => toW(q[0], q[1], q[2])), o = [w[0], w[2], w[1]]; const j = 1 + (rnd(seed++) - 0.5) * 0.16 * (t.j === undefined ? 1 : t.j), kk = t.k * j, ci = K.indexOf(cur), sc = USC[ci];
     const e1 = [o[1][0] - o[0][0], o[1][1] - o[0][1], o[1][2] - o[0][2]], e2 = [o[2][0] - o[0][0], o[2][1] - o[0][1], o[2][2] - o[0][2]], nx = Math.abs(e1[1] * e2[2] - e1[2] * e2[1]), ny = Math.abs(e1[2] * e2[0] - e1[0] * e2[2]), nz = Math.abs(e1[0] * e2[1] - e1[1] * e2[0]);
-    for (const v of o) { cur.p.push(v[0], v[1], v[2]); cur.c.push(BASE[ci][0] * kk * TINT[0], BASE[ci][1] * kk * TINT[1], BASE[ci][2] * kk * TINT[2]); if (ny >= nx && ny >= nz) cur.u.push(v[0] / sc, v[2] / sc); else if (nx >= nz) cur.u.push(v[2] / sc, v[1] / sc); else cur.u.push(v[0] / sc, v[1] / sc); } };
+    for (const v of o) { const kv = ci === 1 ? t.k * (1 + (rnd(Math.round(v[0] * 0.4) * 1.7 + Math.round(v[1] * 0.4) * 3.1 + Math.round(v[2] * 0.4) * 5.3) - 0.5) * 0.3) : kk; /* (the rock's tone varies per vertex, so it shades smoothly) */ cur.p.push(v[0], v[1], v[2]); cur.c.push(BASE[ci][0] * kv * TINT[0], BASE[ci][1] * kv * TINT[1], BASE[ci][2] * kv * TINT[2]); if (ny >= nx && ny >= nz) cur.u.push(v[0] / sc, v[2] / sc); else if (nx >= nz) cur.u.push(v[2] / sc, v[1] / sc); else cur.u.push(v[0] / sc, v[1] / sc); } };
   const quad = (A, B, C, D, t) => { tri(A, B, C, t); tri(A, C, D, t); };
   const TOP = { k: 1.0 }, BEV = { k: 1.18, j: 0.3 }, RISE = { k: 0.78 }, BED = { k: 0.55, j: 0 }, LIPT = { k: 1.06, j: 0.5 }, LIPS = { k: 0.86, j: 0.6 }, UND = { k: 0.6 }, GL = (f) => ({ k: 0.74 + 0.26 * f, j: 0.4 }), PAVE = { k: 0.97, j: 1.5 };
   const hash2 = (x, y, z) => rnd(Math.round(x * 3) * 12.9 + Math.round(y * 3) * 78.2 + Math.round(z * 3) * 37.7);
@@ -73,7 +75,7 @@ THEUS_STAIRS.build = function (grp, opt) {
   // battered rock base under an outer edge: columns every ~1.5 m, rows ~1.6 m, bottom = the real ground (buried 0.7 m)
   const glacis = (pts, flip) => { cur = K[1]; const cols = [];
     for (const p of pts) { let d = 3; for (let it = 0; it < 8; it++) { const off = prof(d), h = hm(p.a + p.n[0] * off, p.b + p.n[1] * off) - EMB; d = Math.max(0.5, 0.5 * d + 0.5 * (p.T - h)); } if (!isFinite(d)) d = 3; d = Math.min(d, 18);
-      const NR = Math.max(2, Math.ceil(d / 1.6)), col = []; for (let j = 0; j <= NR; j++) { const dj = d * j / NR, off = prof(dj), jit = j === 0 ? 0 : (hash2(p.a, p.b, dj) - 0.5) * 0.34 * Math.min(1, dj / 2); col.push([p.a + p.n[0] * (off + jit), p.b + p.n[1] * (off + jit), p.T - dj, 1 - j / NR]); } cols.push(col); wallMax.push(+d.toFixed(1)); }
+      const NR = Math.max(2, Math.ceil(d / 1.6)), col = []; for (let j = 0; j <= NR; j++) { const dj = d * j / NR, off = prof(dj), jit = j === 0 ? 0 : (hash2(p.a, p.b, dj) - 0.5) * 0.34 * Math.min(1, dj / 2); const bl = Math.max(0, 0.5 * Math.sin(1.25 * p.b + 0.55 * p.a + hash2(p.a, p.b, 0) * 6) + 0.5 * Math.sin(2.7 * p.b - 0.9 * p.a + 1.7)) * 0.55 * Math.min(1, d / 6) * Math.min(1, dj / 2.5) * (1 - 0.4 * (j === NR ? 1 : 0)); /* rounded fins of rock that grow out of the slope */ col.push([p.a + p.n[0] * (off + jit + bl), p.b + p.n[1] * (off + jit + bl), p.T - dj, 1 - j / NR]); } cols.push(col); wallMax.push(+d.toFixed(1)); }
     for (let i = 0; i + 1 < cols.length; i++) { const A = cols[i], B = cols[i + 1], nr = Math.min(A.length, B.length) - 1;
       for (let j = 0; j < nr; j++) { const f = (A[j][3] + A[j + 1][3] + B[j][3] + B[j + 1][3]) / 4, t = GL(f), q = (a, b, c, e) => flip ? quad(a, e, c, b, t) : quad(a, b, c, e, t); q(A[j].slice(0, 3), B[j].slice(0, 3), B[j + 1].slice(0, 3), A[j + 1].slice(0, 3)); }
       if (A.length !== B.length) { const lo = A.length < B.length ? A : B, hi = A.length < B.length ? B : A, lb = lo[lo.length - 1], cs = lo === A ? 0 : 1; for (let j = nr; j < hi.length - 1; j++) { const t = GL(0.3), x = lb.slice(0, 3), u = hi[j].slice(0, 3), v = hi[j + 1].slice(0, 3); if (cs ? !flip : flip) tri(x, v, u, t); else tri(x, u, v, t); } } }
@@ -98,7 +100,7 @@ THEUS_STAIRS.build = function (grp, opt) {
     const ring = [[ao, bn]], arc = (cx, cb, a0, a1) => { for (let k = 0; k <= 6; k++) { const t = a0 + (a1 - a0) * k / 6; ring.push([cx + rc * Math.cos(t), cb + rc * Math.sin(t) * dy]); } };
     arc(ao - rc, bfar - dy * rc, 0, Math.PI / 2); arc(ai + rc, bfar - dy * rc, Math.PI / 2, Math.PI); ring.push([ai, bn]);
     const cen = [(ao + ai) / 2, (bn + bfar) / 2], poly = [[ao, bn], ...ring.slice(1, -1), [ai, bn]];
-    for (let i = 1; i + 1 < poly.length; i++) tri([cen[0], cen[1], h], [poly[i][0], poly[i][1], h], [poly[i + 1][0], poly[i + 1][1], h], PAVE);
+    for (let i = 0; i < poly.length; i++) { const q0 = poly[i], q1 = poly[(i + 1) % poly.length]; tri([cen[0], cen[1], h], [q0[0], q0[1], h], [q1[0], q1[1], h], PAVE); }
     const m = ring.length, outN = (p) => { const dx = p[0] - cen[0], db = p[1] - cen[1], l = Math.hypot(dx, db) || 1; return [dx / l, db / l]; }, segN = [];
     for (let i = 0; i + 1 < m; i++) { const p = ring[i], q = ring[i + 1], tx = q[0] - p[0], tb = q[1] - p[1], l = Math.hypot(tx, tb) || 1; let nx = tb / l, nb = -tx / l; const oc = outN([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); if (nx * oc[0] + nb * oc[1] < 0) { nx = -nx; nb = -nb; } segN.push([nx, nb]); }
     const vN = ring.map((p, i) => { const a = segN[Math.max(0, i - 1)], b = segN[Math.min(segN.length - 1, i)], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
@@ -114,7 +116,10 @@ THEUS_STAIRS.build = function (grp, opt) {
     for (let k = 0; k < 70; k++) { const q = 120 + rr() * 110 | 0, rad = big * (0.4 + rr() * 0.9), x0 = rr() * 256, y0 = rr() * 256; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { const gr = c2.createRadialGradient(x0 + dx, y0 + dy, 1, x0 + dx, y0 + dy, rad); gr.addColorStop(0, `rgba(${q},${q},${q},${amp * (0.5 + rr() * 0.5)})`); gr.addColorStop(1, `rgba(${q},${q},${q},0)`); c2.fillStyle = gr; c2.fillRect(x0 + dx - rad, y0 + dy - rad, rad * 2, rad * 2); } }
     for (let k = 0; k < grain; k++) { const q = 110 + rr() * 140 | 0; c2.fillStyle = `rgba(${q},${q},${q},${0.06 + rr() * 0.12})`; c2.beginPath(); c2.ellipse(rr() * 256, rr() * 256, 0.5 + rr() * 1.8, 0.5 + rr() * 1.5, rr() * 3, 0, 6.3); c2.fill(); }
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
-  const texS = mkTex(11, 40, 0.5, 700), texR = mkTex(23, 52, 0.7, 500), mats = [new THREE.MeshLambertMaterial({ map: texS, vertexColors: true, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ map: texR, vertexColors: true, side: THREE.DoubleSide })];
-  const meshes = []; K.forEach((k, i) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(k.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(k.c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(k.u, 2)); geo.computeVertexNormals();
+  const texS = mkTex(11, 40, 0.5, 700), texR = mkTex(23, 70, 0.35, 380), mats = [new THREE.MeshLambertMaterial({ map: texS, vertexColors: true, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ map: texR, vertexColors: true, side: THREE.DoubleSide })];
+  const smooth = (geo) => { const pa = geo.attributes.position.array, na = geo.attributes.normal.array, acc = new Map(), key = (i) => Math.round(pa[i * 3] * 3) + ',' + Math.round(pa[i * 3 + 1] * 3) + ',' + Math.round(pa[i * 3 + 2] * 3); const n = pa.length / 3;
+    for (let i = 0; i < n; i++) { const k = key(i); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += na[i * 3]; a[1] += na[i * 3 + 1]; a[2] += na[i * 3 + 2]; }
+    for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; na[i * 3] = a[0] / l; na[i * 3 + 1] = a[1] / l; na[i * 3 + 2] = a[2] / l; } geo.attributes.normal.needsUpdate = true; };
+  const meshes = []; K.forEach((k, i) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(k.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(k.c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(k.u, 2)); geo.computeVertexNormals(); if (i === 1) smooth(geo);
     const m = new THREE.Mesh(geo, mats[i]); m.name = i ? 'theusStairRock' : 'theusStairStone'; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; grp.add(m); meshes.push(m); });
   info.tris = (K[0].p.length + K[1].p.length) / 9; info.wallMax = wallMax; info.meshes = meshes; return info; };
