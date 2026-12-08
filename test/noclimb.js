@@ -71,6 +71,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.evaluate(() => { const w = window.__stairMid(60); const P = FORGE.stairPath().P, a0 = P[20], b0 = P[100], wa = FORGE.wld(a0[0], a0[1]), wb = FORGE.wld(b0[0], b0[1]); const az = Math.atan2(wa[0] - wb[0], wa[1] - wb[1]); window.__direct(w[0], w[1], 30, 900, 0.62, az + 0.5); });
     await shot('theus_stairs');
     await p.evaluate(() => { M3.st.camOv = null; });
+    // ---- 3b. every walkable area really walkable: BFS over the nav grid (the game's slope and step limits) proves several routes, both ways, between the hollow platform, the Lumen tree and the valley floor (test/noclimb_conn.js has the same proof plus the Character walking them, and the route map)
+    { const CONN = require('./noclimb_conn.js'); CONN.check(await CONN.analyse(p), ok); }
     // ---- 4. Mosby past the volcano: body-lift ~0 along his route points 20..92, and the ground under his feet follows
     const mo = await p.evaluate(() => { const GL = Mosby.gLoop(), WS = Explore.WS, cum = [0]; for (let i = 0; i < GL.P.length; i++) { const a = GL.P[i], b = GL.P[(i + 1) % GL.P.length]; cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
       let mx = 0, at = -1, mp = 0; for (let i = 20; i <= 92; i++) for (let k = 0; k < 4; k++) { const s = cum[i] + (cum[i + 1] - cum[i]) * k / 4, [l, pt] = Mosby.gLift(s); if (l > mx) { mx = l; at = i; } mp = Math.max(mp, Math.abs(pt)); }

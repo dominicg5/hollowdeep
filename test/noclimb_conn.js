@@ -4,7 +4,7 @@
 // taller steps it allows); edges are the planner's own: 8 neighbours, no diagonal across a blocked corner, a rise between two cells <= WS*1.85 (not on steep-promoted cells in 'game').
 // o.groups = { name: { seeds: [[x, y], ...], r: free radius round the seeds } }, o.pairs = [[A, B], ...]; a route is a shortest walk A -> B; the next one must stay >= o.sep units from every
 // earlier route except inside the free end zones (r round the seeds; for the valley: below o.valleyH + o.valleyBand). Returns { routes: {A>B: [{len, cells, minH, maxStep, steepCells}]}, ... }.
-module.exports = function conn(NV, REG, C, WS, o) {
+const conn = function conn(NV, REG, C, WS, o) {
   const { nx, ny, cls, h, hs, sl2 } = NV, N = nx * ny, H0 = NV.h0 || 0, sep = o.sep || 220, STEP = WS * 1.85, sc = Math.ceil(sep / C);
   const strict = o.mode !== 'game', walk = (k) => strict ? ((cls[k] === 1 || cls[k] === 3) && !(sl2 && sl2[k])) : cls[k] !== 0, ht = (k) => H0 + h[k] * hs;
   const cellOf = (x, y) => Math.round((y - REG.Y0) / C) * nx + Math.round((x - REG.X0) / C), xy = (k) => [REG.X0 + (k % nx) * C, REG.Y0 + ((k / nx) | 0) * C];
@@ -28,3 +28,99 @@ module.exports = function conn(NV, REG, C, WS, o) {
       for (const k of cells) { const i = k % nx, j = (k / nx) | 0; for (let dj = -sc; dj <= sc; dj++) for (let di = -sc; di <= sc; di++) { if (di * di + dj * dj > sc * sc) continue; const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < ny) blocked[b * nx + a] = 1; } } }
     out.routes[A + '>' + B] = list; }
   return out; };
+
+module.exports = conn;
+
+// ---- the in-page proof: BFS over Explore.NV between the hollow platform, the Lumen Tree and the valley floor, both directions, strict (slope < SLOPE_WALK, no steep-promoted cell) and game (the planner's own rule)
+// returns { strict: {A>B: [route...]}, game: {...}, ramps: [...], pts } with routes as sampled [x, y] lists (no cell arrays)
+conn.analyse = async (p) => p.evaluate((src) => {
+  const conn = eval('(' + src + ')'); Explore.build(); const NV = Explore.NV, WS = Explore.WS, pl = {}; for (const q of Explore.places()) pl[q.id] = q;
+  const groups = { hollow: { seeds: [[pl.rim.x, pl.rim.y], [pl.city.x, pl.city.y]], r: 500 }, tree: { seeds: [[pl.tree.x, pl.tree.y]], r: 500 }, valley: { low: 330, band: 250 } };
+  const ramps = GRAND.ramps.list.map((R) => ({ P: R.P, a: R.P[0], e: R.P[R.P.length - 1], L: R.L })); ramps.forEach((R, i) => { groups['rampEnd' + i] = { seeds: [R.e], r: 100 }; groups['rampMid' + i] = { seeds: [R.P[R.P.length >> 1]], r: 100 }; });
+  const pairs = [['tree', 'valley'], ['valley', 'tree'], ['hollow', 'valley'], ['valley', 'hollow'], ['hollow', 'tree'], ['tree', 'hollow']]; ramps.forEach((_, i) => { pairs.push(['rampEnd' + i, 'valley'], ['tree', 'rampMid' + i], ['tree', 'rampEnd' + i]); });
+  const out = { ramps: ramps.map((R) => ({ m: R.P[R.P.length >> 1].map(Math.round), a: R.a.map(Math.round), e: R.e.map(Math.round), L: Math.round(R.L) })), pl: { rim: [pl.rim.x, pl.rim.y], city: [pl.city.x, pl.city.y], tree: [pl.tree.x, pl.tree.y] } };
+  for (const mode of ['strict', 'game']) { const R = conn(NV, Explore.REG, Explore.C, WS, { mode, groups, pairs, max: mode === 'strict' ? 8 : 5 }); out[mode] = {};
+    for (const k in R.routes) out[mode][k] = R.routes[k].map((r) => { const cs = r.cells, st = Math.max(1, Math.floor(cs.length / 400)), pts = []; for (let q = 0; q < cs.length; q += st) pts.push([Math.round(Explore.REG.X0 + (cs[q] % NV.nx) * Explore.C), Math.round(Explore.REG.Y0 + ((cs[q] / NV.nx) | 0) * Explore.C)]); const l = cs[cs.length - 1]; pts.push([Math.round(Explore.REG.X0 + (l % NV.nx) * Explore.C), Math.round(Explore.REG.Y0 + ((l / NV.nx) | 0) * Explore.C)]); delete r.cells; r.pts = pts; return r; }); }
+  return out; }, conn.toString());
+
+// asserts on the analysis (ok(cond, msg)); returns the strict routes for the walks and the map
+conn.check = (A, ok) => {
+  const S = A.strict, cnt = (k) => (S[k] || []).length, clean = (k) => (S[k] || []).every((r) => r.steepCells === 0 && r.maxStepM <= 1.85 + 1e-6 && r.maxGrade <= 0.62 + 1e-6);
+  for (const [k, n] of [['tree>valley', 4], ['valley>tree', 4], ['hollow>valley', 4], ['valley>hollow', 4], ['hollow>tree', 3], ['tree>hollow', 3]]) ok(cnt(k) >= n && clean(k), `walk routes ${k.replace('>', ' -> ')}: ${cnt(k)} distinct (need ${n}+), each plain walking (no steep-promoted cell, rise <= 1.85 m a cell, grade <= 0.62): ${clean(k)}; lengths ${(S[k] || []).map((r) => r.len).join(', ')}`);
+  A.ramps.forEach((R, i) => { const tail = (S['rampEnd' + i + '>valley'] || [])[0], up = (S['tree>rampMid' + i] || [])[0], e = (S['tree>rampEnd' + i] || [])[0];
+    ok(!!tail && tail.len <= 3200 && tail.steepCells === 0, `Lumen ramp ${i}: its tail end walks down to the valley floor in ${tail ? tail.len : 'no'} m-units (<= 3200), plain walking ${tail ? tail.steepCells === 0 : false}, ends at ${tail ? tail.to.join(',') : '-'}, ${tail ? tail.minH : '-'} u high`);
+    ok(!!up && !!e && e.pts.some((q) => Math.hypot(q[0] - R.m[0], q[1] - R.m[1]) < 200), `Lumen ramp ${i}: the plain-walking way from the tree to its end runs over the ramp (${e ? e.len : 'no route'} to its end, ${up ? up.len : 'no route'} to its middle)`); });
+  // routes using each Lumen ramp: the tree -> valley set holds one route through every ramp's end region
+  const used = A.ramps.map((R) => (S['tree>valley'] || []).some((r) => r.pts.some((q) => Math.hypot(q[0] - R.e[0], q[1] - R.e[1]) < 300))); ok(used.filter(Boolean).length >= 3, `tree -> valley routes pass the Lumen front ramps' tail ends: ${used.map((u, i) => 'ramp ' + i + ' ' + u).join(', ')}`);
+  return S;
+};
+
+// ---- standalone: node test/noclimb_conn.js  (URL=http://127.0.0.1:PORT/index.html SHOT=/dir): the BFS proof, then the Character really walks down each Lumen front ramp to the valley floor and back up, hollow <-> Lumen tree,
+// with stills: routes_overview.png (top-down map with the routes) and lumen_tail_slope.png
+if (require.main === module) (async () => {
+  const { chromium } = require('playwright-core'), fs = require('fs'); const URL = process.env.URL || 'http://localhost:8765/index.html', SHOT = process.env.SHOT || '', ALL = !!process.env.ALL;
+  let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    const shot = async (n) => { if (!SHOT) return; fs.mkdirSync(SHOT, { recursive: true }); await p.waitForFunction(() => { const l = document.getElementById('cityLoader'), bt = document.getElementById('hdBoot'); return (!l || l.classList.contains('hidden')) && (!bt || !bt.classList.contains('on') || bt.classList.contains('out')); }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800); await p.screenshot({ path: SHOT + '/' + n + '.png', timeout: 180000 }); console.log('shot ' + n); };
+    await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'load' });
+    await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof setTab === 'function', null, { timeout: 240000 });
+    await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} try { FirstGoal.dismiss(); } catch (e) {} setTab('city'); });
+    await p.waitForFunction(() => typeof M3 !== 'undefined' && M3.st && M3.st.ok && typeof Explore !== 'undefined' && Explore.on && CharView.st.gnd, null, { timeout: 400000 });
+    await p.evaluate(() => {
+      window.__st = () => { const G = CharView.st.gnd; return !!(G && G.exC) || !!(CharView.an && CharView.an.act === 'climb'); };
+      // walk through the waypoints with Explore.goTo + tick; climb ticks, the steepest ground met over ~24 u of walking, ticks over the plain-walking slope, the track
+      window.__route = (wps, maxEach) => { const WS = Explore.WS; let climb = 0, ticks = 0, legsOk = 0, worst = 0, steepWin = 0, wins = 0, maxDrop = 0, bad = null; const track = []; let wx = null, wy = null, wz = 0;
+        for (let li = 0; li < wps.length; li++) { const [x, y] = wps[li], P = Explore.goTo(x, y); if (!P) { bad = bad || 'no route to leg ' + li; continue; } const gx = P.pts[P.pts.length - 1][0], gy = P.pts[P.pts.length - 1][1]; let n = 0;
+          while (n++ < maxEach) { Explore.tick(1 / 30); ticks++; if (window.__st()) climb++; const h = Explore.here(); if (ticks % 12 === 0) track.push([Math.round(h[0]), Math.round(h[1])]);
+            const z = M3.meshH(h[0], h[1]); if (wx === null) { wx = h[0]; wy = h[1]; wz = z; } const d = Math.hypot(h[0] - wx, h[1] - wy); if (d >= 24) { const g = Math.abs(z - wz) / d; wins++; if (g > 0.62) steepWin++; worst = Math.max(worst, g); maxDrop = Math.max(maxDrop, Math.abs(z - wz) / WS); wx = h[0]; wy = h[1]; wz = z; }
+            if (Math.hypot(h[0] - gx, h[1] - gy) < WS * 1.2) break; }
+          const h = Explore.here(); if (Math.hypot(h[0] - gx, h[1] - gy) / WS < 2.5) legsOk++; else bad = bad || 'leg ' + li + ' stopped ' + (Math.hypot(h[0] - gx, h[1] - gy) / WS).toFixed(1) + ' m short'; }
+        const h = Explore.here(); return { legs: wps.length, legsOk, climb, ticks, worstGrade: +worst.toFixed(2), steepWin, wins, maxDropPer24: +maxDrop.toFixed(2), end: h.map(Math.round), z: Math.round(M3.meshH(h[0], h[1])), bad, track }; };
+      window.__direct = (tx, ty, up, dist, el, az) => { const ty3 = M3.meshH(tx, ty) + up; const P = new THREE.Vector3(tx + Math.sin(az) * Math.cos(el) * dist, ty3 + Math.sin(el) * dist, ty + Math.cos(az) * Math.cos(el) * dist);
+        window.__forceCam = { P, L: new THREE.Vector3(tx, ty3, ty), D: 400, near: 1.2, far: 60000, fov: 50 };
+        if (!Explore.tick.__wrapped) { const o = Explore.tick; const w = function (dt) { o.call(this, dt); if (window.__forceCam) M3.st.camOv = window.__forceCam; }; w.__wrapped = true; Explore.tick = w; }
+        for (let i = 0; i < 2; i++) Explore.tick(1 / 30); try { M3.place(CityMap.cam, 'keep'); } catch (e) {} };
+    });
+    // ---- 1. the BFS proof
+    const t0 = Date.now(); const A = await conn.analyse(p); console.log('BFS ' + (Date.now() - t0) + ' ms'); const S = conn.check(A, ok);
+    for (const k of ['tree>valley', 'valley>tree', 'hollow>valley', 'valley>hollow', 'hollow>tree', 'tree>hollow']) console.log('  strict ' + k + ': ' + (A.strict[k] || []).map((r) => r.len + '[' + r.from + '>' + r.to + ']').join('  '));
+    for (const k of ['tree>valley', 'hollow>valley']) console.log('  game   ' + k + ': ' + (A.game[k] || []).length + ' routes');
+    fs.writeFileSync((process.env.NOTES || '/tmp') + '/conn_analysis.json', JSON.stringify(A));
+    // ---- 2. really walking: down each Lumen front ramp to the valley floor, and back up
+    const walked = {};
+    const rampWay = A.ramps.map((R, i) => { const tail = A.strict['rampEnd' + i + '>valley'][0]; return { i, tail: tail.pts }; });
+    for (const rw of rampWay) { if (!ALL && rw.i === 2 && process.env.QUICK) continue;
+      const down = await p.evaluate(([i, tail, door]) => { const R = GRAND.ramps.list[i], P = R.P, wps = []; Explore.enter(door[0], door[1]); for (let q = 0; q < 8; q++) Explore.tick(1 / 30); for (let a = 0; a < P.length; a += Math.max(1, Math.round(P.length / 12))) wps.push(P[a]); wps.push(P[P.length - 1]); for (let t = 3; t < tail.length; t += 4) wps.push(tail[t]); wps.push(tail[tail.length - 1]); window.__wps = wps; return window.__route(wps, 9000); }, [rw.i, rw.tail, A.pl.tree]);
+      ok(down.climb === 0 && down.legsOk === down.legs && !down.bad, `walked the Character down from the Lumen tree over ramp ${rw.i} to the valley floor: ${down.ticks} ticks, ${down.legsOk}/${down.legs} legs, climb ticks ${down.climb}, ended ${down.end} at ${down.z} u high, steepest ${down.worstGrade} over 24 u, ${down.steepWin}/${down.wins} windows over 0.62 ${down.bad || ''}`);
+      walked['down' + rw.i] = down.track;
+      const up = await p.evaluate(() => { const w = window.__wps.slice().reverse(); return window.__route(w, 9000); }); ok(up.climb === 0 && up.legsOk === up.legs && !up.bad, `walked back up over ramp ${rw.i} to the Lumen tree: ${up.ticks} ticks, ${up.legsOk}/${up.legs} legs, climb ticks ${up.climb}, ended ${up.end} at ${up.z} u high, steepest ${up.worstGrade} over 24 u ${up.bad || ''}`); walked['up' + rw.i] = up.track; }
+    const hl = await p.evaluate(([rim, tree]) => { Explore.enter(rim[0], rim[1]); for (let q = 0; q < 8; q++) Explore.tick(1 / 30); const a = window.__route([tree], 9000), b = window.__route([rim], 9000); return { a, b }; }, [A.pl.rim, A.pl.tree]);
+    ok(hl.a.climb === 0 && !hl.a.bad && hl.b.climb === 0 && !hl.b.bad, `walked hollow platform -> Lumen tree (${hl.a.ticks} ticks) and back (${hl.b.ticks} ticks), climb ticks ${hl.a.climb + hl.b.climb}`); walked.hollow = hl.a.track.concat(hl.b.track.reverse());
+    // ---- 3. stills
+    if (SHOT) {
+      // the tail slope: the Character part way down ramp 0's tail (the front ramp), looking down it from the ramp end
+      const ti = +(process.env.TAIL || 0), tl = rampWay[ti].tail, E = A.ramps[ti].e, tm = tl[Math.min(tl.length - 1, Math.round(tl.length * 0.35))], T2 = tl[Math.min(tl.length - 1, Math.round(tl.length * 0.55))];
+      await p.evaluate(([tm, E, T2]) => { Explore.enter(tm[0], tm[1]); for (let q = 0; q < 8; q++) Explore.tick(1 / 30); const az = Math.atan2(E[0] - T2[0], E[1] - T2[1]); window.__direct(T2[0], T2[1], 20, 1500, 0.52, az); }, [tm, E, T2]);
+      await shot('lumen_tail_slope'); await p.evaluate(() => { window.__forceCam = null; M3.st.camOv = null; });
+      // the overview map: nav classes with the routes and the walked tracks drawn on it
+      const png = await p.evaluate(([A, walked]) => { const NV = Explore.NV, REG = Explore.REG, C = Explore.C, X0 = -6600, X1 = 9800, Y0 = -7800, Y1 = 9800, PX = 14, W = Math.round((X1 - X0) / (C * 1) / 1 * 1 / 1), Hh = Math.round((Y1 - Y0) / C);
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d'), im = g.createImageData(W, Hh), d = im.data; const i0 = Math.round((X0 - REG.X0) / C), j0 = Math.round((Y0 - REG.Y0) / C);
+        for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) { const k = (j0 + j) * NV.nx + i0 + i, o = (j * W + i) * 4, c = NV.cls[k], z = (NV.h0 + NV.h[k] * NV.hs) / 1900; let r = 20, gg = 22, bb = 28; if (c === 1 || c === 3) { const t = Math.max(0, Math.min(1, z)); r = 70 + 150 * t; gg = 84 + 140 * t; bb = 66 + 120 * t; if (NV.sl2[k]) { r = 240; gg = 170; bb = 40; } if (c === 3) { r = 80; gg = 120; bb = 220; } } d[o] = r; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = 255; }
+        g.putImageData(im, 0, 0); const P = (q) => [(q[0] - X0) / C, (q[1] - Y0) / C]; const line = (pts, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((q, n) => { const [x, y] = P(q); n ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
+        const cols = { 'tree>valley': ['#ff4040', '#ff9a30', '#ffe040', '#ff40c0', '#c06bff'], 'hollow>valley': ['#40ffd0', '#30c0ff', '#4080ff', '#a0ff40', '#20e090'], 'hollow>tree': ['#ffffff'] };
+        for (const k in cols) (A.strict[k] || []).forEach((r, n) => { if (k === 'hollow>tree' && n > 2) return; line(r.pts, cols[k][n % cols[k].length], 5); });
+        for (const k in walked) line(walked[k], '#101010', 2, [6, 5]);
+        const dot = (q, col, txt) => { const [x, y] = P(q); g.fillStyle = col; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); g.font = 'bold 22px sans-serif'; g.fillStyle = '#fff'; g.strokeText(txt, x + 15, y + 8); g.fillText(txt, x + 15, y + 8); };
+        dot(A.pl.rim, '#ffffff', 'hollow platform (rim)'); dot(A.pl.city, '#ffffff', 'hollow platform (Colossus)'); dot(A.pl.tree, '#ffee00', 'Lumen tree door'); A.ramps.forEach((R, i) => { dot(R.e, '#ff8000', 'ramp ' + i + ' end'); dot(R.a, '#00c0ff', 'ramp ' + i + ' start'); }); for (const k of ['tree>valley', 'hollow>valley']) (A.strict[k] || []).forEach((r) => dot(r.to, '#30ff30', 'valley'));
+        g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(14, 14, 640, 214); g.font = 'bold 26px sans-serif'; g.fillStyle = '#fff'; g.fillText('Walking routes (plain walking: slope < 0.62, rise <= 1.85 m a step)', 26, 46); g.font = '21px sans-serif';
+        const n = (k) => (A.strict[k] || []).length; g.fillText('Lumen tree -> valley floor: ' + n('tree>valley') + ' routes (' + n('valley>tree') + ' back)  [red, orange, yellow, pink, violet]', 26, 80); g.fillText('hollow platform -> valley floor: ' + n('hollow>valley') + ' routes (' + n('valley>hollow') + ' back)  [teal, blue, ...]', 26, 108); g.fillText('hollow platform <-> Lumen tree: ' + n('hollow>tree') + ' routes (' + n('tree>hollow') + ' back)  [white: first 3]', 26, 136);
+        g.fillText('dashed black: the Character\'s own walks (down and back up every ramp)', 26, 164); g.fillText('dark = not walkable, orange = steep but planner-walkable, grey-green = walkable (lighter = higher)', 26, 192); g.fillText('x ' + X0 + '..' + X1 + ', y ' + Y0 + '..' + Y1 + ' (1 px = ' + C + ' u)', 26, 218);
+        return cv.toDataURL('image/png'); }, [A, walked]);
+      fs.writeFileSync(SHOT + '/routes_overview.png', Buffer.from(png.split(',')[1], 'base64')); console.log('shot routes_overview');
+    }
+    ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  } finally { await b.close(); }
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
