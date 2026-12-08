@@ -494,6 +494,7 @@ const NPC_MODELS = {
     shade: 'hdToon',
     useMap: true,     // v3 ships a base-colour map and no hd_usemap extras / COLOR_0; use the albedo
     clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk', strike: 'Strike' }, // Idle 3.03, Walk 1.37, Talk 2.03, Strike 1.33 s, hit at 0.60 s
+    rigFix: (geo, skel) => (typeof FORGE !== 'undefined' && FORGE.rigFix ? FORGE.rigFix(geo, skel) : 0), // (t1272u / t1274u) his rig repairs (THEUS_RIG.rigFix): the hammer arm's joints and the chin's weights
   },
   // (t740u) the Mole pet (src/pet_mole.js). (Dominic-approved rig_v2, 26 Nov) Art's arms-out mole, production/arms_out_v1/mole/rig_v2 mole_pet_i23d_slim.glb copied unchanged:
   // 15,998 tris, the same 7 bones, the shoulder pivot moved into the shoulder joint and the arms re-weighted (forearm + paw all on arm.L / arm.R), clips Idle / Walk / Deposit
@@ -712,6 +713,41 @@ const THEUS_RIG = {
   strikeAlong: 6, // (design m) where the blows fall along the laid bar from its jaws end (the old 17.5 is past his arm + hammer's reach)
   hammer: { bone: 'armU.R.hand' }, tongs: { bone: 'armL.R.hand', bone2: 'armL.L.hand' }, handBandM: 1.2, // his fists: the hand bones of the v3 rig (lowest handBandM GLB m of each hand's vertices in bind)
   clipHit: 0.60, // Strike: the blow is at 0.60 s (corr_shoulder_raise has already risen and fallen by then)
+  // (t1272u / t1274u, Dominic: "his forearm and wrist get small and his hand goes backwards", "Theus' chin is separated from his head movements") repairs to Art's v3 rig on the
+  // loaded instance only (the GLB and the mesh are unchanged, nothing about his body shape moves). GLB metres, feet on y 0, +x his left, +z his front.
+  //  mirrorArm: the upper RIGHT arm's elbow and wrist joints sat 0.6 / 1.0 m short of the mesh's elbow and wrist (upper arm 1.00 + forearm 0.95 against the left's 1.58 + 1.35 on a
+  //    mirror-symmetric mesh: 2-5 cm apart), so the 'hand' bone carried half the forearm and bent it at mid-forearm. The right joints go to the mirror of the left ones and every
+  //    vertex of the right upper arm takes the weights of its mirror vertex on the left (bones L <-> R), within maxD m.
+  //  chin: the jaw, chin and lower face were on 'neck' (half the head's turn) and the jaw's underside on 'chest' (none of it). A vertex in front of the throat line moves onto 'head':
+  //    the throat runs z = zc (middle) .. zs (|x| >= 0.8) at and above y0, sloping forward by slope per m below it; k eases 0 -> 1 from ramp[0] to ramp[1] m in front of it.
+  rigFix: { mirrorArm: { from: ['clav.U.L', 'armU.L', 'armU.L.fore', 'armU.L.hand'], to: ['clav.U.R', 'armU.R', 'armU.R.fore', 'armU.R.hand'], joints: ['armU.R.fore', 'armU.R.hand'], maxD: 0.25 },
+    chin: { x: 1.05, y: [7.25, 8.5], zc: 0.68, zs: 0.45, y0: 7.6, slope: 0.65, ramp: [0.1, 0.25], from: ['neck', 'chest'], to: 'head' } },
+};
+
+// (t1278u / t1275u, Dominic 8 Dec 5:21 AM: approved - "Theus holds the tongs ONE-HANDED") Art's corrected arm keys, /workspace/mia/concepts/theus_smith_keys_v1 (keys_sheet.png, SPEC.md,
+// work/seg_final.txt). Four arms in four lanes: UR (upper right) the hammer, LL (lower left) the tongs alone, LR (lower right) off the tongs and relaxed behind the right hip, UL
+// (upper left) free, held out to his left and a little behind. Right-side hands stay at x <= -7.6, left-side hands at x >= +6.2. Every point is Art's, in his character frame
+// (centimetres = GLB m x 10: +x his left, +y up, +z forward, origin the root on the ground) at the key's body base (base: the loop time Art posed it on). The game turns them into
+// the frame of the bone the arm hangs from (upper arms: chest, lower arms: body), so the arms ride his lean, dip and turn, and each arm reaches them with two-bone IK
+// (sh / el / wr / fist: shoulder, elbow, wrist, fist centre; the elbow's side comes from el). Tools: the hammer's axis hz (+z butt -> head, its face on the swing side), the tongs'
+// axis tz (level forward), held in the fist with THEUS_POSE's grips. Timing (SPEC 6): forge K5 held 0-6 s, K5 -> K6 (8 s) -> K1 (11 s) over the turn to the anvil, every blow
+// K1 -> K2 (wind-up, ease-out 0.6 s) -> K3 (swing, ease-in 0.25 s) -> hold 2 frames -> K1 (recovery, eased 0.68 s), K1 -> K4 (24.5 s) -> K5 (26.5 s) over the return.
+const THEUS_KEYS = {
+  source: '/workspace/mia/concepts/theus_smith_keys_v1 (Art, keys v1; one-handed tongs approved by Dominic 8 Dec)',
+  K1: { base: 16.0, UR: { el: [-20.8, 58.5, 4.5], wr: [-23.2, 53, 11.9], fist: [-22.9, 44.5, 11.6] }, UL: { el: [28, 55.7, -5.8], wr: [32.6, 44.3, -11.2], fist: [35, 43.3, -10.9] },
+    LL: { el: [18.6, 38.6, 2.9], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 41.1, -15.2], wr: [-24.1, 28.6, -25.5], fist: [-25.2, 29.6, -24.3] }, hz: [-0.1, -0.9, 0.4], tz: [0, 0, 1] },
+  K2: { base: 12.5, UR: { el: [-25.8, 76.3, -1.1], wr: [-28, 84, 4], fist: [-30, 91, 8.6] }, UL: { el: [27.8, 61.5, -7.1], wr: [32.5, 50.1, -12.5], fist: [34.8, 49, -12] },
+    LL: { el: [16.8, 43.4, 1.1], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 47, -15.5], wr: [-24.1, 34.4, -25.9], fist: [-25.5, 35.3, -24.9] }, hz: [-0.3, 1, 0.1], tz: [0, 0, 1] },
+  K3: { base: 16.0, UR: { el: [-12.2, 61.7, 7.4], wr: [-7.9, 58.9, 15.3], fist: [-7.7, 53.6, 22.1] }, UL: { el: [28, 55.7, -5.8], wr: [32.6, 44.3, -11.2], fist: [35, 43.3, -10.9] },
+    LL: { el: [18.6, 38.6, 2.9], wr: [4.6, 39.7, 11.6], fist: [6.2, 40.3, 11.9] }, LR: { el: [-20.8, 41.1, -15.2], wr: [-24.1, 28.6, -25.5], fist: [-25.2, 29.6, -24.3] }, hz: [0, -0.2, 1], tz: [0, 0, 1] },
+  K4: { base: 24.5, UR: { el: [-21.1, 63.2, 1.2], wr: [-24.5, 55.3, 5.1], fist: [-24, 46.8, 4] }, UL: { el: [26.7, 62.4, -8.1], wr: [31.4, 51, -13.5], fist: [33, 50, -15.1] },
+    LL: { el: [17, 45.4, 3.2], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-21.6, 48, -16], wr: [-24.9, 35.5, -26.4], fist: [-25.6, 35.9, -24.6] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
+  K5: { base: 2.0, UR: { el: [-22.8, 60.3, 1.5], wr: [-25.6, 52.6, 6.4], fist: [-25.1, 44.2, 5.3] }, UL: { el: [28, 58.3, -2], wr: [32.7, 46.9, -7.4], fist: [34.6, 45.8, -8.8] },
+    LL: { el: [18.6, 42.2, 4.2], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-20.8, 43.7, -15.5], wr: [-24.1, 31.2, -25.9], fist: [-25.5, 31.9, -24.7] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
+  K6: { base: 7.5, UR: { el: [-19.5, 63, 1.2], wr: [-24, 55.5, 5], fist: [-23.4, 47, 3.9] }, UL: { el: [29.3, 61.9, -8.4], wr: [34, 50.5, -13.8], fist: [35.6, 49.5, -15.5] },
+    LL: { el: [17.6, 44.7, 3.5], wr: [6.6, 41.9, 15.6], fist: [8.2, 42.5, 15.9] }, LR: { el: [-18.7, 47.4, -16.3], wr: [-22, 34.9, -26.7], fist: [-23, 36, -25.4] }, hz: [-0.1, -0.9, 0.3], tz: [0, 0, 1] },
+  arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
+  wristMax: 35, // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -734,7 +770,7 @@ const THEUS_POSE = {
   // the rest pose (idle, the carry, the dip): shoulders lowered (deg the clavicle drops about his forward axis) so the upper arms hang close to the ribs; the hammer shoulder rises
   // with the arm (old M.shEl, 0..1) by hammerRaise on top of its rest drop
   shoulder: { upL: 14, upR: 14, lowL: 10, lowR: 10, hammerRaise: -22 },
-  legs: { ankleLift: 0, stretch: 0.12 }, // a planted foot may lengthen the leg up to 12% (as the first retarget)
+  legs: { ankleLift: 0, stretch: 0, dropMax: 0.45 }, // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
   hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
@@ -742,7 +778,7 @@ const THEUS_POSE = {
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
   freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
-  fistLen: { 'armU.R.hand': 0.85 },
+  fistLen: {}, // (the right upper hand used to carry half its forearm: THEUS_RIG.rigFix.mirrorArm moved its wrist to the mesh's wrist, so its fist is its own vertices again)
   morphK: 1.0, // corr_shoulder_raise (Art's shoulder correction) follows the hammer shoulder's rise
 };
 
