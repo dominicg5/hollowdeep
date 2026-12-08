@@ -3,6 +3,7 @@
 // target; when she taps away or the target dies it goes back to following her. She holds no sword here, so every point of damage is the beast's.
 // Waits on game state (the page steps Explore.tick at 30 per game second). No stills.
 const { chromium } = require('playwright-core');
+const RATES_FN = require('fs').readFileSync('/workspace/hd-beast-combat-notes-rates.js', 'utf8');
 const URL = process.env.URL || 'http://localhost:8765/index.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
@@ -60,6 +61,32 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(await until(`() => { const f = BeastParty.state().fighters['pet:mole']; return f && f.fighting && f.hits > 0 && __m.hp < ${mh0}; }`, 900), 'the Mole joins her fight and its hits damage the target');
     await E(() => { WorldGolems.disengage(); });
     ok(await until(`() => !(BeastParty.state().fighters['pet:mole'] || {}).fighting`, 60), 'fight over: the Mole drops it and follows again');
+    // 6. (t1295u) idle combat side slot: after a kill the beast walks to the next live creature of its kind at its own walk speed; its kill rate uses that walk
+    const I0 = await E(() => { Combat.setLevel(35, S); const q = Beasts.dev.grant('lumen_mushroom'); const uid = q && q.uid != null ? q.uid : (Beasts.owned().find((o) => o.id === 'lumen_mushroom') || {}).uid; window.__iu = uid;
+      const okS = IdleCombat.startSlot('n', 'tin_golem', uid); const j = IdleCombat.slotJob('n'); let moved = false;
+      if (j && j.anchor) { const a = j.anchor, k = Explore.reach(a.x + Explore.WS * 9, a.y + Explore.WS * 3) || [a.x + Explore.WS * 9, a.y]; Explore.enter(k[0], k[1]); moved = true; } // she stands near the job so its fight is drawn (SHOW_M)
+      BeastFight.sync(); const f = BeastFight.R['n'];
+      return { okS, job: !!j, moved, fight: !!f, kin: WorldGolems.list.filter((g) => g.kind === 'tin_golem' && g.dead <= 0).length }; });
+    ok(I0.okS && I0.job, 'a Lumen Mushroom beast is sent to idle combat in side slot n against Tin Golems ' + JSON.stringify(I0));
+    ok(await until(`() => { BeastFight.sync(); const f = BeastFight.R['n']; return f && f.B.I && f.F.I; }`, 600), 'its idle fight is drawn on the map');
+    // kill the picture foe the way its own strike does (hp 0 -> kill), then let its death timer run out
+    await E(() => { const f = BeastFight.R['n']; window.__bx = f.B.x; window.__by = f.B.y; f.F.hp = 0.0001; });
+    ok(await until(`() => { const f = BeastFight.R['n']; if (f && f.phase === 'fight' && f.F.dead <= 0 && f.kills === 0) f.F.hp = 0.0001;
+      if (f && f.F.dead > 0 && f.F.dead < 1e9) f.F.dead = Math.min(f.F.dead, 0.05); const s = BeastFight.state('n'); return s && (s.phase === 'walk' || s.phase === 'wait'); }`, 900), 'after a kill the beast sets off (walk) instead of a new foe appearing in front of it');
+    const W0 = await E(() => { const f = BeastFight.R['n'], s = BeastFight.state('n'); return { phase: s.phase, kills: s.kills, walkSpd: s.walkSpd, foeVisible: !!(f.F.I && f.F.I.root.visible), next: s.nextFoe, nx: f.nextG ? f.nextG.x : null, ny: f.nextG ? f.nextG.y : null }; });
+    ok(W0.phase === 'walk' && !W0.foeVisible, 'the killed foe is gone while the beast walks ' + JSON.stringify(W0));
+    const W1 = await E(() => { const f = BeastFight.R['n']; const x0 = f.B.x, y0 = f.B.y, m0 = f.walkM || 0; let t = 0; for (let i = 0; i < 90 && f.phase === 'walk'; i++) { Explore.tick(1 / 30); t += 1 / 30; } const d = (f.walkM || 0) - m0, straight = Math.hypot(f.B.x - x0, f.B.y - y0) / Explore.WS; return { d, straight, t, v: d / t, spd: BeastFight.state('n').walkSpd, phase: f.phase, clip: f.B.anim, path: f.path ? f.path.length : 0 }; });
+    ok(W1.d > 0 && Math.abs(W1.v - W1.spd) < W1.spd * 0.35 + 0.05, 'it walks at its own species walk speed: ' + W1.v.toFixed(2) + ' m/s vs ' + W1.spd + ' m/s ' + JSON.stringify({ phase: W1.phase, clip: W1.clip }));
+    ok(await until(`() => { const f = BeastFight.R['n']; return f && f.phase === 'fight' && f.F.dead <= 0 && !f.F.gone; }`, 3000), 'it reaches the next creature and fights it there');
+    const W2 = await E((W0) => { const f = BeastFight.R['n'], g = f.foeG, U = Explore.WS, nx = W0.nx, ny = W0.ny; return { phase: f.phase, kills: f.kills, foeMoved: g && nx != null ? +(Math.hypot(g.x - nx, g.y - ny) / U).toFixed(1) : null, moved: Math.hypot(f.B.x - __bx, f.B.y - __by) / U, walkedM: f.walkM, toNext: nx != null ? Math.hypot(f.cx - nx, f.cy - ny) / U : null, foeVisible: !!(f.F.I && f.F.I.root.visible) }; }, W0);
+    ok(W2.moved > 1 && W2.toNext != null && W2.toNext < 6 && W2.foeVisible, 'the new fight is at the next creature (' + (W2.toNext == null ? '-' : W2.toNext.toFixed(1)) + ' m from where it stood), the beast walked ' + W2.moved.toFixed(1) + ' m ' + JSON.stringify(W2));
+    const RT = await E(() => { const j = IdleCombat.slotJob('n'), r = IdleCombat.mainRate(j); return { run: r.run, tW: r.tW, walkM: r.walkM, killsH: r.killsH, ok: r.ok, why: r.why }; });
+    const SPD = await E(() => BeastFight.state('n').walkSpd);
+    console.log('RATE side slot n: ' + JSON.stringify(RT) + ' beast walk ' + SPD);
+    ok(RT.ok && RT.tW > 0, 'the side-slot beast earns kills from its own walk (' + RT.killsH + '/h, walk ' + RT.walkM + ' m in ' + RT.tW + ' s)');
+    // table
+    const TB = await E((fn) => eval('(' + fn + ')')(25), RATES_FN);
+    console.log('TABLE ' + JSON.stringify(TB));
     ok(!errs.length, 'no page / console errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   } catch (e) { ok(false, 'exception ' + (e && e.stack || e)); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
