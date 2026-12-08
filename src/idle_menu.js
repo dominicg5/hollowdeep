@@ -271,10 +271,9 @@ const IdleMenu = (() => {
       change: 'list', changeLab: T.change }; }
   function fighterMed(who) { const F = IdleCombat.CFG.FIGHTER; if (who === 'her' || who == null) return `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`;
     const q = typeof Beasts !== 'undefined' && Beasts.get ? Beasts.get(+who) : null; return q ? `<span class="whoMed">${creatureImg(q.id, '')}</span>` : `<span class="whoMed"><img src="${F.YOU}" alt="" draggable="false"></span>`; }
-  function fighterPicked() { try { const f = IdleCombat.st && IdleCombat.st().fighter; return f === 'her' || +f > 0; } catch (e) { return false; } } // a saved You / Beast pick (not the implicit default)
   function combatRow() { const F = IdleCombat.CFG.FIGHTER, X = F.TEXT, m = IdleCombat.main(), on = !!(m && (m.mode === 'combat' || !m.mode)), who = IdleCombat.fighter(), lab = IdleCombat.fighterName(), her = IdleCombat.fighterIsHer(), warn = her ? '' : `<div class="dl">${esc(X.warn)}</div>`;
-    if (!on) { const whoLine = fighterPicked() ? `<div class="dl who">${fighterMed(who)}${esc(lab)}</div>` : '';
-      return `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div>${whoLine}</div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`; }
+    if (!on) { // (Dominic 7 Dec) the You / Beast choice belongs to the pick screen after Start, not to this row
+      return `<div class="imRow" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div></div><button class="imB teal row" data-act="fpick">${esc(X.start)}</button></div>`; }
     return `<div class="imRow on" data-task="combat"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(T.combat)}</div><div class="dl who">${fighterMed(who)}${esc(lab)}<span class="wk">${esc(X.working)}</span></div>${warn}</div></div>`
       + `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button>${her ? '' : bfViewBtn()}<button class="imB ghost" data-act="stop" style="flex:1">${esc(X.stop)}</button></div>`; }
   // (7 Dec, t1211u) a beast on idle combat: View moves the map camera to its fight (src/beast_fight.js). The Idle Menu's own ghost button, the smithing View's word
