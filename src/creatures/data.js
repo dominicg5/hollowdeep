@@ -721,6 +721,10 @@ const THEUS_RIG = {
   //  chin: the jaw, chin and lower face were on 'neck' (half the head's turn) and the jaw's underside on 'chest' (none of it). A vertex in front of the throat line moves onto 'head':
   //    the throat runs z = zc (middle) .. zs (|x| >= 0.8) at and above y0, sloping forward by slope per m below it; k eases 0 -> 1 from ramp[0] to ramp[1] m in front of it.
   rigFix: { mirrorArm: { from: ['clav.U.L', 'armU.L', 'armU.L.fore', 'armU.L.hand'], to: ['clav.U.R', 'armU.R', 'armU.R.fore', 'armU.R.hand'], joints: ['armU.R.fore', 'armU.R.hand'], maxD: 0.25 },
+    // (Dominic 8 Dec: 'rebuild the weights in all 4 arms so they're solid') Art's SKIN_WEIGHT_PLAN: per chain [clavicle, upper arm, forearm, hand]; band widths (GLB m = 10 cm) centred on the joints:
+    // shoulder 6 cm, elbow 4 cm, wrist 3 cm; a fore.twist bone at twistAt of the forearm takes the wrist roll over the forearm's far part (no candy-wrapper pinch); minArm = how much arm weight makes a vertex an arm vertex
+    rigid: { chains: [['clav.U.L', 'armU.L', 'armU.L.fore', 'armU.L.hand'], ['clav.U.R', 'armU.R', 'armU.R.fore', 'armU.R.hand'], ['clav.L.L', 'armL.L', 'armL.L.fore', 'armL.L.hand'], ['clav.L.R', 'armL.R', 'armL.R.fore', 'armL.R.hand']],
+      sh: 0.6, el: 0.4, wr: 0.3, twistAt: 0.45, minArm: 0.5, wristAt: { 'armL.L.hand': 12.7, 'armL.R.hand': 12.7 } }, // (wristAt: the lower hands' joints onto the real wrist - their bones sat at the fist's far end, 16.6 cm out)
     chin: { x: 1.05, y: [7.25, 8.5], zc: 0.68, zs: 0.45, y0: 7.6, slope: 0.65, ramp: [0.1, 0.25], from: ['neck', 'chest'], to: 'head' } },
 };
 
@@ -747,7 +751,7 @@ const THEUS_KEYS = {
   K6: { base: 7.5, UR: { el: [-35, 61, -3], wr: [-34, 51, 4], fist: [-34, 47, 4] }, UL: { el: [33, 54, -6], wr: [37, 43, -3], fist: [38.3, 39.4, -2] },
     LL: { el: [12, 40, -8], wr: [7.9, 40, 11.4], fist: [6, 40, 12] }, LR: { el: [-24, 38, -6], wr: [-6.4, 40, 15.8], fist: [-8.3, 40, 16.4] }, hz: [-0.1, -0.94, 0.31], tz: [-0.96, 0, 0.29] },
   arms: { UR: 'armU.R', UL: 'armU.L', LL: 'armL.L', LR: 'armL.R' }, // (the arm's root bone)
-  wristMax: 35, foreRoll: 0.85, poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
+  wristMax: 35, foreRoll: 0.35, twistRoll: 0.5, /* (Art's plan: forearm 35% + its twist bone a further 50% of the hand's roll) */ natPole: { 'U.R': 0, 'L.L': 1, 'L.R': 0 }, freeOut: { UL: 3 }, /* (natural wrists: the lower left elbow goes where a straight wrist puts it - see arm(); the others keep Art's elbows, which keep the arms >= 3 cm apart; the free upper left hand eases 3 cm out, clear of that elbow) */ poleOut: 0.7, barGrip: 10, laneL: -99, twoHand: true, // (keys v2: twoHand - the lower right fist rides the tongs' reinR in the lower left's tongs frame; barGrip 10 = the bar's grip point sits at the jaw; laneL -99 = no lane clamp on LL)
   // (deg) the most a free hand (UL / LR) bends off its forearm line; the tool hands take their tool's angle
 };
 
@@ -774,9 +778,9 @@ const THEUS_POSE = {
   legs: { ankleLift: 0, stretch: 0, dropMax: 0.6, dropKnee: 0.6, dropIn: 0.15, dropOut: 0.22 }, // (keys v2: past dropKnee of dropMax the drop eases in; dropIn / dropOut (s) = how fast the hips follow a step down / back up - no 6 cm hip pop at 7.0 s and 25.2 s)
   // (t1272u: 'his legs stretch') no bone is ever scaled: a planted foot out of reach lowers the hips (up to dropMax GLB m) instead
   // the hammer: held by the last 17% of the handle in his closed right-upper fist. gripRot: the hand bone -> hammer frame (+z along the handle, +y the face side); rollDeg turns it about the handle.
-  hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: 0, poleAdd: [0, 0, 0] },
+  hammer: { gripAt: 0.17, tiltDeg: 30, toward: [0, 0, 1], rollDeg: -135, /* (the fist's turn about the handle with the least wrist bend over the loop) */ poleAdd: [0, 0, 0] },
   // the tongs: both lower fists close round the reins, 2.5 (left) and 8.5 (right) design m up from the tongs' grip point; gripRot per hand: hand bone -> tongs frame (+z along the tongs)
-  tongs: { reinL: 0.2, reinR: 11.7, L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
+  tongs: { reinL: 1.2, reinR: 12.7, /* (the reins run right through the lower left fist and out of its far side, the lower right fist 11.5 further up) */ L: { tiltDeg: 35, toward: [1, 0, 0], rollDeg: 0 }, R: { tiltDeg: 35, toward: [-1, 0, 0], rollDeg: 0 }, poleAddL: [0, 0, 0], poleAddR: [0, 0, 0] },
   // the free upper-left hand: where the old setPose put it (hanging, braced on the knee at the dip, on the platform edge while striking); fistAdd / poleAdd nudge it (design m)
   freeHand: { tiltDeg: 0, toward: [1, 0, 0], rollDeg: 0, fistAdd: [0, 0, 0], poleAdd: [0, 0, 0] },
   // his fists: the middle of the hand bone's own vertices; the hammer hand's bone also carries the lower forearm, so its fist is the far fistLen (GLB m) of it
