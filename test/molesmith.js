@@ -102,7 +102,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await shot('idle_smithing_mole_working'); await shot('mole_view_a_idle_row');
     ok(rowOk.nm === 'Idle smithing' && rowOk.who === 'Mole' && rowOk.wk === 'Working · Furnace' && rowOk.station === 'furnace' && rowOk.name === 'Furnace' && rowOk.view === 'View' && rowOk.stop === 'Stop' && rowOk.beside && rowOk.beast && !rowOk.combat, 'the Idle smithing row shows Mole, Working · Furnace, View beside Stop; the Beast row is No beast; the card does not read Idle combat ' + JSON.stringify(rowOk));
     // View on the row calls MoleSmith.view() and closes the menu
-    await E(() => document.querySelector('#idleMenu [data-act=sview]').click());
+    await E(() => (document.querySelector('#idleMenu [data-act=sview]') || { click() {} }).click());
     const opened = await E(() => { CharView.st.noRender = false; CharView.advance(0, 6); return { menu: !!(document.querySelector('#idleMenu') && document.querySelector('#idleMenu').classList.contains('on')), viewing: MoleSmith.state().viewing, hook: CharView.st.homeCam != null, tab: (document.querySelector('nav#tabs button.on') || {}).getAttribute('data-tab') }; });
     await shot('mole_view_b_opened');
     ok(!opened.menu && opened.viewing && opened.hook, 'View on the Working row closes the Idle Menu and frames him at the station ' + JSON.stringify(opened));
