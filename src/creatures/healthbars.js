@@ -12,7 +12,7 @@ const HealthBars = (() => {
   const D = () => HEALTH_BARS, S = {}, V = () => new THREE.Vector3();
   let css = false;
   function style() { if (css) return; css = true; const T = D(), el = document.createElement('style'), o = T.NAME_OUTLINE_PX, ol = (c, k) => [[-k, -k], [k, -k], [-k, k], [k, k], [-k, 0], [k, 0], [0, -k], [0, k]].map(([x, y]) => `${x}px ${y}px 0 ${c}`).join(','); el.id = 'hbStyle';
-    el.textContent = `.hbLayer{pointer-events:none;overflow:visible}.hbPlate{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);will-change:left,top;font-family:${T.FONT}}`
+    el.textContent = `.hbLayer[data-scope="map"] .hbPlate:has(.hbBar.me){display:none}` /* hud_status_v1: her overhead bar on the map is replaced by the heart in the bottom-left status HUD (src/status_hud.js) */ + `.hbLayer{pointer-events:none;overflow:visible}.hbPlate{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);will-change:left,top;font-family:${T.FONT}}`
       + `.hbRow{display:flex;align-items:center;justify-content:center;gap:${T.ROW_GAP_PX}px;white-space:nowrap}.hbBond{display:flex;justify-content:center;min-height:0}.hbBond:empty{display:none}.hbRow+.hbBar,.hbBond+.hbBar{margin-top:${T.STACK_GAP_PX}px}`
       + `.hbName{font-weight:700;font-size:${T.NAME_PX}px;line-height:1.15;color:${T.NAME};text-shadow:${ol(T.NAME_OUTLINE, o)}}`
       + `.hbLv{font-weight:700;font-size:${T.BADGE_PX}px;line-height:1.2;background:${T.BADGE_BG};border:1px solid ${T.BADGE_BORDER};border-radius:999px;padding:${T.BADGE_PAD}}.hbLv.lower{color:${T.LV_LOWER}}.hbLv.even{color:${T.LV_EVEN}}.hbLv.higher{color:${T.LV_HIGHER}}.hbLv.much{color:${T.LV_MUCH}}`

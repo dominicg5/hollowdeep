@@ -158,8 +158,8 @@ const AlchemyBook = (() => {
     if (!hc) { hc = document.createElement('div'); hc.className = 'abChips'; guard(hc); hc.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-role]'); if (b) { Alchemy.dismiss(b.dataset.role); hud(true); } }); }
     if (hb.parentNode !== par) par.appendChild(hb); if (hc.parentNode !== par) par.appendChild(hc);
     place();
-    const k = nums(), f = Math.max(0, Math.min(1, k.lum / Math.max(1, k.cap))), cs = Alchemy.circles(), s1 = `${Math.round(f * 100)}|${f1(k.net)}`;
-    if (hb.dataset.sig !== s1) { hb.dataset.sig = s1; hb.innerHTML = `<button aria-label="${T.TITLE}"></button><span class="lv"><i style="width:${(f * 100).toFixed(0)}%"></i></span><span class="pl ${k.net < -1e-9 ? 'neg' : 'pos'}">${k.net < -1e-9 ? '\u25BC' : '\u25B2'} ${sgn(k.net)}/min</span>`; }
+    const cs = Alchemy.circles(); /* hud_status_v1: the "+x/min" pill and the lantern bar over the book button are removed (the lantern is now in the bottom-left status HUD, src/status_hud.js) */
+    if (!hb.dataset.sig) { hb.dataset.sig = '1'; hb.innerHTML = `<button aria-label="${T.TITLE}"></button>`; }
     const s2 = cs.map((q) => q.role + q.cast + q.rank + f1(Alchemy.drainOf(q))).join('|');
     if (hc.dataset.sig !== s2) { hc.dataset.sig = s2; hc.innerHTML = cs.map((q) => { const tex = q.role === 'super' ? A.TIER_TEX[3 + (q.rank || 0)] : A.TIER_TEX[q.cast];
       return `<div class="abChip"><img class="s" src="${ui(A.SIGIL[q.role])}" alt=""><img class="t" src="${cic(tex)}" alt=""><div>${fill(T.CHIP, { role: C.TEXT.ROLE[q.role], tier: q.role === 'super' ? T.SUPER[q.rank || 0] : TN[q.cast] })}<small><b>\u2212${f1(Alchemy.drainOf(q))}/min</b></small></div><button aria-label="${T.DISMISS}" data-role="${q.role}"></button><span class="dl" data-role="${q.role}">${T.DISMISS}</span></div>`; }).join(''); }
