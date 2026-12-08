@@ -98,7 +98,7 @@ const MobFx = (() => {
     /* the ground it really covers: the root's own move, plus any parent group that moves it (the basement walks a group), each in world metres by the scales above it - a parent that only TURNS (the arena group follows the camera yaw) adds nothing */
     const ch = []; for (let o = I.root; o && o.parent; o = o.parent) { ch.push(o); if (o.parent.isScene) break; } let dd = 0, tot = 1; for (const o of ch) tot *= o.scale.x || 1;
     if (!Hs.lp || Hs.lp.length !== ch.length) Hs.lp = ch.map((o) => o.position.clone()); else { let up = 1; for (let i = ch.length - 1; i >= 0; i--) { const o = ch[i], l = Hs.lp[i]; dd += Math.hypot(o.position.x - l.x, o.position.z - l.z) * up; l.copy(o.position); up *= o.scale.x || 1; } }
-    dd /= tot * ms; if (dd > 3 * Hs.D) dd = 0;
+    dd /= tot * ms; if (dd > 0.5 * Hs.D) dd = 0; /* (more than half a hop in one frame = it was put somewhere: no phantom hops) */
     if (walking) { if (!Hs.on) { Hs.on = true; Hs.s = H.startS; } let ds = dd / Hs.D; if (Hs.s - Math.floor(Hs.s) >= H.air0) ds = Math.max(ds, dt / T * 0.85); /* (held back in the air: it still lands) */ Hs.s += ds; }
     else if (Hs.on) { const f = Hs.s - Math.floor(Hs.s); if (S.cur === cl.idle && S.dead < 0 && f >= H.air0) { Hs.s += dt / T; if (Hs.s - Math.floor(Hs.s) < f) Hs.on = false; } else Hs.on = false; }
     Hs.w += ((Hs.on ? 1 : 0) - Hs.w) * (1 - Math.exp(-dt * 10)); if (Hs.w < 0.01) { Hs.w = 0; return; }
