@@ -61,7 +61,7 @@ const MobFx = (() => {
     const par = bones.map((b) => (b.parent && ix[b.parent.name] != null ? ix[b.parent.name] : -1)), q0 = bones.map((b) => (I.rest[b.name] || b.quaternion).clone()), p0 = bones.map((b) => b.position.clone());
     const bm = new THREE.Matrix4(), ch = []; for (let o = bones[0].parent; o && o !== I.model; o = o.parent) ch.unshift(o); for (const o of ch) bm.multiply(new THREE.Matrix4().compose(o.position, o.quaternion, o.scale));
     const bp = new THREE.Vector3(), bq = new THREE.Quaternion(), bs = new THREE.Vector3(); bm.decompose(bp, bq, bs);
-    const Hs = { ok: true, ix, par, q0, p0, bp, bq, k: bs.x, q: bones.map(() => new THREE.Quaternion()), p: bones.map(() => new THREE.Vector3()), MQ: bones.map(() => new THREE.Quaternion()), MP: bones.map(() => new THREE.Vector3()), RQ: [], RP: [], s: 0, on: false, w: 0, lx: null, lz: 0, limbs: [] };
+    const Hs = { ok: true, ix, par, q0, p0, bp, bq, k: bs.x, q: bones.map(() => new THREE.Quaternion()), p: bones.map(() => new THREE.Vector3()), MQ: bones.map(() => new THREE.Quaternion()), MP: bones.map(() => new THREE.Vector3()), RQ: [], RP: [], s: 0, on: false, w: 0, lp: null, limbs: [] };
     hopFk(Hs, q0, p0, Hs.RQ, Hs.RP); Hs.RQ = Hs.RQ.map((q) => q.clone()); Hs.RP = Hs.RP.map((v) => v.clone());
     for (const [nm, kind] of [['leg.L', 'hind'], ['leg.R', 'hind'], ['arm.L', 'fore'], ['arm.R', 'fore']]) { const i1 = ix[nm + '.01'], i2 = ix[nm + '.02'], i3 = ix[nm + '.03']; if (i1 == null || i2 == null || i3 == null) continue;
       const r1 = Hs.RP[i2].clone().sub(Hs.RP[i1]), r2 = Hs.RP[i3].clone().sub(Hs.RP[i2]); Hs.limbs.push({ nm, kind, i1, i2, i3, r1, r2, l1: Math.hypot(r1.y, r1.z), l2: Math.hypot(r2.y, r2.z), f1: Math.atan2(r1.z, r1.y), f2: Math.atan2(r2.z, r2.y) }); }
@@ -95,7 +95,10 @@ const MobFx = (() => {
   function hopPost(I, S, R, dt) { const H = R.hop; let Hs = S.hopS; if (!Hs) { Hs = S.hopS = hopInit(I, R); if (Hs.ok) { Hs.bones = I.bones; Hs.D = 0; } } if (!Hs.ok) return;
     const cl = I.def.clips || {}, walking = S.cur === cl.walk && S.dead < 0, ms = (S.s0 && S.s0.x) || 1, T = H.periodS;
     Hs.D = (I.def.walkSpd || 0.5) * T / ms; /* one hop = the species walk speed x periodS of ground (model units), read live: the speed table can change */
-    I.root.updateWorldMatrix(true, false); const e = I.root.matrixWorld.elements, sc = Math.hypot(e[0], e[1], e[2]) || 1; let dd = 0; if (Hs.lx != null) dd = Math.hypot(e[12] - Hs.lx, e[14] - Hs.lz) / (sc * ms); Hs.lx = e[12]; Hs.lz = e[14]; if (dd > 3 * Hs.D) dd = 0;
+    /* the ground it really covers: the root's own move, plus any parent group that moves it (the basement walks a group), each in world metres by the scales above it - a parent that only TURNS (the arena group follows the camera yaw) adds nothing */
+    const ch = []; for (let o = I.root; o && o.parent; o = o.parent) { ch.push(o); if (o.parent.isScene) break; } let dd = 0, tot = 1; for (const o of ch) tot *= o.scale.x || 1;
+    if (!Hs.lp || Hs.lp.length !== ch.length) Hs.lp = ch.map((o) => o.position.clone()); else { let up = 1; for (let i = ch.length - 1; i >= 0; i--) { const o = ch[i], l = Hs.lp[i]; dd += Math.hypot(o.position.x - l.x, o.position.z - l.z) * up; l.copy(o.position); up *= o.scale.x || 1; } }
+    dd /= tot * ms; if (dd > 3 * Hs.D) dd = 0;
     if (walking) { if (!Hs.on) { Hs.on = true; Hs.s = H.startS; } let ds = dd / Hs.D; if (Hs.s - Math.floor(Hs.s) >= H.air0) ds = Math.max(ds, dt / T * 0.85); /* (held back in the air: it still lands) */ Hs.s += ds; }
     else if (Hs.on) { const f = Hs.s - Math.floor(Hs.s); if (S.cur === cl.idle && S.dead < 0 && f >= H.air0) { Hs.s += dt / T; if (Hs.s - Math.floor(Hs.s) < f) Hs.on = false; } else Hs.on = false; }
     Hs.w += ((Hs.on ? 1 : 0) - Hs.w) * (1 - Math.exp(-dt * 10)); if (Hs.w < 0.01) { Hs.w = 0; return; }

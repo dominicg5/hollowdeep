@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(T.hop && T.per > 0.3 && T.tracks === 0 && T.atk, `the Galehare's move clip is the hop (R.hop, ${T.per} s per hop; Art's Walk tracks replaced by it); its attack row is kept`);
     // walk it at v m/s for secs, sampling every frame: the four ankles (world), hips height, phase
     const run = (v, secs) => p.evaluate(({ v, secs }) => { const I = window.__I, C = I.def, dt = 1 / 60, fw = new THREE.Vector3(0, 0, 1), B = {}; I.bones.forEach((x) => { B[x.name] = x; });
-      I.play(C.clips.idle); I.mixer.update(0.3); I.fx.hopS && (I.fx.hopS.on = false, I.fx.hopS.w = 0, I.fx.hopS.lx = null); I.root.position.set(0, 0, 0); I.root.rotation.y = 0; I.root.updateMatrixWorld(true); I.play(C.clips.walk);
+      I.play(C.clips.idle); I.mixer.update(0.3); I.fx.hopS && (I.fx.hopS.on = false, I.fx.hopS.w = 0, I.fx.hopS.lp = null); I.root.position.set(0, 0, 0); I.root.rotation.y = 0; I.root.updateMatrixWorld(true); I.play(C.clips.walk);
       const feet = ['leg.L.03', 'leg.R.03', 'arm.L.03', 'arm.R.03'], out = { fr: [], playing: 0, maxHips: 0, minHips: 9, err: null }; const w = new THREE.Vector3(); const bl0 = {}; for (const x of I.bones) bl0[x.name] = x.position.length();
       for (let i = 0; i < secs * 60; i++) { I.root.position.addScaledVector(fw, v * dt); I.root.updateMatrixWorld(true); I.mixer.update(dt); I.root.updateMatrixWorld(true);
         if (I.running.includes(C.clips.walk)) out.playing++; const f = { s: I.fx.hopS ? I.fx.hopS.s : -1, z: [], y: [] }; for (const n of feet) { B[n].getWorldPosition(w); f.z.push(w.z); f.y.push(w.y); } B.hips.getWorldPosition(w); f.h = w.y; out.fr.push(f); }
