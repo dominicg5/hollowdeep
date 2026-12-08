@@ -62,7 +62,7 @@ THEUS_STAIRS.build = function (grp, opt) {
   const hm = (a, b) => { const w = toW(a, b, 0); return (M3.meshGridH(w[0], w[2]) - HB) / WS; };
   const rnd = (x) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const K = [{ p: [], c: [], u: [] }, { p: [], c: [], u: [] }]; let cur = K[0], seed = 1, TINT = [1, 1, 1];
-  const BASE = [[0.62, 0.44, 0.29], [0.50, 0.37, 0.27]], USC = [WS * 2.4, WS * 4.5];
+  const BASE = [[0.40, 0.27, 0.16], [0.12, 0.085, 0.06]], USC = [WS * 2.4, WS * 4.5];
   const tri = (A, B, C, t) => { const w = [A, B, C].map((q) => toW(q[0], q[1], q[2])), o = [w[0], w[2], w[1]]; const j = 1 + (rnd(seed++) - 0.5) * 0.16 * (t.j === undefined ? 1 : t.j), kk = t.k * j, ci = K.indexOf(cur), sc = USC[ci];
     const e1 = [o[1][0] - o[0][0], o[1][1] - o[0][1], o[1][2] - o[0][2]], e2 = [o[2][0] - o[0][0], o[2][1] - o[0][1], o[2][2] - o[0][2]], nx = Math.abs(e1[1] * e2[2] - e1[2] * e2[1]), ny = Math.abs(e1[2] * e2[0] - e1[0] * e2[2]), nz = Math.abs(e1[0] * e2[1] - e1[1] * e2[0]);
     for (const v of o) { cur.p.push(v[0], v[1], v[2]); cur.c.push(BASE[ci][0] * kk * TINT[0], BASE[ci][1] * kk * TINT[1], BASE[ci][2] * kk * TINT[2]); if (ny >= nx && ny >= nz) cur.u.push(v[0] / sc, v[2] / sc); else if (nx >= nz) cur.u.push(v[2] / sc, v[1] / sc); else cur.u.push(v[0] / sc, v[1] / sc); } };

@@ -387,7 +387,7 @@ float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x 
 float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 0.0)), h31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 float fbm3(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn3(p); p = p * 2.01 + vec3(5.3, 1.7, 9.1); a *= 0.5; } return s; }`)
         .replace('#include <map_fragment>', `
-vec2 wp = vWP.xz; { vec2 uk = (wp - uK.xy) / uK.zw; vec2 fgq = vec2((uFg.x - vWP.x) / uFg.z + 100.0, (vWP.z - uFg.y) / uFg.z); bool fgCone = uFg.w > 0.5 && length(fgq) < 720.0 && (vWP.y - 90.0) / uFg.z > 2.0; if (!fgCone && uk.x > 0.0 && uk.x < 1.0 && uk.y > 0.0 && uk.y < 1.0 && texture2D(tK, uk).r > 0.5) discard; }
+vec2 wp = vWP.xz; float stM = step(0.5, uFg.w) * smoothstep(112.0, 120.0, (uFg.x - vWP.x) / uFg.z) * (1.0 - smoothstep(150.0, 158.0, (uFg.x - vWP.x) / uFg.z)) * (1.0 - smoothstep(15.0, 21.0, abs(vWP.z - uFg.y) / uFg.z)); /* Theus's stair zone: plain rock, no bedding lines (src/theus_stairs.js) */ { vec2 uk = (wp - uK.xy) / uK.zw; vec2 fgq = vec2((uFg.x - vWP.x) / uFg.z + 100.0, (vWP.z - uFg.y) / uFg.z); bool fgCone = uFg.w > 0.5 && length(fgq) < 720.0 && (vWP.y - 90.0) / uFg.z > 2.0; if (!fgCone && uk.x > 0.0 && uk.x < 1.0 && uk.y > 0.0 && uk.y < 1.0 && texture2D(tK, uk).r > 0.5) discard; }
 for (int i = 0; i < 3; i++) { if (uVDr[i].w < 0.5) continue; vec2 rel = (wp - uVD[i].xy) / 6.35; float du = dot(rel, uVD[i].zw), dv = dot(rel, vec2(-uVD[i].w, uVD[i].z)); if (du > uVDr[i].x && du < uVDr[i].y && abs(dv) < uVDr[i].z) discard; } // (t1270u) under a small valley fishing dock: cut the ground so the lip ground (which rises above the planks near the lip at the Emberwound) never shows as a grass band across the deck // (the Volcanic Forge's cone is built over old crevices: its rock covers them, no cut-through seams) // the ground is cut away over every crevice (its rock walls are a mesh below)
 vec4 tc = texture2D(tA, (wp - uA.xy) / uA.zw);
 vec2 ub = (wp - uB.xy) / uB.zw; if (ub.x > 0.0 && ub.x < 1.0 && ub.y > 0.0 && ub.y < 1.0) tc = mix(tc, texture2D(tB, ub), edgeF(ub, 0.02));
@@ -400,7 +400,7 @@ vec3 rockV = texture2D(tRock, vec2(vWP.z, -vWP.y) / 260.0).rgb * bw.x + texture2
 rockV = mix(rockV, rockV * vec3(1.05, 0.98, 0.9), 0.5) * 1.08;
 // layered strata: horizontal bands on the faces, wandering with the rock texture
 float strata = sin(vWP.y / 38.0 + texture2D(tRock, wp / 900.0).r * 6.0) * 0.5 + 0.5;
-rockV *= 0.78 + 0.34 * smoothstep(0.25, 0.75, strata) + 0.1 * sin(vWP.y / 11.0 + wp.x / 300.0);
+rockV *= mix(0.78 + 0.34 * smoothstep(0.25, 0.75, strata) + 0.1 * sin(vWP.y / 11.0 + wp.x / 300.0), 0.95, stM);
 vec3 rockT = (texture2D(tRock, wp / 420.0).rgb * bw.y + rockV * (1.0 - bw.y)) * vec3(0.95, 0.93, 0.92);
 float steep = smoothstep(0.38, 0.62, slope);
 tc.rgb = mix(tc.rgb, rockT, smoothstep(0.2, 0.75, vMt) * (1.0 - steep));
@@ -432,7 +432,8 @@ if (exF > 0.002) {
   vec3 rpart = tc.rgb * (0.74 + 0.4 * lt) * mix(vec3(1.04, 0.98, 0.9), vec3(0.92, 0.96, 1.04), h21(vec2(lid, 9.1))) * (0.66 + 0.68 * rN) * (0.8 + 0.4 * rF);
   rpart *= 0.72 + 0.28 * smoothstep(0.0, 0.05 + 0.08 * rN, lay); rpart += tc.rgb * 0.14 * smoothstep(0.88, 1.0, lay) * rN; rpart *= 0.7 + 0.3 * smoothstep(0.0, 0.022, cj);
   float rockW = clamp(steep + smoothstep(0.2, 0.75, vMt) * (1.0 - steep), 0.0, 1.0) * (1.0 - snow);
-  float rH = 0.16 * rN + 0.05 * rF + 0.12 * smoothstep(0.0, 0.12, lay) * (1.0 - 0.6 * smoothstep(0.7, 1.0, lay)) - 0.08 * (1.0 - smoothstep(0.0, 0.03, cj)); // metres: rounded bed lips, recessed joints and cracks
+  rpart = mix(rpart, tc.rgb * 0.95 * (0.66 + 0.68 * rN) * (0.8 + 0.4 * rF), stM); /* (the stair zone: smooth rock) */
+  float rH = 0.16 * rN + 0.05 * rF + 0.12 * smoothstep(0.0, 0.12, lay) * (1.0 - 0.6 * smoothstep(0.7, 1.0, lay)) - 0.08 * (1.0 - smoothstep(0.0, 0.03, cj)); rH = mix(rH, 0.16 * rN + 0.05 * rF, stM); // metres: rounded bed lips, recessed joints and cracks
   rpart *= 0.84 + 0.32 * clamp(rH / 0.3, 0.0, 1.0);
   exBump = 4.0 * rH * rockW * exF * (1.0 - smoothstep(0.15, 0.5, length(fwidth(rp)))); 
   tc.rgb = mix(tc.rgb, mix(gpart, rpart, rockW), exF); }
