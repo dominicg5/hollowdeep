@@ -63,7 +63,8 @@ const BeastFight = (() => {
   function kill(f) { const s = f.F; f.kills++; s.dead = C.RESPAWN_S + (s.row.deathHitAt || 1); s.sink = 0; s.bite = 0; s.atkT = C.FIRST_S;
     if (s.I) { if (!(typeof MobFx !== 'undefined' && MobFx.death(s.I))) once(s, 'death'); s.anim = 'death'; } f.B.bite = 0; f.B.atkT = Math.max(f.B.atkT, C.FIRST_S); }
   // ---- (t1295u) after a kill: the beast walks to the next live creature of its kind at its own species walk speed, and the next foe is there (not spawned in front of it)
-  const walkSpdOf = (f) => Math.max(0.05, ((f.B.row && f.B.row.walkSpd) || 0.45) * (f.B.k || 1) * (C.WALK_SPEED_K || 1)); // m/s
+  // (GD-179, Dominic 8 Dec 2026) the RAW species move speed from SPECIES_SPEED (src/species_speed_data.js), NOT scaled by the size the beast is drawn at (f.B.k)
+  const walkSpdOf = (f) => Math.max(0.05, speciesMoveSpeed(f.B.id, (f.B.row && f.B.row.walkSpd) || 0.45) * (C.WALK_SPEED_K || 1)); // m/s
   function nextFoe(f) { if (typeof WorldGolems === 'undefined' || !WorldGolems.list) return null; const w = WS(), bx = f.B.x, by = f.B.y; let best = null, bd = Infinity;
     for (const g of WorldGolems.list) { if (!g || g.kind !== f.j.kind || g.dead > 0 || g === f.foeG || g.beast || g.ally || g.friendly) continue; const d = Math.hypot(g.x - bx, g.y - by) / w; if (d > C.NEXT_SEARCH_M) continue; if (d < bd) { bd = d; best = g; } }
     return best; }
