@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   try {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    const shot = async (n) => { if (!SHOT) return; require('fs').mkdirSync(SHOT, { recursive: true }); await p.waitForFunction(() => { const l = document.getElementById('cityLoader'), bt = document.getElementById('hdBoot'); return (!l || l.classList.contains('hidden')) && (!bt || !bt.classList.contains('on') || bt.classList.contains('out')); }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800); await p.screenshot({ path: SHOT + '/' + n + '.png' }); console.log('shot ' + n); };
+    const shot = async (n) => { if (!SHOT) return; require('fs').mkdirSync(SHOT, { recursive: true }); await p.waitForFunction(() => { const l = document.getElementById('cityLoader'), bt = document.getElementById('hdBoot'); return (!l || l.classList.contains('hidden')) && (!bt || !bt.classList.contains('on') || bt.classList.contains('out')); }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(800); await p.screenshot({ path: SHOT + '/' + n + '.png', timeout: 180000 }); console.log('shot ' + n); };
     await p.goto(URL + '?t=' + Date.now(), { timeout: 120000, waitUntil: 'load' });
     await p.waitForFunction(() => typeof S !== 'undefined' && S && typeof setTab === 'function', null, { timeout: 240000 });
     await p.evaluate(() => { try { closeModalQuiet(); } catch (e) {} try { FirstGoal.dismiss(); } catch (e) {} setTab('city'); });
@@ -41,7 +41,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     {
       const door = P(1400, 0), mid = P(2500, 300), tg = P(3500, 300);
       const r = await p.evaluate(([dx, dy, mx, my, tx, ty]) => { Explore.enter(dx, dy); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); return window.__walk(tx, ty, 16000, [mx, my]); }, [door[0], door[1], mid[0], mid[1], tg[0], tg[1]]);
-      ok(r.climb === 0, 'Lumen front still: walker half way down the front, no climb ticks (' + r.climb + ')'); await p.evaluate(([ax, ay]) => window.__view(45, 0.5, ax, ay, 60), [tg[0] * 0.15 + mid[0] * 0.85, tg[1] * 0.15 + mid[1] * 0.85]); await shot('lumen_slope');
+      ok(r.climb === 0, 'Lumen front still: walker half way down the front, no climb ticks (' + r.climb + ')'); await p.evaluate(([ax, ay]) => window.__view(30, 0.4, ax, ay, 60), [tg[0] * 0.15 + mid[0] * 0.85, tg[1] * 0.15 + mid[1] * 0.85]); await shot('lumen_slope');
     }
     // ---- 3. the anvil mountain stair: base -> Theus -> base on foot; then tap-to-walk onto a tread
     const A = await p.evaluate(() => { const top = FORGE.wld(104, 0), s0 = FORGE.stairPath().P[0], s1 = FORGE.wld(s0[0], s0[1]); return { top, base: [s1[0] - 500, s1[1]], n: FORGE.M.stairN, L: FORGE.stairPath().L, meshes: FORGE.M.stairs && FORGE.M.stairs.count }; });
@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const up = await p.evaluate(([bx, by, tx, ty]) => { Explore.enter(bx, by); for (let i = 0; i < 3; i++) Explore.tick(1 / 30); const r = window.__walk(tx, ty, 20000), h = Explore.here(); r.onAnvil = Theus.onAnvil(h[0], h[1]); r.z = M3.meshH(h[0], h[1]); return r; }, [A.base[0], A.base[1], A.top[0], A.top[1]]);
     ok(up.ok && up.climb === 0 && up.d < 1.5 && up.onAnvil, `base -> Theus on foot: ${up.ticks} ticks, ended ${up.d && up.d.toFixed(1)} m from Theus's spot, on the anvil ${up.onAnvil}, climb ticks ${up.climb}, ${up.near} ticks on the stair`);
     ok(up.near > 150, 'the walk to the top uses the stair (' + up.near + ' ticks on it)');
-    await p.evaluate(() => { let th = null; M3.scene.traverse((n) => { if (n.name === 'theusGlb' && !th) th = n; }); if (!th) return; const v = new THREE.Vector3(); th.getWorldPosition(v); window.__thp = [v.x, v.z, v.y]; const h = Explore.here(); window.__th = { d: Math.hypot(v.x - h[0], v.z - h[1]) / Explore.WS, y: v.y }; window.__view(30, 0.5, v.x, v.z, 120); });
+    await p.evaluate(() => { let th = null; M3.scene.traverse((n) => { if (n.name === 'theusGlb' && !th) th = n; }); if (!th) return; const v = new THREE.Vector3(); th.getWorldPosition(v); window.__thp = [v.x, v.z, v.y]; const h = Explore.here(); window.__th = { d: Math.hypot(v.x - h[0], v.z - h[1]) / Explore.WS, y: v.y }; window.__view(24, 0.45, v.x, v.z, 120); });
     console.log('Theus from the top spot (m):', JSON.stringify(await p.evaluate(() => window.__th))); await shot('theus_top');
     const dn = await p.evaluate(([bx, by]) => { const r = window.__walk(bx, by, 20000); const h = Explore.here(); r.onAnvil = Theus.onAnvil(h[0], h[1]); return r; }, [A.base[0], A.base[1]]);
     ok(dn.ok && dn.climb === 0 && dn.d < 1.5 && !dn.onAnvil && dn.near > 150, `Theus -> base on foot: ${dn.ticks} ticks, ${dn.d && dn.d.toFixed(1)} m from the goal, climb ticks ${dn.climb}, ${dn.near} ticks on the stair`);
