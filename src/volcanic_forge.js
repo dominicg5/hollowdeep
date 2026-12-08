@@ -520,6 +520,7 @@ const FORGE = (() => {
   // (Dominic 8 Dec: 'mimic the exact movements and where the bar was originally'; 'the movements and positions of the arms and hands and everything if mimicked properly will be perfect')
   // his four arms take the FIRST Theus's angles (65d9810's setPose on the unseen motion rig, M.B): each upper arm and forearm points exactly where the old one points (his bones are
   // shorter, so the hands sit that much nearer), the hammer and the tongs keep the old tools' turn, the hammer face meets the bar at the blow and the tongs' jaws hold it on the anvil
+  const fixPole = (pre, pole, k) => { const v = THEUS_KEYS.poleFixed && THEUS_KEYS.poleFixed[pre]; if (!v) return pole; return pole.clone().multiplyScalar(1 - k).addScaledVector(new THREE.Vector3(v[0], v[1], v[2]).normalize().applyQuaternion(M.ape.getWorldQuaternion(new THREE.Quaternion())), k).normalize(); };
   function retArmsOrig(t) { const R = M.rt, P = THEUS_POSE, K = THEUS_KEYS; M.hqG = gripQ(P.hammer); M.tqG = [gripQ(P.tongs.L), gripQ(P.tongs.R)]; M.tg2 = null; M.key = 'orig'; M.keyMix = ['orig', 'orig', 0];
     const dn = (i) => new THREE.Vector3(0, -1, 0).applyQuaternion(gQ(i)), R0 = M.barRest && !M.barRest.old ? M.barRest : null;
     const fk = (pre, i0) => { const S = R['arm' + pre].b.getWorldPosition(new THREE.Vector3()), dU = dn(i0), dF = dn(i0 + 1), E = S.clone().addScaledVector(dU, M.len[pre][0]); return { S, E, W: E.clone().addScaledVector(dF, M.len[pre][1]), dU, dF }; };
@@ -534,7 +535,7 @@ const FORGE = (() => {
       const qh = qT.clone().multiply(M.hqG.clone().invert()), F0 = fistAt('U.R', f.W, qh);
       if (R0 && w3 > 0) F0.add(R0.strike.clone().sub(F0.clone().add(new THREE.Vector3(0, -L.head[1] / 2 * U, (L.handle - M.gripG) * U).applyQuaternion(qT))).multiplyScalar(w3));
       let pU = f.dU; if (K.poleSmooth) { /* (the first Theus's upper arm snaps round once the blows end and in the swing down: the elbow's side follows its average over the last poleSmooth s, so the forearm never flips between two frames) */ const a = new THREE.Vector3(); for (let i = 0; i <= 5; i++) { setPose(((t - K.poleSmooth * i / 5) % LOOP + LOOP) % LOOP); M.gh.updateMatrixWorld(true); a.add(dn(9)); } setPose(t); M.gh.updateMatrixWorld(true); if (a.lengthSq() > 1e-6) pU = a.normalize(); }
-      if (K.poleFixed && K.poleFixed['U.R']) { const v = K.poleFixed['U.R'], k = K.poleFixedK != null ? K.poleFixedK : 1; /* (the hammer arm's elbow keeps one steady side - out and back - instead of following the old arm's snap-rounds) */ pU = pU.clone().multiplyScalar(1 - k).addScaledVector(new THREE.Vector3(v[0], v[1], v[2]).normalize().applyQuaternion(M.ape.getWorldQuaternion(new THREE.Quaternion())), k).normalize(); }
+      pU = fixPole('U.R', pU, K.poleFixedK != null ? K.poleFixedK : 1); /* (the hammer arm's elbow keeps one steady side - out and back - instead of following the old arm's snap-rounds) */
       arm('U.R', 'UR', F0, qh, pU, M.hqG); M.origW3 = w3; }
     // the tongs: the old tongs' turn, placed so their reins run through where the old arms' angles put both lower fists (each fist closes on its rein: the left reinL, the right reinR
     // up the tongs); on the anvil the jaws hold the bar's end
@@ -547,7 +548,7 @@ const FORGE = (() => {
     { const qh = M.tg2.q.clone().multiply(M.tqG[1].clone().invert()), S = R['armL.R'].b.getWorldPosition(new THREE.Vector3()), reach = (M.len['L.R'][0] + M.len['L.R'][1]) * 0.98, tip = M.hands['armL.R.hand'].tip.clone().multiply(new THREE.Vector3(1, 1, 1)).multiplyScalar(R['armL.R.hand'].b.matrixWorld.getMaxScaleOnAxis()).applyQuaternion(qh), tz = new THREE.Vector3(0, 0, 1).applyQuaternion(M.tg2.q);
       // (orig: the first Theus's right fist sat reinR up the tongs; his shorter arm closes on the reins as far up as it reaches, at least reinGap past the left fist)
       let r = P.tongs.reinR; const r0 = P.tongs.reinL + (P.tongs.reinGap || 4); for (; r > r0; r -= 0.05) { const F = M.tg2.f.clone().addScaledVector(tz, (r - P.tongs.reinL) * U); if (S.distanceTo(F.sub(tip)) <= reach) break; } M.reinR = Math.max(r, r0);
-      const F0 = M.tg2.f.clone().addScaledVector(tz, (M.reinR - P.tongs.reinL) * U); arm('L.R', 'LR', F0, qh, dn(13), M.tqG[1]); }
+      const F0 = M.tg2.f.clone().addScaledVector(tz, (M.reinR - P.tongs.reinL) * U); arm('L.R', 'LR', F0, qh, fixPole('L.R', dn(13), K.poleFixedLR != null ? K.poleFixedLR : 0.6), M.tqG[1]); /* (the lower right elbow leans off the hammer arm) */ }
     // upper left: free - braced, swinging, flat on the platform's edge - the old arm's angles, the hand along the old palm's line (bent at most wristMaxOrig off the forearm)
     { const f = fk('U.L', 7), up = R['armU.L'], fo = R['armU.L.fore'], hd = R['armU.L.hand']; limb(up, fo, hd, f.W, f.dU, M.len['U.L'], 0);
       const want = new THREE.Vector3(0, 0, 1).applyQuaternion(gQ(16)), qh = fo.b.getWorldQuaternion(new THREE.Quaternion()).multiply(hd.q0), cur = new THREE.Vector3(0, 1, 0).applyQuaternion(qh), ang = Math.acos(clamp(cur.dot(want), -1, 1)), mx = (K.wristMaxOrig || 60) * DEG, w2 = ang > mx ? cur.clone().lerp(want, mx / ang).normalize() : want;
