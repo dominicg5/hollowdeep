@@ -341,8 +341,8 @@ const IdleMenu = (() => {
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, T.empty))}</div></div><div class="imList" data-side-offer="${esc(id)}">` + drillRows(id, cur) + combat + smith + `</div>` + homeBtns(); }
   function sideCombatHTML(id) { const j = IdleCombat.slotJob(id), X = IdleCombat.CFG.FIGHTER.TEXT, name = slotName(id); if (!j) return sideOfferHTML(id);
     const lab = j.fighterName || IdleCombat.fighterName(j.fighter), warn = `<div class="dl">${esc(X.warn)}</div>`, wk = j.kind ? `<span class="wk">${esc(X.working)}</span>` : '';
-    const btns = j.kind ? `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button>${bfViewBtn()}<button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`
-      : `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1.4">${esc(X.start)}</button><button class="imB ghost" data-act="sstop" style="flex:1">${esc(X.stop)}</button></div>`;
+    const btns = j.kind ? `<div class="imBtns"><button class="imB" data-act="fpick" style="flex:1.4">${esc(X.change)}</button>${bfViewBtn()}<button class="imB ghost" data-act="sstop" data-slot-job="1" style="flex:1">${esc(X.stop)}</button></div>`
+      : `<div class="imBtns"><button class="imB teal" data-act="list" style="flex:1.4">${esc(X.start)}</button><button class="imB ghost" data-act="sstop" data-slot-job="1" style="flex:1">${esc(X.stop)}</button></div>`;
     return `<div class="imTR"><div class="imT">${esc(panelHead(id, X.working))}</div></div>`
       + `<div class="imRow on" data-task="combat" data-slot-job="${esc(id)}"><span class="med">${skillImg('combat')}</span><div class="txt"><div class="nm">${esc(slotTxt().combat)}</div><div class="dl who">${fighterMed(j.fighter)}${esc(lab)}${wk}</div>${warn}</div></div>` + btns + homeBtns(); }
   function slotHTML(id) { const L = LC(); if (!L) return ''; const s = L.slot(id), name = slotName(id), G = GATE(); if (!s) return '';
@@ -383,7 +383,8 @@ const IdleMenu = (() => {
     if (a === 'cgo' && b.dataset.who != null) { const w = b.dataset.who === 'her' ? 'her' : +b.dataset.who; if (M.sel !== 'c') { if (w === 'her') return view(''); if (IdleCombat.setSlotFighter) IdleCombat.setSlotFighter(M.sel, w); const j = IdleCombat.slotJob && IdleCombat.slotJob(M.sel); return (j && j.kind) ? view('') : view('list'); }
       if (IdleCombat.setFighter) IdleCombat.setFighter(w); return (IdleCombat.main() && (IdleCombat.main().mode === 'combat' || !IdleCombat.main().mode)) ? view('task') : view('list'); }
     if (a === 'sside') { if (typeof MoleSmith !== 'undefined') MoleSmith.send({ slot: M.sel }); return view(''); }
-    if (a === 'sstop') { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
+    // (7 Dec, t1263u) only a ring slot's combat-job Stop carries data-slot-job; Idle smithing's Stop is also 'sstop' and falls through to IdleSmithUI below
+    if (a === 'sstop' && b.dataset.slotJob) { if (IdleCombat.stopSlot) IdleCombat.stopSlot(M.sel); return view(''); }
     if (a === 'list') return view('list'); if (a === 'mlist') return view('mlist'); if (a === 'flist') return view('flist');
     if (CK() && (a === 'clist' || a === 'cpick' || a === 'cgo')) { const r = CK().onAct(a, b); if (r === 'view') return view('clist'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
     if (SM() && (a === 'slist' || a === 'sgo' || a === 'sback' || a === 'sview' || a === 'sstop')) { const r = SM().onAct(a, b); if (r === 'view') return view('slist'); if (r === 'task') return view('task'); if (r === 'close') return close(); if (r) { M.sig = ''; render(); } return; }
