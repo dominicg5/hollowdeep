@@ -149,7 +149,10 @@ const AlchemyBook = (() => {
   function hudRoot() { const bag = document.getElementById('exBagBtn'); return (bag && bag.parentNode) || document.getElementById('cityWrap') || document.body; }
   function hudSync() { const show = M.hudOn && !M.on; if (hb) hb.classList.toggle('on', show); if (hc) hc.classList.toggle('on', show && Alchemy.circles().length > 0); }
   // lumen_labels_v1: the far right end of the right-hand HUD column (Dominic t1239u): same right edge as the column's buttons, one 64 px step above the topmost one shown (Dev's placement)
-  function place() { if (!hb || !hb.parentNode) return; const par = hb.parentNode, pr = par.getBoundingClientRect(); let top = null, right = null;
+  // book_btn_steady: hud() calls this local place() directly, which the HudColumn wrapper on the exported AlchemyBook.place never sees, so the top written here
+  // (measured from #cityWrap, which is static and starts below the header) alternated with HudColumn's bottom slot: the Book button jumped 53 px up and down.
+  // HudColumn owns the book button's slot, so hand over to it when it is loaded.
+  function place() { if (typeof HudColumn !== 'undefined' && HudColumn.sync) { HudColumn.sync(); return; } if (!hb || !hb.parentNode) return; const par = hb.parentNode, pr = par.getBoundingClientRect(); let top = null, right = null;
     for (const id of B.HUD.COLUMN) { const e = document.getElementById(id); if (!e || !par.contains(e) || getComputedStyle(e).display === 'none' || !e.getBoundingClientRect().width) continue; const r = e.getBoundingClientRect(); if (top == null || r.top < top) { top = r.top; right = r.right; } }
     if (top == null) return; const l = (right - pr.left - hb.offsetWidth) + 'px', t = (top - pr.top - B.HUD.STEP_PX) + 'px'; if (hb.style.left !== l) hb.style.left = l; if (hb.style.top !== t) hb.style.top = t; hb.style.right = 'auto'; }
   function hud(show) { css(); M.hudOn = !!show; if (!show) { hudSync(); return; }
