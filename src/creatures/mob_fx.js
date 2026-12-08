@@ -85,7 +85,7 @@ const MobFx = (() => {
       if (u <= ul) { tz = L.z - D * u; ty = L.gy; } else { const w = (u - ul) / (1 - ul), z0 = L.z - D * ul, mm = -D * (1 - ul), w2 = w * w, w3 = w2 * w;
         tz = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * mm + (-2 * w3 + 3 * w2) * L.z + (w3 - w2) * mm; ty = L.gy; if (L.dy) ty += crp(L.dy, w); if (L.dz) tz += crp(L.dz, w); }
       const vy = ty - J.y, vz = tz - J.z, d0 = Math.hypot(vy, vz) || 1e-6, d = Math.max(Math.abs(lb.l1 - lb.l2) * 1.002 + 1e-4, Math.min((lb.l1 + lb.l2) * 0.998, d0)), uy = vy / d0, uz = vz / d0, ny = -uz, nz = uy;
-      const a = (lb.l1 * lb.l1 - lb.l2 * lb.l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, lb.l1 * lb.l1 - a * a)), sg = (L.pole[1] * ny + L.pole[2] * nz) >= 0 ? 1 : -1;
+      const a = (lb.l1 * lb.l1 - lb.l2 * lb.l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, lb.l1 * lb.l1 - a * a)), sg = L.sg || 1; /* (which way the knee / elbow folds: +1 = to the left of the hip-to-ankle line looking along it - fixed, so it can never flip) */
       const ky = J.y + uy * a + sg * ny * h, kz = J.z + uz * a + sg * nz * h, ay = J.y + uy * d, az = J.z + uz * d;
       const wr = (x) => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x), t1 = wr(Math.atan2(kz - J.z, ky - J.y) - lb.f1), t2 = wr(Math.atan2(az - kz, ay - ky) - lb.f2);
       MQ[lb.i1].setFromAxisAngle(_hX, t1).multiply(Hs.RQ[lb.i1]); q[lb.i1].copy(_hq[0].copy(Qp).invert()).multiply(MQ[lb.i1]); MP[lb.i2].set(J.x + lb.r1.x, ky, kz);
