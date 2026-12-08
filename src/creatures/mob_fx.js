@@ -83,7 +83,7 @@ const MobFx = (() => {
       const L = H[lb.kind], J = MP[i].copy(p[i]).multiplyScalar(Hs.k).applyQuaternion(Qp).add(Pp);
       let u = fr - L.land; u -= Math.floor(u); const ul = L.lift - L.land + (L.lift < L.land ? 1 : 0); let ty, tz;
       if (u <= ul) { tz = L.z - D * u; ty = L.gy; } else { const w = (u - ul) / (1 - ul), z0 = L.z - D * ul, mm = -D * (1 - ul), w2 = w * w, w3 = w2 * w;
-        tz = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * mm + (-2 * w3 + 3 * w2) * L.z + (w3 - w2) * mm; ty = L.gy; if (L.dy) ty += crp(L.dy, w); if (L.dz) tz += crp(L.dz, w); }
+        tz = (2 * w3 - 3 * w2 + 1) * z0 + (w3 - 2 * w2 + w) * mm + (-2 * w3 + 3 * w2) * L.z + (w3 - w2) * mm; ty = L.gy; if (L.dy) ty += crp(L.dy, w); if (L.dz) tz += crp(L.dz, w); if (L.tuck) { const g = crp(L.tuck, w); ty += (J.y + L.tk[0] - ty) * g; tz += (J.z + L.tk[1] - tz) * g; } /* (tuck: the paw drawn in toward a spot under the shoulder / hip, so a short limb stays bent in the air) */ }
       const vy = ty - J.y, vz = tz - J.z, d0 = Math.hypot(vy, vz) || 1e-6, d = Math.max(Math.abs(lb.l1 - lb.l2) * 1.002 + 1e-4, Math.min((lb.l1 + lb.l2) * 0.998, d0)), uy = vy / d0, uz = vz / d0, ny = -uz, nz = uy;
       const a = (lb.l1 * lb.l1 - lb.l2 * lb.l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, lb.l1 * lb.l1 - a * a)), sg = L.sg || 1; /* (which way the knee / elbow folds: +1 = to the left of the hip-to-ankle line looking along it - fixed, so it can never flip) */
       const ky = J.y + uy * a + sg * ny * h, kz = J.z + uz * a + sg * nz * h, ay = J.y + uy * d, az = J.z + uz * d;

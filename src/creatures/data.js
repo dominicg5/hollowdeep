@@ -311,17 +311,17 @@ const swoopKeys = (P) => { const K = [], T = P.durS, w = (t) => { const u = (x) 
 // Units are the model's own (about 1 = 1 m at size 1; +y up, +z front). One hop = periodS seconds at its species speed (SPECIES_SPEED), D = speed x periodS of ground, so the feet never slide.
 // Phase s (0..1) per hop: front paws land s=0 and plant to s=0.30; the hind feet land at s=0.12 and push to s=0.58 (take-off); airborne s=0.58 -> 1 (air0 = take-off phase).
 // body: dy / dz = hip drop / shift, rot = degrees about the model's x per bone (+ = forward / down), all periodic splines [s, value]; hind / fore: land, lift (phases), z (land spot), gy (ankle height on the ground),
-// sg (which way the knee folds: -1 forward, hind; +1 back, elbow), dy / dz (swing offsets over the swing's own 0..1), foot (paw angle by phase).
+// tk / tuck: while it swings the paw is drawn toward a spot [dy, dz] from the shoulder / hip (tuck = weight over the swing 0..1) so the short arms stay bent in the air; sg (which way the knee folds: -1 forward, hind; +1 back, elbow), dy / dz (swing offsets over the swing's own 0..1), foot (paw angle by phase).
 const GALEHARE_HOP = { periodS: 1.0, startS: 0.10, air0: 0.55,
-  body: { dy: [[0, -0.07], [0.1, -0.11], [0.32, -0.06], [0.45, -0.01], [0.55, 0.01], [0.7, 0.08], [0.8, 0.10], [0.9, 0.04]], dz: [[0, -0.02], [0.1, 0.02], [0.32, 0.03], [0.55, 0], [0.8, -0.02]],
-    rot: { hips: [[0, 62], [0.1, 72], [0.32, 52], [0.45, 42], [0.55, 40], [0.7, 46], [0.82, 54], [0.92, 60]], chest: [[0, 12], [0.1, 18], [0.32, 6], [0.55, -6], [0.8, 4], [0.92, 10]],
+  body: { dy: [[0, -0.07], [0.1, -0.10], [0.32, -0.06], [0.45, -0.01], [0.55, 0.01], [0.7, 0.08], [0.8, 0.10], [0.9, 0.04]], dz: [[0, -0.02], [0.1, 0.02], [0.32, 0.03], [0.55, 0], [0.8, -0.02]],
+    rot: { hips: [[0, 60], [0.1, 66], [0.32, 52], [0.45, 42], [0.55, 40], [0.7, 46], [0.82, 54], [0.92, 60]], chest: [[0, 12], [0.1, 14], [0.32, 6], [0.55, -6], [0.8, 4], [0.92, 10]],
       'neck.01': [[0, -22], [0.1, -26], [0.32, -16], [0.55, -8], [0.8, -16], [0.92, -20]], 'neck.02': [[0, -14], [0.1, -16], [0.32, -10], [0.55, -6], [0.8, -10], [0.92, -12]], head: [[0, -10], [0.1, -12], [0.32, -8], [0.55, -4], [0.8, -8], [0.92, -10]],
       'tail.01': [[0, -6], [0.1, -12], [0.32, 4], [0.55, 14], [0.8, 6], [0.92, -2]],
       'ear.L.01': [[0, -24], [0.1, -18], [0.32, -26], [0.55, -38], [0.8, -42], [0.92, -28]], 'ear.R.01': [[0, -24], [0.1, -18], [0.32, -26], [0.55, -38], [0.8, -42], [0.92, -28]],
       'ear.L.02': [[0, -8], [0.1, 6], [0.32, -10], [0.55, -26], [0.8, -30], [0.92, -4]], 'ear.R.02': [[0, -8], [0.1, 6], [0.32, -10], [0.55, -26], [0.8, -30], [0.92, -4]],
       'ear.L.03': [[0, 0], [0.1, 14], [0.32, -6], [0.55, -26], [0.8, -30], [0.92, 6]], 'ear.R.03': [[0, 0], [0.1, 14], [0.32, -6], [0.55, -26], [0.8, -30], [0.92, 6]] } },
   hind: { land: 0.10, lift: 0.55, z: 0.22, gy: 0.038, sg: -1, dy: [[0, 0], [0.15, 0.12], [0.35, 0.26], [0.6, 0.16], [0.85, 0.05], [1, 0]], dz: [[0, 0], [0.2, -0.29], [0.4, -0.29], [0.6, -0.15], [0.8, 0], [1, 0]], foot: [[0, 0], [0.1, 0], [0.45, 0], [0.55, 40], [0.7, 60], [0.85, 40], [0.95, 10]] },
-  fore: { land: 0, lift: 0.32, z: 0.30, gy: 0.10, sg: 1, dy: [[0, 0], [0.35, 0.10], [1, 0]], dz: [[0, 0], [0.3, -0.05], [0.7, 0.06], [1, 0]], foot: [[0, 0]] } };
+  fore: { land: 0, lift: 0.32, z: 0.30, gy: 0.10, sg: 1, dy: [[0, 0], [0.35, 0.10], [1, 0]], dz: [[0, 0], [0.3, -0.05], [0.7, 0.06], [1, 0]], foot: [[0, 0]], tk: [-0.12, 0.05], tuck: [[0, 0], [0.15, 1], [0.7, 1], [0.92, 0.3], [1, 0]] } };
 const SOP28_FX = {
   sunarm_gibbon: { atk: { bones: {
     chest: [[0, 0, 0, 0], [0.3, -8, 0, 0], [0.5, -14, 0, 0], [0.6, 22, 0, 0], [0.8, 12, 0, 0], [1.1, 0, 0, 0]],
