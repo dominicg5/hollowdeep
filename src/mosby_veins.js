@@ -262,5 +262,5 @@ const MosbyVeins = (() => {
     if (!MosbyRide.tapAboard.__mv) { const t0 = MosbyRide.tapAboard, f = function (sx, sy) { return tap(sx, sy, (a, b) => t0.call(MosbyRide, a, b)); }; f.__mv = true; MosbyRide.tapAboard = f; }
     if (!MosbyRide.sync.__mv) { const s0 = MosbyRide.sync, f = function () { try { pose(); } catch (e) {} return s0.apply(this, arguments); }; f.__mv = true; MosbyRide.sync = f; } }
   if (typeof window !== 'undefined') setInterval(install, 300);
-  return { MV, onHim, dropFix, LUMEN_LV, LUMEN_MS, VERT_DEG, vertAt, headY, topY, build, field, faceAt, segAt, tap, veinGo, headGo, shellGo, crystalGo, act, lumenStep, lumenActive, busy, get veins() { return MV.veins; }, get st() { return MV.st; } };
+  return { MV, onHim, dropFix, hitAt, LUMEN_LV, LUMEN_MS, VERT_DEG, vertAt, headY, topY, build, field, faceAt, segAt, tap, veinGo, headGo, shellGo, crystalGo, act, lumenStep, lumenActive, busy, get veins() { return MV.veins; }, get st() { return MV.st; } };
 })();
