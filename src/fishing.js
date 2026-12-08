@@ -98,7 +98,7 @@ const Fishing = (() => {
   const A = { on: false, site: null, dock: null, t: 0, phase: null, timer: null, last: 0, casts: 0, xp: 0, landed: false, spot: true, visual: false, paused: false };
   function startActive(site, o) { o = o || {}; const w = o.anywhere ? null : where(); site = site || (w && w.site); if (!site) { say(C.TEXT.far); return { ok: false, why: 'far' }; }
     if (!o.anywhere && (!w || w.site !== site)) { say(C.TEXT.far); return { ok: false, why: 'far' }; } const c = canCast(site); if (!c.ok) { say(c.why === 'level' ? C.TEXT.lock : C.TEXT.noRod, c.need); return c; }
-    if (!o.visual && typeof IdleCombat !== 'undefined' && IdleCombat.main() && !(IdleCombat.moleWorks && IdleCombat.moleWorks(IdleCombat.main()))) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both; an idle view (o.visual, src/idle_view.js) is the idle task's own picture: the timer pays, the view pays nothing) */
+    if (!o.visual && typeof IdleCombat !== 'undefined' && IdleCombat.main()) IdleCombat.stop('quiet'); /* (the idle task pays up to now, then she fishes by hand: never both; an idle view (o.visual, src/idle_view.js) is the idle task's own picture: the timer pays, the view pays nothing) */
     stopActive('quiet'); Object.assign(A, { on: true, site, dock: w ? w.dock : null, t: 0, phase: null, last: Date.now(), casts: 0, xp: 0, landed: false, spot: !o.anywhere, visual: !!o.visual, paused: false }); QV.fish = null;
     haltWalk(); A.timer = setInterval(() => step(), C.ACTIVE.TICK_MS); step(0); return { ok: true, site }; }
   // the fish view pins her: drop any current path / map trip when a cast starts (Explore.goTo and ExMap.travelTo also refuse while A.on)

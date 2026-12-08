@@ -93,7 +93,7 @@ const MoleSmith = (() => {
 
   // ---- the animation: a pure function of the cycle clock (s.acc), so a View, a reload and time away all agree
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), _q = new THREE.Quaternion(), _a = new THREE.Quaternion(), _ax = new THREE.Vector3();
-  const A = { g: null, I: null, HMg: null, item: { ore: null, ingot: null }, ham: null, arm: { L: [0, 15, 0], R: [0, 15, 0] }, yaw: 0, pos: V3(-3, 0, -0.85), clip: null, walkD: 0, near: 'vault', ph: null, busy: false };
+  const A = { g: null, I: null, HMg: null, item: { ore: null, ingot: null }, ham: null, arm: { L: [0, 15, 0, 0], R: [0, 15, 0, 0] }, yaw: 0, pos: V3(-3, 0, -0.85), clip: null, walkD: 0, near: 'vault', ph: null, busy: false };
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function build(HM) { if (A.g && A.HMg === HM.g) return true; if (typeof NpcModels === 'undefined' || typeof Creatures === 'undefined') return false; NpcModels.make(C.ID); if (!Creatures.ready(C.ID)) return false;
     const I = Creatures.make(C.ID, { screenEnc: true }); if (!I) return false; I.key = null; I.root.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = false; n.frustumCulled = false; } });
@@ -113,14 +113,14 @@ const MoleSmith = (() => {
   const toRoom = (x, y, z, p, yaw, out) => { const c = Math.cos(yaw), s = Math.sin(yaw); return out.set(p.x + x * c + z * s, p.y + y, p.z - x * s + z * c); };
   const _w = V3(0, 0, 0), _m = V3(0, 0, 0), _dir = V3(0, 0, 0), _up = V3(0, 0, 0), _pL = V3(0, 0, 0), _pR = V3(0, 0, 0), _sh = V3(0, 0, 0);
   // each arm: lower (about his forward axis) then swing forward (about the vertical), on top of the clip's own pose. t = [fwd deg, down deg]
-  // t[2] (optional, 0..1): how far the arm is brought round to point along C.CARRY.aim (his own frame: x his left, y up, z forward; the right arm mirrors x) - the walking carry
+  // t[3] (optional, 0..1; t[2] is the hammer's wrist in HAMMER poses): how far the arm is brought round to point along C.CARRY.aim (his own frame: x his left, y up, z forward; the right arm mirrors x) - the walking carry
   const _aA = V3(0, 0, 0), _aB = V3(0, 0, 0), _aD = V3(0, 0, 0), _aq = new THREE.Quaternion(), _ap = new THREE.Quaternion(), _ag = new THREE.Quaternion(), _a0 = new THREE.Quaternion();
   function aimArm(a, aim, w) { const b = a.b; if (!A.tip || !A.tip[a.k] || !A.g) return; b.updateWorldMatrix(true, false); b.getWorldPosition(_aA); _aB.copy(A.tip[a.k]); b.localToWorld(_aB); _aB.sub(_aA); if (_aB.lengthSq() < 1e-10) return; _aB.normalize();
     A.g.getWorldQuaternion(_ag); _aD.set(a.k === 'L' ? aim[0] : -aim[0], aim[1], aim[2]).normalize().applyQuaternion(_ag); _aq.setFromUnitVectors(_aB, _aD); b.parent.getWorldQuaternion(_ap);
     _aq.premultiply(_a0.copy(_ap).invert()).multiply(_ap); _a0.copy(b.quaternion); b.quaternion.premultiply(_aq); _a0.slerp(b.quaternion, Math.min(1, w)); b.quaternion.copy(_a0); }
   function armsTo(I, L, R) { for (const a of I.armB) { const t = a.k === 'L' ? L : R, s = a.k === 'L' ? -1 : 1; a.b.quaternion.copy(a.q0);
       _ax.set(0, 0, 1); _q.setFromAxisAngle(_ax, s * t[1] * Math.PI / 180); a.b.quaternion.premultiply(_q); _ax.set(0, 1, 0); _q.setFromAxisAngle(_ax, s * t[0] * Math.PI / 180); a.b.quaternion.premultiply(_q);
-      if (t[2] > 0.001 && C.CARRY) aimArm(a, C.CARRY.aim, t[2]); } }
+      if (t[3] > 0.001 && C.CARRY) aimArm(a, C.CARRY.aim, t[3]); } }
   // the paw's tip in its arm bone's own space, read once from the skin (the vertices that arm moves the most): his held things and the hammer follow the real paws
   function pawTips(I) { let sm = null; I.root.traverse((o) => { if (o.isSkinnedMesh && !sm) sm = o; }); const out = {}; if (!sm) return out; const sk = sm.skeleton, pos = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, sw = sm.geometry.attributes.skinWeight, v = V3(0, 0, 0);
     for (const side of ['L', 'R']) { const bi = sk.bones.findIndex((o) => o.name === 'arm.' + side); if (bi < 0) continue; const inv = sk.boneInverses[bi]; let best = null, bd = -1;
@@ -165,11 +165,11 @@ const MoleSmith = (() => {
     const want = walking || hop ? 'walk' : 'idle'; if (A.clip !== want) { NpcModels.play(I, want); A.clip = want; } if (I.act) I.act.timeScale = want === 'walk' ? C.WALK.rate : 1;
     for (const q of I.armB) q.b.quaternion.copy(q.q0); I.mixer.update(Math.max(0, dt || 0)); for (const q of I.armB) q.q0.copy(q.b.quaternion);
     if (typeof LockInHalo !== 'undefined') LockInHalo.tickIdle(I.root, true, dt || 0, false); /* (t1214u: the same lock-in halo, sized to the Mole) */
-    const H = C.HAMMER; let aL = p.arms ? p.arms[0].slice() : [0, 15], aR = p.arms ? p.arms[1].slice() : [0, 15]; /* (Dominic 7 Dec) walking: the cycle's station pose [130, 25] folded his arms into his belly over the walk clip; he walks on the clip's own arms, and with an item in his paws they come up forward in front of him (C.CARRY) */ if (p.walk && C.CARRY) { const c = p.item ? C.CARRY.arms.concat([1]) : [0, 0, 0]; aL = c.slice(); aR = c.slice(); } let wrist = p.wrist == null ? H.hold[2] : p.wrist;
+    const H = C.HAMMER; let aL = p.arms ? p.arms[0].slice() : [0, 15], aR = p.arms ? p.arms[1].slice() : [0, 15]; /* (Dominic 7 Dec) walking: the cycle's station pose [130, 25] folded his arms into his belly over the walk clip; he walks on the clip's own arms, and with an item in his paws they come up forward in front of him (C.CARRY) */ if (p.walk && C.CARRY) { const c = p.item ? C.CARRY.arms.concat([0, 1]) : [0, 0, 0, 0]; aL = c.slice(); aR = c.slice(); } let wrist = p.wrist == null ? H.hold[2] : p.wrist;
     if (p.n === 'swing') { const w = (f * p.swings) % 1, k = ss(H.hit[0], H.hit[1], w) * (1 - ss(H.back[0], H.back[1], w)), L = (i) => H.cock[i] + (H.strike[i] - H.cock[i]) * k; aR = [L(0), L(1)]; wrist = L(2); aL = H.steady; }
     else if (p.stir) { aL[0] += 12 * Math.sin(f * TAU * 2); aR[0] += 12 * Math.sin(f * TAU * 2 + 1.6); }
     else if (p.push) { const b = Math.sin(Math.PI * Math.min(1, f / p.push)); aL[0] -= 30 * b; aR[0] -= 30 * b; aL[1] -= 14 * b; aR[1] -= 14 * b; }
-    const k2 = 1 - Math.exp(-(dt || 0.033) * 14); for (const side of ['L', 'R']) { const t = side === 'L' ? aL : aR, c = A.arm[side]; if (!(dt > 0)) { c[0] = t[0]; c[1] = t[1]; c[2] = t[2] || 0; } else { c[0] += (t[0] - c[0]) * k2; c[1] += (t[1] - c[1]) * k2; c[2] = (c[2] || 0) + ((t[2] || 0) - (c[2] || 0)) * k2; } }
+    const k2 = 1 - Math.exp(-(dt || 0.033) * 14); for (const side of ['L', 'R']) { const t = side === 'L' ? aL : aR, c = A.arm[side]; if (!(dt > 0)) { c[0] = t[0]; c[1] = t[1]; c[3] = t[3] || 0; } else { c[0] += (t[0] - c[0]) * k2; c[1] += (t[1] - c[1]) * k2; c[3] = (c[3] || 0) + ((t[3] || 0) - (c[3] || 0)) * k2; } }
     armsTo(I, A.arm.L, A.arm.R); g.updateMatrixWorld(true);
     if (A.ham) { A.ham.visible = !!p.hammer; if (p.hammer) headAt(wrist, A.ham.position, A.ham.quaternion); }
     const it = A.item; it.ore.visible = it.ingot.visible = false; let show2 = null, wp = null;
