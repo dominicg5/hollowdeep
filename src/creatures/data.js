@@ -688,7 +688,7 @@ const MOSBY_RIG = {
   gait: { duty: 0.72, ph: { 'lb.toes.L': 0, 'lf.toes.L': 0.75, 'lb.toes.R': 0.5, 'lf.toes.R': 0.25 }, liftFront: 0.5, liftBack: 0.36, stretch: 0.2, lockM: 0.8, sway: [0.09, 0.03],
     // (mosby-legs-rigid) rigid legs: strideK = his steps' length and time vs the original walk (same pace), liftK = the swing's lift vs the original's, reach = how far the
     // straight leg may reach (the shell sinks enough for that, MS.legDrop), pole = the knee's bend direction (out, up, back for the front legs / forward for the back)
-    ik: { strideK: 0.5, liftK: 0.6, reach: 0.985, pole: [1, 0, 0.35] },
+    ik: { strideK: 0.7, liftK: 0.8, reach: 0.985, pole: [1, 0, 0.35] },
     dip: [0.06, 0.012], breath: 0.012,
     head: { nod: 0.035, walkDown: 0.04, dipNod: 0.05, look: 0.1, roll: 0.035 },
     // (t739u) the giant's line round the loop (metres): sampled every stepM, eased over +-posM, heading = its direction over +-headM; on a bend his pace drops so his
