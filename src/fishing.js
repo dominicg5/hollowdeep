@@ -149,9 +149,9 @@ const Fishing = (() => {
   // the timer's payout. Online: each cast is its own fish. Away: ROLL_MAX casts rolled one by one, the rest scaled, landed as grouped stacks (species + rarity + grade)
   function credit(m, ms, away, extra) { const r = rate(m, away), h = ms / 3600e3; let n = 0;
     if (r.ok) { const f = (m.frac || 0) + r.castsH * h; n = Math.floor(f + 1e-9); m.frac = Math.max(0, f - n); }
-    const L = level(), now = Date.now(), byR = { common: 0, rare: 0, super: 0 }, fresh = []; let xp = 0;
+    const L = level(), now = Date.now(), byR = { common: 0, rare: 0, super: 0 }, fresh = [], spN = {}; let xp = 0; /* spN: 'species|rarity' -> fish caught (the While you were away card draws one tile each) */
     const L0 = level();
-    if (n > 0 && !away) { const got = []; for (let i = 0; i < n; i++) { const c = castOne(m.kind, { mode: 'idle', level: L, now, quiet: true, noXp: true }); if (!c) break; got.push(c.fish); byR[c.fish.r]++; if (c.first) fresh.push(c.fish.sp); } xp = Skills.awardFish(got); }
+    if (n > 0 && !away) { const got = []; for (let i = 0; i < n; i++) { const c = castOne(m.kind, { mode: 'idle', level: L, now, quiet: true, noXp: true }); if (!c) break; got.push(c.fish); byR[c.fish.r]++; spN[c.fish.sp + '|' + c.fish.r] = (spN[c.fish.sp + '|' + c.fish.r] || 0) + 1; if (c.first) fresh.push(c.fish.sp); } xp = Skills.awardFish(got); }
     else if (n > 0) { const k = Math.min(n, C.IDLE.ROLL_MAX), G = new Map(), seen0 = FishFood.seenAll();
       for (let i = 0; i < k; i++) { const p = pick(m.kind, { level: L, mode: 'idle' }); if (!p) break; const q = FishFood.roll(p.sp, { level: L, mode: 'idle', rarity: p.rarity, now }), key = q.sp + '|' + q.r + '|' + q.g;
         let g = G.get(key); if (!g) G.set(key, (g = { sp: q.sp, r: q.r, g: q.g, n: 0, w: 0, t: 0, wSum: 0, xp: 0, L, m: 'idle', at: now }));
@@ -159,11 +159,11 @@ const Fishing = (() => {
       const S0 = [...G.values()], rolled = S0.reduce((a, g) => a + g.n, 0);
       if (rolled > 0 && n > rolled) { const sc = n / rolled; let left = n; const fr = S0.map((g) => { const x = g.n * sc, b = Math.floor(x); return { g, b, f: x - b }; }); fr.forEach((o) => { left -= o.b; }); fr.sort((a, b) => b.f - a.f); fr.forEach((o, i) => { o.b += i < left ? 1 : 0; });
         for (const o of fr) { const k2 = o.b / o.g.n; o.g.xp *= k2; o.g.wSum *= k2; o.g.n = o.b; } }
-      const out = S0.filter((g) => g.n > 0); for (const g of out) { byR[g.r] += g.n; if (!seen0[g.sp] && !fresh.includes(g.sp)) fresh.push(g.sp); FishFood.catchStack(Object.assign({}, g, { xp: undefined }), { quiet: true }); if (g.max) giveSkin(g.sp, g); }
+      const out = S0.filter((g) => g.n > 0); for (const g of out) { byR[g.r] += g.n; spN[g.sp + '|' + g.r] = (spN[g.sp + '|' + g.r] || 0) + g.n; if (!seen0[g.sp] && !fresh.includes(g.sp)) fresh.push(g.sp); FishFood.catchStack(Object.assign({}, g, { xp: undefined }), { quiet: true }); if (g.max) giveSkin(g.sp, g); }
       if (out.length) st().last = out[out.length - 1].sp;
       xp = Skills.awardFish(out); n = out.reduce((a, g) => a + g.n, 0); }
     m.casts = (m.casts || 0) + n; m.fish = (m.fish || 0) + n; m.xp = (m.xp || 0) + xp;
-    const b = { mode: 'fishing', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, casts: n, fish: n, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: { fish: byR, fresh, casts: n, L0, L1: level(), site: m.kind }, at: now, reason: r.ok ? '' : r.why, stop: null };
+    const b = { mode: 'fishing', kind: m.kind, id: m.kind, name: m.name, level: m.level || 1, kills: 0, casts: n, fish: n, xp, coins: 0, lost: 0, ms, source: away ? 'away' : 'timer', away: !!away, rate: r, ext: { fish: byR, species: Object.keys(spN).map((k) => ({ sp: k.split('|')[0], r: k.split('|')[1], n: spN[k] })), fresh, casts: n, L0, L1: level(), site: m.kind }, at: now, reason: r.ok ? '' : r.why, stop: null };
     if (extra) Object.assign(b, extra); if (n > 0 && typeof save === 'function' && !away) save(); fire('hd:idlebatch', b); return b; }
   // each map frame while idle fishing: walk her to a standing spot at the site (the visible part only; the timer pays either way, like idle mining)
   const R = { walkT: 0 };

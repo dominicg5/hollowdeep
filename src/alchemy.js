@@ -230,7 +230,7 @@ const Alchemy = (() => {
   function onKill(k) { if (!has() || !k || !BY_CREATURE[k.id]) return null; const got = []; for (const d of BY_CREATURE[k.id]) if (Math.random() < d.p) { grant(d.id, 1); got.push(d.id); }
     if (got.length) { say('\u2726 ' + got.map((g) => DROP[g].name).join(', ')); save_(); fire('drop', { creature: k.id, got }); } return got; }
   function settle(kind, kills) { const out = {}; if (!BY_CREATURE[kind] || !(kills > 0)) return out; for (const d of BY_CREATURE[kind]) { const n = binom(kills, d.p * ALCHEMY_DROP_RATE.IDLE_K); if (n) { grant(d.id, n); out[d.id] = (out[d.id] || 0) + n; } } return out; }
-  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('alchemy', (bt) => { const o = settle(bt.kind, bt.kills), ks = Object.keys(o); if (!ks.length) return null; return { chips: ks.map((k) => '\u2726 ' + o[k] + ' ' + DROP[k].name) }; });
+  if (typeof IdleCombat !== 'undefined' && IdleCombat.onBatch) IdleCombat.onBatch('alchemy', (bt) => { const o = settle(bt.kind, bt.kills), ks = Object.keys(o); if (!ks.length) return null; return { chips: ks.map((k) => '\u2726 ' + o[k] + ' ' + DROP[k].name), got: o }; });  /* (away v2) got = { dropId: n }: the While you were away card draws each as an item tile */
 
   // ---- recipes for the sheet
   const recipes = (role) => (BY_ROLE[role] || []).slice();
