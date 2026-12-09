@@ -499,6 +499,7 @@ const NPC_MODELS = {
     scaleM: 10,       // (Art's README: 1/10 scale) in-game metres per GLB metre. The small house-carrying tortoise is the same GLB at 1/10 of this (MOSBY_RIG.smallK)
     shade: 'hdToon',  // Art's chalk toon + ink outline, look from the material extras (albedo map, rim mask; no emissive map)
     crackGlow: true, glowColor: [0.32, 0.86, 1.0], glowGain: 1.6, // _HD_GLOW (Lumen crown, 111 verts) on the golems' glow path; the GLB's own hd_glow is black, so the Lumen teal is set here
+    rigFix: (geo, skel) => (typeof Mosby !== 'undefined' && Mosby.rigFix ? Mosby.rigFix(geo, skel) : 0), // (mosby-legs-rigid) rigid leg skin, MOSBY_RIG.rigidLegs
     clips: { idle: 'Idle', walk: 'Walk', talk: 'Talk' }, // Idle 3.03 s, Walk 2.03 s, Talk 2.03 s; no Blink (Dominic: drop the blink hook; eyes stay open)
   },
   theus: {
@@ -670,7 +671,7 @@ const PLAYER_MODELS = {
 // bodyM giant metres each (B.K 1.15 x GK 10), so the numbers below / 11.5 are body units.
 const MOSBY_RIG = {
   model: 'mosby_giant', bodyM: 11.5, smallK: 0.1,
-  bones: { shell: 'body', head: 'head', feet: ['lf.toes.L', 'lf.toes.R', 'lb.toes.L', 'lb.toes.R'] }, // GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'; soles sit on the toe bones of the 24-bone leg chains
+  bones: { shell: 'body', head: 'head', feet: ['lf.toes.L', 'lf.toes.R', 'lb.toes.L', 'lb.toes.R'], legs: { 'lf.toes.L': 'lf.L', 'lf.toes.R': 'lf.R', 'lb.toes.L': 'lb.L', 'lb.toes.R': 'lb.R' } }, // (his walk turns each leg about its hip bone, as the original Mosby walk did: the Art-keyed Walk clip's thigh / shin hike is not played) GLB bones: the shell group (ride / veins frame) follows 'body', the neck + head group 'head'; soles sit on the toe bones of the 24-bone leg chains
   // B (body units) from the GLB bounds: shell half-width 38.1 m, shell length -52.8..31.4 m (centre -10.7 m), rim ~23 m up, belly 8.6 m up at his middle
   B: { rx: 3.32, rz: 3.66, ry: 3.64, by: 2.0, belly: 0.75 },
   // the walk top (MosbyRide's walkable region + heights): the top-most surface of the 'body' triangles rasterised in his shell frame (cellM grid), and a smoothed
@@ -694,10 +695,16 @@ const MOSBY_RIG = {
   // feet: each toe bone's sole = its vertices within soleBandM of that bone's lowest point (centroid, bind pose); the foot collider sits on it, footR x the
   // sole's measured radius. 0.25 m is the ground contact patch (~10.5-11.3 m radius, in line with the old 8-bone soles) so his loop still clears ore fields
   soleBandM: 0.25, footRK: 0.85, headR: 12.0,
+  // (mosby-legs-rigid, the Theus leg fix) every leg vertex on one segment bone, narrow bands centred on the joints (GLB m); minLeg = leg weight that makes a leg vertex
+  rigidLegs: { chains: ['lf.L', 'lf.R', 'lb.L', 'lb.R'].map((l) => { const [a, s] = l.split('.'); return ['body', a + '.thigh.' + s, a + '.shin.' + s, a + '.foot.' + s, a + '.toes.' + s]; }), hip: 0.3, knee: 0.22, ankle: 0.18, toe: 0.14, minLeg: 0.3 },
   // his body plays Art's Idle / Walk / Talk clips on the 24-bone rig (t738u's procedural stepAnim on the old 8-bone columns is gone). Dust / stomp plants still
   // follow the original lateral-sequence cycle (BL, FL, BR, FR a quarter cycle apart: ph = the toe's offset) on Mosby.B.cyc / B.stride, so his pace, routing and
   // trip clocks stay the same; Walk's time scale is fitted so one clip covers one cycle
-  gait: { duty: 0.72, ph: { 'lb.toes.L': 0, 'lf.toes.L': 0.75, 'lb.toes.R': 0.5, 'lf.toes.R': 0.25 }, liftFront: 0.5, liftBack: 0.36, stretch: 0.2, lockM: 0.8, sway: [0.09, 0.03], dip: [0.06, 0.012], breath: 0.012,
+  gait: { duty: 0.72, ph: { 'lb.toes.L': 0, 'lf.toes.L': 0.75, 'lb.toes.R': 0.5, 'lf.toes.R': 0.25 }, liftFront: 0.5, liftBack: 0.36, stretch: 0.2, lockM: 0.8, sway: [0.09, 0.03],
+    // (mosby-legs-rigid) rigid legs: strideK = his steps' length and time vs the original walk (same pace), liftK = the swing's lift vs the original's, reach = how far the
+    // straight leg may reach (the shell sinks enough for that, MS.legDrop), pole = the knee's bend direction (out, up, back for the front legs / forward for the back)
+    ik: { strideK: 0.7, liftK: 0.8, reach: 0.985, pole: [1, 0, 0.35] },
+    dip: [0.06, 0.012], breath: 0.012,
     head: { nod: 0.035, walkDown: 0.04, dipNod: 0.05, look: 0.1, roll: 0.035 },
     // (t739u) the giant's line round the loop (metres): sampled every stepM, eased over +-posM, heading = its direction over +-headM; on a bend his pace drops so his
     // farthest sole (reachM from his middle) swings round at most slipMax m/s, never below minPace of his walk, eased in / out over +-slowM

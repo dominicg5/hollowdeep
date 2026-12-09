@@ -1519,7 +1519,7 @@ const CharView = (() => {
     set(X.mine, wm - gM, f.mine ? wrap1(f.mine.u || 0) * dur(X.mine) : 0); set(X.attack, wa - gA, SA ? clamp(SA.t / Math.max(SA.T, 1e-3), 0, 1) * dur(X.attack) * 0.999 : 0); I.mixer.update(0);
     // motions her clips do not have (wall climbing, the Tether, riding Mosby, smithing; swords use her own clips, above): her 19 body bones take the motion rig's turns (rotations only:
     // her own bone lengths, no IK), blended in by how far that motion is on; 0 for everything Art's clips cover
-    const ride = typeof Explore !== 'undefined' && Explore.EX && Explore.EX.ride, fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, ride ? 1 : 0, WK.w || 0), 0, 1); c.artFb = fb;
+    const fb = clamp(Math.max(f.climb ? f.climb.w : 0, f.rope ? f.rope.w : 0, WK.w || 0), 0, 1); c.artFb = fb; /* (aboard Mosby she walks about his shell top on her own feet, so she keeps Art's own clips and arm / carry fixes; the old motion-rig fallback here put the old arms back while riding) */
     c._fbS = Object.keys(ART_B).map((k) => ({ b: A[k], q: A[k].quaternion.clone(), p: A[k].position.clone() })); /* (t790u) always the mixer's own values, before artCarry / twoHand / rigBlend / the fallback turn them. twoHand used to snapshot already-posed arms when this was skipped, and Idle's still tracks never wrote them back (mixer only writes a bone whose mixed value changed) */
     const legPre = f.swF && (f.swF.wF || f.swF.w) > 0.001 ? ['thR', 'snR', 'ftR', 'thL', 'snL', 'ftL'].map((n) => A[n].quaternion.clone()) : null; /* (her own legs before the rig's: the swing clips' feet spin) */
     if (wRig > 0.001) rigBlend(c, I, wRig, wRig > 0 ? gR / wRig : 0);
